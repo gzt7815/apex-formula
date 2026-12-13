@@ -35,13 +35,13 @@ function batchParts(root) {
 }
 
 /**
- * Original open-wheel concept. Coordinates in metres, nose +X, up +Y.
+ * Independent SF-25 exterior study with an original livery. Coordinates in metres, nose +X, up +Y.
  * Canvas-generated markings need a DOM. The model owns no lights, camera,
  * runtime or dynamics state and can be inspected independently.
  */
 export function createCar() {
   const car = new THREE.Group();
-  car.name = 'APEX 27';
+  car.name = 'APEX 27 - SF-25 exterior study';
   const m = palette();
   floor(car,m);
   monocoque(car,m);

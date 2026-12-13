@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { apex } from './parts/studio.js';
 import { createCar } from './car.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
 const $=id=>document.getElementById(id);
 function drawLogo(dark) {
@@ -31,7 +32,7 @@ function contacts() {
   patch(2.44,0,.65,1.38,.32);
   patch(2.54,0,.36,1.15,.29);
   for (const sign of [-1,1]) {
-    for(const [x,z,r] of [[1.68,.843,.155],[-1.9,.793,.205]]) {
+    for(const [x,z,r] of [[1.49,.82,.18],[-2.09,.775,.225]]) {
       patch(x,sign*z,.56,.54,.38);
       patch(x,sign*z,.29,r*1.6,.75);
       patch(x,sign*z,.13,r*1.29,.98);
@@ -48,7 +49,9 @@ function contacts() {
 async function start(){
   drawLogo(false);
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(28,1,.035,120);
+  const scene=new T.Scene(), hero=new T.PerspectiveCamera(28,1,.035,120);
+  const ortho=new T.OrthographicCamera(-4,4,2,-2,.01,65);
+  let camera=hero;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
@@ -82,8 +85,10 @@ async function start(){
   const controls=new OrbitControls(camera,canvas);
   controls.enablePan=false;
   controls.enableDamping=false;
-  controls.maxPolarAngle=Math.PI/2-.018;
-  controls.minPolarAngle=.002;
+  controls.maxPolarAngle=Math.PI/2;
+  controls.minPolarAngle=.000001;
+  controls.minZoom=.55;
+  controls.maxZoom=6;
   controls.rotateSpeed=.68;
   controls.zoomSpeed=.76;
   controls.autoRotateSpeed=1.25;
@@ -91,12 +96,12 @@ async function start(){
   controls.zoomToCursor=true;
   controls.target.set(.03,.435,0);
   // yaw (from -Z towards +X), elevation, frame width, frame height.
-  const views=[[37,17.4,6.42,4.16],[0,5.5,7.1,3.5],[90,7.5,5.1,3.9],[-90,9,5.1,3.9],[0,89.98,7.05,3.48]];
+  const views=[[37,17.4,6.42,4.16],[0,0,6.75,2.65],[90,0,3.65,2.05],[-90,0,3.65,2.05],[180,90,6.85,3.25]];
   const buttons=[...document.querySelectorAll('[data-view]')];
   let chosen=0,dirty=true,previous=0;
   function active(n) {
     chosen=n;
-    document.querySelector('.identity').hidden=(n===4||n===-1);
+    document.querySelector('.identity').hidden=(n!==0);
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
   }
   function spin(on){
@@ -110,9 +115,19 @@ async function start(){
     active(n);
     const [angle,pitch,w,h]=views[n];
     const azimuth=angle*Math.PI/180, elevation=pitch*Math.PI/180;
-    const width=w*(camera.aspect<1?.95:1);
-    const d=Math.max(width/camera.aspect,h)/(2*Math.tan(camera.fov*Math.PI/360));
-    controls.target.set(n===0?.52:0,n===0?.36:.38,n===0?-.19:0);
+    const frameHeight=Math.max(w*(hero.aspect<1?.95:1)/hero.aspect,h);
+    camera=n===0?hero:ortho;
+    controls.object=camera;
+    camera.zoom=1;
+    if (camera===ortho) {
+      ortho.top=frameHeight/2;
+      ortho.bottom=-ortho.top;
+      ortho.right=ortho.top*hero.aspect;
+      ortho.left=-ortho.right;
+    }
+    camera.updateProjectionMatrix();
+    const d=n===0?frameHeight/(2*Math.tan(hero.fov*Math.PI/360)):8;
+    controls.target.set(n===0?.52:0,n===0?.36:.51,n===0?-.19:0);
     camera.position.set(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),
       -Math.cos(azimuth)*Math.cos(elevation)).multiplyScalar(d).add(controls.target);
     controls.maxDistance=Math.max(14,d*1.8);
@@ -122,8 +137,11 @@ async function start(){
   function resize(){
     renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio,1.35),2,3000/innerWidth));
     renderer.setSize(innerWidth,innerHeight);
-    camera.aspect=innerWidth/innerHeight;
-    camera.updateProjectionMatrix();
+    hero.aspect=innerWidth/innerHeight;
+    hero.updateProjectionMatrix();
+    ortho.right=ortho.top*hero.aspect;
+    ortho.left=-ortho.right;
+    ortho.updateProjectionMatrix();
     if(chosen>=0) select(chosen);
     else invalidate();
   }
@@ -146,6 +164,27 @@ async function start(){
   controls.addEventListener('change',invalidate);
   $('turn').onclick=()=>spin(!controls.autoRotate);
   $('reset').onclick=()=>select(0);
+  let clearNotice;
+  $('export').onclick=async()=>{
+    const button=$('export');
+    button.disabled=true;
+    clearTimeout(clearNotice);
+    $('notice').textContent='正在导出模型…';
+    try {
+      const binary=await new GLTFExporter().parseAsync(car,{binary:true,onlyVisible:true});
+      const url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));
+      const a=document.createElement('a');
+      a.download='APEX-SF25-27.glb';
+      a.href=url;
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      $('notice').textContent='';
+    } catch (error) {
+      console.error(error);
+      $('notice').textContent='模型导出失败，请重试';
+      clearNotice=setTimeout(()=>$('notice').textContent='',4000);
+    } finally { button.disabled=false; }
+  };
   $('screen').onclick=async()=>{
     try { if(document.fullscreenElement) await document.exitFullscreen();else await document.documentElement.requestFullscreen(); }
     catch { $('screen').hidden=true; }

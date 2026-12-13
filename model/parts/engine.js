@@ -1,82 +1,128 @@
 import {tau,mix,S,power,spline,group,plate,patch,path,box,rod,oval,label,title} from './studio.js';
 
-// Bulged shoulders transition into a narrow dorsal blade. Below the spine a
-// second lobe feeds into the radiator shoulder on either side.
-const engine=spline([
-  // x, belly, crest, base width, crown width
-  [-2.283,.282,.521,.095,.041],[-2.106,.216,.56,.14,.049],[-1.868,.162,.593,.159,.056],
-  [-1.594,.134,.644,.196,.064],[-1.277,.123,.716,.243,.08],[-1.068,.141,.76,.294,.086],
-  [-.79,.223,.841,.349,.106],[-.612,.305,.91,.366,.133],[-.483,.392,.937,.343,.147],
-  [-.371,.484,.946,.29,.148],[-.325,.533,.918,.228,.103],
+// SF-25 launch profile: the spine is part of the cover, not a separate fin.
+// From the centre ridge outward each section rolls onto a broad shoulder,
+// then back to a narrower waist just above the floor.
+const skin=spline([
+  // x, crest, first turn z/y, shoulder z/y, base z/y
+  [-2.069,.645, .079,.634, .198,.593, .196,.388],
+  [-1.942,.68,  .058,.654, .207,.601, .201,.345],
+  [-1.711,.735, .05,.687,  .237,.581, .213,.284],
+  [-1.507,.78,  .049,.681, .264,.582, .254,.237],
+  [-1.275,.825, .052,.659, .294,.566, .314,.206],
+  [-1.06,.864,  .057,.68,  .326,.562, .368,.224],
+  [-.833,.913,  .062,.723, .354,.596, .396,.264],
+  [-.692,.941,  .068,.764, .347,.64,  .403,.279],
+  [-.567,.958,  .089,.792, .332,.665, .4,.317],
+  [-.467,.955,  .106,.777, .32,.693,  .351,.377],
+  [-.432,.728,  .112,.716, .316,.698, .341,.417],
+  [-.393,.717,  .112,.705, .307,.703, .325,.466],
+  [-.329,.709,  .111,.698, .291,.694, .308,.532],
+  [-.224,.693,  .138,.68,  .266,.667, .292,.556]
 ]);
 
-function shell(x,a,e=0) {
-  const [bottom,top,w,cap]=engine(x);
-  const t=power(Math.cos(a),.823);
-  const widen=1/(1+Math.exp((t-.244)*13));
-  const z=power(Math.sin(a),.83)*(mix(cap,w,widen)+e);
-  return [x,(top+bottom)/2+(.5*(top-bottom)+e)*t,z];
+function panel(x,t,s,offset=0) {
+  const [h,a,b,c,d,e,f]=skin(x);
+  const round=Math.max(0,Math.min(1,(x+.871)/.477));
+  const top=.011+.013*round;
+  const points=[
+    [0,0,h],[1,top,h-.006],[2,a,b],[3,a+(c-a)*.335,b-(b-d)*.691],
+    [4,c,d],[5,Math.max(e,c)+.031,d-.053],[6,e,f],[7,.098,f-.042],[8,0,f-.06]
+  ];
+  const [z,y]=spline(points)(t);
+  const angle=Math.PI*t/8;
+  return [x,y+Math.cos(angle)*offset,s*(z+Math.sin(angle)*offset)];
+}
+
+function induction(o,m) {
+  // Narrow radiused triangular roll-hoop opening. The two lower corners
+  // sit much wider than the upper radius and the throat recedes aft.
+  const lip=(t,k,x)=>{
+    const c=power(Math.cos(t),.881), q=power(Math.sin(t),.833);
+    return [x-.014*c,.84+.117*k*c,k*.087*q*(1-.777*c)];
+  };
+  patch(o,m.orange,13,72,(u,v)=>{
+    const a=tau*v;
+    const p=lip(a,1,-.388);
+    const q=panel(-.508,Math.min(a,tau-a)/Math.PI*3.41,a<Math.PI?1:-1);
+    const weight=Math.sin(v*Math.PI)**9;
+    q[2]*=1-weight;
+    return p.map((n,j)=>mix(n,q[j],u));
+  },true);
+  patch(o,m.orange,10,72,(u,v)=>lip(v*tau,1-.137*u,-.388+.012*Math.sin(2.84*u)),true);
+  patch(o,m.carbon,11,72,(u,v)=>lip(v*tau,.865-.122*u,-.384-.027*u),true);
+  patch(o,m.hole,7,72,(u,v)=>lip(v*tau,.746*u,-.409),true);
+  rod(o,m.carbon,[-.373,.754,-.086],[-.373,.754,.086],.006);
+  rod(o,m.satin,[-.398,.925,0],[-.388,.775,0],.006,.004);
+  // The T-camera spans 0.26 m across the roll hoop.
+  plate(o,m.black,[[-.597,.923],[-.469,.919],[-.45,1.027],[-.559,1.034]],0,.043,.005);
+  const top=group(o,'Camera and aerials');
+  box(top,m.satin,[-.52,1.032,0],[.104,.035,.252]);
+  box(top,m.orange,[-.52,1.049,0],[.101,.005,.252]);
+  for(const s of S) {
+    box(top,m.black,[-.519,1.032,s*.091],[.138,.044,.075]);
+    oval(top,m.hole,[-.448,1.031,s*.092],[.006,.017,.022]);
+    oval(top,m.steel,[-.443,1.035,s*.094],[.0017,.004,.005]);
+    rod(top,m.satin,[-.526,1.049,s*.056],[-.532,1.084,s*.056],.0034,.0021);
+    // Small vanes that straddle the camera mount, independent of the halo.
+    patch(o,m.carbon,14,5,(u,v)=>[-.442-.094*v+.049*u,.89+.017*u+.008*v,s*(.073+.115*u)]);
+    oval(o,m.gold,[-.412,.783,s*.131],[.02,.021,.023]);
+    path(o,m.satin,[[-.412,.783,s*.149],[-.448,.749,s*.182],[-.491,.735,s*.194]],.009);
+  }
+  oval(o,m.hole,[-.641,.951,0],[.064,.013,.021]);
 }
 
 export function powerUnit(car,m) {
-  const o=group(car,'Airbox, engine cover & telemetry');
-  patch(o,m.orange,92,86,(u,v)=>shell(mix(-2.283,-.325,u),tau*v),true);
-  const id=label((g,w,h)=>title(g,'27',w/2,h/2,w*.83,h*.82,'#fff'),512,384);
-  const text=label((g,w,h)=>title(g,'S T R A T A',w/2,h/2,w*.968,h*.80,'#13161a'));
-
-  // Slightly triangular ram intake above the driver's head.
-  function duct(a,k,x) {
-    const c=power(Math.cos(a),.75), sn=power(Math.sin(a),.744);
-    return [x-.026*c,.812+.134*k*c,k*.166*sn*(1-.34*c)];
-  }
-  patch(o,m.orange,10,72,(u,v)=>{
-    const p=duct(tau*v,1,-.314), q=shell(-.484,tau*v);
-    return p.map((n,j)=>mix(n,q[j],u));
-  },true);
-  patch(o,m.orange,8,72,(u,v)=>duct(tau*v,1-u*.119,-.314+.019*Math.sin(u*2.43)),true);
-  patch(o,m.satin,8,72,(u,v)=>duct(tau*v,.889-.18*u,-.302-.036*u),true);
-  patch(o,m.hole,8,72,(u,v)=>duct(tau*v,.72*u,-.337),true);
-  rod(o,m.carbon,[-.305,.714,0],[-.345,.924,0],.011);
-  rod(o,m.carbon,[-.319,.799,-.143],[-.319,.799,.143],.006);
-  // T-camera, optical faces, short cover spine.
-  plate(o,m.satin,[[-.528,.92],[-.423,.92],[-.394,1.004],[-.481,1.006]],0,.046);
-  box(o,m.black,[-.438,1.012,0],[.115,.046,.289]);
-  box(o,m.orange,[-.439,1.035,0],[.109,.007,.289]);
+  const o=group(car,'Integral engine cover and triangular intake');
+  const no=label((g,w,h)=>title(g,'27',w/2,h/2,w*.829,h*.84,'#ffffff'),512,368);
+  const brand=label((g,w,h)=>title(g,'S T R A T A',w/2,h/2,w*.977,h*.724,'#16181c'));
   for(const s of S) {
-    box(o,m.satin,[-.38,1.01,s*.118],[.006,.04,.048]);
-    oval(o,m.hole,[-.374,1.01,s*.119],[.008,.015,.016]);
-    oval(o,m.steel,[-.37,1.015,s*.12],[.004,.004,.005]);
+    patch(o,m.orange,112,54,(u,v)=>panel(mix(-2.069,-.224,u),v*8,s));
+    patch(o,m.carbon,96,16,(u,v)=>{
+      const x=mix(-2.069,-.235,u);
+      return panel(x,mix(5.17,8,v),s,.0016);
+    });
+    // Contrast panel wraps over the spine without a flat graphic fin.
+    patch(o,m.black,68,18,(u,v)=>{
+      const t=v*4.766;
+      const x=mix(-1.987,-1.153-.289*v,u);
+      return panel(x,t,s,.0021);
+    });
+    patch(o,m.pearl,19,29,(u,v)=>{
+      const x=-1.108-.279*v+.041*u;
+      return panel(x,v*4.606,s,.0027);
+    });
+    patch(o,no,22,20,(u,v)=>{
+      const x=-1.602+s*(u-.5)*.309;
+      return panel(x,mix(3.906,1.278,v),s,.0045);
+    });
+    patch(o,brand,27,18,(u,v)=>{
+      const x=-.817+s*(u-.5)*.443;
+      return panel(x,mix(3.613,1.913,v),s,.0046);
+    });
+    // Pair of swept outlets just aft of the high shoulders.
+    patch(o,m.hole,18,12,(u,v)=>{
+      const x=-1.349+.061*Math.sin(Math.PI*u)*v-.043*u;
+      return panel(x,2.148+1.745*u,s,.005);
+    });
+    path(o,m.orange,Array.from({length:12},(_,i)=>{
+      const t=i/11;
+      return panel(-1.349+.061*Math.sin(Math.PI*t)-.043*t,2.148+1.745*t,s,.005);
+    }),.006);
+    path(o,m.satin,Array.from({length:18},(_,i)=>panel(-.589,i*.297,s,.0013)),.0013);
+    // Recessed black aft cooling exit around the central exhaust mounting.
+    patch(o,m.hole,9,41,(u,v)=>{
+      const p=panel(-2.069,v*8,s);
+      return [p[0]+.004*u,mix(p[1],.489,u),p[2]*(1-u)];
+    });
+    path(o,m.carbon,Array.from({length:23},(_,i)=>panel(-2.068,i*8/22,s)),.006);
   }
-  const blade=[[-.602,.893],[-.663,.911],[-.884,.898],[-1.697,.795],[-1.97,.731],
-    [-1.899,.608],[-1.852,.546],[-1.502,.577],[-1.088,.698],[-.744,.817]];
-  plate(o,m.black,blade,0,.02,.005);
-  path(o,m.ember,blade.slice(1,5).map(([x,y])=>[x,y+.004,0]),.0065);
-  for (const s of S) {
-    patch(o,id,2,2,(u,v)=>[-1.624+(u-.5)*s*.222,.666+v*.13,s*.017]);
-    patch(o,m.carbon,81,24,(u,v)=>{
-      const x=mix(-2.276,-.473,u);
-      const line=1.28+.62*Math.tanh((x+1.48)*6);
-      return shell(x,s*mix(line,Math.PI,v),.002);
-    });
-    patch(o,m.black,67,4,(u,v)=>{
-      const x=mix(-2.138,-.55,u);
-      return shell(x,s*((.394+.66*(1-u))+(v-.5)*.268*Math.sin(u*Math.PI)),.0024);
-    });
-    patch(o,m.pearl,64,4,(u,v)=>{
-      const x=mix(-2.088,-.57,u);
-      return shell(x,s*((.39+.66*(1-u))+(v-.48)*.072*Math.sin(u*Math.PI)),.0044);
-    });
-    patch(o,text,42,9,(u,v)=>{
-      const x=-.813+s*(u-.5)*.482;
-      return shell(x,s*mix(1.186,.779,v),.0044);
-    });
-    // Removable engine panels with a compact bank of extraction louvres.
-    for(let i=0;i<9;i++) {
-      const x=-.753-i*.051;
-      path(o,m.satin,[1.228,1.356,1.471,1.553].map(a=>shell(x-(a-1.2)*.121,s*a,.004)),.013,.38);
-    }
-    path(o,m.satin,Array.from({length:19},(_,i)=>shell(-1.32,s*(i/18*1.61),.002)),.0016);
+  // Centreline bleed slots, kept close to the surface rather than raised fins.
+  for(let i=0;i<8;i++) {
+    const x=-.708-i*.038;
+    const h=skin(x)[0];
+    const slit=oval(o,m.dark,[x,h+.0008,0],[.009,.002,.013]);
+    slit.rotation.z=.203;
   }
-  oval(o,m.satin,[-2.283,.4,0],[.02,.126,.094]);
+  induction(o,m);
 }
-

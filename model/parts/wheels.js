@@ -1,163 +1,327 @@
 import * as T from 'three';
-import {material,texture,tau,S,solid,group,rod,box,oval,path,patch,mix} from './studio.js';
+import {material,texture,tau,S,solid,group,rod,box,oval,path,patch,mix,power,label,apex,title,spline} from './studio.js';
+
+// Metres. The fitted tyre bulges beyond the nominal 305 / 405 mm tread.
+// The 490.6 mm rim lip is not the 18-inch bead-seat diameter.
+const R=.360, LIP=.2453;
+const axles=[
+  {front:true, x:1.490, half:.180, tread:.1525, bead:.16765},
+  {front:false,x:-2.090,half:.225, tread:.2025, bead:.21465}
+];
+
+// Original heavy-cut lettering. Wrap the outlines, including the counters,
+// around the shoulder instead of laying out individual system-font glyphs.
+const glyphs={
+  V:['M0 0H31L46 64L61 0H92L62 100H27Z',92],
+  E:['M0 0H80V24H30V38H73V61H30V76H80V100H0Z',80],
+  C:['M15 0H86V26H31V74H86V100H15L0 84V16Z',86],
+  T:['M0 0H90V26H61V100H29V26H0Z',90],
+  O:['M16 0H76L92 16V84L76 100H16L0 84V16ZM31 26V74H61V26Z',92],
+  R:['M0 0H76L91 16V55L77 68L96 100H61L43 70H31V100H0ZM31 23V47H61V23Z',96],
+  Z:['M0 0H90V22L44 75H90V100H0V77L46 25H0Z',90],
+  '·':['M7 36H31V61H7Z',38],
+};
+function word(g,text,angle,span,height,ink) {
+  const chars=Array.from(text,c=>glyphs[c]);
+  const width=chars.reduce((n,[,w])=>n+w+7,-7);
+  let x=0;
+  for(const [shape,w] of chars) {
+    g.save();
+    g.rotate(angle+span*((x+w/2)/width-.5));
+    g.translate(0,-425);
+    g.scale(span*425/width,height/100);
+    g.transform(1,0,-.145,1,7.25-w/2,-50);
+    g.fillStyle=ink;
+    g.fill(new Path2D(shape),'evenodd');
+    g.restore();
+    x+=w+7;
+  }
+}
 
 function sidewall() {
-  const map=texture(1024,1024,g=>{
+  const map=texture(1536,1536,(g,w,h)=>{
+    g.scale(w/1024,h/1024);
     g.translate(512,512);
-    const grad=g.createRadialGradient(0,0,327,0,0,512);
-    grad.addColorStop(0,'#131414'); grad.addColorStop(.48,'#222325'); grad.addColorStop(1,'#151617');
+    const grad=g.createRadialGradient(0,0,342,0,0,490);
+    grad.addColorStop(0,'#161618'); grad.addColorStop(.38,'#29282b');
+    grad.addColorStop(.72,'#252427'); grad.addColorStop(1,'#1d1d1e');
     g.fillStyle=grad; g.fillRect(-512,-512,1024,1024);
-    const ring=(r,c,w,a=0,b=tau)=>{
-      g.strokeStyle=c; g.lineWidth=w; g.beginPath(); g.arc(0,0,r,a,b); g.stroke();
+    const ring=(r,c,width,a=0,b=tau)=>{
+      g.strokeStyle=c; g.lineWidth=width; g.beginPath(); g.arc(0,0,r,a,b); g.stroke();
     };
-    for(const r of [358,363,370,478,485]) ring(r,'#2a2c2d',2);
-    ring(384,'#fc4323',7); ring(392,'#ce2b15',2);
-    ring(465,'#f13819',4);
-    for(let k=0;k<2;k++) {
-      g.rotate(Math.PI);
-      g.save(); g.rotate(-.458);
-      g.textBaseline='middle'; g.textAlign='center';
-      for (const c of 'VECTOR') {
-        g.fillStyle='#ff4c32';g.font='italic 900 68px Arial';
-        g.fillText(c,0,-426);g.rotate(.151);
-      }
-      for(let j=0;j<3;j++) {
-        g.fillStyle='#ff4c32';g.fillRect(-5,-449,11,42);g.rotate(.046);
-      }
-      g.rotate(.84);
-      g.font='bold 42px Arial';g.fillStyle='#ff4c32';
-      for(const c of 'R 01') {g.fillText(c,0,-427);g.rotate(.068);}
-      g.restore();
-      for (let j=0;j<26;j++) {
-        g.rotate(.008);
-        g.fillStyle='#505257';g.fillRect(-1,366,1.1,11-(j%3)*2);
-      }
-      g.rotate(-.208);
-      ring(424,'#ff4628',26,.687,1.19);
-      ring(424,'#ff4628',7,1.95,2.39);
+    for(const r of [353,357,362,376,380,467,474]) {
+      ring(r,'#171718',1.5);
+      ring(r+1.5,'#353537',1);
     }
-    g.fillStyle='#f4ede0';g.fillRect(-34,356,68,15);
-    for(let j=0;j<28;j++) {g.fillStyle='#151515';g.fillRect(-32+j*2.3,357,1.8-j%4*.42,13);}
+    const ink='#ffe243';
+    word(g,'VECTOR',0,.736,48,ink);
+    word(g,'R·ZERO',Math.PI,1.045,57,ink);
+    // Interrupted compound arcs with mould alignment indicators.
+    for(const sign of S) {
+      const centre=sign>0?-.265:Math.PI+.265;
+      ring(425,ink,31,centre-.703,centre+.703);
+      g.save(); g.rotate(centre);
+      for (const end of S) {
+        g.save(); g.rotate(.785*end);
+        g.strokeStyle=ink;g.lineWidth=2.4;
+        g.beginPath();g.arc(425,0,12,0,tau);g.stroke();
+        g.fillStyle=ink;g.font='bold 17px Arial';g.textAlign='center';
+        g.fillText('R',425,6);g.restore();
+      }
+      g.restore();
+    }
+    for(let j=0;j<324;j++) {
+      g.rotate(tau/324); g.fillStyle='#424143';
+      g.fillRect(-.7,365,1.4,j%3?6:9);
+    }
+    for(const angle of [1.04,2.1,4.2,5.22]) {
+      g.save();g.rotate(angle);
+      g.font='bold 14px Arial';g.fillStyle='#555458';g.textAlign='center';
+      g.fillText('AX   25   /   18',0,396);g.restore();
+    }
+    g.rotate(.73);
+    g.fillStyle='#d7d2bd';g.fillRect(-34,401,68,18);
+    for(let j=0;j<28;j++) {
+      g.fillStyle='#171717';g.fillRect(-32+j*2.3,402,1.8-j%4*.42,15);
+    }
   });
-  return material(0xffffff,.72,.025,{map});
+  return material(0xffffff,.64,.015,{map});
 }
 
 function rubber() {
-  const m=texture(256,256,(g,w,h)=>{
+  const m=texture(1024,256,(g,w,h)=>{
     let n=1009;
     const rand=()=>((n=n*16807%2147483647)/2147483647);
-    for(let i=0;i<h;i++) {
-      const base=22+rand()*6;
-      for(let j=0;j<w;j++) {
-        const c=Math.floor(base+rand()*6);
-        g.fillStyle='rgb('+c+','+c+','+(c+1)+')'; g.fillRect(j,i,1,1);
+    const pixels=g.createImageData(w,h);
+    for(let j=0;j<h;j++) {
+      const base=26+rand()*4+1.2*Math.sin(j*.24);
+      for(let i=0;i<w;i++) {
+        const d=4*(j*w+i);
+        const c=base+rand()*6+1.2*Math.sin(i*.054+j*.25);
+        pixels.data[d]=c; pixels.data[d+1]=c; pixels.data[d+2]=c+2;pixels.data[d+3]=255;
       }
     }
+    g.putImageData(pixels,0,0);
+    for(let j=0;j<900;j++) {
+      g.fillStyle=rand()<.5?'#b5afaa0f':'#0000002d';
+      g.fillRect(rand()*w,rand()*h,rand()*38+.3,.25+rand()*.7);
+    }
+    for(const y of [52,104,152,204]) for(let i=0;i<10;i++) {
+      g.fillStyle='#0a0a0c'; g.beginPath();g.arc(w*(i+.5)/10,y,1.2,0,tau);g.fill();
+    }
   });
-  m.wrapS=m.wrapT=T.RepeatWrapping; m.repeat.set(8,1);
-  return material(0xffffff,.66,.07,{map:m});
+  m.wrapS=T.RepeatWrapping;
+  return material(0xffffff,.68,.02,{map:m,bumpMap:m,bumpScale:.0011});
 }
 
 function ring(o,m,r,t,z) {
-  return solid(o,new T.TorusGeometry(r,t,8,80),m,[0,0,z]);
+  return solid(o,new T.TorusGeometry(r,t,6,80),m,[0,0,z]);
 }
 
-function wheel(root,m,front,side,tread,wall) {
-  const o=group(root,(front?'Front':'Rear')+(side>0?' right':' left'));
-  const w=front ? .154 : .204;
-  o.position.set(front?1.68:-1.90,.36,(.996-w)*side);
-  if (side<0) o.rotation.y=Math.PI;
+// Circumference on V, so patch() can smooth the seam. Give the tyre crown
+// linearly spaced texture coordinates even through the densely sampled shoulder.
+function revolved(o,m,profile,steps=96) {
+  return patch(o,m,profile.length-1,steps,(u,v)=>{
+    const [r,z]=profile[Math.round(u*(profile.length-1))];
+    return [r*Math.cos(v*tau),r*Math.sin(v*tau),z];
+  },true);
+}
 
-  // The radiused shoulder and the bulged sidewall are separate UV islands.
-  const half=[[0,.36],[w*.55,.3595],[w-.056,.358],[w-.039,.356],
-    [w-.029,.353],[w-.021,.349],[w-.014,.343],[w-.009,.336]];
-  const profile=[...half.slice(1).reverse().map(([z,r])=>[-z,r]),...half];
-  patch(o,tread,96,profile.length-1,(u,v)=>{
-    const [z,r]=profile[Math.round(v*(profile.length-1))];
-    return [Math.cos(u*tau)*r,Math.sin(u*tau)*r,z];
-  });
+function tyre(o,{half:w,tread:t,bead:b},tread,wall) {
+  const half=[[R,0],[R-.0002,t*.53],[R-.0007,t*.86],[.358,t-.005],[.356,t+.003],
+    [.352,w-.013],[.347,w-.009],[.34,w-.006]];
+  const section=[...half.slice(1).reverse().map(([r,z])=>[r,-z]),...half];
+  const {uv,position}=revolved(o,tread,section).geometry.attributes;
+  for (let i=0;i<uv.count;i++) uv.setXY(i,uv.getY(i),.5+position.getZ(i)/(2*w));
+  for (const sign of S) {
+    const profile=[[.34,w-.006],[.331,w-.003],[.32,w-.001],[.307,w],
+      [.29,w-.0003],[.276,w-.0015],[.263,w-.003],[.251,w-.005],
+      [.246,b+.004],[.24,b+.002],[.232,b]];
+    const mesh=revolved(o,wall,profile.map(([r,z])=>[r,sign*z]));
+    const p=mesh.geometry.attributes.position,uv=mesh.geometry.attributes.uv;
+    for(let i=0;i<p.count;i++)
+      uv.setXY(i,.5+p.getX(i)*sign/(2*R),.5+p.getY(i)/(2*R));
+  }
+}
 
-  for(const sign of S) {
-    const p=[[.336,w-.009],[.329,w-.005],[.316,w-.001],[.304,w],
-      [.289,w-.0004],[.27,w-.002],[.254,w-.005],[.245,w-.009],[.235,w-.014]];
-    const mesh=patch(o,wall,96,p.length-1,(u,v)=>{
-      const [r,z]=p[Math.round(v*(p.length-1))];
-      return [r*Math.cos(u*tau),r*Math.sin(u*tau),z*sign];
+// A recessed wheel cover with through-holes, return flanges, a tapered centre
+// recess and a separate centrelock. All distances are relative to the wheel.
+function cover(o,m,{bead:b}) {
+  const z=b+.002;
+  rod(o,m.dark,[0,0,-b],[0,0,b-.050],.233,.233,80);
+  for(const s of S) {
+    revolved(o,m.satin,[[.223,b-.017],[.232,b+.003],[.24,b+.005],
+      [LIP,b+.004],[LIP,b-.004],[.236,b-.011]].map(([r,d])=>[r,d*s]));
+    ring(o,m.titanium,.241,.0011,s*(b+.005));
+  }
+  revolved(o,m.dark,[[.199,z-.004],[.202,z+.001],[.219,z+.002],[.231,z-.002],[.231,z-.015]]);
+  ring(o,m.satin,.212,.0022,z+.002);
+  ring(o,m.carbon,.201,.003,z);
+  const disk=new T.Shape();
+  disk.absarc(0,0,.198,0,tau,false);
+  const bore=(x,y,r)=>{
+    const p=new T.Path();p.absarc(x,y,r,0,tau,true);disk.holes.push(p);
+  };
+  bore(0,0,.094);
+  for (let j=0;j<9;j++) {
+    const a=j*tau/9;
+    bore(.168*Math.sin(a),.168*Math.cos(a),.0127);
+  }
+  bore(0,-.163,.021);
+  solid(o,new T.ExtrudeGeometry(disk,{
+    depth:.004,bevelSize:.001,bevelThickness:.0009,bevelSegments:2,curveSegments:24
+  }),m.orange,[0,0,z-.006]);
+  revolved(o,m.orange,[[.095,z-.002],[.088,z-.004],[.082,z-.011],[.078,z-.021],
+    [.073,z-.029],[.067,z-.034],[.054,z-.035]]);
+  ring(o,m.pearl,.093,.005,z-.0012);
+  ring(o,m.satin,.062,.004,z-.032);
+  rod(o,m.titanium,[0,0,z-.039],[0,0,z-.028],.06,.054,36);
+  rod(o,m.satin,[0,0,z-.029],[0,0,z-.023],.052,.049,32);
+  rod(o,m.gold,[0,0,z-.024],[0,0,z-.01],.044,.041,12);
+  rod(o,m.titanium,[0,0,z-.012],[0,0,z-.006],.035,.032,12);
+  rod(o,m.hole,[0,0,z-.007],[0,0,z-.005],.026,.025,24);
+  ring(o,m.steel,.0248,.0017,z-.005);
+  for(let i=0;i<12;i++) {
+    const a=i*tau/12;
+    const tooth=box(o,m.titanium,[.041*Math.sin(a),.041*Math.cos(a),z-.014],[.008,.009,.014]);
+    tooth.rotation.z=-a;
+  }
+}
+
+// An actual intake aperture, with a rolled lip, dark return and flow dividers.
+// The brake assembly does not spin with the tyre. These positions are relative
+// to the inboard sidewall, with positive d going towards the car centreline.
+function brakes(o,m,at,front) {
+  const scale=front?1:.84;
+  rod(o,m.carbon,at(0,R,-.023),at(0,R,.033),.221,.205,60);
+  rod(o,m.dark,at(0,R,.033),at(0,R,.042),.195,.176,60);
+  rod(o,m.satin,at(0,R,.04),at(0,R,.057),.105,.075,32);
+  const scoop=(a,size,x)=>{
+    const y=power(Math.cos(a),.62),d=power(Math.sin(a),.72);
+    return at(x+.012*y,.362+.007*(x-.215)+.076*scale*y*size,
+      .048+.033*scale*d*size*(1-.16*y));
+  };
+  const lip=(u,v)=>scoop(v*tau,1-.13*u,.215+.005*Math.sin(u*Math.PI));
+  patch(o,m.carbon,6,40,(u,v)=>scoop(v*tau,1+.27*u,.215-.118*u),true);
+  patch(o,m.satin,5,40,lip,true);
+  patch(o,m.dark,4,40,(u,v)=>scoop(v*tau,.87-.07*u,.215-.041*u),true);
+  patch(o,m.hole,2,40,(u,v)=>scoop(v*tau,.8*u,.174),true);
+  for(const h of [-.028,.024])
+    box(o,m.carbon,at(.197,.362+h,.048),[.032,.004,.062*scale]);
+  // Lower and aft louvres on the brake drum exit.
+  for(const [i,a] of (front?[3.32,3.62]:[3.17,3.48,3.78]).entries()) {
+    patch(o,m.carbon,14,4,(u,v)=>{
+      const t=a+.24*u;
+      const r=.211+.021*Math.sin(u*Math.PI)+.018*v;
+      return at(r*Math.cos(t),R+r*Math.sin(t),.012+(.064-i*.006)*v);
     });
-    const {position,uv}=mesh.geometry.attributes;
-    for(let i=0;i<position.count;i++)
-      uv.setXY(i,.5+position.getX(i)*sign/.72,.5+position.getY(i)/.72);
-    ring(o,m.satin,.24,.008,sign*(w-.011));
   }
-  rod(o,m.dark,[0,0,-w+.008],[0,0,w-.019],.239,.239,80);
-  ring(o,m.titanium,.231,.003,w-.007);
-  ring(o,m.ember,.219,.002,w-.008);
-  patch(o,m.carbon,88,12,(u,v)=>{
-    const r=.058+v*.166;
-    return [r*Math.cos(u*tau),r*Math.sin(u*tau),w-.022+.014*Math.sin(v*1.93)];
-  });
-  ring(o,m.satin,.202,.0025,w-.008);
-  ring(o,m.satin,.08,.005,w-.016);
+}
 
-  for(let i=0;i<20;i++) {
-    const a=i*tau/20;
-    const vane=box(o,m.dark,[.193*Math.cos(a),.193*Math.sin(a),w-.007],[.026,.009,.003]);
-    vane.rotation.z=a+.38;
+function deflector(o,m,at,s,badge) {
+  // The front-view section turns upwards beside the intake, then rolls
+  // outwards over the tyre. Radius and inboard offset are coupled to keep
+  // the curved underside clear of the crown along its full chord.
+  const section=spline([
+    [0,.135,.025],[.23,.22,.035],[.4,.302,.056],[.53,.337,.055],
+    [.63,.36,.043],[.73,.38,.019],[.86,.394,-.027],[1,.4,-.085]
+  ]);
+  const surface=(u,v,offset=0)=>{
+    const [r,d]=section(v);
+    const a=mix(.27+.4*v,2.17-.25*v,u);
+    const radius=r+offset-.005*(2*u-1)**2;
+    const sweep=.009*Math.sin(Math.PI*u);
+    return at(radius*Math.cos(a),R+radius*Math.sin(a),d+sweep+offset*(1-v));
+  };
+  patch(o,m.carbon,40,28,surface);
+  patch(o,m.satin,40,28,(u,v)=>surface(u,v,-.004));
+  patch(o,m.satin,40,2,(u,v)=>surface(u,1,-.004*v));
+  for(const u of [0,1])
+    path(o,m.titanium,Array.from({length:25},(_,i)=>surface(u,i/24,-.002)),.0021);
+  patch(o,badge,14,18,(u,v)=>surface(.34+.233*v,.827+s*(.5-u)*.312,.0014));
+}
+
+// Flattened, tapered airfoil fairings around the load-bearing links. End
+// sections are buried in the inboard clevises and outboard upright bosses.
+function link(o,m,p,q,chord,thickness) {
+  patch(o,m.carbon,6,18,(u,v)=>{
+    const t=(1-Math.cos(tau*v))*.5;
+    const width=chord*(1.05-.22*u);
+    return [mix(p[0],q[0],u)+(.45-t)*width,
+      mix(p[1],q[1],u)+Math.sin(tau*v)*thickness*(1.14-.77*t)+(.4-t)*.051*width,
+      mix(p[2],q[2],u)];
+  },true);
+  oval(o,m.satin,p,[.62*chord,thickness*1.34,.026]);
+  oval(o,m.satin,q,[.5*chord,thickness*1.24,.023]);
+}
+
+function suspension(o,m,at,front,mark) {
+  // x from axle, y above road, z from centreline. Both pull rods run
+  // from a low inboard rocker to the upper part of the wheel carrier.
+  const links=front?[
+    [.023,.49,.109, .028,.459,.598, .091,.019],
+    [-.342,.412,.166, -.032,.452,.598, .094,.017],
+    [.078,.323,.083, .042,.284,.598, .079,.016],
+    [-.358,.269,.153, -.043,.272,.598, .087,.016],
+    [-.226,.267,.133, -.012,.425,.585, .044,.012],
+    [.085,.326,.119, .112,.295,.585, .041,.011],
+  ]:[
+    [.427,.411,.123, .028,.479,.511, .095,.021],
+    [-.158,.436,.085, -.034,.477,.511, .085,.017],
+    [.421,.211,.123, .032,.238,.511, .081,.016],
+    [-.146,.234,.092, -.036,.237,.511, .083,.017],
+    [.286,.198,.107, .004,.455,.502, .043,.012],
+    [-.191,.317,.085, -.131,.356,.504, .048,.012],
+  ];
+  for(const [px,py,pz,qx,qy,qz,c,t] of links)
+    link(o,m,at(px,py,pz),at(qx,qy,qz),c,t);
+  const mount=front ? .587 : .497;
+  for(const y of (front ? [.45,.279] : [.47,.233])) {
+    rod(o,m.satin,at(0,y,mount-.012),at(0,y,mount+.04),.03,.046,20);
+    rod(o,m.titanium,at(0,y,mount-.014),at(0,y,mount-.012),.011,.012,6);
   }
-  rod(o,m.satin,[0,0,w-.04],[0,0,w-.014],.066,.061,36);
-  ring(o,m.titanium,.058,.003,w-.013);
-  rod(o,m.titanium,[0,0,w-.02],[0,0,w-.007],.045,.041,12);
-  rod(o,m.gold,[0,0,w-.01],[0,0,w-.002],.035,.031,12);
-  rod(o,m.hole,[0,0,w-.003],[0,0,w],.023,.022,20);
-  ring(o,m.steel,.021,.0015,w);
-
-  const x=front?1.68:-1.9, z=(.996-2*w)*side;
-  rod(root,m.carbon,[x,.36,z],[x,.36,z-side*.058],.215,.192,48);
-  oval(root,m.carbon,[x+.101,.366,z-side*.07],[.139,.112,.066]);
-  oval(root,m.hole,[x+.209,.371,z-side*.079],[.052,.081,.051]);
-
-  if (front) {
-    // Thin brake-duct fairing wraps over the inboard shoulder, with daylight
-    // between the deflector and the tyre.
-    const fair=(u,v,r=.39)=>{
-      const a=mix(.31,2.04,u);
-      return [x+Math.cos(a)*r,.36+Math.sin(a)*r,z+side*(v*.059-.019)];
-    };
-    patch(root,m.carbon,36,4,fair);
-    patch(root,m.satin,36,4,(u,v)=>fair(u,0,.39-v*.053));
-    path(root,m.orange,Array.from({length:13},(_,i)=>fair(i/12,1)),.0038);
-    rod(root,m.satin,[x+.12,.486,z-side*.038],fair(.48,0),.013);
+  if(front) {
+    rod(o,m.satin,at(.08,.326,.128),at(.08,.326,.26),.022,.019,20);
+    for(const d of [.154,.243]) rod(o,m.titanium,at(.08,.326,d),at(.08,.326,d+.004),.023);
+    patch(o,mark,10,6,(u,v)=>{
+      const t=.507+Math.sign(at(0,0,1)[2])*(.5-u)*.52;
+      const chord=.091*(1.05-.22*t), f=.22+.405*v;
+      return at(.023+.005*t+(.45-f)*chord, .49-.031*t+
+        2*Math.sqrt(f*(1-f))*.019*(1.14-.77*f)+(.4-f)*.051*chord+.0014,.109+.489*t);
+    });
+  } else {
+    rod(o,m.satin,at(0,R,.09),at(0,R,.522),.022);
+    for (const end of [.16,.426]) {
+      rod(o,m.carbon,at(0,R,end),at(0,R,end+.065),.039,.034,24);
+      for(let i=0;i<5;i++)
+        rod(o,m.dark,at(0,R,end+i*.012),at(0,R,end+.008+i*.012),.04,.045,24);
+      rod(o,m.titanium,at(0,R,end+.062),at(0,R,end+.068),.037,.037,24);
+    }
   }
 }
 
 export function runningGear(car,m) {
   const tread=rubber(),wall=sidewall();
-  const hub=group(car,'Wheels & uprights'), under=group(car,'Wishbones and half-shafts');
-  for (const s of S) for (const front of [true,false]) {
-    wheel(hub,m,front,s,tread,wall);
-    const x=front?1.68:-1.9;
-    const z=front ? .645 : .552;
-    const attach=(dx,h,d)=>[x+dx,h,s*d];
-    const arms=front ? [
-      [.13,.452,.142, .025,.476,.033],[-.48,.488,.16, -.035,.476,.039],
-      [.113,.263,.14, .043,.24,.034],[-.49,.24,.181, -.042,.24,.042],
-      [-.31,.497,.161, .015,.241,.022],[-.336,.398,.172,-.101,.359,.019]
-    ] : [
-      [.43,.436,.166, .021,.476,.036],[-.16,.41,.113, -.035,.478,.03],
-      [.43,.216,.155, .044,.23,.035],[-.139,.207,.135, -.036,.22,.036],
-      [.27,.469,.13, .012,.234,.023],[-.226,.352,.1,-.136,.382,.023]
-    ];
-    for (const [a,b,c,d,e,f] of arms) {
-      const start=attach(a,b,c),end=attach(d,e,z);
-      path(under,m.carbon,[start,end],f,.51);
-      oval(under,m.satin,start,[f*1.4,f*.81,f]);
-      oval(under,m.titanium,end,[.022,.017,.021]);
-    }
-    if (!front) {
-      rod(under,m.satin,attach(0,.36,.1),attach(0,.36,z),.028);
-      for(let i=0;i<4;i++) rod(under,m.dark,attach(0,.36,.40+i*.013),
-        attach(0,.36,.409+i*.013),.036,.04);
-    }
+  const badge=label((g,w,h)=>{
+    g.beginPath();g.arc(w/2,h/2,w*.47,0,tau);g.fillStyle='#f1f1ee';g.fill();
+    g.beginPath();g.arc(w/2,h/2,w*.432,0,tau);g.fillStyle='#202529';g.fill();
+    apex(g,w*.5,h*.5,w*.78,h*.26,'#ff6c0b');
+  },256,256);
+  const mark=label((g,w,h)=>title(g,'VECTOR',w/2,h/2,w*.96,h*.89,'#f8f6ee'),512,96);
+  const hub=group(car,'Wheels & uprights');
+  const under=group(car,'Pull-rod suspension, wishbones and half-shafts');
+  for(const s of S) for(const a of axles) {
+    const {front,x,half}=a;
+    const wheel=group(hub,(front?'Front':'Rear')+(s>0?' right':' left'));
+    wheel.position.set(x,R,s*(1-half));
+    if(s<0) wheel.rotation.y=Math.PI;
+    tyre(wheel,a,tread,wall);
+    cover(wheel,m,a);
+
+    const at=(dx,y,z)=>[x+dx,y,s*z];
+    const inner=(dx,y,d)=>at(dx,y,1-2*half-d);
+    brakes(hub,m,inner,front);
+    if(front) deflector(hub,m,inner,s,badge);
+    suspension(under,m,at,front,mark);
   }
 }
-

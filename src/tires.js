@@ -12,7 +12,7 @@ export function loadWheels(s, grip = 1) {
     const share = w.front ? C.rollFront : 1 - C.rollFront;
     const transfer = C.mass * C.height * s.transferY * share / (2 * w.y);
     w.load = clamp(axle * .5 - transfer, 0, axle);
-    const surface = typeof grip === 'number' ? grip : grip[i];
+    const surface = typeof grip === 'number' ? grip : grip?.[i];
     w.grip = Number.isFinite(surface) ? clamp(surface, 0, 1.5) : 1;
     w.capacity = peakForce(w.load, w.grip) * (w.front ? .99 : 1.012);
   }
@@ -59,7 +59,9 @@ export function integrateWheel(w, vx, vy, drive, brake, abs) {
       // Pressure controller targets slip; extra cornering demands reserve lateral grip.
       const error = target + slip * Math.sign(vx);
       const limit = w.capacity * r * Math.max(0, 1 - .54 * cornerCost ** 2 + 4.5 * error);
-      applied = Math.min(brake, limit);
+      // Account for residual driveline braking before adding hydraulic pressure.
+      const dragTorque = Math.max(0, -drive * Math.sign(vx));
+      applied = Math.min(brake, Math.max(0, limit - dragTorque));
     }
     const free = w.omega + (drive - w.fx * r) * h;
     w.omega = Math.sign(free) * Math.max(0, Math.abs(free) - applied * h);

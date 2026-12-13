@@ -39,7 +39,12 @@ export function powertrain(s, controls, aids) {
   const request = force * C.radius * s.throttle * cut * (s.shiftRemaining > .04 ? .18 : 1);
   const drive = limitDrive(s, request, aids.traction);
   s.aids.tcActive = drive < request - 1;
-  const coast = (1 - s.throttle) * Math.min(1, rolling / 6) * ratio * 2.1;
+  // Disengage at low driven-wheel speed. Engine braking cannot drive a locked
+  // wheel backwards; ABS can request a further reduction on a slippery surface.
+  const clutch = Math.min(1, rolling / 6, drivenSpeed / 6);
+  const relief = aids.abs && s.brake > 0
+    ? unit((Math.min(left.slip, right.slip) + .18) / .08) : 1;
+  const coast = (1 - s.throttle) * clutch * ratio * 2.1 * relief;
   const torque = drive - coast;
   // Viscous limited-slip coupling transfers torque from the faster wheel.
   const coupling = clamp((left.omega - right.omega) * (9 + drive * .0025),

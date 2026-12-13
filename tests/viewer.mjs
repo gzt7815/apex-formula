@@ -1,6 +1,7 @@
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
+import {validateBytes} from 'gltf-validator';
 import assert from 'node:assert/strict';
 const dir='.checks';
 await mkdir(dir,{recursive:true});
@@ -18,6 +19,26 @@ try {
     await page.screenshot({path:dir+'/'+name+'.png',animations:'disabled'});
   }
   await shot('main');
+  // Exercise the real download. Validate the embedded textures, geometry and
+  // measured pivot positions from the exported model, not a local source copy.
+  const [download]=await Promise.all([
+    page.waitForEvent('download',{timeout:60000}),page.click('#export')
+  ]);
+  assert.equal(download.suggestedFilename(),'APEX-SF25-27.glb');
+  const glb=await readFile(await download.path());
+  const report=await validateBytes(new Uint8Array(glb),{maxIssues:1000});
+  console.log('GLB:',glb.length,'bytes',report.info?.totalTriangleCount,'triangles');
+  if(report.issues.numErrors) console.log(report.issues.messages.slice(0,8));
+  assert.equal(report.issues.numErrors,0);
+  const manifest=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
+  assert.ok(manifest.images.length>=5 && manifest.images.every(image=>image.bufferView!==undefined));
+  const center=name=>manifest.nodes.find(n=>n.name===name).translation;
+  for(const side of ['left','right']){
+    const front=center('Front '+side),rear=center('Rear '+side);
+    assert.ok(Math.abs(front[0]-rear[0]-3.58)<.001);
+    assert.ok(Math.abs(front[1]-.36)<.01 && Math.abs(rear[1]-.36)<.01);
+    assert.ok(Math.abs(Math.abs(front[2])-.820)<.005 && Math.abs(Math.abs(rear[2])-.775)<.005);
+  }
   for(const i of [1,4,2,3]){
     await page.click('[data-view="'+i+'"]');
     assert.equal(await page.getAttribute('[data-view="'+i+'"]','aria-pressed'),'true');

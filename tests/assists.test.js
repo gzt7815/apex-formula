@@ -17,6 +17,8 @@ function approachCorner(braking, { speed=65, distance=210, radius=45, grip=1, ab
 
 test('单开 ABS 不替驾驶员刹车，三档弯前辅助产生不同的入弯速度', () => {
   const off=approachCorner('off'), medium=approachCorner('medium'), full=approachCorner('full');
+  console.log('弯前辅助实测 | 起点 234 km/h，前方 210 m，弯道半径 45 m。关闭 / 中等 / 强，入弯 km/h',
+    [off,medium,full].map(result=>(3.6*result.speed).toFixed(1)));
   assert.equal(off.firstBrake,0);
   assert.ok(off.speed>65 && full.firstBrake>0 && full.firstBrake<210);
   assert.ok(off.speed > medium.speed && medium.speed > full.speed);

@@ -33,6 +33,9 @@ nav{position:absolute;left:50%;transform:translateX(-50%);padding:5px;gap:2px;bo
 nav button{padding:0 clamp(15px,1.6vw,32px);border:0;background:transparent;height:41px;backdrop-filter:none;white-space:nowrap}
 #turn{gap:8px;padding:0 16px}
 #turn svg{width:23px;height:23px}
+.caption{font-weight:500;font-size:12px;color:var(--muted);letter-spacing:.055em;margin-top:14px}
+#notice:not(:empty){position:fixed;left:50%;transform:translateX(-50%);top:5vh;background:var(--active);color:var(--active-ink);padding:9px 15px;border-radius:20px;font-size:13px;pointer-events:none}
+[hidden]{display:none!important}
 #loading{position:fixed;inset:46% 0 auto;text-align:center;color:var(--muted);pointer-events:none}
 @media(max-width:880px),(max-height:540px){
  .hint,#turn span,.brand span,.brand i{display:none}
@@ -56,6 +59,6 @@ nav button{padding:0 clamp(15px,1.6vw,32px);border:0;background:transparent;heig
 @media(max-height:540px){
  header{top:12px}
  footer{bottom:9px}
- .series{display:none}
+ .series,.caption{display:none}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}

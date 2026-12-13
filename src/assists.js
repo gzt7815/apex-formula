@@ -1,4 +1,4 @@
-import { CAR as C, G, unit } from './spec.js';
+import { CAR as C, G, unit, clamp } from './spec.js';
 import { peakForce } from './tires.js';
 
 // Estimate corner entry speed from the predicted lateral grip, including
@@ -23,13 +23,15 @@ export function planBraking(state, corners, level, roadGrip) {
   out.targetSpeed = null;
   out.throttleLimit = 1;
   if (level === 'off' || !corners?.length || state.u < 0) return;
-  const surface = typeof roadGrip === 'number' ? roadGrip : Math.min(...roadGrip);
+  const sampled = Array.isArray(roadGrip) || ArrayBuffer.isView(roadGrip)
+    ? Math.min(...roadGrip) : roadGrip;
+  const surface = Number.isFinite(sampled) ? clamp(sampled, 0, 1.5) : 1;
   const decel = Math.max(.05, surface) * 12.5;
   let limit = Infinity, feedForward = 0;
   for (const c of corners) {
     if (!Number.isFinite(c.radius) || c.radius <= 0 ||
         !Number.isFinite(c.distance) || c.distance < 0) continue;
-    const grip = Number.isFinite(c.grip) ? Math.max(0, c.grip) : surface;
+    const grip = Number.isFinite(c.grip) ? clamp(c.grip, 0, 1.5) : surface;
     const target = entrySpeed(c.radius, grip);
     const remaining = Math.max(0, c.distance - state.speed * .23);
     const allowed = Math.sqrt(target ** 2 + 2 * decel * remaining);
