@@ -32,7 +32,15 @@ try {
   assert.equal(report.issues.numErrors,0);
   const manifest=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
   assert.ok(manifest.images.length>=5 && manifest.images.every(image=>image.bufferView!==undefined));
-  const center=name=>manifest.nodes.find(n=>n.name===name).translation;
+  function center(name) {
+    const node=manifest.nodes.find(n=>n.name===name);
+    assert.ok(node, 'Missing wheel pivot '+name);
+    // glTF allows both decomposed TRS and a column-major transform matrix.
+    const position=node.translation ?? node.matrix?.slice(12,15);
+    assert.ok(position?.length===3 && position.every(Number.isFinite), 'Missing position '+name);
+    console.log(name,'pivot (m)',position);
+    return position;
+  }
   for(const side of ['left','right']){
     const front=center('Front '+side),rear=center('Rear '+side);
     assert.ok(Math.abs(front[0]-rear[0]-3.58)<.001);
