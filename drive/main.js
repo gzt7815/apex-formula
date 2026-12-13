@@ -1,5 +1,8 @@
 import { DrivingSession, RELEASE_SECONDS } from '../src/session.js';
-import { GamepadDriver, PhysicsClock } from '../src/index.js';
+import { PhysicsClock } from '../src/index.js';
+import { devices } from './input.js';
+import { lobby, mapPath, cycle, guides } from './home.js';
+import { levels } from '../src/garage.js';
 import { CAR } from '../src/spec.js';
 import { entrySpeed } from '../src/assists.js';
 import { apex } from '../model/parts/studio.js';
@@ -16,42 +19,74 @@ function stamp(seconds){
   return Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0');
 }
 
-function instruments(session) {
+function instruments(session,input) {
   const {track}=session;
   apex($('logo').getContext('2d'),235,50,470,100,'#ffffff');
-  const path=[];
-  for(let d=0;d<track.length;d+=9) {
-    const p=track.at(d);
-    path.push((d?'L':'M')+p.x+' '+(-p.y));
-  }
-  for(const id of ['outline','route','progress']) $(id).setAttribute('d',path.join(' ')+'Z');
+  const path=mapPath(track);
+  $('map').setAttribute('viewBox',path.viewBox);
+  for(const id of ['outline','route','progress']) $(id).setAttribute('d',path.d);
+  write('track',track.name);
+  $('road').setAttribute('aria-label',track.name);
   $('progress').setAttribute('pathLength',track.length);
   const lamps=Array.from({length:16},()=>$('rev').appendChild(document.createElement('i')));
   const sectors=document.querySelectorAll('.sectors i');
-  const modes=[...document.querySelectorAll('[data-mode]')];
+  const modes=Object.keys(levels).map(mode=>{
+    const b=document.createElement('button');
+    b.dataset.mode=mode;b.textContent=levels[mode][0];$('modes').append(b);return b;
+  });
   let notice='',until=0,lap=1,saved=null;
-  const key='apex.yunling.best.';
+  const prefix='apex.'+track.id+'.'+(session.vehicle.id==='apex'?'':session.vehicle.id+'.')+'best.';
+  const key=()=>prefix+session.mode+'.'+[session.car.assists.braking,session.car.assists.abs,session.car.assists.traction].join('.');
+  const explain=str=>input.active?str.replace('按 R 或点右上角复位','按 '+input.keys.reset+' 复位').replace('按 R','按 '+input.keys.reset)
+    .replace('请升挡','按 '+input.keys.up+' 升挡').replace('先制动减速','先按 '+input.keys.brake+' 减速'):str;
+  function labels(){
+    const k=input.keys;
+    const pairs=[[k.gas,'加速'],[k.brake,'制动'],[k.steer,'转向'],[k.down+' / '+k.up,'降 / 升挡'],[k.camera,'视角']];
+    $('bindings').innerHTML=pairs.map(([a,t])=>'<kbd>'+a+'</kbd>'+t).join(' ');
+    write('keyHelp',pairs.map(([a,t])=>a+' '+t).join('　')+'\n'+
+      k.reset+' 复位　'+k.gear+' 换挡模式　'+k.drs+' 开翼　'+k.boost+' 超车\n'+
+      k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停'+(input.active?'\n十字键 选择　'+k.go+' 确认　'+k.back+' 返回':''));
+    for(const [id,action] of Object.entries({sound:'audio',camera:'camera',recover:'reset',pause:'pause'})){
+      const el=$(id);
+      el.title=el.getAttribute('aria-label')+' '+k[action];
+      el.dataset.key=input.active?k[action]:'';
+    }
+    write('assist',levels[session.mode][0]+' · '+(session.mode==='beginner'?
+      input.active?'左摇杆控制转向，入弯轻推，出弯回中':'入弯按住方向，出弯松开':'绿线加速，黄线收油，红线制动'));
+  }
+  function loadBest(){
+    saved=null;
+    try {
+      const legacy=track.id==='yunling' && session.vehicle.id==='apex' && !Object.keys(session.overrides).length;
+      saved=Number(localStorage.getItem(key()) ?? (legacy?localStorage.getItem(prefix+session.mode):null))||null;
+    } catch {}
+    session.best=saved;
+  }
   function message(value,duration=2.2) {
     notice=value;until=session.elapsed+duration;
   }
   function select(mode) {
     session.setMode(mode);
     modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-    const easy=mode==='beginner';
-    write('help',easy?'系统辅助减速。入弯按住对应方向键，出弯松开。摇杆由你直接控制方向。':
-      '自己判断刹车点和转向幅度。保留防抱死和中等牵引力控制。');
-    write('assist',easy?'入门辅助 · 入弯按住方向，出弯松开':'标准驾驶 · 自主制动');
-    saved=null;
-    try { saved=Number(localStorage.getItem(key+mode)) || null; } catch {}
-    session.best=saved;
+    labels();loadBest();
   }
   modes.forEach(b=>b.onclick=()=>{
-    if(session.mode!==b.dataset.mode) {
+    if(session.mode!==b.dataset.mode || Object.keys(session.overrides).length) {
       select(b.dataset.mode);
       if(session.started) session.invalid=true;
+      update();
     }
   });
   select(session.mode);
+  const strengths={off:'关',medium:'中',full:'强'};
+  for(const [id,name] of [['brakeAid','braking'],['tractionAid','traction'],['absAid','abs']]){
+    $(id).onclick=()=>{
+      const v=session.car.assists[name];
+      session.setAid(name,name==='abs'?!v:cycle(strengths,v));
+      loadBest();update();
+    };
+  }
+  input.change=()=>{labels();update();};
   function update(){
     const {state:s,pose:p,elapsed,invalid}=session;
     const sector=track.sector(p.d);
@@ -59,7 +94,7 @@ function instruments(session) {
       message('上一圈  '+stamp(session.last.time)+(session.last.valid?'':'  ·  无效圈'),4);
       if(session.best && session.best!==saved){
         saved=session.best;
-        try {localStorage.setItem(key+session.mode,saved);} catch {}
+        try {localStorage.setItem(key(),saved);} catch {}
       }
     }
     lap=session.lap;
@@ -81,7 +116,13 @@ function instruments(session) {
     write('shiftMode',manual?'手动':'自动');
     $('dash').classList.toggle('shift',s.gear<8 && s.rpm>=CAR.shiftRPM-280);
     $('incident').hidden=!session.feedback.last;
-    if(session.feedback.last) write('incident','最近提示　'+session.feedback.last);
+    if(session.feedback.last) write('incident','最近提示　'+explain(session.feedback.last));
+    const assists=session.car.assists;
+    write('brakeAid','辅助制动 · '+strengths[assists.braking]);
+    write('tractionAid','牵引力控制 · '+strengths[assists.traction]);
+    write('absAid','防抱死 · '+(assists.abs?'开':'关'));
+    write('lineAid','赛车线 · '+guides[session.guide]);
+    write('help',Object.keys(session.overrides).length?'已自定义辅助。重新选择等级可恢复预设。':levels[session.mode][1]);
     write('charge',Math.round(s.charge*100)+'%');
     $('power').firstElementChild.style.transform='scaleX('+s.charge+')';
     $('brake').style.transform='scaleX('+s.brake+')';
@@ -92,36 +133,38 @@ function instruments(session) {
     const b=track.next(p.d), gap=track.gap(p.d,b);
     const target=Math.round(entrySpeed(b.radius*.81)*3.6);
     const slow=gap<Math.max(0,(s.speed**2-(target/3.6)**2)/26+s.speed*.28);
-    const steering=session.mode==='beginner' && s.speed>5 && gap<s.speed*.87;
-    const release=!steering && session.mode==='beginner' && !p.k && s.speed>5 &&
+    const steering=session.mode==='beginner' && s.speed>5 && gap<s.speed*(input.active?.88:1.38);
+    const release=!steering && session.mode==='beginner' && !track.inBend(p.d) && s.speed>5 &&
       track.turns.some(t=>p.d>=t.end && p.d-t.end<s.speed*RELEASE_SECONDS);
     const recovering=session.feedback.current && session.feedback.priority>=5 &&
       session.feedback.priority!==8;
     $('cue').hidden=!release && !steering;
     $('cue').classList.toggle('release',release);
-    write('cue',release?'松开方向':b.side>0?'按住左转':'按住右转');
+    write('cue',input.active?(release?'摇杆回中':b.side>0?'左摇杆 ←':'左摇杆 →'):
+      release?'松开方向':b.side>0?'按住左转':'按住右转');
     $('call').hidden=!!recovering || (!release && gap>370);
     write('arrow',release?'↑':b.side>0?'↰':'↱');
     write('bend',release?'出弯':'T'+b.label+'   '+(gap?Math.ceil(gap/5)*5+' M':(b.side>0?'左弯':'右弯')));
-    write('advice',release?'回正方向':(s.aids.autoBrake>.01?'辅助制动':slow?'减速':'建议')+'  '+target+' km/h');
+    write('advice',release?'回正方向':(s.aids.autoBrake>.01?'辅助制动':slow?(input.active?input.keys.brake+' 制动':'减速'):'建议')+'  '+target+' km/h');
     $('advice').style.color=slow?'#ff975d':'';
-    write('message',session.feedback.current || (elapsed<until?notice:''));
+    write('message',explain(session.feedback.current) || (elapsed<until?notice:''));
     $('prompt').hidden=session.started || !!session.feedback.current;
-    write('details','云岭  ·  '+(track.length/1000).toFixed(2)+' km  ·  17 弯  ·  '+s.fuel.toFixed(1)+' kg 燃油');
+    write('details',session.vehicle.name+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+s.fuel.toFixed(1)+' kg');
   }
   return {update,message};
 }
 
-function start(){
-  const session=new DrivingSession(),clock=new PhysicsClock(session);
-  const driver=new GamepadDriver(),audio=soundEngine(),hud=instruments(session);
+function start(input,config){
+  const session=new DrivingSession(config.mode,config.track,config.car),clock=new PhysicsClock(session);
+  session.guide=config.guide;
+  const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
   const road=$('road');
-  let view=createView(road,session.track,recoverGraphics);
+  let view=createView(road,session.track,recoverGraphics,session.vehicle);
   if(road.dataset.renderer==='plan') labelPlanView();
   function labelPlanView(){
-    $('track').textContent='云岭 · 轻量';
+    $('track').textContent=session.track.name+' · 轻量';
     $('quality').hidden=true;
-    $('camera').title='切换俯视远近 C';
+    $('camera').title='切换俯视远近 '+input.keys.camera;
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
   let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
@@ -164,7 +207,7 @@ function start(){
   }
   $('pause').onclick=()=>pause(true);
   $('gearbox').onclick=()=>{
-    advance();
+    session.gearChosen=true;
     session.setGearbox(session.gearbox==='auto'?'manual':'auto');
     session.feedback.current='';
     hud.update();
@@ -176,7 +219,13 @@ function start(){
     dirty=true;
   };
   $('resume').onclick=()=>pause(false);
-  $('showroom').onclick=()=>{location.hash='showroom';};
+  $('backHome').onclick=()=>location.reload();
+  $('lineAid').onclick=()=>{
+    session.guide=cycle(guides,session.guide);
+    dirty=true;
+    if(!paused) hud.message('赛车线 · '+guides[session.guide],1.25);
+    hud.update();
+  };
   $('full').hidden=!document.fullscreenEnabled;
   $('full').onclick=async()=>{
     try { if(document.fullscreenElement) await document.exitFullscreen();
@@ -217,7 +266,7 @@ function start(){
         if(sound) audio.unlock();
       }
     }
-    if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover',KeyG:'gearbox'}[e.code])?.click();
+    if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover',KeyG:'gearbox',KeyL:'lineAid'}[e.code])?.click();
   });
   addEventListener('keyup',e=>{if(keys.has(e.code)) advance();keys.delete(e.code);});
   for(const b of document.querySelectorAll('[data-input]')){
@@ -240,11 +289,21 @@ function start(){
   // frames. Keep the 240 Hz solver independent of presentation. Never catch
   // up a suspended tab or run an unbounded backlog after a GPU stall.
   function advance() {
-    if(paused || document.hidden || view.lost?.()) return;
+    if(document.hidden || view.lost?.()) return;
+    const pad=input.poll();
+    if(input.press(9)){pause(!paused,false);return;}
+    if(paused){
+      if(input.active) input.navigate($('menu'),$('resume'),()=>pause(false,false));
+      return;
+    }
+    if(input.press(3)){$('recover').click();return;}
+    if(input.press(2)) $('camera').click();
+    if(input.press(8)) $('gearbox').click();
+    if(input.press(14)) $('sound').click();
+    if(input.press(15)) $('lineAid').click();
     const now=performance.now();
     let seconds=lastSample?Math.min(.5,(now-lastSample)/1000):0;
     lastSample=now;
-    const pad=driver.poll();
     if(padNeedsNeutral && !pad.steer && !pad.throttle && !pad.brake &&
       !pad.overtake && !pad.drs && !pad.upshift && !pad.downshift) padNeedsNeutral=false;
     const digital=Number(held('KeyA','ArrowLeft'))-Number(held('KeyD','ArrowRight'));
@@ -307,7 +366,12 @@ function start(){
   requestAnimationFrame(frame);
 }
 
-try { start(); } catch(error) {
+function failed(error) {
   console.error(error);
+  $('loading').hidden=false;
   $('loading').textContent='赛道画面无法载入，请刷新或尝试其他浏览器。';
 }
+try {
+  const input=devices();
+  lobby(input,config=>{try{ start(input,config); }catch(error){failed(error);}});
+} catch(error) { failed(error); }

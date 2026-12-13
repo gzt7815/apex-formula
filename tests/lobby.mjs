@@ -1,0 +1,68 @@
+import {chromium} from 'playwright';
+import {openSite} from './live.mjs';
+import assert from 'node:assert/strict';
+
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
+try {
+  for(const [i,name,number] of [[1,'上海国际赛车场','08'],[2,'蒙扎国家赛车场','61'],[3,'红牛环','27']]) {
+    const page=await browser.newPage({viewport:{width:920,height:660}});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
+    await page.addInitScript(()=>{
+      let polls=0,value=-1,connected=true;
+      window.fakePad=(key)=>{value=key;connected=key!==-2;return polls;};
+      window.samples=()=>polls;
+      Object.defineProperty(navigator,'getGamepads',{value:()=>{
+        polls++;
+        return connected?[{connected:true,index:0,id:'Xbox Standard',mapping:'standard',axes:[0,0],
+          buttons:Array.from({length:17},(_,i)=>({value:i===value?1:0}))}]:[];
+      }});
+    });
+    const sample=async key=>{
+      const before=await page.evaluate(key=>window.fakePad(key),key);
+      await page.waitForFunction(n=>window.samples()>=n+2,before);
+    };
+    const press=async key=>{await sample(key);await sample(-1);};
+    await openSite(page);
+    await page.waitForSelector('#home');
+    await page.locator('#cars button').nth(i%3).click();
+    await page.locator('#tracks button').nth(i).click();
+    await page.click('#levelChoice');
+    assert.equal(await page.textContent('#levelName'),'练习');
+    await sample(-1);
+    await press(9);
+    await page.waitForSelector('#hud',{timeout:60000});
+    assert.equal(await page.textContent('#track'),name);
+    assert.match(await page.getAttribute('#road canvas','aria-label'),new RegExp(number));
+    assert.match(await page.textContent('#bindings'),/RT/);
+    await press(5);
+    await page.waitForFunction(()=>document.querySelector('#gear').textContent==='2');
+    await press(4);
+    await press(15);
+    await press(9);
+    await page.waitForSelector('#menu');
+    assert.match(await page.textContent('#lineAid'),/仅弯道/);
+    assert.match(await page.textContent('#keyHelp'),/LB/);
+    await press(12);
+    assert.ok(await page.evaluate(()=>document.querySelector('#menu').contains(document.activeElement)));
+    await press(1);
+    await page.waitForSelector('#menu',{state:'hidden'});
+    await sample(7);
+    await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>15);
+    await sample(-1);
+    await press(3);
+    await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)===0);
+    await sample(-2);
+    assert.equal(await page.getAttribute('body','data-controller'),'keys');
+    assert.match(await page.textContent('#bindings'),/Q/);
+    await page.keyboard.press('Escape');
+    await page.click('#absAid');
+    assert.match(await page.textContent('#absAid'),/关/);
+    await page.click('#backHome');
+    await page.waitForSelector('#home');
+    assert.deepEqual(errors,[]);
+    console.log('Live venue and controller',name,number);
+    await page.close();
+  }
+} finally {await browser.close();}

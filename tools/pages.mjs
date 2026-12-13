@@ -25,7 +25,7 @@ const {outputFiles}=await build({stdin:{resolveDir:process.cwd(),contents:`
   } else import('./drive/main.js');`},
   bundle:true,write:false,minify:true,format:'iife',legalComments:'none',target:'es2022'});
 const html=(await read('drive/index.html')).replace('REVISION',sha)
-  .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',await read('drive/style.css'))
+  .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',await read('drive/style.css')+'\n'+await read('drive/home.css'))
   .replace('/*BUNDLE*/',()=>outputFiles[0].text)
   .replace('</body>',()=>'<script type="text/plain" id="licenses">'+credits.join('\n')+'</script></body>');
 await mkdir('dist',{recursive:true});

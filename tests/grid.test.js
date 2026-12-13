@@ -83,3 +83,17 @@ test('五级辅助与独立开关，三辆车的气动及制动设定生效',()=
   });
   assert.ok(drag[1]<drag[0] && drag[0]<drag[2]);
 });
+
+test('提前显示提示后，正常、延迟和持续按键都能回正通过一号弯',()=>{
+  for(const delay of [0,.7,1.25]) {
+    const game=new DrivingSession();
+    const turn=game.track.turns[0];
+    let start=Infinity, end=Infinity;
+    for(let i=0;i<24*240 && game.pose.d<1100;i++){
+      if(!Number.isFinite(start) && turn.start-game.pose.d<game.state.speed*1.38) start=game.elapsed+delay;
+      if(!Number.isFinite(end) && game.pose.d>=turn.end) end=game.elapsed+delay;
+      game.step({axis:game.elapsed>=start && game.elapsed<end?1:0,throttle:1});
+    }
+    assert.ok(game.pose.d>=1100 && !game.invalid,'T1 delay '+delay);
+  }
+});

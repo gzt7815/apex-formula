@@ -38,6 +38,9 @@ export class GamepadDriver {
   #blocked = false;
   #device;
   #lastEffect = -Infinity;
+  buttons=0;
+  edges=0;
+  model='';
 
   constructor({
     steerDeadzone = 0.05, triggerDeadzone = 0.01,
@@ -51,6 +54,8 @@ export class GamepadDriver {
   /** A null sample clears all inputs. A held paddle must be released on reconnect. */
   read(pad) {
     if (!usable(pad)) {
+      this.buttons=this.edges=0;
+      this.model='';
       this.#index = this.#id = undefined;
       this.#up = this.#down = this.#drs = this.#blocked = false;
       this.stopFeedback();
@@ -60,6 +65,12 @@ export class GamepadDriver {
     }
 
     const same = this.#index === pad.index && this.#id === pad.id;
+    this.model=pad.id||'';
+    let buttons=0;
+    for(let i=0;i<Math.min(17,pad.buttons.length);i++)
+      if(strength(pad.buttons[i])>.54) buttons|=1<<i;
+    this.edges=same?buttons & ~this.buttons:0;
+    this.buttons=buttons;
     // Separate make/break thresholds prevent a noisy shoulder button from double shifting.
     const up = strength(pad.buttons[RB]) >= (same && this.#up ? 0.35 : 0.55);
     const down = strength(pad.buttons[LB]) >= (same && this.#down ? 0.35 : 0.55);

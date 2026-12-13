@@ -2,9 +2,10 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCar } from '../model/car.js';
 import { contacts } from '../model/contacts.js';
-import { oval } from '../model/parts/studio.js';
+import { fitDriver } from '../model/parts/driver.js';
 import { buildScenery } from './scenery.js';
 import { mountSpray } from './spray.js';
+import { mountLine } from './line.js';
 import { createPlanView } from './plan-view.js';
 import { renderScale } from '../src/chase.js';
 import { clamp, CAR } from '../src/spec.js';
@@ -38,9 +39,18 @@ function batchFixed(root,pivots) {
 // speed. Each contact band has its own angular speed and dirt pickup.
 function treadShader(mesh) {
   const motion={value:0}, dirt={value:0};
+  const contact={value:new T.Vector4()};
   mesh.material=mesh.material.clone();
   mesh.material.onBeforeCompile=shader=>{
     shader.uniforms.motion=motion;
+    shader.uniforms.contact=contact;
+    shader.vertexShader='uniform vec4 contact;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      vec3 transformed=vec3(position);
+      float height=dot(position.xy,contact.xy);
+      float patchLoad=smoothstep(.25,.35,-height);
+      transformed.xy+=contact.xy*max(0.,-height-contact.z);
+      transformed.z+=patchLoad*(contact.w+sign(position.z)*(.36-contact.z)*.32);
+    `);
     shader.uniforms.dirt=dirt;
     shader.fragmentShader='uniform float motion, dirt;\n'+shader.fragmentShader.replace(
       '#include <map_fragment>',`
@@ -52,14 +62,17 @@ function treadShader(mesh) {
       diffuseColor.rgb*=mix(band,vec3(.23,.15,.067),.66*dirt);
     `);
   };
-  return w=>{
+  return (w,compression)=>{
+    const side=w.y>0?1:-1,spin=side*w.rotation;
+    contact.value.set(Math.sin(spin),Math.cos(spin),CAR.radius-compression,
+      side*clamp(w.fy/600000,-.014,.014));
     motion.value=clamp((Math.abs(w.omega)-10)/83,0,1);
     dirt.value=w.dirt;
   };
 }
 
-function mountCar(scene) {
-  const base=new T.Group(), body=createCar({driving:true}), shade=contacts();
+export function mountCar(scene,vehicle) {
+  const base=new T.Group(), body=createCar({driving:true,vehicle}), shade=contacts();
   scene.add(base);
   base.add(body,shade);
   shade.position.y=.029;
@@ -83,13 +96,7 @@ function mountCar(scene) {
   });
   const flap=body.getObjectByName('DRS hinge');
   const controls=body.getObjectByName('Display and controls');
-  const helmet=new T.Group();
-  helmet.userData.driving=true;
-  body.add(helmet);
-  const enamel=color=>new T.MeshStandardMaterial({color,roughness:.31,metalness:.14});
-  oval(helmet,enamel(0xfff1d6),[-.03,.703,0],[.147,.157,.129]);
-  oval(helmet,enamel(0x152332),[.01,.711,0],[.131,.069,.137]);
-  oval(helmet,enamel(0xff661b),[-.033,.736,0],[.143,.128,.086]);
+  const pilot=fitDriver(body,controls,vehicle.paint);
   // Static studio PBR materials share a lighter shader on track.
   const converted=new Map();
   base.traverse(obj=>{
@@ -106,7 +113,7 @@ function mountCar(scene) {
     }
     obj.material=converted.get(m);
   });
-  batchFixed(body,new Set([flap,controls,helmet]));
+  batchFixed(body,new Set([flap,controls,pilot.driver]));
   for(const wheel of wheels) wheel.tread=treadShader(wheel.band);
   return (s,p)=>{
     base.position.set(s.x,p.z+.003,-s.y);
@@ -117,18 +124,19 @@ function mountCar(scene) {
     body.rotation.set(s.roll,0,s.pitch);
     flap.rotation.z=.54*s.drsOpening;
     controls.rotation.x=-s.steerAngle*5.3;
-    helmet.rotation.z=-.002*s.ax;
+    pilot.pose(s);
     wheels.forEach((wheel,i)=>{
       const w=s.wheels[i];
-      wheel.steer.position.y=CAR.radius+w.hubHeight;
+      const crush=w.grounded?clamp(w.load/(w.tireRate||310000),0,.019):0;
+      wheel.steer.position.y=CAR.radius+(w.grounded?w.roadHeight-crush:w.hubHeight);
       wheel.steer.rotation.y=w.steer;
       wheel.roll.rotation.z=-w.rotation;
-      wheel.tread(w);
+      wheel.tread(w,crush);
     });
   };
 }
 
-export function createView(container,track,onLost) {
+export function createView(container,track,onLost,vehicle) {
   const canvas=document.createElement('canvas');
   const attributes={antialias:true,powerPreference:'high-performance'};
   let context;
@@ -136,11 +144,12 @@ export function createView(container,track,onLost) {
   if(!context || context.isContextLost()) return createPlanView(container,track);
   const renderer=new T.WebGLRenderer({canvas,context,...attributes});
   container.dataset.renderer='3d';
-  renderer.domElement.setAttribute('aria-label','APEX 27 号赛车 · 云岭试车场');
+  renderer.domElement.setAttribute('aria-label',vehicle.name+' · '+track.name);
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
-  const sky=buildScenery(scene,track),pose=mountCar(scene);
+  const sky=buildScenery(scene,track),pose=mountCar(scene,vehicle);
   const spray=mountSpray(scene);
+  const line=mountLine(scene);
   const gl=renderer.getContext();
   let fence=null;
   // Avoid accumulating several stale views on a busy or software GPU. Never
@@ -168,6 +177,7 @@ export function createView(container,track,onLost) {
     const {state:s,pose:p,rig}=session;
     pose(s,p);
     spray(session,canvas.height);
+    line(session);
     const {speed:zoom,pitch}=rig;
     const onboard=mode===1,high=mode===2;
     camera.near=onboard?.075:.45;

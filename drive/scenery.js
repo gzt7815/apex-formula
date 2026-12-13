@@ -265,7 +265,7 @@ export function buildScenery(scene,track) {
     const batch=new Batch();
     for(const b of track.turns) {
       const q=track.at(b.start-n);
-      if(q.k) continue;
+      if(Math.abs(q.k)>.002 || track.inBend(q.d)) continue;
       const y=-b.side*10.6;
       batch.quad(loc(q,y+1.05,.04),loc(q,y-1.05,.04),loc(q,y-1.05,1.22),loc(q,y+1.05,1.22),white);
     }
@@ -303,8 +303,8 @@ export function buildScenery(scene,track) {
         if(gridZone && side===1) outer(ad,.25,1.35,white,5);
         else outer(paintwork,.25,1.35,gridZone?'#e8ecef':i%12<4?'#e96021':'#d1d9d9');
         outer(paintwork,1.35,1.43,ink);
-        if(gridZone || q.k) outer(wire,1.43,3.72,white,2);
-        if(!gridZone) {
+        if(gridZone || Math.abs(q.k)>.002) outer(wire,1.43,3.72,white,2);
+        if(!gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
           const bankHeight=d=>6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
           const near=bankHeight(d),far=bankHeight(d+scale);
           terrain.quad(loc(q,side*w,-.1),loc(r,side*v,-.1),loc(r,side*45,far),loc(q,side*45,near),'#85a34e',3,(i+1)/4,0,i/4);

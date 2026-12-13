@@ -1,6 +1,7 @@
 import { FormulaCar, steerRack } from './vehicle.js';
 import { CAR, DT, clamp, unit, approach, PRESETS } from './spec.js';
 import { garage } from './garage.js';
+import { racingLine } from './racing-line.js';
 import { Circuit, angle, wrap, HALF, KERB } from './circuit.js';
 import { TrackSurface } from './track.js';
 import { ChaseRig } from './chase.js';
@@ -10,7 +11,7 @@ import { selectGear } from './powertrain.js';
 
 // Allow enough time to read the exit cue even at low frame rates. A new
 // approaching turn takes priority on short links between bends.
-export const RELEASE_SECONDS=1.1;
+export const RELEASE_SECONDS=1.45;
 
 // A key is an on/off switch. Limit the rack rate for taps, and give a
 // sustained press progressively more lock. Analogue input bypasses this.
@@ -31,7 +32,7 @@ export function keySteer(session,axis) {
     // radius, with feedback for line error and tyre slip, through the rack.
     // No steering into a bend from neutral, no edits to position or velocity.
     const upcoming=track.next(p.d);
-    const early=axis===upcoming.side && track.gap(p.d,upcoming)<speed*.96;
+    const early=axis===upcoming.side && track.gap(p.d,upcoming)<speed*1.72;
     const releasing=axis && !track.inBend(p.d) && track.turns.some(b=>b.side===axis &&
       p.d>=b.end && p.d-b.end<speed*RELEASE_SECONDS);
     if(axis && (axis*turn>.003 || axis*p.k>0 || early || releasing)) {
@@ -54,6 +55,8 @@ export function keySteer(session,axis) {
 export class DrivingSession {
   constructor(mode='beginner',track=new Circuit(),vehicle=garage[0]) {
     this.track=track;
+    this.line=racingLine(track);
+    this.guide='full';
     this.vehicle=vehicle;
     this.mode=mode;
     this.gearbox=PRESETS[mode].gearbox;

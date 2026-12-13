@@ -9,6 +9,31 @@
 <style>/*STYLE*//*DRIVE*/</style>
 </head>
 <body>
+<section id="home" hidden aria-label="驾驶主页">
+  <nav>
+    <div class="identity"><canvas id="brand" width="470" height="100" aria-label="APEX"></canvas> FORMULA</div>
+    <div><span id="device"></span><button id="gallery">27 号展厅　↗</button></div>
+  </nav>
+  <div class="selection">
+    <article id="garage">
+      <div class="eyebrow"><i></i> TIME TRIAL　 /　单圈练习</div>
+      <h1 id="modelName"></h1>
+      <div id="hero"><span id="carNumber"></span><canvas id="display" aria-label="所选赛车与驾驶员"></canvas></div>
+      <div id="carNote"></div>
+      <div id="cars" aria-label="选择赛车"></div>
+    </article>
+    <aside id="entry">
+      <div class="eyebrow">01　选择赛道</div>
+      <div id="tracks"></div>
+      <div class="eyebrow">02　驾驶设置</div>
+      <button id="levelChoice"><span>驾驶辅助</span><span id="levelName"></span></button>
+      <p id="levelNote"></p>
+      <button id="lineChoice"><span>动态赛车线</span><span id="lineName"></span></button>
+      <button id="launch"><span>开始驾驶</span><span id="goKey"></span></button>
+    </aside>
+  </div>
+  <footer><span id="homeHelp"></span><span>真实赛道采用公开路线数据 · 场景及高程为近似建模</span></footer>
+</section>
 <main id="road" aria-label="云岭试车场"></main>
 <div id="hud" hidden>
   <header>
@@ -34,7 +59,7 @@
     <div><strong id="section">S1</strong><span id="meters"></span></div>
   </aside>
   <div id="prompt">
-    <div class="desktop"><kbd>W</kbd> 加速 <kbd>S</kbd> 制动 <kbd>A</kbd><kbd>D</kbd> 转向 <kbd>Q</kbd><kbd>E</kbd> 降 / 升挡 <kbd>C</kbd> 视角</div>
+    <div class="desktop" id="bindings"></div>
     <div class="mobile">按住油门起步</div>
     <small id="assist"></small>
   </div>
@@ -56,18 +81,19 @@
       <div class="kicker">APEX &nbsp; / &nbsp; TEST SESSION</div>
       <h1>已暂停</h1>
       <p id="details"></p>
-      <div id="modes"><button data-mode="beginner">入门辅助</button><button data-mode="standard">标准驾驶</button></div>
+      <div id="modes"></div>
       <p id="help"></p>
       <div class="options"><button id="gearbox">自动换挡</button><button id="quality">画质 · 原生</button></div>
-      <p class="desktop">W / S 加速与制动 · A / D 转向 · 方向键亦可<br>Q / E 降挡与升挡 · G 切换自动 / 手动<br>C 视角 · R 回到赛道 · X 开翼 · Shift 超车<br>手柄左摇杆转向，RT 加速，LT 制动，LB / RB 换挡</p>
+      <div id="aids"><button id="brakeAid"></button><button id="tractionAid"></button><button id="absAid"></button><button id="lineAid"></button></div>
+      <p id="keyHelp" class="desktop"></p>
       <p class="mobile">点 − / + 接管换挡，可在此切回自动。</p>
       <p id="incident" hidden></p>
-      <div class="options"><button id="restart">重新起跑</button><button id="showroom">赛车展厅</button><button id="full">全屏</button></div>
+      <div class="options"><button id="restart">重新起跑</button><button id="backHome">返回主页</button><button id="full">全屏</button></div>
       <button id="resume">继续驾驶</button>
     </section>
   </div>
 </div>
-<div id="loading" role="status">正在载入云岭试车场…</div>
+<div id="loading" role="status">正在准备赛车…</div>
 <script>/*BUNDLE*/</script>
 </body>
 </html>

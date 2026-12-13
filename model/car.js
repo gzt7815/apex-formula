@@ -39,11 +39,17 @@ function batchParts(root) {
  * Canvas-generated markings need a DOM. The model owns no lights, camera,
  * runtime or dynamics state and can be inspected independently.
  */
-export function createCar({driving=false}={}) {
+export function createCar({driving=false,vehicle}={}) {
   const car = new THREE.Group();
   if(driving) car.userData.driving=true;
   car.name = 'APEX 27 - SF-25 exterior study';
   const m = palette();
+  m.number=vehicle?.number ?? '27';
+  if(vehicle) {
+    car.name=vehicle.name;
+    m.orange.color.setHex(vehicle.paint);
+    m.ember.color.setHex(vehicle.trim);
+  }
   floor(car,m);
   monocoque(car,m);
   sidepods(car,m);
@@ -52,6 +58,13 @@ export function createCar({driving=false}={}) {
   frontWing(car,m);
   rearWing(car,m);
   runningGear(car,m);
+  if(vehicle) {
+    const rear=car.getObjectByName('Single-pylon rear wing & DRS');
+    // Change chord around the pylon, keeping the wheelbase unchanged.
+    rear.scale.x=vehicle.wing;
+    rear.position.x=-2.52*(1-vehicle.wing);
+    car.getObjectByName('Overbite sidepod intakes and downwash channels').scale.z=vehicle.pod;
+  }
   batchParts(car);
   return car;
 }

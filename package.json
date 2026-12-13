@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/pages.mjs",
     "test": "node --import ./tests/live.mjs --test tests/*.test.js && npm run test:browser",
-    "test:browser": "node tests/browser.mjs && node tests/viewer.mjs && node tests/drive.mjs && node tests/performance.mjs"
+    "test:browser": "node tests/browser.mjs && node tests/viewer.mjs && node tests/drive.mjs && node tests/lobby.mjs && node tests/performance.mjs"
   },
   "devDependencies": {
     "@fontsource/barlow-condensed": "5.3.1",

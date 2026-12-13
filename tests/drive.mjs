@@ -9,6 +9,10 @@ try {
   page.on('pageerror',e=>{console.log(e);errors.push(e.message);});
   page.on('console',m=>{if(m.type()==='error'){console.log(m.text());errors.push(m.text());}});
   await openSite(page);
+  await page.waitForSelector('#home');
+  assert.equal(await page.locator('#tracks button').count(),4);
+  assert.equal(await page.locator('#cars button').count(),3);
+  await page.click('#launch');
   await page.waitForSelector('#hud',{timeout:60000});
   await page.waitForSelector('#road canvas');
   assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
@@ -85,10 +89,11 @@ try {
   const run=Date.now();
   await page.keyboard.down('w');
   try {
-    await page.getByText('按住左转',{exact:true}).waitFor({state:'visible',timeout:45000});
+    const cue=label=>document.getElementById('cue').textContent===label && !!document.getElementById('cue').offsetWidth;
+    await page.waitForFunction(cue,'按住左转',{polling:20,timeout:45000});
     await page.keyboard.down('a');
     console.log('T1 turn in',JSON.stringify(await readInstruments()));
-    await page.getByText('松开方向',{exact:true}).waitFor({state:'visible',timeout:12000});
+    await page.waitForFunction(cue,'松开方向',{polling:20,timeout:12000});
   } catch (error) {
     console.log('T1 cue timeout',JSON.stringify(await readInstruments()));
     throw error;
@@ -116,6 +121,7 @@ try {
     };
   });
   await openSite(plan);
+  await plan.click('#launch');
   await plan.waitForSelector('#road[data-renderer="plan"] canvas');
   await plan.waitForSelector('#hud');
   assert.match(await plan.locator('#track').textContent(),/轻量/);
@@ -162,6 +168,7 @@ try {
     }];}});
   });
   await openSite(lost);
+  await lost.click('#launch');
   await lost.waitForSelector('#hud',{timeout:60000});
   assert.equal(await lost.locator('#road').getAttribute('data-renderer'),'3d');
   await lost.evaluate(()=>window.setTestThrottle(1));

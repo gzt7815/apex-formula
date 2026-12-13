@@ -1,5 +1,6 @@
 import { angle, HALF, KERB, GRAVEL } from '../src/circuit.js';
 import { clamp } from '../src/spec.js';
+import { lineColor } from '../src/racing-line.js';
 
 // The same survey and wheel pose as the 3D view, drawn in metres. No secondary
 // track geometry, collision rules, timing or input logic in the fallback.
@@ -50,7 +51,7 @@ function circuitDrawing(track) {
   return {tarmac,shoulder,runoff,boundaries,edges,kerbs,grid};
 }
 
-function drawCar(ctx,s) {
+function drawCar(ctx,s,color) {
   ctx.save();
   ctx.translate(s.x,s.y);
   ctx.rotate(s.heading);
@@ -73,7 +74,7 @@ function drawCar(ctx,s) {
   ctx.fillStyle='#141c24';
   ctx.fillRect(2.16,-1.01,.36,2.02);
   ctx.fillRect(-2.66,-.88,.4,1.76);
-  ctx.fillStyle='#fd6c2a';
+  ctx.fillStyle=color;
   ctx.beginPath();
   ctx.moveTo(2.47,-.16);ctx.lineTo(.91,-.29);ctx.lineTo(.27,-.68);
   ctx.lineTo(-1.31,-.57);ctx.lineTo(-2.54,-.25);ctx.lineTo(-2.54,.25);
@@ -91,7 +92,7 @@ export function createPlanView(container,track) {
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx) throw Error('Canvas 2D unavailable');
   canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label','APEX 27 号赛车 · 云岭试车场轻量俯视');
+  canvas.setAttribute('aria-label',track.name+' · 轻量俯视');
   container.append(canvas);
   container.dataset.renderer='plan';
   const paths=circuitDrawing(track);
@@ -140,7 +141,16 @@ export function createPlanView(container,track) {
       ctx.fillRect(x-size*.5,y-size*.5,size,size);
     });
     ctx.globalAlpha=1;
-    drawCar(ctx,s);
+    if(session.guide!=='off') {
+      for(let d=0;d<165;d+=4){
+        const p=session.line.at(session.pose.d+d);
+        if(session.guide==='corners' && !p.corner) continue;
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.direction);
+        ctx.fillStyle=lineColor(p,s.speed,d);
+        ctx.fillRect(-1.3,-.51,2.6,1.02);ctx.restore();
+      }
+    }
+    drawCar(ctx,s,session.vehicle.accent);
     ctx.restore();
   }
   resize();
