@@ -31,6 +31,14 @@
 
 如果浏览器无法启用 WebGL 2，试车场会自动改用轻量俯视画面。按 C 可切换远近；车辆、路面抓地、辅助开关和单圈计时与三维模式共用同一套逻辑。试驾途中若三维画面中断，系统会暂停当前圈并切为轻量画面，点击「继续驾驶」可从原位接着跑；手柄回中并松开扳机后才重新接管。展厅仍需要 WebGL 2。
 
+### 分站资料
+
+取不同年份公开资料中能核对的路段作为参考，布置起止距离仍按游戏路线估算。
+
+- [FIA 蒙扎赛前资料](https://www.fia.com/sites/default/files/2017_italian_preview.pdf#page=1)记录了 4、8、11 号弯的吸能模块。
+- [FIA 奥地利赛前资料](https://www.fia.com/sites/default/files/2017_austrian_preview.pdf#page=1)记录了 4、7、8 号弯的轮胎墙。按 [2024 年赛道调整说明](https://www.fia.com/news/f1-ringing-changes-how-fia-finding-limit-red-bull-ring-thanks-key-circuit-updates)，9、10 号弯出口左侧路肩后接 2.5 米砂石带，1、3、4、6 号弯也缩短了白线到砂石的距离。
+- [FIA 中国站赛会说明](https://www.fia.com/system/files/decision-document/2026_chinese_grand_prix_-_race_directors_competition_notes_.pdf#page=8)提及上海 7 号弯左侧的轮胎墙。
+
 ## 赛车展厅
 
 拖动旋转赛车，滚轮缩放。数字键 1–5 切换视角，空格控制自动旋转，L 切换灯光，R 复位，F 切换全屏。

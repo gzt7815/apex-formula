@@ -132,15 +132,30 @@ export class Circuit {
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
     return this.bends.some(b=>d>=b.start-12 && d<=b.end+18);
   }
-  apron(distance) {
+  gravelStrip(distance,side) {
+    if(this.id!=='spielberg' || !side) return 0;
+    const step=this.length/Math.ceil(this.length/2);
+    const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
+    // FIA 2024 Austrian GP. Outside exits only, on the same panels as the
+    // painted kerb. The two final bends have a measured 2.5 m gravel strip.
+    for(const t of this.turns) if(side===-t.side && d>=t.apex && d<=t.end+18) {
+      if(t.id===9 || t.id===10) return 2.5;
+      if([1,3,4,6].includes(t.id)) return GRAVEL-KERB;
+    }
+    return 0;
+  }
+  apron(distance,side=0) {
     const d=wrap(distance,this.length);
+    if(this.gravelStrip(d,side)) return KERB;
     return this.kerb(d)?KERB+.77:Math.min(d,this.length-d)<210?HALF+.78:HALF;
   }
   material(distance,offset) {
     const a=Math.abs(offset);
     if(a<=HALF) return 'asphalt';
     if(a<KERB && this.kerb(distance)) return 'kerb';
-    if(a<this.apron(distance)) return 'asphalt';
+    const side=Math.sign(offset);
+    if(a>=KERB && a<KERB+this.gravelStrip(distance,side)) return 'gravel';
+    if(a<this.apron(distance,side)) return 'asphalt';
     if(a<GRAVEL) return 'grass';
     return 'gravel';
   }

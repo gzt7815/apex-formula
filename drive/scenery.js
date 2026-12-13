@@ -427,7 +427,9 @@ export function buildScenery(scene,track) {
         const kerb=track.kerb(midpoint);
         if(kerb) {
           band(paintwork,HALF,KERB,.024,i%2?'#f13a30':white);
-          band(paintwork,KERB,KERB+.77,.012,apron);
+          const gravel=track.gravelStrip(midpoint,side);
+          if(gravel) band(bed,KERB,KERB+gravel,.003,'#f4dcb6',2);
+          else band(paintwork,KERB,KERB+.77,.012,apron);
         }
         band(terrain,8,GRAVEL,-.008,(i%16<8)?'#9abb52':'#a0bf5c',4);
         if(w>GRAVEL || v>GRAVEL)

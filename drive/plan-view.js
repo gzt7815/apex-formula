@@ -22,8 +22,8 @@ function circuitDrawing(track) {
     p.addPath(path(inside));
     return p;
   }
-  const tarmac=ribbon(d=>track.apron(d),d=>-track.apron(d));
-  const shoulder=ribbon(d=>Math.min(GRAVEL,track.wall(d)),d=>-Math.min(GRAVEL,track.wall(d)));
+  const tarmac=ribbon(d=>track.apron(d,1),d=>-track.apron(d,-1));
+  const shoulder=ribbon(d=>Math.min(GRAVEL,protection(track,d,1).width),d=>-Math.min(GRAVEL,protection(track,d,-1).width));
   const runoff=ribbon(d=>protection(track,d,1).width,d=>-protection(track,d,-1).width);
   const boundaries=Object.fromEntries(Object.keys(barriers).map(id=>[id,new Path2D()]));
   for(const side of [-1,1]){
@@ -36,6 +36,7 @@ function circuitDrawing(track) {
   }
   const edges=[path(()=>HALF-.29),path(()=>-HALF+.29)];
   const kerbs=[new Path2D(),new Path2D()];
+  const strips=new Path2D();
   const stripe=track.length/Math.ceil(track.length/2);
   for(let d=0,j=0;d<track.length;d+=stripe,j++){
     const end=Math.min(d+stripe,track.length);
@@ -47,6 +48,12 @@ function circuitDrawing(track) {
       p.moveTo(quad[0].x,quad[0].y);
       quad.slice(1).forEach(q=>p.lineTo(q.x,q.y));
       p.closePath();
+      const width=track.gravelStrip((d+end)*.5,side);
+      if(width) {
+        const a=track.at(d,side*(KERB+width)),b=track.at(end,side*(KERB+width));
+        strips.moveTo(quad[3].x,quad[3].y);strips.lineTo(quad[2].x,quad[2].y);
+        strips.lineTo(b.x,b.y);strips.lineTo(a.x,a.y);strips.closePath();
+      }
     }
   }
   const grid=new Path2D();
@@ -57,7 +64,7 @@ function circuitDrawing(track) {
     grid.lineTo(q.x+1.8*q.c-1.12*q.s,q.y+1.8*q.s+1.12*q.c);
     grid.lineTo(q.x-1.8*q.c-1.12*q.s,q.y-1.8*q.s+1.12*q.c);
   }
-  return {tarmac,shoulder,runoff,boundaries,edges,kerbs,grid};
+  return {tarmac,shoulder,runoff,boundaries,edges,kerbs,strips,grid};
 }
 
 function drawCar(ctx,s,color) {
@@ -130,6 +137,7 @@ export function createPlanView(container,track) {
     ctx.fillStyle='#857866';ctx.fill(paths.runoff,'evenodd');
     ctx.fillStyle='#345146';ctx.fill(paths.shoulder,'evenodd');
     ctx.fillStyle='#2a303b';ctx.fill(paths.tarmac,'evenodd');
+    ctx.fillStyle='#bfa477';ctx.fill(paths.strips);
     ctx.lineJoin='round';ctx.lineCap='round';
     for(const [id,path] of Object.entries(paths.boundaries)){
       ctx.strokeStyle=barriers[id].color;ctx.lineWidth=barriers[id].stroke+.29;

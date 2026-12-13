@@ -87,6 +87,26 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
   }
 });
 
+test('分站护墙和红牛环末两弯出口左侧 2.5 米砂石带',()=>{
+  const sh=venue('shanghai'),it=venue('monza'),at=venue('spielberg');
+  const turn=(track,label)=>track.turns.find(t=>t.label===label);
+  assert.equal(protection(sh,turn(sh,'07').apex,1).type,'tyres');
+  for(const [track,labels,type] of [[at,['04','07','08'],'tyres'],[it,['04','08','11'],'blocks']]){
+    for(const label of labels){
+      const b=turn(track,label);
+      assert.equal(protection(track,b.apex,-b.side).type,type);
+    }
+  }
+  for(const label of ['09','10']){
+    const d=turn(at,label).end;
+    assert.equal(at.material(d,9.34),'kerb');
+    assert.equal(at.material(d,9.36),'gravel');
+    assert.equal(at.material(d,11.84),'gravel');
+    assert.equal(at.material(d,11.86),'grass');
+    assert.equal(at.material(d,-9.36),'asphalt');
+  }
+});
+
 test('相同法向速度撞击四种护墙，回弹、压缩量、损伤和反馈对应实际材质',()=>{
   const session=new DrivingSession('standard');
   const track=session.track;
