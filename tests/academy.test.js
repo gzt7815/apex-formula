@@ -10,7 +10,7 @@ const sample=(run,extra={})=>run.step({state:{speed:62,gear:3,tow:.5},input:{thr
 
 test('九个关卡分成单车和多车，滚动起点、长度及适用赛道合理',()=>{
   assert.equal(challenges.length,9);
-  assert.equal(new Set(challenges.map(c=>c.id)).size,8);
+  assert.equal(new Set(challenges.map(c=>c.id)).size,challenges.length);
   assert.equal(challenges.filter(c=>c.group==='race').length,4);
   const tracks=new Map(['yunling','monza','spielberg'].map(id=>[id,venue(id)]));
   for(const c of challenges){
