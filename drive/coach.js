@@ -25,10 +25,11 @@ export function mountLessonUI(session,input,change) {
       for(const b of buttons)b.setAttribute('aria-pressed',lesson===b.dataset.lesson);
       for(const b of document.querySelectorAll('#modes button,#gearbox,#brakeAid,#stabilityAid,#absAid,#tractionAid'))b.disabled=demo || (b.id==='gearbox' && !!session.challenge?.manual);
       $('lineAid').disabled=session.assisted;
-      write('lessonHelp',lessonNotes[lesson]);
       $('hud').dataset.lesson=lesson;
       previous=lesson;
     }
+    const handover=session.lastHandover;
+    write('lessonHelp',handover?handover.reason+'接管 · 已切换至自主练习。'+lessonNotes[lesson]:lessonNotes[lesson]);
     if(lastGear!==s.gear){
       if(s.gear<lastGear){
         if(elapsed>gearTime || lastGear>=gearFrom)gearFrom=lastGear;
@@ -92,6 +93,10 @@ export function mountLessonUI(session,input,change) {
     }
     if(started && inZone && s.downQueue.length)tip='等待转速降低，再接合下一挡';
     if(started && inZone && !manual && elapsed<gearTime)badge=gearFrom+' → '+s.gear+' 挡';
+    if(handover&&elapsed-handover.time<1.8){
+      head=handover.reason+'接管';
+      tip='现在由你控制转向、油门和刹车。赛车不复位。';
+    }
     write('course',lead+'  T'+corner);
     write('stage',head);write('lessonGear',badge);write('lessonHint',tip);
     $('coach').dataset.phase=started?phase:'grid';

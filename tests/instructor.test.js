@@ -46,7 +46,11 @@ test('循线保留踏板和拨片，转向立即接管，自动示范可以用�
   game.setLesson('demo');
   game.step({brake:.25});
   assert.equal(game.lesson,'coach');
-  assert.match(game.feedback.current,/制动接管/);
+  assert.equal(game.lastHandover?.reason,'制动');
+  assert.match(game.feedback.current,/降挡会超转/,'换模式不应盖过仍有效的高优先级机械警告');
+  assert.ok(Math.abs(game.elapsed-game.lastHandover.time-1/240)<1e-8);
+  game.restart();
+  assert.equal(game.lastHandover,null);
 });
 
 for(const [id,car,lesson] of [['shanghai',1,'demo'],['monza',2,'follow']]){

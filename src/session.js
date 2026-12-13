@@ -101,6 +101,7 @@ export class DrivingSession {
     this.exitHold=null;
     this.rack=0;
     this.lesson=lesson;
+    this.lastHandover=null;
     if(!this.started)this.invalid=this.assisted;
     if(this.assisted) {
       this.guide='full';
@@ -147,6 +148,7 @@ export class DrivingSession {
     this.rig=new ChaseRig(this.state,this.pose);
     this.spray=new Spray();
     this.feedback=new DriverFeedback();
+    this.lastHandover=null;
   }
   setGearbox(gearbox) {
     this.state.downQueue.length=0;
@@ -267,7 +269,7 @@ export class DrivingSession {
       const reason=turning?'转向':this.lesson!=='demo'?'':paddle?'拨片':input.brake>.06?'制动':'';
       if(reason) {
         this.setLesson('coach');
-        this.feedback.alert(this.state,reason+'接管 · 已切换至自主练习',3,1.9);
+        this.lastHandover={reason,time:this.elapsed};
       }
       else if(this.started || input.throttle>0)input=instructor(this,input);
     }

@@ -80,7 +80,7 @@ try {
       await page.waitForFunction(()=>document.querySelector('#course').textContent.includes('练习'));
       await page.keyboard.up('s');
       await page.keyboard.press('Escape');
-      assert.match(await page.textContent('#incident'),/制动接管/);
+      assert.match(await page.textContent('#lessonHelp'),/制动接管/);
       await page.click('#lessonMenu [data-lesson=demo]');
       await sample(6);
       await page.click('#restart');
