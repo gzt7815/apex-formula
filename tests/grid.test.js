@@ -99,11 +99,35 @@ test('分站护墙和红牛环末两弯出口左侧 2.5 米砂石带',()=>{
   }
   for(const label of ['09','10']){
     const d=turn(at,label).end;
-    assert.equal(at.material(d,9.34),'kerb');
-    assert.equal(at.material(d,9.36),'gravel');
-    assert.equal(at.material(d,11.84),'gravel');
-    assert.equal(at.material(d,11.86),'grass');
-    assert.equal(at.material(d,-9.36),'asphalt');
+    const edge=at.halfWidth(d)+1.35;
+    assert.equal(at.material(d,edge-.01),'kerb');
+    assert.equal(at.material(d,edge+.01),'gravel');
+    assert.equal(at.material(d,edge+2.49),'gravel');
+    assert.equal(at.material(d,edge+2.51),'grass');
+    assert.equal(at.material(d,-edge-.01),'asphalt');
+  }
+});
+
+test('分站宽度、高差、倾角与驾驶重力方向，三维路肩按轮胎所在侧采样',()=>{
+  for(const [id,range,lo,hi] of [['shanghai',7.4,13,20],['monza',12.8,10,12],['spielberg',65,12,13]]){
+    const track=venue(id),g=new DrivingSession('standard',track);
+    let low=Infinity,high=-Infinity,narrow=Infinity,wide=0,bank=0,up=0,down=0;
+    for(let d=0;d<track.length;d+=1.5){
+      const p=track.at(d);
+      low=Math.min(low,p.z);high=Math.max(high,p.z);narrow=Math.min(narrow,p.edge*2);wide=Math.max(wide,p.edge*2);
+      up=Math.max(up,p.slope);down=Math.min(down,p.slope);
+      if(Math.abs(p.cross)>bank) {bank=Math.abs(p.cross);g.pose=p;}
+      assert.equal(track.material(d,p.edge-.01),'asphalt');
+      const k=track.kerbSpec(d,1);
+      if(k) assert.ok(track.kerbHeight(d,p.edge+k.width*.5)>0);
+    }
+    console.log('Terrain',id,JSON.stringify({range:high-low,narrow,wide,bank,up,down}));
+    assert.ok(Math.abs(high-low-range)<.025 && bank>.02);
+    assert.ok(narrow>=lo-.001 && wide<=hi+.001 && wide>narrow+.4);
+    const p=g.pose;
+    g.state.heading=p.heading;
+    assert.ok(Math.abs(track.at(p.d,2).z-track.at(p.d,-2).z-p.cross*4)<1e-5);
+    assert.ok(Math.abs(Math.tan(g.sample().bank)+p.cross)<1e-5);
   }
 });
 

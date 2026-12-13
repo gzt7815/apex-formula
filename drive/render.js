@@ -119,8 +119,9 @@ export function mountCar(scene,vehicle) {
   for(const wheel of wheels) wheel.tread=treadShader(wheel.band);
   return (s,p)=>{
     base.position.set(s.x,p.z+.003,-s.y);
-    base.rotation.set(Math.atan(p.slope*Math.sin(p.heading-s.heading)),s.heading,
-      Math.atan(p.slope*Math.cos(p.heading-s.heading)),'YZX');
+    const a=s.heading-p.heading,c=Math.cos(a),sn=Math.sin(a),cross=p.cross??0;
+    base.rotation.set(Math.atan(cross*c-p.slope*sn),s.heading,
+      Math.atan(p.slope*c+cross*sn),'YZX');
     const compression=s.wheels.reduce((total,w)=>total+w.staticTravel*.25,0);
     body.position.y=s.suspension.heave-compression;
     body.rotation.set(s.roll,0,s.pitch);

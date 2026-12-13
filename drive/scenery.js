@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { apex, texture, title } from '../model/parts/studio.js';
-import { HALF, KERB, GRAVEL } from '../src/circuit.js';
+import { HALF, GRAVEL } from '../src/circuit.js';
 import { protection } from '../src/barriers.js';
 
 const tau=Math.PI*2;
@@ -159,7 +159,8 @@ function panorama(scene,rng,track) {
   return dome;
 }
 
-const loc=(q,y,h=0,x=0)=>[q.x-y*q.s+x*q.c,q.z+h,-q.y-y*q.c-x*q.s];
+const loc=(q,y,h=0,x=0)=>[q.x-y*q.s+x*q.c,
+  q.z+h+(q.cross||0)*Math.sign(y)*Math.min(Math.abs(y),(q.edge??HALF)+2),-q.y-y*q.c-x*q.s];
 const grid=(x,y,z)=>[x,z,-y];
 
 // Four panels in one atlas. The top of a tyre bundle shows the open cores,
@@ -334,8 +335,9 @@ function paddock(scene,solid,ads,rng,track) {
     line(x,y,.12,2.7);line(x-.73,y+1.34,1.48,.10);line(x-.73,y-1.34,1.48,.10);
     line(x+.47,y,.12,.84,'#f2c939');
   }
+  const tileWidth=track.halfWidth(0)/20;
   for(let i=0;i<40;i++) for(let j=0;j<2;j++)
-    box(.4*j,-7.8+i*.4,.013,.4,.4,.008,(i+j)%2?ink:white);
+    box(tileWidth*j,(i-19.5)*tileWidth,.013,tileWidth,tileWidth,.008,(i+j)%2?ink:white);
   b.mesh(scene,solid);ad.mesh(scene,ads);
 }
 
@@ -403,7 +405,7 @@ export function buildScenery(scene,track) {
     for(const b of track.turns) {
       const q=track.brakeBoard(b,n);
       if(!q) continue;
-      const y=-b.side*10.6;
+      const y=-b.side*((q.edge??HALF)+2.6);
       batch.quad(loc(q,y+1.05,.04),loc(q,y-1.05,.04),loc(q,y-1.05,1.22),loc(q,y+1.05,1.22),white);
     }
     batch.mesh(scene,material);
@@ -415,30 +417,39 @@ export function buildScenery(scene,track) {
     for(let i=k;i<Math.min(steps,k+110);i++){
       const d=i*scale,q=track.at(d),r=track.at(d+scale);
       const midpoint=d+scale/2;
-      const strip=(batch,a,b,h,col,u=1,v=1,x=0,y=0)=>
-        batch.quad(loc(q,a,h),loc(q,b,h),loc(r,b,h),loc(r,a,h),col,u,v,x,y);
-      strip(surface,HALF,-HALF,0,0xffffff,1,(i+1)/10,0,i/10);
+      const edge=q.edge??HALF,next=r.edge??HALF;
+      surface.quad(loc(q,edge),loc(q,-edge),loc(r,-next),loc(r,next),white,1,(i+1)/10,0,i/10);
       const gridZone=Math.min(midpoint,track.length-midpoint)<210;
       for(const side of [-1,1]){
         const {width:w}=protection(track,d,side),{width:v}=protection(track,d+scale,side);
         const {type}=protection(track,midpoint,side);
-        const band=(batch,a,b,h,col,rep=1)=>strip(batch,side*a,side*b,h,col,1,(i+1)/rep,0,i/rep);
-        band(paintwork,7.79,8,.012,white);
-        const kerb=track.kerb(midpoint);
+        const band=(batch,a,b,h,col,rep=1,h1=h,b1=b)=>batch.quad(loc(q,side*(edge+a),h),
+          loc(q,side*(edge+b),h1),loc(r,side*(next+b1),h1),loc(r,side*(next+a),h),col,1,(i+1)/rep,0,i/rep);
+        band(paintwork,-.19,0,.012,white);
+        const kerb=track.kerbSpec(midpoint,side);
         if(kerb) {
-          band(paintwork,HALF,KERB,.024,i%2?'#f13a30':white);
+          const width=kerb.width,top=kerb.rise*(1-kerb.rib);
+          const col=track.id==='monza'?['#dd2926',white,'#008357'][i%3]:i%2?'#e82f27':white;
+          band(paintwork,0,width/6,.008,col,1,top);
+          band(paintwork,width/6,width*.62,top,col);
+          band(paintwork,width*.62,width*.84,top,kerb.second?'#f2bf35':col,1,top+(kerb.second||0));
+          band(paintwork,width*.84,width,top+(kerb.second||0),col,1,.009);
           const gravel=track.gravelStrip(midpoint,side);
-          if(gravel) band(bed,KERB,KERB+gravel,.003,'#f4dcb6',2);
-          else band(paintwork,KERB,KERB+.77,.012,apron);
+          if(gravel) band(bed,width,width+gravel,.006,'#f4dcb6',2);
+          else band(paintwork,width,width+.77,.009,apron);
         }
-        band(terrain,8,GRAVEL,-.008,(i%16<8)?'#9abb52':'#a0bf5c',4);
+        const turf=i%16<8?'#9abb52':'#a0bf5c';
+        // Follow the crossfall to the end of the apron. A single strip to
+        // the gravel would cut through the low side of a banked corner.
+        band(terrain,0,2,-.011,turf,4);
+        band(terrain,2,GRAVEL-edge,-.011,turf,4,-.011,GRAVEL-next);
         if(w>GRAVEL || v>GRAVEL)
           bed.quad(loc(q,side*GRAVEL,-.01),loc(q,side*Math.max(GRAVEL,w),-.01),
             loc(r,side*Math.max(GRAVEL,v),-.01),loc(r,side*GRAVEL,-.01),
             '#f4dcb6',Math.max(.1,(w+v-2*GRAVEL)/8),(i+1)/2,0,i/2);
         if(gridZone && !kerb) {
-          band(paintwork,8,8.78,.012,apron);
-          if(i%4===0) band(paintwork,8,8.16,.014,'#f2f6f7');
+          band(paintwork,0,.78,.012,apron);
+          if(i%4===0) band(paintwork,0,.16,.014,'#f2f6f7');
         }
         const outer=(batch,h0,h1,col,span=1,y=0)=>batch.quad(
           loc(q,side*w,h0),loc(r,side*v,h0),loc(r,side*v,h1),loc(q,side*w,h1),col,

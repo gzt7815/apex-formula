@@ -1,6 +1,7 @@
 import { Circuit, wrap, angle } from './circuit.js';
 import { routes } from './routes.js';
 import { clamp } from './spec.js';
+import { sectionAt, prepareSections } from './sections.js';
 
 // Distances below are annotations on the source survey, before start-line
 // translation. Adjacent turns of the same handedness share a driving cue.
@@ -8,13 +9,13 @@ export const venues=[
   {id:'yunling',name:'云岭试车场',place:'中国 · 原创',length:6746,turnCount:17,theme:'#ff7138',description:'长直道与复合弯'},
   {id:'shanghai',name:'上海国际赛车场',place:'中国 · 上海',length:5451,turnCount:16,theme:'#47e8c3',description:'收紧的螺旋弯',source:'cn-2004',shift:222,
     turns:[[78,445,-1,'01–02'],[462,685,1,'03–04'],[906,995,-1,'05'],[1167,1257,-1,'06'],[1510,1815,1,'07'],[1860,2065,-1,'08'],[2120,2300,1,'09–10'],[2730,2788,1,'11'],[2800,3205,-1,'12–13'],[4370,4506,-1,'14–15'],[4760,4810,1,'16']],
-    zones:[[0,258],[3480,4410],[5145,5451]],sectors:[0,1680,3460],hills:[[384,2160,5],[2550,4960,4]]},
+    zones:[[0,258],[3480,4410],[5145,5451]],sectors:[0,1680,3460]},
   {id:'monza',name:'蒙扎国家赛车场',place:'意大利 · 蒙扎',length:5793,turnCount:11,theme:'#fb6050',description:'极速直道与急减速',source:'it-1922',shift:0,
     turns:[[596,640,-1,'01'],[640,698,1,'02'],[752,1410,-1,'03'],[1814,1857,1,'04'],[1857,1912,-1,'05'],[2175,2315,-1,'06'],[2528,2608,-1,'07'],[3620,3682,1,'08'],[3700,3810,-1,'09'],[3810,3880,1,'10'],[4790,5190,-1,'11']],
-    zones:[[0,408],[2770,3440],[5320,5793]],sectors:[0,1660,3560],hills:[[344,3590,12],[3760,5400,-3]]},
+    zones:[[0,408],[2770,3440],[5320,5793]],sectors:[0,1660,3560]},
   {id:'spielberg',name:'红牛环',place:'奥地利 · 施皮尔贝格',length:4318,turnCount:10,theme:'#90aaff',description:'上坡重刹与下坡弯',source:'at-1969',shift:0,
     turns:[[293,359,-1,'01'],[890,1080,1,'02'],[1234,1306,-1,'03'],[2034,2145,-1,'04'],[2158,2340,-1,'05'],[2500,2705,1,'06'],[2820,2994,1,'07'],[3010,3180,-1,'08'],[3600,3725,-1,'09'],[3820,3912,-1,'10']],
-    zones:[[0,151],[486,1100],[1410,1890],[4050,4318]],sectors:[0,1160,2760],hills:[[212,3270,58],[3360,3970,-4]]}
+    zones:[[0,151],[486,1100],[1410,1890],[4050,4318]],sectors:[0,1160,2760]}
 ];
 
 function sampleRoute(config) {
@@ -97,6 +98,7 @@ class GrandPrix extends Circuit {
     this.line=line;
     this.step=step;
     this.clearance=clearances(line,step);
+    this.sections=prepareSections(config,line,step);
     this.bends=this.turns=config.turns.map(([a,b,side,label],i)=>{
       const start=measure(a),end=measure(b);
       let peak=.001,apex=start;
@@ -107,13 +109,8 @@ class GrandPrix extends Circuit {
       return {id:i+1,start,end,side,label,apex,radius:1/peak};
     });
   }
-  profile(d) {
-    for(const [a,b,h] of this.hills) if(d>a && d<b) {
-      const f=2*Math.PI/(b-a),t=f*(d-a);
-      return {z:h*.5*(1-Math.cos(t)),slope:h*.5*f*Math.sin(t)};
-    }
-    return {z:0,slope:0};
-  }
+  profile(d,y=0) { return sectionAt(this,wrap(d,this.length),y); }
+  halfWidth(d) { return this.profile(d).edge; }
   at(distance,offset=0) {
     const d=wrap(distance,this.length),t=d/this.step;
     const i=Math.min(this.line.length-1,Math.floor(t)),f=t-i;
@@ -121,7 +118,7 @@ class GrandPrix extends Circuit {
     const heading=a.heading+angle(b.heading-a.heading)*f;
     const c=Math.cos(heading),s=Math.sin(heading);
     return {x:a.x+f*(b.x-a.x)-offset*s,y:a.y+f*(b.y-a.y)+offset*c,
-      k:a.k+(b.k-a.k)*f,c,s,heading,d,offset,...this.profile(d)};
+      k:a.k+(b.k-a.k)*f,c,s,heading,d,offset,...sectionAt(this,d,offset)};
   }
   project(x,y,hint) {
     let best=Infinity,d=0;
@@ -138,6 +135,7 @@ class GrandPrix extends Circuit {
     if(best>44**2 && hint!=null) return this.project(x,y);
     const p=this.at(d);
     p.offset=(y-p.y)*p.c-(x-p.x)*p.s;
+    Object.assign(p,sectionAt(this,p.d,p.offset));
     return p;
   }
   wall(d) {

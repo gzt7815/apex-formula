@@ -15,7 +15,9 @@ export function mountLine(scene) {
   const color=new T.Color();
   let count;
   function vertex(p,f,l) {
-    xyz.setXYZ(count,p.x+p.c*f-p.s*l,p.z+.038+p.slope*f,-p.y-p.s*f-p.c*l);
+    const c=Math.cos(p.direction),s=Math.sin(p.direction),delta=p.direction-p.heading;
+    const z=p.z+.032+p.slope*(f*Math.cos(delta)-l*Math.sin(delta))+(p.cross||0)*(l*Math.cos(delta)+f*Math.sin(delta));
+    xyz.setXYZ(count,p.x+c*f-s*l,z,-p.y-s*f-c*l);
     rgb.setXYZ(count++,color.r,color.g,color.b);
   }
   return game=>{

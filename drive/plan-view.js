@@ -1,4 +1,4 @@
-import { angle, HALF, KERB, GRAVEL } from '../src/circuit.js';
+import { angle, GRAVEL } from '../src/circuit.js';
 import { clamp } from '../src/spec.js';
 import { lineColor } from '../src/racing-line.js';
 import { barriers,protection } from '../src/barriers.js';
@@ -34,7 +34,7 @@ function circuitDrawing(track) {
       path.moveTo(a.x,a.y);path.lineTo(b.x,b.y);a=b;
     }
   }
-  const edges=[path(()=>HALF-.29),path(()=>-HALF+.29)];
+  const edges=[path(d=>track.halfWidth(d)-.1),path(d=>-track.halfWidth(d)+.1)];
   const kerbs=[new Path2D(),new Path2D()];
   const strips=new Path2D();
   const stripe=track.length/Math.ceil(track.length/2);
@@ -42,15 +42,18 @@ function circuitDrawing(track) {
     const end=Math.min(d+stripe,track.length);
     if(!track.kerb((d+end)*.5)) continue;
     for(const side of [-1,1]){
-      const quad=[track.at(d,side*HALF),track.at(end,side*HALF),
-        track.at(end,side*KERB),track.at(d,side*KERB)];
+      const spec=track.kerbSpec((d+end)*.5,side);
+      if(!spec) continue;
+      const left=track.halfWidth(d),right=track.halfWidth(end);
+      const quad=[track.at(d,side*left),track.at(end,side*right),
+        track.at(end,side*(right+spec.width)),track.at(d,side*(left+spec.width))];
       const p=kerbs[j%2];
       p.moveTo(quad[0].x,quad[0].y);
       quad.slice(1).forEach(q=>p.lineTo(q.x,q.y));
       p.closePath();
       const width=track.gravelStrip((d+end)*.5,side);
       if(width) {
-        const a=track.at(d,side*(KERB+width)),b=track.at(end,side*(KERB+width));
+        const a=track.at(d,side*(left+spec.width+width)),b=track.at(end,side*(right+spec.width+width));
         strips.moveTo(quad[3].x,quad[3].y);strips.lineTo(quad[2].x,quad[2].y);
         strips.lineTo(b.x,b.y);strips.lineTo(a.x,a.y);strips.closePath();
       }
@@ -151,7 +154,8 @@ export function createPlanView(container,track) {
     ctx.save();ctx.translate(start.x,start.y);ctx.rotate(start.heading);
     for(let i=0;i<20;i++){
       ctx.fillStyle=i%2?'#dce1db':'#68707b';
-      ctx.fillRect(-.42,-HALF+i*(2*HALF/20),.84,2*HALF/20);
+      const edge=track.halfWidth(0);
+      ctx.fillRect(-.42,-edge+i*(2*edge/20),.84,2*edge/20);
     }
     ctx.restore();
     session.spray.sample(s.time,(a,x,y,z,u)=>{

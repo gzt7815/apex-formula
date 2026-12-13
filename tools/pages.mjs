@@ -8,6 +8,7 @@ const font=async (name,style)=>(await readFile('node_modules/@fontsource/'+name+
 const credits=await Promise.all(['three','@fontsource/rajdhani','@fontsource/barlow-condensed']
   .map(name=>read('node_modules/'+name+'/LICENSE')));
 credits.push(await read('ROUTES-LICENSE.md'));
+credits.push(await read('src/width-license.txt'));
 const studio=(await read('model/index.html')).split('<body>')[1].split('<script>')[0];
 const css=await read('model/style.css');
 const fonts=css.slice(0,css.indexOf(':root'))

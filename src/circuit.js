@@ -126,11 +126,43 @@ export class Circuit {
     const d=wrap(distance,this.length);
     return 12+9*unit((Math.min(d,this.length-d)-200)/165);
   }
-  kerb(distance) {
+  halfWidth(){return HALF;}
+  kerb(distance,side=0) { return !!this.kerbSpec(distance,side); }
+  kerbSpec(distance,side) {
     // Use the same two-metre panels for the mesh and all wheel samples.
     const step=this.length/Math.ceil(this.length/2);
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
-    return this.bends.some(b=>d>=b.start-12 && d<=b.end+18);
+    if(!this.line) return this.bends.some(b=>d>=b.start-12 && d<=b.end+18)
+      ? {width:KERB-HALF,rise:.029,rib:.17} : null;
+    // Inner apex kerbs end earlier. Outside exit kerbs cover the path
+    // out to the white line. Double kerbs have a raised outer course.
+    for(const t of this.turns) {
+      const inside=side===t.side;
+      const span=t.end-t.start;
+      const start=inside?t.start-6:t.start-Math.min(26,span*.25);
+      if(d<start || d>t.end+(inside?5:18)) continue;
+      if(this.id==='monza') {
+        const chicane=['01','02','04','05','08','09','10'].includes(t.label);
+        return {width:inside && chicane?1.62:1.24,rise:inside?.034:.019,rib:.13,
+          second:inside && chicane?.033:0};
+      }
+      if(this.id==='shanghai'){
+        const combo=inside && ['01–02','06','09–10','11','16'].includes(t.label)
+          && Math.abs(d-t.apex)<46;
+        return {width:combo?1.68:1.28,rise:inside?.032:.021,rib:.18,second:combo?.04:0};
+      }
+      return {width:inside?1.2:1.35,rise:inside?.038:.022,rib:.21};
+    }
+    return null;
+  }
+  kerbHeight(d,y) {
+    const a=Math.abs(y)-this.halfWidth(d);
+    if(a<=0) return 0;
+    const spec=this.kerbSpec(d,Math.sign(y));
+    if(!spec || a>=spec.width) return 0;
+    const u=a/spec.width;
+    const top=spec.rise*(1-spec.rib*(1+Math.cos(d*Math.PI)));
+    return (top+(spec.second||0)*unit((u-.6)/.18))*unit(Math.min(u,1-u)*6);
   }
   gravelStrip(distance,side) {
     if(this.id!=='spielberg' || !side) return 0;
@@ -140,21 +172,23 @@ export class Circuit {
     // painted kerb. The two final bends have a measured 2.5 m gravel strip.
     for(const t of this.turns) if(side===-t.side && d>=t.apex && d<=t.end+18) {
       if(t.id===9 || t.id===10) return 2.5;
-      if([1,3,4,6].includes(t.id)) return GRAVEL-KERB;
+      if([1,3,4,6].includes(t.id)) return GRAVEL-this.halfWidth(d)-1.35;
     }
     return 0;
   }
   apron(distance,side=0) {
     const d=wrap(distance,this.length);
-    if(this.gravelStrip(d,side)) return KERB;
-    return this.kerb(d)?KERB+.77:Math.min(d,this.length-d)<210?HALF+.78:HALF;
+    const edge=this.halfWidth(d),kerb=this.kerbSpec(d,side);
+    if(kerb) return edge+kerb.width+(this.gravelStrip(d,side)?0:.77);
+    return edge+(Math.min(d,this.length-d)<210?.78:0);
   }
   material(distance,offset) {
     const a=Math.abs(offset);
-    if(a<=HALF) return 'asphalt';
-    if(a<KERB && this.kerb(distance)) return 'kerb';
-    const side=Math.sign(offset);
-    if(a>=KERB && a<KERB+this.gravelStrip(distance,side)) return 'gravel';
+    const edge=this.halfWidth(distance);
+    if(a<=edge) return 'asphalt';
+    const side=Math.sign(offset),kerb=this.kerbSpec(distance,side);
+    if(kerb && a<edge+kerb.width) return 'kerb';
+    if(kerb && a<edge+kerb.width+this.gravelStrip(distance,side)) return 'gravel';
     if(a<this.apron(distance,side)) return 'asphalt';
     if(a<GRAVEL) return 'grass';
     return 'gravel';

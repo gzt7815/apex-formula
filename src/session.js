@@ -2,7 +2,7 @@ import { FormulaCar, steerRack } from './vehicle.js';
 import { CAR, DT, clamp, unit, approach, PRESETS } from './spec.js';
 import { garage } from './garage.js';
 import { racingLine } from './racing-line.js';
-import { Circuit, angle, wrap, HALF, KERB } from './circuit.js';
+import { Circuit, angle, wrap, HALF } from './circuit.js';
 import { TrackSurface } from './track.js';
 import { ChaseRig } from './chase.js';
 import { Spray } from './spray.js';
@@ -125,8 +125,9 @@ export class DrivingSession {
     road.offset=p.offset;
     road.drsZone=track.inDRS(p.d);
     road.lap=this.lap;
-    road.grade=Math.atan(p.slope*c);
-    road.bank=Math.atan(p.slope*sn);
+    const cross=p.cross??0;
+    road.grade=Math.atan(p.slope*c+cross*sn);
+    road.bank=Math.atan(p.slope*sn-cross*c);
     // A neutral acceleration reference on the main straight: bumps span
     // the full lane. Fade back into independent left/right roughness around
     // the first and last corners. No special forces or heading correction.
@@ -136,16 +137,16 @@ export class DrivingSession {
     for(const [i,w] of s.wheels.entries()) {
       const x=w.x*c-w.y*sn;
       let y=p.offset+w.x*sn+w.y*c, d=p.d+x/Math.max(.2,1-p.k*y);
-      if(Math.abs(y)>HALF-1) {
+      if(Math.abs(y)>(p.edge??HALF)-1) {
         const wheel=track.project(s.x+w.x*Math.cos(s.heading)-w.y*Math.sin(s.heading),
           s.y+w.x*Math.sin(s.heading)+w.y*Math.cos(s.heading),p.d);
         y=wheel.offset;d=wheel.d;
       }
       w.trackOffset=y;
+      w.trackEdge=track.halfWidth(d);
       const mat=road.material[i]=track.material(d,y);
       const crown=smooth*.00014*Math.sin(d*2*Math.PI*480/track.length);
-      road.height[i]=crown+(mat==='kerb' ? .029*(.83-.17*Math.cos(d*Math.PI))
-        *unit(Math.min(Math.abs(y)-HALF,KERB-Math.abs(y))/.25) : 0);
+      road.height[i]=crown+(mat==='kerb'?track.kerbHeight(d,y):0);
     }
     road.corners.length=0;
     if(c>.5 && this.car.assists.braking!=='off' && track.line) {
@@ -221,7 +222,7 @@ export class DrivingSession {
     const delta=wrap(d-old+track.length/2,track.length)-track.length/2;
     this.distance+=delta;
     // Keep a lap legal while any tread still overlaps the painted track.
-    if(state.wheels.every(w=>Math.abs(w.trackOffset)>HALF+(w.front?.1525:.2025))) this.invalid=true;
+    if(state.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+(w.front?.1525:.2025))) this.invalid=true;
     // Unwrapped signed travel prevents reverse crossings or repeated resets
     // near the timing line from granting a lap or refreshing energy quotas.
     if(this.distance>=this.lap*track.length-1e-7 && delta>0) {

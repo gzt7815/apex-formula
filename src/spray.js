@@ -29,7 +29,9 @@ export class Spray {
         const y=w.y+.28*(this.random()-.5);
         a.x=s.x+c*w.x-sn*y;
         a.y=s.y+sn*w.x+c*y;
-        a.z=p.z+.055+w.roadHeight+p.slope*(w.x*Math.cos(s.heading-p.heading)-y*Math.sin(s.heading-p.heading));
+        const heading=s.heading-p.heading;
+        a.z=p.z+.055+w.roadHeight+p.slope*(w.x*Math.cos(heading)-y*Math.sin(heading))
+          +(p.cross||0)*(w.x*Math.sin(heading)+y*Math.cos(heading));
         const retention=.23+.42*this.random();
         const forward=s.u*retention-1.8*this.random();
         const side=s.v*retention+(this.random()-.5)*6+.9*Math.sign(w.y);
