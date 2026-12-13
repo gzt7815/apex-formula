@@ -65,7 +65,15 @@ function induction(o,m) {
     oval(top,m.steel,[-.443,1.035,s*.094],[.0017,.004,.005]);
     rod(top,m.satin,[-.526,1.049,s*.056],[-.532,1.084,s*.056],.0034,.0021);
     // Small vanes that straddle the camera mount, independent of the halo.
-    patch(o,m.carbon,14,5,(u,v)=>[-.442-.094*v+.049*u,.89+.017*u+.008*v,s*(.073+.115*u)]);
+    const vane=(u,v)=>[-.435-.108*v+.021*u,.886+.015*u+.014*v-.006*v*v,
+      s*(.026+.136*u)];
+    patch(o,m.carbon,14,8,vane);
+    patch(o,m.satin,14,8,(u,v)=>{
+      const p=vane(u,v);
+      p[1]-=.006*Math.sin(v*Math.PI);
+      return p;
+    });
+    path(o,m.carbon,[[-.466,.852,s*.06],[-.48,.886,s*.092],vane(.63,.59)],.005);
     oval(o,m.gold,[-.412,.783,s*.131],[.02,.021,.023]);
     path(o,m.satin,[[-.412,.783,s*.149],[-.448,.749,s*.182],[-.491,.735,s*.194]],.009);
   }

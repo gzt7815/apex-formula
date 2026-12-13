@@ -71,11 +71,12 @@ export function monocoque(car,m) {
     });
     patch(o,partners,24,6,(u,v)=>{
       const x=.819+s*(u-.5)*.321;
-      return skin(x,s*mix(1.614,1.199,v),.003);
+      return skin(x,s*mix(1.595,1.37,v),.0036);
     });
-    patch(o,partners,26,6,(u,v)=>{
-      const x=2.135+s*(u-.5)*.315;
-      return skin(x,s*mix(2.334,1.613,v),.0031);
+    // Keep the marking on the visible flank, clear of the carbon return.
+    patch(o,mark,28,10,(u,v)=>{
+      const x=2.114+s*(u-.5)*.242;
+      return skin(x,s*mix(1.648,1.409,v),.004);
     });
     // Thin removable-panel grooves and camera stalks behind the front axle.
     for(const station of [.612,1.287,1.822,2.514])

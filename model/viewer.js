@@ -59,7 +59,7 @@ async function start(){
   renderer.toneMapping=T.NeutralToneMapping;
   renderer.toneMappingExposure=.92;
   const canvas=renderer.domElement;
-  canvas.setAttribute('aria-label','可旋转的 APEX AX-25 赛车模型');
+  canvas.setAttribute('aria-label','可旋转的 SF-25 赛车模型，APEX 27 号原创涂装');
   $('studio').append(canvas);
 
   const room=new RoomEnvironment();

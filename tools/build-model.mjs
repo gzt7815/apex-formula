@@ -14,5 +14,5 @@ const html=(await readFile('model/index.html','utf8')).replace('/*STYLE*/',()=>c
   .replace('/*BUNDLE*/',()=>outputFiles[0].text)
   .replace('</body>',()=>'<script type="text/plain" id="licenses">'+credits.join('\n')+'</script></body>');
 await mkdir('outputs',{recursive:true});
-await writeFile('outputs/APEX-AX25.html',html);
+await writeFile('outputs/APEX-SF25.html',html);
 console.log('Standalone viewer',Math.round(Buffer.byteLength(html)/1024),'KiB');
