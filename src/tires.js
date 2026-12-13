@@ -6,9 +6,14 @@ import { contactGrip } from './thermal.js';
 // Preserve axle totals even when the inside wheel unloads completely.
 export function loadWheels(s, grip = 1) {
   const mass = s.mass ?? C.mass;
-  const total = mass * G + s.downforce;
+  // Normal gravity and the centripetal component into the banked road.
+  // The in-plane component of gravity is handled in advanceBody.
+  const bank=s.bank||0;
+  const normal=G*Math.cos(bank)*Math.cos(s.grade||0)+s.u*s.yawRate*Math.sin(bank);
+  const weight=mass*clamp(normal,G*.5,G*1.65);
+  const total = weight + s.downforce;
   const rollFront = s.setup?.rollFront ?? C.rollFront;
-  const front = clamp(mass * (G * C.frontFraction - s.transferX * C.height / C.wheelbase)
+  const front = clamp(weight * C.frontFraction - mass*s.transferX * C.height / C.wheelbase
     + s.downforce * (s.aeroFront ?? C.aeroFront), 0, total);
   for (let i = 0; i < 4; i++) {
     const w = s.wheels[i];

@@ -81,7 +81,7 @@ export class Circuit {
   }
 
   // Smooth grades with flat start boxes. The renderer and gravity use this profile.
-  profile(distance) {
+  profile(distance,offset=0) {
     const d=wrap(distance,this.length);
     const hills=[[410,2150,24],[2180,3870,14],[3910,this.length-390,31]];
     let z=0, slope=0;
@@ -90,7 +90,20 @@ export class Circuit {
       z+=.5*h*(1-Math.cos(t));
       slope+=.5*h*w*Math.sin(t);
     }
-    return {z,slope};
+    // Original course: roll the surface into the turn, with flat links
+    // where the banking of consecutive opposite corners changes sign.
+    let cross=0,rate=0;
+    for(const b of this.bends){
+      if(d<b.start || d>b.end)continue;
+      const run=Math.min(65,(b.end-b.start)/2),x=Math.min(d-b.start,b.end-d);
+      const theta=Math.PI*unit(x/run);
+      const bank=-b.side*Math.min(.072,.00155*run);
+      cross=bank*.5*(1-Math.cos(theta));
+      rate=bank*.5*Math.sin(theta)*Math.PI/run*(d-b.start<b.end-d?1:-1);
+      break;
+    }
+    const y=clamp(offset,-HALF-2,HALF+2);
+    return {z:z+y*cross,slope:slope+y*rate,cross:y===offset?cross:0};
   }
   at(distance,offset=0) {
     const d=wrap(distance,this.length);
@@ -98,7 +111,7 @@ export class Circuit {
     const q=point(p,d-p.start);
     q.x-=q.s*offset;
     q.y+=q.c*offset;
-    return {...q,...this.profile(d),d,k:p.k,offset};
+    return {...q,...this.profile(d,offset),d,k:p.k,offset};
   }
   project(x,y,hint) {
     let best=Infinity, distance=0;
@@ -120,6 +133,7 @@ export class Circuit {
     if(hint!=null && best>32**2) return this.project(x,y);
     const result=this.at(distance);
     result.offset=(y-result.y)*result.c-(x-result.x)*result.s;
+    Object.assign(result,this.profile(distance,result.offset));
     return result;
   }
   wall(distance) {

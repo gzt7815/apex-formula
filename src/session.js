@@ -9,6 +9,7 @@ import { Spray } from './spray.js';
 import { DriverFeedback } from './feedback.js';
 import { selectGear } from './powertrain.js';
 import { contact, rebound } from './barriers.js';
+import { instructor, lessons, lessonPlan } from './instructor.js';
 
 // Allow enough time to read the exit cue even at low frame rates. A new
 // approaching turn takes priority on short links between bends.
@@ -73,6 +74,7 @@ export class DrivingSession {
   constructor(mode='beginner',track=new Circuit(),vehicle=garage[0]) {
     this.track=track;
     this.line=racingLine(track,vehicle);
+    this.lesson='free';
     this.guide='full';
     this.vehicle=vehicle;
     this.mode=mode;
@@ -82,6 +84,20 @@ export class DrivingSession {
     this.restart();
   }
   get state() { return this.car.state; }
+  get assisted(){return this.lesson==='demo' || this.lesson==='follow';}
+  setLesson(lesson) {
+    if(!Object.hasOwn(lessons,lesson))throw RangeError('Unknown lesson');
+    if(lesson!=='free')this.plan??=lessonPlan(this.line,this.track);
+    if(this.started && lesson!==this.lesson)this.invalid=true;
+    this.exitHold=null;
+    this.rack=0;
+    this.lesson=lesson;
+    if(this.assisted) {
+      this.guide='full';
+      this.invalid=true;
+      if(lesson==='demo')this.setGearbox('auto');
+    }
+  }
   restart() {
     this.car=new FormulaCar({assists:this.mode, fuel:24,setup:this.vehicle.setup,brakeBias:this.vehicle.bias});
     this.car.setAssists(this.overrides);
@@ -94,7 +110,7 @@ export class DrivingSession {
     this.distance=this.lapStart=this.rack=this.elapsed=0;
     this.lap=1;
     this.last=null;
-    this.invalid=false;
+    this.invalid=this.assisted;
     this.started=false;
     this.hits=0;
     this.pose=this.track.at(0);
@@ -166,6 +182,7 @@ export class DrivingSession {
       road.height[i]=crown+(mat==='kerb'?track.kerbHeight(d,y):0);
     }
     road.corners.length=0;
+    if(this.lesson==='demo')return road;
     if(c>.5 && this.car.assists.braking!=='off' && track.line) {
       // A tightening spiral can have several distinct braking references.
       // Sample the same geometry used by the line, including the next bend.
@@ -213,6 +230,12 @@ export class DrivingSession {
   }
   step(input={}) {
     const paddle=!!input.upshift!==!!input.downshift;
+    if(this.assisted) {
+      const takeOver=input.axis || Math.abs(input.steer||0)>.08 ||
+        (this.lesson==='demo' && (input.brake>.025 || paddle));
+      if(takeOver)this.setLesson('coach');
+      else if(this.started || input.throttle>0)input=instructor(this,input);
+    }
     if(paddle) this.gearChosen=true;
     if(paddle && this.gearbox!=='manual') this.setGearbox('manual');
     if(input.axis==null) this.exitHold=null;
@@ -247,7 +270,7 @@ export class DrivingSession {
       this.last={time:this.elapsed-this.lapStart,valid:!this.invalid};
       if(!this.invalid) this.best=Math.min(this.best ?? Infinity,this.last.time);
       this.lapStart=this.elapsed;
-      this.invalid=false;
+      this.invalid=this.assisted;
       this.lap++;
     }
   }

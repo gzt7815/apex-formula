@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DrivingSession } from '../src/session.js';
+import { venues,venue } from '../src/venues.js';
+import { lessonAt } from '../src/instructor.js';
+import { garage } from '../src/garage.js';
+
+for(const v of venues)test(v.name+' · 教练示范靠轮胎循线通过整圈，示范不写个人纪录',()=>{
+  const game=new DrivingSession('beginner',venue(v.id));
+  game.setLesson('demo');
+  const {plan,track}=game;
+  let error=0,peak=0,count=0,brakes=0,shifts=0,out=0,last=1,worst=0;
+  console.log('Brake zones',v.id,plan.zones.map(z=>[z.turn,Math.round(z.start),z.gears.map(x=>x.gear).join('')]));
+  assert.ok(plan.zones.length>=3 && plan.zones.some(z=>z.gears.length>1));
+  assert.ok(lessonAt(game));
+  for(let i=0;i<240*235 && !game.last && !game.hits;i++){
+    game.step({throttle:i===0?1:0,axis:0});
+    const p=game.pose,s=game.state;
+    if(s.gear<last)shifts++;
+    last=s.gear;
+    if(s.brake>.08)brakes++;
+    if(Math.abs(p.offset)>track.halfWidth(p.d))out++;
+    if(p.d>75){
+      const e=Math.abs(p.offset-game.line.at(p.d).offset);
+      error+=e;count++;
+      if(e>peak){peak=e;worst=p.d;}
+    }
+  }
+  console.log('Demo lap',v.id,JSON.stringify({distance:game.distance,mean:error/count,peak,worst,out,brakes,shifts,hits:game.hits,lap:game.last}));
+  assert.ok(game.last && !game.last.valid && !game.best && !game.hits && !out);
+  assert.ok(brakes>200 && shifts>=3 && error/count<1.2);
+});
+
+test('循线保留踏板和拨片，转向立即接管，自动示范可以用制动退出',()=>{
+  const game=new DrivingSession('standard',venue('monza'),garage[1]);
+  game.setLesson('follow');
+  for(let i=0;i<240*5;i++)game.step({axis:0,throttle:1});
+  assert.ok(game.pose.offset>1 && game.invalid);
+  game.step({brake:1,downshift:true});
+  assert.ok(game.state.brake>0 && game.gearbox==='manual' && game.lesson==='follow');
+  game.step({steer:.5});
+  assert.equal(game.lesson,'coach');
+  game.setLesson('demo');
+  game.step({brake:.25});
+  assert.equal(game.lesson,'coach');
+});

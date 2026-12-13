@@ -1,0 +1,97 @@
+import {CAR,clamp,unit} from './spec.js';
+import {angle,wrap} from './circuit.js';
+import {entrySpeed} from './assists.js';
+import {roadRPM} from './powertrain.js';
+
+export const lessons={free:'自由驾驶',demo:'教练示范',follow:'循线辅助',coach:'自主练习'};
+export const lessonNotes={
+  free:'按所选等级驾驶。教程可选择示范、循线或自主练习。',
+  demo:'轻点油门开始示范。观察制动和降挡，转向或刹车接管。',
+  follow:'自动循线，自己踩油门和刹车。转向可接管，拨片可手动换挡。',
+  coach:'看路面刹车标记，跟随提示练习。辅助按所选等级生效。'
+};
+
+// A conservative dry lap, constrained by bends on both sides of a straight.
+// The speed is a target for the pedals, never a change to the car state.
+export function lessonPlan(line,track) {
+  const {points,step}=line,n=points.length;
+  const ix=i=>(i%n+n)%n;
+  const speed=points.map(p=>Math.min(86,.9*p.limit,.97*entrySpeed(p.safeRadius)));
+  for(let i=2*n-1;i>=0;i--){
+    const k=ix(i),p=points[k];
+    speed[k]=Math.min(speed[k],Math.sqrt(speed[ix(i+1)]**2+2*p.ds*(10.8+9.81*p.slope)));
+  }
+  for(let i=0;i<2*n;i++){
+    const j=ix(i-1);
+    speed[ix(i)]=Math.min(speed[ix(i)],Math.sqrt(speed[j]**2+2*points[j].ds*(6.2-9.81*points[j].slope)));
+  }
+  const at=d=>ix(Math.round(wrap(d,track.length)/step));
+  const zones=[];
+  for(let i=0;i<n;i++){
+    if(speed[i]<speed[ix(i-1)] || speed[i]<=speed[ix(i+1)]) continue;
+    let end=i+1;
+    while(end<i+n && speed[ix(end+1)]<=speed[ix(end)])end++;
+    if(speed[i]-speed[ix(end)]<3.2)continue;
+    const start=points[i],min=points[ix(end)],turn=track.next(start.d);
+    const gears=[];
+    for(let j=i;j<=end;j++){
+      const gear=gearFor(speed[ix(j)]);
+      if(!gears.length || gear<gears.at(-1).gear)gears.push({d:points[ix(j)].d,gear});
+    }
+    zones.push({start:start.d,end:min.d,turn:turn.label,side:turn.side,speed:speed[ix(end)],gears});
+  }
+  return {zones,speed,at,demand:d=>speed[at(d)]};
+}
+
+// Use the automatic gearbox's lower-gear rpm threshold for the lesson.
+export function gearFor(speed) {
+  let gear=1;
+  while(gear<8 && roadRPM(gear,speed)>=10500)gear++;
+  return gear;
+}
+
+export function lessonAt(session){
+  const {plan,track,pose:p,state:s}=session;
+  const n=track.length,d=p.d;
+  const z=plan.zones.find(x=>wrap(d-x.start,n)<=wrap(x.end-x.start,n)) ??
+    plan.zones.find(x=>x.start>d) ?? plan.zones[0];
+  if(!z)return null;
+  const braking=wrap(d-z.start,n)<=wrap(z.end-z.start,n);
+  const gap=braking?0:wrap(z.start-d,n);
+  const wanted=gearFor(s.speed),gear=gearFor(z.speed);
+  const ready=s.gear>gear && s.gear>wanted && s.shiftRemaining<=0;
+  const turn=track.next(d);
+  const phase=braking?(s.speed<=z.speed+3 || Math.abs(p.k)>.006?'release':'brake'):
+    gap<Math.max(55,s.speed*2.7)?'prepare':
+    track.inBend(d)?'turn':'exit';
+  return {z,phase,gap,gear,wanted,ready,turn};
+}
+
+// Road-relative feedback on the selected racing line. Compute the change
+// in tangent over a short preview in metres, with a longer damping horizon.
+export function instructor(session,input){
+  const {state:s,pose:p,track,line,plan}=session;
+  const speed=s.speed,look=clamp(speed*.215,3,16);
+  const {points,step}=line;
+  const a=line.at(p.d),b=line.at(p.d+step);
+  const f=(p.d-a.d)/step;
+  const offset=a.offset+f*(b.offset-a.offset);
+  const heading=a.direction+f*angle(b.direction-a.direction);
+  const future=line.at(p.d+look+step*.5);
+  const arc=Math.max(step,wrap(future.d-p.d,track.length)*(1-p.k*offset));
+  const k=.5*(a.curvature+angle(future.direction-heading)/arc);
+  const span=clamp(speed*.44,7.5,31);
+  const err=angle(s.heading-heading)+clamp(s.sideslip,-.14,.14);
+  const desired=k+clamp(-2.1*err/span-1.7*(p.offset-offset)/(span*span),-.038,.038);
+  const delta=Math.atan(CAR.wheelbase*desired)+.032*(speed*desired-s.yawRate);
+  const range=.083+.375/(1+(speed/13)**2);
+  const steer=clamp(delta/range,-1,1);
+  if(session.lesson==='follow')return {...input,axis:null,steer};
+  const v=plan.demand(p.d),next=plan.demand(p.d+Math.max(3,speed*.16));
+  const distance=Math.max(3,speed*.16);
+  const slope=(next*next-v*v)/(2*distance);
+  const demand=clamp(slope,-13,7)+3.6*(v-speed)+s.dragX/s.mass+9.81*p.slope+.45;
+  const throttle=unit((demand+1.55)/Math.max(6,Math.min(16,740/speed)));
+  const brake=unit((-demand-1.55)*s.mass/CAR.maxBrakeForce);
+  return {steer,throttle:speed<2?1:throttle,brake};
+}
