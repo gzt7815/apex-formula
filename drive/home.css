@@ -169,3 +169,6 @@
 #academy-result button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(max-width:700px){#home #academy-open{font-size:12px;padding:0 8px;height:35px;white-space:nowrap}#home nav div{gap:8px}#academy-coach{left:8px;top:33%;width:min(193px,47vw);padding:7px 8px;gap:4px}#academy-cue{font-size:11px}#academy-screen-title{font-size:12px}.academy-strip{font-size:10px}}
 @media(max-height:520px) and (orientation:landscape){#academy-coach{top:33%;padding:6px 8px}#academy-cue{font-size:11px}}
+
+#academy-next{background:#ff8a54;color:#210e05;font-weight:750}
+#academy-next:hover{background:#ffad83}

@@ -33,6 +33,18 @@ async function choose(p,id,group='solo'){
   await p.locator('#academy-launch').click();
   await p.waitForSelector('#academy-coach',{timeout:60000});
 }
+async function finishFollow(phone){
+  await phone.evaluate(()=>window.trainingGas(.18));
+  for(let i=0;i<75 && !await phone.locator('#academy-result').isVisible();i++){
+    await phone.evaluate(()=>{
+      const speed=Number(document.querySelector('#speed').textContent);
+      window.trainingGas(speed>121?.06:speed<117?.32:.18);
+    });
+    await new Promise(r=>setTimeout(r,130));
+  }
+  await phone.waitForSelector('#academy-result',{timeout:4500});
+  assert.match(await phone.textContent('#academy-result-title'),/练习通过/);
+}
 try {
   const p=await trainingPage();
   assert.equal(await p.locator('#academy-lessons button').count(),5);
@@ -53,24 +65,31 @@ try {
   await p.waitForSelector('#academy-portal');
   await p.close();
   const phone=await trainingPage({fallback:true,mobile:true});
+  await phone.locator('#cars button').nth(1).click();
+  const paint=await phone.textContent('#modelName');
   await choose(phone,'follow','race');
   assert.equal(await phone.getAttribute('#road','data-renderer'),'plan');
   assert.equal(await phone.getAttribute('#road','data-rivals'),'2');
   assert.match(await phone.textContent('#academy-screen-title'),/稳定跟车/);
-  await phone.evaluate(()=>window.trainingGas(.18));
-  for(let i=0;i<75 && !await phone.locator('#academy-result').isVisible();i++){
-    await phone.evaluate(()=>{
-      const speed=Number(document.querySelector('#speed').textContent);
-      window.trainingGas(speed>121?.06:speed<117?.32:.18);
-    });
-    await new Promise(r=>setTimeout(r,130));
-  }
-  await phone.waitForSelector('#academy-result',{timeout:4500});
-  assert.match(await phone.textContent('#academy-result-title'),/练习通过/);
+  await finishFollow(phone);
   await phone.locator('#academy-retry').click();
   await phone.evaluate(()=>window.trainingGas(0));
   await phone.waitForSelector('#academy-coach');
   assert.match(await phone.textContent('#academy-screen-stage'),/准备/);
+  await finishFollow(phone);
+  assert.match(await phone.textContent('#academy-next'),/下一关.*尾流/);
+  await phone.locator('#academy-next').click();
+  await phone.waitForSelector('#academy-coach',{timeout:60000});
+  assert.match(await phone.textContent('#academy-screen-title'),/吸尾流/);
+  assert.equal(await phone.locator('#home').count(),0);
+  assert.ok((await phone.textContent('#details')).includes(paint));
+  assert.equal(new URL(phone.url()).searchParams.has('drive'),false);
+  await phone.keyboard.press('Escape');
+  await phone.locator('#backHome').click();
+  await phone.waitForSelector('#academy-portal');
+  assert.match(await phone.textContent('#academy-group-note'),/已通过 1 \/ 4/);
+  assert.equal(await phone.locator('[data-challenge="draft"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await phone.textContent('#modelName'),paint);
   await phone.close();
 
   const t=await trainingPage();
@@ -103,5 +122,5 @@ try {
     await course.close();
   }
   assert.deepEqual(errors,[]);
-  console.log('正式站驾驶学院：滚动升挡 ×2、390px 轻量跟车通关与重试、三维练习车、四车竞速起跑通过');
+  console.log('正式站驾驶学院：滚动升挡 ×2、390px 跟车通关、重试及保留赛车直达尾流关、三维练习车、四车竞速起跑通过');
 } finally {await browser.close();}

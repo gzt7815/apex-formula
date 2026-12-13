@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AcademyRun, challenges, challengeFor, trainingPlan } from '../src/academy.js';
+import { AcademyRun, challenges, challengeFor, nextChallenge, trainingPlan } from '../src/academy.js';
 import { DrivingSession } from '../src/session.js';
 import { venue } from '../src/venues.js';
 import { CAR, DT, clamp, rackTravel } from '../src/spec.js';
@@ -110,4 +110,12 @@ test('正式站物理 · 先吸尾流，再平顺变道，带着侧向安全距�
   assert.equal(game.rivals.contacts,0);
   assert.ok(game.training.trace.draft>.58 && game.training.trace.drawn && maxOffset>2.35);
   assert.equal(game.training.result?.ok,true);
+});
+
+test('飞驰圈可一键转入首场竞赛，但各项练习仍可独立选择',()=>{
+  assert.equal(nextChallenge('upshift').id,'fast');
+  assert.equal(nextChallenge('lap').id,'race');
+  assert.equal(nextChallenge('follow').id,'draft');
+  assert.equal(nextChallenge('race'),null);
+  assert.equal(nextChallenge('not-a-lesson'),null);
 });

@@ -9,7 +9,7 @@ import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
 import { createPlanView } from './plan-view.js';
 import { soundEngine } from './sound.js';
-import { challenges } from '../src/academy.js';
+import { nextChallenge } from '../src/academy.js';
 import { mountLessonUI } from './coach.js';
 
 const $=id=>document.getElementById(id);
@@ -188,7 +188,7 @@ function start(input,config){
   }
   let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
   let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
-  let padNeedsNeutral=false;
+  let padNeedsNeutral=!!config.handoff;
   const contextNotice=document.createElement('p');
   contextNotice.id='graphics-recovery';
   contextNotice.setAttribute('role','status');
@@ -245,19 +245,26 @@ function start(input,config){
     dirty=true;
   };
   $('resume').onclick=()=>pause(false);
-  function home(challenge){
+  function home(challenge,drive=false){
     const next=new URL(location.href);
     next.searchParams.delete('lesson');
     next.searchParams.delete('academy');
-    if(challenge)next.searchParams.set('lesson',challenge);
+    next.searchParams.delete('drive');
+    if(challenge){
+      next.searchParams.set('lesson',challenge);
+      next.searchParams.set('car',config.car.id);
+      next.searchParams.set('track',config.freeTrack??config.track.id);
+      if(drive)next.searchParams.set('drive','1');
+    }
     if(next.href===location.href)location.reload();
     else location.assign(next);
   }
   $('backHome').onclick=()=>home(config.challenge?.id);
   $('academy-return').onclick=()=>home(config.challenge?.id);
-  const nextLesson=config.challenge?challenges[challenges.indexOf(config.challenge)+1]:null;
+  const nextLesson=nextChallenge(config.challenge?.id);
   $('academy-next').hidden=!nextLesson;
-  $('academy-next').onclick=()=>nextLesson&&home(nextLesson.id);
+  if(nextLesson)write('academy-next',config.challenge.id==='lap'?'开始首场竞赛　→':'下一关：'+nextLesson.name.replace(/^\d+ \/ /,'')+'　→');
+  $('academy-next').onclick=()=>nextLesson&&home(nextLesson.id,true);
   $('academy-retry').onclick=()=>resetTraining();
   function setResult(open){
     const overlay=$('academy-result');

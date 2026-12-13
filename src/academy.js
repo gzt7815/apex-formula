@@ -19,6 +19,11 @@ export const challenges = [
 ];
 
 export const challengeFor = id => challenges.find(c=>c.id===id) ?? null;
+export function nextChallenge(id) {
+  if(id==='lap')return challengeFor('race');
+  const i=challenges.findIndex(c=>c.id===id);
+  return i<0?null:challenges[i+1]??null;
+}
 const direction = turn => turn.side>0?'左':'右';
 const pedal = input => (input.throttle??0)>.2;
 const steered = input => (input.axis??input.steer??0);

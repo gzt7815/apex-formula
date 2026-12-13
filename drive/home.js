@@ -83,12 +83,33 @@ function preview(canvas) {
 }
 
 export function lobby(input,start) {
-  const tracks=venues.map(v=>venue(v.id));
+  const params=new URLSearchParams(location.search);
+  const requested=challengeFor(params.get('lesson'));
+  const carIndex=Math.max(0,garage.findIndex(v=>v.id===params.get('car')));
+  const trackIndex=Math.max(0,venues.findIndex(v=>v.id===params.get('track')));
+  const freeTrack=venues[trackIndex].id;
   const home=$('home');
+  const loading=$('loading');
+  const ride=params.get('drive')==='1';
+  if(params.has('drive')){
+    const clean=new URL(location.href);
+    clean.searchParams.delete('drive');
+    history.replaceState(null,'',clean);
+  }
+  // A result button can go straight to the next rolling start. Refresh and
+  // shared lesson URLs still return to the brief rather than starting a run.
+  if(requested&&ride){
+    const course=venue(requested.venue??freeTrack);
+    home.remove();
+    loading.hidden=false;
+    loading.textContent='正在载入'+course.name+'…';
+    start({car:garage[carIndex],track:course,freeTrack,mode:'beginner',guide:'full',challenge:requested,lesson:'coach',handoff:true});
+    return;
+  }
+  const tracks=venues.map(v=>venue(v.id));
   home.hidden=false;
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
-  let car=garage[0],track=tracks[0],mode='beginner',guide='full',lesson='free';
-  const requested=challengeFor(new URLSearchParams(location.search).get('lesson'));
+  let car=garage[carIndex],track=tracks[trackIndex],mode='beginner',guide='full',lesson='free';
   let selection=requested??challenges[0],group=selection.group,school=false;
   const view=preview($('display'));
   function button(parent,text,fn){
@@ -157,9 +178,9 @@ export function lobby(input,start) {
     group=value;
     for(const b of $('academy-groups').children)b.setAttribute('aria-pressed',String(b.dataset.group===value));
     const g=groups.find(v=>v.id===value);
-    $('academy-group-note').textContent=g.subtitle;
     $('academy-lessons').replaceChildren();
     const items=challenges.filter(v=>v.group===value);
+    $('academy-group-note').textContent=g.subtitle+' · 已通过 '+items.filter(completed).length+' / '+items.length;
     for(const item of items){
       const b=button('academy-lessons',item.name+(completed(item)?'<span aria-label="已通过">✓</span>':''),()=>selectChallenge(item));
       b.dataset.challenge=item.id;
@@ -180,7 +201,7 @@ export function lobby(input,start) {
     if(value)showGroup(group);
   }
   $('academy-open').onclick=()=>showAcademy(!school);
-  if(requested || new URLSearchParams(location.search).has('academy'))showAcademy(true);
+  if(requested || params.has('academy'))showAcademy(true);
   $('gallery').onclick=()=>{location.hash='showroom';};
   input.change=()=>{
     const k=input.keys;
@@ -189,7 +210,7 @@ export function lobby(input,start) {
     $('homeHelp').textContent=input.active?'十字键 选择　'+k.go+' 确认　'+k.pause+' 开始驾驶':'Tab 选择　Enter 确认　Esc 暂停';
   };
   input.change();
-  setup();active('tracks',0);chooseCar(0);
+  setup();active('tracks',trackIndex);chooseCar(carIndex);
   $('loading').hidden=true;
   const timer=setInterval(()=>{
     if(document.hidden) return;
@@ -211,7 +232,7 @@ export function lobby(input,start) {
     home.remove();
     $('loading').hidden=false;
     $('loading').textContent='正在载入'+course.name+'…';
-    start({car,track:course,mode:challenge?'beginner':lesson==='demo'?'beginner':mode,guide,challenge,lesson});
+    start({car,track:course,freeTrack:track.id,mode:challenge?'beginner':lesson==='demo'?'beginner':mode,guide,challenge,lesson});
   }
   $('launch').onclick=()=>launch();
   $('academy-launch').onclick=()=>launch(selection);
