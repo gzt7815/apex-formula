@@ -52,7 +52,12 @@ test('分轮路肩高度、护墙碰撞、复位和反向过线',()=>{
   game.pose=game.track.project(q.x,q.y);
   const road=game.sample();
   assert.deepEqual(road.material,['kerb','asphalt','kerb','asphalt']);
-  assert.ok(road.height[0]>.01 && road.height[1]===0);
+  // The reference lane now includes sub-millimetre ripples. Measure the
+  // kerb step against the opposite tyre on each axle, not an absolute zero.
+  for(const i of [0,2]){
+    assert.ok(Math.abs(road.height[i+1])<=.00014);
+    assert.ok(road.height[i]-road.height[i+1]>.01 && road.height[i]<.03);
+  }
   game.restart();
   drive(game,{throttle:1,axis:1},5);
   assert.ok(game.hits>0 && game.invalid);
