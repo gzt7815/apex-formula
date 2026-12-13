@@ -34,6 +34,9 @@ function point(piece,t) {
 
 export class Circuit {
   constructor() {
+    this.id='yunling';
+    this.name='云岭试车场';
+    this.turnCount=17;
     this.pieces = [];
     this.length = 0;
     const add = (p, length, k=0) => {
@@ -66,6 +69,7 @@ export class Circuit {
   sector(d) { return d<this.sectors[1] ? 1 : d<this.sectors[2] ? 2 : 3; }
   inDRS(d) { return this.zones.some(([a,b])=>d>=a && d<b); }
   next(d) { return this.turns.find(t=>t.end>d) ?? this.turns[0]; }
+  inBend(d) { return this.turns.some(t=>d>=t.start && d<t.end); }
   gap(d,b=this.next(d)) { return d>=b.start && d<b.end ? 0 : wrap(b.start-d,this.length); }
 
   // Smooth grades with flat start boxes. The renderer and gravity use this profile.
@@ -115,13 +119,20 @@ export class Circuit {
     return 12+9*unit((Math.min(d,this.length-d)-200)/165);
   }
   kerb(distance) {
-    const d=wrap(distance,this.length);
+    // Use the same two-metre panels for the mesh and all wheel samples.
+    const step=this.length/Math.ceil(this.length/2);
+    const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
     return this.bends.some(b=>d>=b.start-12 && d<=b.end+18);
+  }
+  apron(distance) {
+    const d=wrap(distance,this.length);
+    return this.kerb(d)?KERB+.77:Math.min(d,this.length-d)<210?HALF+.78:HALF;
   }
   material(distance,offset) {
     const a=Math.abs(offset);
     if(a<=HALF) return 'asphalt';
     if(a<KERB && this.kerb(distance)) return 'kerb';
+    if(a<this.apron(distance)) return 'asphalt';
     if(a<GRAVEL) return 'grass';
     return 'gravel';
   }

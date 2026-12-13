@@ -7,6 +7,7 @@ const read=file=>readFile(file,'utf8');
 const font=async (name,style)=>(await readFile('node_modules/@fontsource/'+name+'/files/'+name+'-latin-'+style+'.woff2')).toString('base64');
 const credits=await Promise.all(['three','@fontsource/rajdhani','@fontsource/barlow-condensed']
   .map(name=>read('node_modules/'+name+'/LICENSE')));
+credits.push(await read('ROUTES-LICENSE.md'));
 const studio=(await read('model/index.html')).split('<body>')[1].split('<script>')[0];
 const css=await read('model/style.css');
 const fonts=css.slice(0,css.indexOf(':root'))

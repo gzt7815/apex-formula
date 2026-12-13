@@ -7,6 +7,9 @@ function handling(s) {
   const [fl,fr,rl,rr]=s.wheels;
   if(s.speed<5) return '';
   if(s.wheels.some(w=>w.grounded && w.locked)) return '车轮抱死 · 减轻制动';
+  if(s.downshiftAge<.8 && s.engineBrakeTorque>50 && Math.abs(s.steerAngle)>.022 &&
+      [rl,rr].some(w=>w.grounded && w.slip<-.055 && w.demand>1))
+    return '降挡后后轮制动滑移 · 缓松刹车，减少转向';
   if(Math.abs(s.sideslip)>.15 ||
     (Math.max(Math.abs(rl.angle),Math.abs(rr.angle))>.135 && Math.abs(s.yawRate)>.32))
     return '车尾侧滑 · 缓收油，向滑动一侧修正';
@@ -38,6 +41,7 @@ export class DriverFeedback {
     if(!s.fuel) return this.alert(s,'燃油耗尽 · 重新起跑',10);
     if(s.damage.engine>=1 || s.damage.gearbox>=1) return this.alert(s,'动力系统损坏 · 重新起跑',10);
     if(s.shiftRejected) this.alert(s,input.upshift?'已在最高挡':s.gear===1?'已在最低挡':'降挡会超转 · 先制动减速',8,1.35);
+    if(s.shiftBusy) this.alert(s,'上次换挡尚未完成 · 请再拨一次',3,.75);
     if(s.impactPulse>.12) {
       const part=s.damage.frontWing>=s.damage.rearWing?'前翼受损，转向抓地下降':'尾翼受损，车尾稳定性下降';
       this.alert(s,'撞击护墙 · '+part,7,2.3);

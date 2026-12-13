@@ -292,7 +292,7 @@ export function buildScenery(scene,track) {
         }
         band(terrain,8,GRAVEL,-.008,(i%16<8)?'#9abb52':'#a0bf5c',4);
         strip(bed,side*GRAVEL,side*22,-.01,'#f4dcb6',2,(i+1)/2,0,i/2);
-        if(gridZone) {
+        if(gridZone && !kerb) {
           band(paintwork,8,8.78,.012,'#099d9f');
           if(i%4===0) band(paintwork,8,8.16,.014,'#f2f6f7');
         }

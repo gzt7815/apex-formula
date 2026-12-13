@@ -26,6 +26,8 @@ export function initPower(s, { fuel=10, charge=1, engineTemp=92 } = {}) {
   s.ersPower = s.exhaustRecovery = 0;
   s.ersUnlocked = s.speed > 0;
   s.engineBrakeTorque = s.diffTorque = 0;
+  s.downshiftAge=10;
+  s.shiftBusy=false;
   for (const w of s.wheels) {
     w.frictionTorque = w.regenTorque = 0;
   }
@@ -76,6 +78,7 @@ export function selectGear(s,up,down,speed,stationary=false) {
     return;
   }
   s.gear=to;
+  if(down && !stationary) s.downshiftAge=0;
   if(!stationary) s.shiftRemaining=.082*(1+.85*s.damage.gearbox);
 }
 
@@ -91,6 +94,8 @@ export function powertrain(s, controls, aids) {
   // Wheel spin alone should not cause a run of upshifts, or lockup a run of downshifts.
   const shiftSpeed = Math.min(drivenSpeed, rolling * 1.045);
   s.shiftRemaining = Math.max(0, s.shiftRemaining - DT);
+  s.downshiftAge=Math.min(10,s.downshiftAge+DT);
+  s.shiftBusy=!!s.shiftRemaining && !!(controls.downshift||controls.upshift);
   s.shiftRejected = false;
   if (!s.shiftRemaining && s.damage.gearbox < 1) {
     const auto = aids.gearbox === 'auto';
@@ -149,8 +154,15 @@ export function powertrain(s, controls, aids) {
   const clutch = Math.min(1, rolling / 6, drivenSpeed / 6);
   const relief = aids.abs && s.brake > 0
     ? unit((Math.min(left.slip, right.slip) + .18) / .08) : 1;
+  // Smooth the coupling as a lower gear is engaged. With ABS assistance,
+  // leave more of the rear friction ellipse for turn-in on a trailing brake.
+  // Never add a synthetic speed penalty for a paddle input.
+  const coupling=.54+.46*unit(s.downshiftAge/.085);
+  const demand=Math.max(Math.abs(left.angle),Math.abs(right.angle));
+  const reserve=aids.abs && s.downshiftAge<.55 ?
+    1-.55*unit((demand-.036)/.075)*unit((.55-s.downshiftAge)/.18):1;
   s.engineBrakeTorque = (1 - s.throttle) * clutch * ratio * 2.1 * relief *
-    s.setup.engineBrake * transmission;
+    s.setup.engineBrake * transmission * coupling * reserve;
   const torque = drive - s.engineBrakeTorque;
   // Viscous limited-slip coupling transfers torque from the faster wheel.
   const lock = torque > 0 ? s.setup.diffPower : s.setup.diffCoast;

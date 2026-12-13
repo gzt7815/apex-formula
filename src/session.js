@@ -1,5 +1,6 @@
 import { FormulaCar, steerRack } from './vehicle.js';
-import { CAR, DT, clamp, unit, approach } from './spec.js';
+import { CAR, DT, clamp, unit, approach, PRESETS } from './spec.js';
+import { garage } from './garage.js';
 import { Circuit, angle, wrap, HALF, KERB } from './circuit.js';
 import { TrackSurface } from './track.js';
 import { ChaseRig } from './chase.js';
@@ -31,7 +32,7 @@ export function keySteer(session,axis) {
     // No steering into a bend from neutral, no edits to position or velocity.
     const upcoming=track.next(p.d);
     const early=axis===upcoming.side && track.gap(p.d,upcoming)<speed*.96;
-    const releasing=axis && !p.k && track.turns.some(b=>b.side===axis &&
+    const releasing=axis && !track.inBend(p.d) && track.turns.some(b=>b.side===axis &&
       p.d>=b.end && p.d-b.end<speed*RELEASE_SECONDS);
     if(axis && (axis*turn>.003 || axis*p.k>0 || early || releasing)) {
       const curve=.38*p.k+.62*(k*axis>0?k:0);
@@ -40,7 +41,7 @@ export function keySteer(session,axis) {
       const correction=-1.9*error/span-1.6*p.offset/(span*span);
       const desired=curve+clamp(correction,-.013,.013);
       demand=clamp((CAR.wheelbase*desired + .023*(speed*desired-s.yawRate))/rack,-1,1);
-    } else if(!axis && !p.k && Math.abs(heading)<.21) {
+    } else if(!axis && !track.inBend(p.d) && Math.abs(heading)<.21) {
       const span=Math.max(16,speed*.72);
       demand=clamp(-CAR.wheelbase*(2.1*(heading+s.sideslip)/span+1.65*p.offset/span**2)/rack,-.31,.31);
     }
@@ -51,16 +52,19 @@ export function keySteer(session,axis) {
 }
 
 export class DrivingSession {
-  constructor(mode='beginner',track=new Circuit()) {
+  constructor(mode='beginner',track=new Circuit(),vehicle=garage[0]) {
     this.track=track;
+    this.vehicle=vehicle;
     this.mode=mode;
-    this.gearbox='auto';
+    this.gearbox=PRESETS[mode].gearbox;
+    this.overrides={};
     this.best=null;
     this.restart();
   }
   get state() { return this.car.state; }
   restart() {
-    this.car=new FormulaCar({assists:this.mode, fuel:24});
+    this.car=new FormulaCar({assists:this.mode, fuel:24,setup:this.vehicle.setup,brakeBias:this.vehicle.bias});
+    this.car.setAssists(this.overrides);
     this.setGearbox(this.gearbox);
     // Separate the two tyre paths. In a wide central strip, the second
     // tyre would see the rubber deposited by the first in this same tick.
@@ -87,9 +91,16 @@ export class DrivingSession {
   }
   setMode(mode) {
     this.car.setAssists(mode);
+    this.overrides={};
+    if(!this.gearChosen) this.gearbox=PRESETS[mode].gearbox;
     this.setGearbox(this.gearbox);
     this.mode=mode;
     this.rack=0;
+  }
+  setAid(name,value) {
+    this.car.setAssists({[name]:value});
+    this.overrides[name]=value;
+    if(this.started) this.invalid=true;
   }
   recover() {
     const q=this.pose;
@@ -116,8 +127,14 @@ export class DrivingSession {
     const smooth=1-unit(ends/50);
     road.roughness=p.d>track.sectors[2]+100 && p.d<track.sectors[2]+290 ? .78 : .065*(1-smooth);
     for(const [i,w] of s.wheels.entries()) {
-      const x=w.x*c-w.y*sn, y=p.offset+w.x*sn+w.y*c;
-      const d=p.d+x/(1-p.k*y);
+      const x=w.x*c-w.y*sn;
+      let y=p.offset+w.x*sn+w.y*c, d=p.d+x/Math.max(.2,1-p.k*y);
+      if(Math.abs(y)>HALF-1) {
+        const wheel=track.project(s.x+w.x*Math.cos(s.heading)-w.y*Math.sin(s.heading),
+          s.y+w.x*Math.sin(s.heading)+w.y*Math.cos(s.heading),p.d);
+        y=wheel.offset;d=wheel.d;
+      }
+      w.trackOffset=y;
       const mat=road.material[i]=track.material(d,y);
       const crown=smooth*.00014*Math.sin(d*2*Math.PI*480/track.length);
       road.height[i]=crown+(mat==='kerb' ? .029*(.83-.17*Math.cos(d*Math.PI))
@@ -157,6 +174,7 @@ export class DrivingSession {
   }
   step(input={}) {
     const paddle=!!input.upshift!==!!input.downshift;
+    if(paddle) this.gearChosen=true;
     if(paddle && this.gearbox!=='manual') this.setGearbox('manual');
     const steer=input.axis!=null ? keySteer(this,input.axis) : input.steer;
     if(!this.started && !(input.throttle>0)) {
@@ -181,7 +199,8 @@ export class DrivingSession {
     const d=this.pose.d;
     const delta=wrap(d-old+track.length/2,track.length)-track.length/2;
     this.distance+=delta;
-    if(Math.abs(this.pose.offset)>KERB) this.invalid=true;
+    // Keep a lap legal while any tread still overlaps the painted track.
+    if(state.wheels.every(w=>Math.abs(w.trackOffset)>HALF+(w.front?.1525:.2025))) this.invalid=true;
     // Unwrapped signed travel prevents reverse crossings or repeated resets
     // near the timing line from granting a lap or refreshing energy quotas.
     if(this.distance>=this.lap*track.length-1e-7 && delta>0) {

@@ -20,13 +20,13 @@ function circuitDrawing(track) {
     p.addPath(path(inside));
     return p;
   }
-  const tarmac=ribbon(()=>HALF,()=>-HALF);
+  const tarmac=ribbon(d=>track.apron(d),d=>-track.apron(d));
   const shoulder=ribbon(d=>Math.min(GRAVEL,track.wall(d)),d=>-Math.min(GRAVEL,track.wall(d)));
   const runoff=ribbon(d=>track.wall(d),d=>-track.wall(d));
   const boundaries=[path(d=>track.wall(d)),path(d=>-track.wall(d))];
   const edges=[path(()=>HALF-.29),path(()=>-HALF+.29)];
   const kerbs=[new Path2D(),new Path2D()];
-  const stripe=2.6;
+  const stripe=track.length/Math.ceil(track.length/2);
   for(let d=0,j=0;d<track.length;d+=stripe,j++){
     const end=Math.min(d+stripe,track.length);
     if(!track.kerb((d+end)*.5)) continue;

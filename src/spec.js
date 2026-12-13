@@ -17,6 +17,7 @@ export const CAR = Object.freeze({
 });
 
 export const PRESETS = Object.freeze({
+  training: Object.freeze({ braking:'medium', abs:true, traction:'full', gearbox:'auto', drs:true, ers:true }),
   beginner: Object.freeze({ braking: 'full', abs: true, traction: 'full', gearbox: 'auto', drs:true, ers:true }),
   standard: Object.freeze({ braking: 'off', abs: true, traction: 'medium', gearbox: 'auto', drs:false, ers:true }),
   advanced: Object.freeze({ braking: 'off', abs: false, traction: 'medium', gearbox: 'manual', drs:false, ers:false }),
