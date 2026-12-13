@@ -108,6 +108,11 @@ function start(){
   const session=new DrivingSession(),clock=new PhysicsClock(session);
   const driver=new GamepadDriver(),audio=soundEngine(),hud=instruments(session);
   const view=createView($('road'),session.track);
+  if($('road').dataset.renderer==='plan'){
+    $('track').textContent='云岭 · 轻量';
+    $('camera').title='切换俯视远近 C';
+    $('camera').setAttribute('aria-label','切换俯视远近');
+  }
   let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
   const keys=new Set(),touches=new Map();
   const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c));
@@ -227,5 +232,5 @@ function start(){
 
 try { start(); } catch(error) {
   console.error(error);
-  $('loading').innerHTML='赛道载入失败，请使用支持 WebGL 2 的浏览器。<a href="#showroom">赛车展厅</a>';
+  $('loading').textContent='赛道画面无法载入，请刷新或尝试其他浏览器。';
 }

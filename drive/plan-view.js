@@ -1,0 +1,139 @@
+import { angle, HALF, KERB, GRAVEL } from '../src/circuit.js';
+import { clamp } from '../src/spec.js';
+
+// The same survey and wheel pose as the 3D view, drawn in metres. No secondary
+// track geometry, collision rules, timing or input logic in the fallback.
+function circuitDrawing(track) {
+  const distances = Array.from({length: Math.ceil(track.length/4)+1},
+    (_,i) => Math.min(i*4,track.length));
+  function path(offset) {
+    const p=new Path2D();
+    distances.forEach((d,i)=>{
+      const q=track.at(d,offset(d));
+      i ? p.lineTo(q.x,q.y) : p.moveTo(q.x,q.y);
+    });
+    p.closePath();
+    return p;
+  }
+  function ribbon(outside,inside) {
+    const p=path(outside);
+    p.addPath(path(inside));
+    return p;
+  }
+  const tarmac=ribbon(()=>HALF,()=>-HALF);
+  const shoulder=ribbon(d=>Math.min(GRAVEL,track.wall(d)),d=>-Math.min(GRAVEL,track.wall(d)));
+  const runoff=ribbon(d=>track.wall(d),d=>-track.wall(d));
+  const boundaries=[path(d=>track.wall(d)),path(d=>-track.wall(d))];
+  const edges=[path(()=>HALF-.29),path(()=>-HALF+.29)];
+  const kerbs=[new Path2D(),new Path2D()];
+  const stripe=2.6;
+  for(let d=0,j=0;d<track.length;d+=stripe,j++){
+    const end=Math.min(d+stripe,track.length);
+    if(!track.kerb((d+end)*.5)) continue;
+    for(const side of [-1,1]){
+      const quad=[track.at(d,side*HALF),track.at(end,side*HALF),
+        track.at(end,side*KERB),track.at(d,side*KERB)];
+      const p=kerbs[j%2];
+      p.moveTo(quad[0].x,quad[0].y);
+      quad.slice(1).forEach(q=>p.lineTo(q.x,q.y));
+      p.closePath();
+    }
+  }
+  const grid=new Path2D();
+  for(let i=1;i<=8;i++){
+    const q=track.at(-i*8,i%2?3:-3);
+    grid.moveTo(q.x-1.8*q.c+1.12*q.s,q.y-1.8*q.s-1.12*q.c);
+    grid.lineTo(q.x+1.8*q.c+1.12*q.s,q.y+1.8*q.s-1.12*q.c);
+    grid.lineTo(q.x+1.8*q.c-1.12*q.s,q.y+1.8*q.s+1.12*q.c);
+    grid.lineTo(q.x-1.8*q.c-1.12*q.s,q.y-1.8*q.s+1.12*q.c);
+  }
+  return {tarmac,shoulder,runoff,boundaries,edges,kerbs,grid};
+}
+
+function drawCar(ctx,s) {
+  ctx.save();
+  ctx.translate(s.x,s.y);
+  ctx.rotate(s.heading);
+  ctx.fillStyle='#10121b8f';
+  ctx.beginPath();
+  ctx.ellipse(-.12,-.12,2.94,1.14,0,0,2*Math.PI);
+  ctx.fill();
+  for(const w of s.wheels){
+    ctx.save();
+    ctx.translate(w.x,w.y);
+    ctx.rotate(w.steer || 0);
+    ctx.fillStyle='#15191e';
+    ctx.fillRect(-.36,-.205,.72,.41);
+    ctx.fillStyle='#909da5';
+    ctx.fillRect(-.15,-.12,.30,.24);
+    ctx.restore();
+  }
+  ctx.fillStyle='#141c24';
+  ctx.fillRect(2.16,-1.01,.36,2.02);
+  ctx.fillRect(-2.66,-.88,.4,1.76);
+  ctx.fillStyle='#fd6c2a';
+  ctx.beginPath();
+  ctx.moveTo(2.47,-.16);ctx.lineTo(.91,-.29);ctx.lineTo(.27,-.68);
+  ctx.lineTo(-1.31,-.57);ctx.lineTo(-2.54,-.25);ctx.lineTo(-2.54,.25);
+  ctx.lineTo(-1.31,.57);ctx.lineTo(.27,.68);ctx.lineTo(.91,.29);ctx.lineTo(2.47,.16);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffe7c8';
+  ctx.fillRect(-.43,-.18,.38,.36);
+  ctx.fillStyle=s.drs?'#56e7ae':'#ed5423';
+  ctx.fillRect(-2.69,-.74,.11,1.48);
+  ctx.restore();
+}
+
+export function createPlanView(container,track) {
+  const canvas=document.createElement('canvas');
+  const ctx=canvas.getContext('2d',{alpha:false});
+  if(!ctx) throw Error('Canvas 2D unavailable');
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label','APEX 27 号赛车 · 云岭试车场轻量俯视');
+  container.append(canvas);
+  container.dataset.renderer='plan';
+  const paths=circuitDrawing(track);
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const start=track.at(0);
+  let density=1,width=0,height=0,bearing=0;
+  function resize(){
+    width=Math.max(1,container.clientWidth);
+    height=Math.max(1,container.clientHeight);
+    density=Math.min(devicePixelRatio || 1,1.5,Math.sqrt(1700000/(width*height)));
+    canvas.width=Math.max(1,Math.round(width*density));
+    canvas.height=Math.max(1,Math.round(height*density));
+  }
+  function draw(session,mode,dt=0,snap=false){
+    const s=session.state;
+    bearing+=angle(s.heading-bearing)*(snap?1:1-Math.exp(-dt*(reducedMotion?5:8)));
+    const scale=clamp(Math.min(width/84,height/112),2.3,7.2)*[1,1.32,.74][mode];
+    ctx.setTransform(density,0,0,density,0,0);
+    ctx.fillStyle='#182a2a';ctx.fillRect(0,0,width,height);
+    ctx.save();
+    ctx.translate(width/2,height*.64);
+    ctx.scale(scale,scale);
+    const sn=Math.sin(bearing), c=Math.cos(bearing);
+    ctx.transform(sn,-c,-c,-sn,0,0);
+    ctx.translate(-s.x,-s.y);
+    ctx.fillStyle='#857866';ctx.fill(paths.runoff,'evenodd');
+    ctx.fillStyle='#345146';ctx.fill(paths.shoulder,'evenodd');
+    ctx.fillStyle='#2a303b';ctx.fill(paths.tarmac,'evenodd');
+    ctx.lineJoin='round';ctx.lineWidth=.27;ctx.strokeStyle='#a49986';
+    for(const p of paths.boundaries) ctx.stroke(p);
+    ctx.fillStyle='#ad483a';ctx.fill(paths.kerbs[0]);
+    ctx.fillStyle='#dbc5a9';ctx.fill(paths.kerbs[1]);
+    ctx.strokeStyle='#bec5bc';ctx.lineWidth=.17;
+    for(const p of paths.edges) ctx.stroke(p);
+    ctx.lineWidth=.13;ctx.stroke(paths.grid);
+    ctx.save();ctx.translate(start.x,start.y);ctx.rotate(start.heading);
+    for(let i=0;i<20;i++){
+      ctx.fillStyle=i%2?'#dce1db':'#68707b';
+      ctx.fillRect(-.42,-HALF+i*(2*HALF/20),.84,2*HALF/20);
+    }
+    ctx.restore();
+    drawCar(ctx,s);
+    ctx.restore();
+  }
+  resize();
+  return {draw,resize};
+}

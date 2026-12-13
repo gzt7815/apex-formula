@@ -4,6 +4,7 @@ import { createCar } from '../model/car.js';
 import { contacts } from '../model/contacts.js';
 import { oval } from '../model/parts/studio.js';
 import { buildScenery } from './scenery.js';
+import { createPlanView } from './plan-view.js';
 import { angle } from '../src/circuit.js';
 import { clamp, CAR } from '../src/spec.js';
 
@@ -95,7 +96,13 @@ function mountCar(scene) {
 }
 
 export function createView(container,track) {
-  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+  const canvas=document.createElement('canvas');
+  const attributes={antialias:false,powerPreference:'high-performance'};
+  let context;
+  try {context=canvas.getContext('webgl2',{...attributes,alpha:true});} catch {}
+  if(!context || context.isContextLost()) return createPlanView(container,track);
+  const renderer=new T.WebGLRenderer({canvas,context,...attributes});
+  container.dataset.renderer='3d';
   renderer.domElement.setAttribute('aria-label','APEX 27 号赛车 · 云岭试车场');
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);

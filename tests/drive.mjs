@@ -11,6 +11,7 @@ try {
   await openSite(page);
   await page.waitForSelector('#hud',{timeout:60000});
   await page.waitForSelector('#road canvas');
+  assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
   assert.equal(await page.textContent('#speed'),'0');
   const start=Date.now();
   await page.keyboard.down('w');
@@ -61,4 +62,35 @@ try {
   assert.equal(result.valid,'最佳圈速');
   assert.ok(parseFloat(result.meters)>=.95);
   assert.deepEqual(errors,[]);
+
+  const plan=await browser.newPage({viewport:{width:390,height:844}});
+  const planErrors=[];
+  plan.on('pageerror',e=>planErrors.push(e.message));
+  plan.on('console',m=>{if(m.type()==='error') planErrors.push(m.text());});
+  await plan.addInitScript(()=>{
+    const getContext=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2' || type==='webgl' || type==='experimental-webgl'
+        ? null : getContext.call(this,type,...args);
+    };
+  });
+  await openSite(plan);
+  await plan.waitForSelector('#road[data-renderer="plan"] canvas');
+  await plan.waitForSelector('#hud');
+  assert.match(await plan.locator('#track').textContent(),/轻量/);
+  assert.equal(await plan.locator('#camera').getAttribute('aria-label'),'切换俯视远近');
+  assert.equal(await plan.locator('#speed').textContent(),'0');
+  await plan.keyboard.down('w');
+  await plan.waitForFunction(()=>+document.querySelector('#speed').textContent>=30);
+  await plan.keyboard.up('w');
+  await plan.keyboard.press('c');
+  await plan.keyboard.down('s');
+  await plan.waitForFunction(()=>+document.querySelector('#speed').textContent<5);
+  await plan.keyboard.up('s');
+  await plan.keyboard.press('r');
+  await plan.waitForFunction(()=>+document.querySelector('#speed').textContent===0);
+  assert.equal(await plan.locator('#road canvas').count(),1);
+  assert.deepEqual(planErrors,[]);
+  await plan.close();
+  console.log('正式站 Canvas 2D 回退：禁用 WebGL 仍可起步、切视角、制动并复位');
 } finally { await browser.close(); }
