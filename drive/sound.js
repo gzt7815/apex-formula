@@ -1,39 +1,49 @@
-// Procedural motor and tyre noise. A single mix bus fades on pause/blur.
+import {TurboSix} from '../src/v6-audio.js';
+
+// Load the matching processor from the deployed revision. Keep game audio
+// isolated from system volume and fade the output whenever play stops.
 export function soundEngine() {
-  let ctx,out,osc=[],air,filter;
-  function unlock() {
-    if(!window.AudioContext) return;
-    if(ctx){if(ctx.state==='suspended') ctx.resume().catch(()=>{});return;}
-    ctx=new AudioContext();
-    const gain=(level,into)=>{
-      const g=ctx.createGain();
-      g.gain.value=level;
-      g.connect(into);return g;
+  let ctx,out,node,voice,current,playing=false,last=-1,stop;
+  function fallback(){
+    const rate=ctx.sampleRate;
+    voice=new TurboSix(rate);
+    const buffer=ctx.createScriptProcessor(1024,0,1);
+    buffer.onaudioprocess=e=>{
+      if(playing)voice.render(e.outputBuffer.getChannelData(0));
     };
-    out=gain(0,ctx.destination);
-    const engine=ctx.createBiquadFilter();
-    engine.type='lowpass';engine.frequency.value=1800;engine.connect(out);
-    for(const [ratio,level,type] of [[.5,.13,'triangle'],[1,.18,'sawtooth'],[2,.09,'triangle'],[3,.21,'sawtooth'],[3.012,.09,'sine'],[6,.05,'triangle']]){
-      const o=ctx.createOscillator();o.type=type;
-      o.connect(gain(level,engine));o.start();osc.push({o,ratio});
-    }
-    const noise=ctx.createBufferSource();
-    noise.buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
-    const data=noise.buffer.getChannelData(0);
-    for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
-    noise.loop=true;
-    filter=ctx.createBiquadFilter();filter.type='bandpass';filter.Q.value=1.4;
-    air=gain(0,out);noise.connect(filter);filter.connect(air);noise.start();
+    buffer.connect(out);
   }
-  function mix(s,play) {
-    if(!ctx) return;
-    const ramp=(param,v)=>param.setTargetAtTime(v,ctx.currentTime,.034);
-    ramp(out.gain,play && s.fuel>0 ? .105+.156*s.throttle : 0);
-    if(!play) return;
-    for(const {o,ratio} of osc) ramp(o.frequency,ratio*s.rpm/60);
-    const loose=Math.min(1,(s.surfaceDrag||0)*3)*Math.min(1,s.speed/10);
-    ramp(air.gain,.003*s.speed+.84*s.haptics.weak+1.6*s.haptics.strong+.55*loose);
-    ramp(filter.frequency,320+1180*s.haptics.weak+2050*loose);
+  function unlock(){
+    if(!window.AudioContext)return;
+    if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return;}
+    ctx=new AudioContext({latencyHint:'interactive'});
+    out=ctx.createGain();
+    out.gain.value=0;
+    out.connect(ctx.destination);
+    if(!ctx.audioWorklet){fallback();return;}
+    const rev=document.querySelector('meta[name=revision]').content;
+    ctx.audioWorklet.addModule('./src/v6-audio.js?revision='+rev).then(()=>{
+      node=new AudioWorkletNode(ctx,'apex-turbo-six',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
+      node.connect(out);
+      if(playing && current)node.port.postMessage(current);
+    }).catch(()=>{fallback();if(playing && current)voice.drive(current);});
+  }
+  function mix(s,play){
+    if(!ctx)return;
+    const on=play && s.fuel>0 && s.damage.engine<1;
+    if(on!==playing){
+      playing=on;
+      out.gain.setTargetAtTime(on?.79:0,ctx.currentTime,.015);
+      clearTimeout(stop);
+      if(!on)stop=setTimeout(()=>{node?.port.postMessage(null);voice?.reset();},100);
+      last=-1;
+    }
+    if(!on || last===s.tick)return;
+    last=s.tick;
+    const grit=Math.min(1,.33*s.haptics.weak+.72*s.haptics.strong+Math.min(1,(s.surfaceDrag||0)*3)*.64);
+    current={rpm:s.rpm,gear:s.gear,throttle:s.throttle,brake:s.brake,speed:s.speed,grit};
+    node?.port.postMessage(current);
+    voice?.drive(current);
   }
   return {unlock,mix};
 }
