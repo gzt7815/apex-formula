@@ -31,6 +31,22 @@ for(const config of venues) test(config.name+' · 封闭线路、轮距投影、
   assert.ok(game.distance>5 && !game.invalid);
 });
 
+for(const config of venues.slice(1)) test(config.name+' · 入门辅助按弯向提示完成有效圈',()=>{
+  const game=new DrivingSession('beginner',venue(config.id));
+  let maxOffset=0;
+  for(let frame=0;frame<60*300 && !game.last && !game.invalid;frame++){
+    const turn=game.track.next(game.pose.d);
+    const axis=game.track.gap(game.pose.d,turn)<game.state.speed*.65?turn.side:0;
+    for(let i=0;i<4;i++) game.step({throttle:1,axis});
+    maxOffset=Math.max(maxOffset,Math.abs(game.pose.offset));
+  }
+  const {pose:p,state:s}=game;
+  console.log('GP lap',config.id,JSON.stringify({d:p.d,maxOffset,offset:p.offset,v:s.speed,
+    error:angle(s.heading-p.heading),yaw:s.yawRate,rack:game.rack,k:p.k,target:s.aids.targetSpeed,
+    next:game.track.next(p.d),feedback:game.feedback.current,lap:game.last}));
+  assert.ok(game.last?.valid);
+});
+
 test('白线、起步区涂装、路肩外铺装与草砂分界，轮胎都越界才取消计时',()=>{
   const game=new DrivingSession(), track=game.track,d=track.bends[0].start+20;
   for(const sign of [1,-1]){

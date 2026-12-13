@@ -26,7 +26,7 @@ export function mountLine(scene) {
       for(let j=-1;j<61;j++) {
         const index=start+2*j,p=points[(index+points.length)%points.length];
         if(game.guide==='corners' && !p.corner) continue;
-        color.set(lineColor(p,game.state.speed,j*2*step));
+        color.set(lineColor(p,game.state.speed,j*2*step,game.state.aids.autoBrake));
         for(const side of [-.62,.62]) {
           vertex(p,-1.4,side);vertex(p,.66,side);vertex(p,1.38,0);
           vertex(p,1.38,0);vertex(p,-.68,0);vertex(p,-1.4,side);

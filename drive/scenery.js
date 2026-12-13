@@ -107,7 +107,7 @@ function billboard(){
     title(g,'FORMULA',763,66,355,67,ink);
   });
 }
-function panorama(scene,rng) {
+function panorama(scene,rng,track) {
   const sky=texture(4096,1024,(g,w,h)=>{
     const grad=g.createLinearGradient(0,0,0,h*.58);
     grad.addColorStop(0,'#2e6dbf');grad.addColorStop(.43,'#6ca9e1');
@@ -117,6 +117,7 @@ function panorama(scene,rng) {
       const x=rng()*w,y=135+rng()*292,r=20+rng()*95;
       for(let j=0;j<13;j++) {
         const a=x+r*(rng()-.5)*2,b=y+r*.25*(rng()-.5);
+        if(a<r*.55 || a>w-r*.55) continue;
         const cloud=g.createRadialGradient(a,b,0,a,b,r*.52);
         cloud.addColorStop(0,'#fffefa33');cloud.addColorStop(1,'#ffffff00');
         g.fillStyle=cloud;
@@ -128,7 +129,7 @@ function panorama(scene,rng) {
       const tops=[];
       for(let x=0;x<=w;x++) {
         const t=x*tau/w+layer*1.93;
-        let y=398+layer*37;
+        let y=398+layer*37+(track.id==='shanghai'?70:track.id==='monza'?50:0);
         for(const [freq,amp] of [[6,43],[11,18],[23,13],[47,5],[136,3],[290,1.5]])
           y+=Math.sin(freq*t+freq)*amp*(1-layer*.14);
         tops.push(y+rng()*3);
@@ -165,7 +166,7 @@ function block(batch,x,y,z,l,w,h,color) {
   batch.quad(grid(a,c,z+h),grid(b,c,z+h),grid(b,d,z+h),grid(a,d,z+h),color);
   batch.quad(grid(a,c,z),grid(b,c,z),grid(b,d,z),grid(a,d,z),new T.Color(color).multiplyScalar(.41));
 }
-function paddock(scene,solid,ads,rng) {
+function paddock(scene,solid,ads,rng,track) {
   const b=new Batch(),ad=new Batch();
   const box=(...args)=>block(b,...args);
   // Pit garages on the right, with a glazed upper gallery and overhanging roof.
@@ -203,6 +204,19 @@ function paddock(scene,solid,ads,rng) {
   }
   box(30,21,13.5,211,16,.26,'#e3e7ed');box(30,13,13.36,211,.15,.54,ink);
   box(30,12.9,13.82,211,.08,.18,orange);
+  if(track.id==='shanghai') {
+    // Elevated gallery and a row of round tensile canopies.
+    for(let x=-65;x<=145;x+=23){
+      box(x,20,13.8,.45,.45,6,ink);
+      for(let i=0;i<24;i++){
+        const rim=(j,r,h)=>grid(x+r*Math.cos(j*tau/24),20+r*Math.sin(j*tau/24),h);
+        b.quad(rim(i,1,19.7),rim(i+1,1,19.7),rim(i+1,11,17.5),rim(i,11,17.5),i%2?'#f6f4ea':'#cccaca');
+      }
+    }
+    box(143,0,11,13,44,4.8,'#254862');
+    for(const z of [10.55,15.8]) box(143,0,z,15,45,.54,white);
+    for(let i=-20;i<=20;i+=2) box(136.42,i,11,.27,.13,4.8,'#9eabb7');
+  }
   // Starter's bridge and light clusters.
   const bridge=30;
   for(const s of [-1,1]){
@@ -232,9 +246,13 @@ function paddock(scene,solid,ads,rng) {
   b.mesh(scene,solid);ad.mesh(scene,ads);
 }
 
-function pine(b,q,side,rng) {
+function pine(b,q,side,rng,track) {
   const height=6+13*rng(), width=height*(.11+rng()*.09);
   const y=side*(26+17*rng());
+  if(track.line) {
+    const p=track.project(q.x-y*q.s,q.y+y*q.c);
+    if(Math.abs(p.offset)<track.wall(p.d)+width+1) return;
+  }
   const base=2+rng()*2;
   const pt=(a,r,h)=>loc(q,y+Math.cos(a)*r,base+h,Math.sin(a)*r);
   for(let j=0;j<2;j++) for(let k=0;k<5;k++){
@@ -245,14 +263,15 @@ function pine(b,q,side,rng) {
     const col=new T.Color(j?'#477761':'#285442').multiplyScalar(.58+.39*Math.cos(a)+.38*rng());
     b.quad(pt(a,r,h),pt(a+tau/5,r,h),tip,tip,col);
   }
-  b.quad(loc(q,y,0,-.25),loc(q,y,0,.25),loc(q,y,height*.4,.25),loc(q,y,height*.4,-.25),'#493d31');
+  b.quad(loc(q,y,-3,-.25),loc(q,y,-3,.25),loc(q,y,height*.4,.25),loc(q,y,height*.4,-.25),'#493d31');
 }
 
 export function buildScenery(scene,track) {
   const rng=randomSource(9231);
   scene.background=new T.Color('#93c2eb');
   scene.fog=new T.FogExp2('#c0d4df',.0038);
-  const sky=panorama(scene,rng);
+  const sky=panorama(scene,rng,track);
+  const apron=track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
   const solid=mat(null),road=mat(asphalt(rng),{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),grass=mat(verge(rng));
   const ads=mat(billboard()),stones=mat(gravelBed(randomSource(718)));
   const fence=mat(meshFence(),{transparent:true,depthWrite:false});
@@ -288,12 +307,12 @@ export function buildScenery(scene,track) {
         const kerb=track.kerb(midpoint);
         if(kerb) {
           band(paintwork,HALF,KERB,.024,i%2?'#f13a30':white);
-          band(paintwork,KERB,KERB+.77,.012,'#15999c');
+          band(paintwork,KERB,KERB+.77,.012,apron);
         }
         band(terrain,8,GRAVEL,-.008,(i%16<8)?'#9abb52':'#a0bf5c',4);
         strip(bed,side*GRAVEL,side*22,-.01,'#f4dcb6',2,(i+1)/2,0,i/2);
         if(gridZone && !kerb) {
-          band(paintwork,8,8.78,.012,'#099d9f');
+          band(paintwork,8,8.78,.012,apron);
           if(i%4===0) band(paintwork,8,8.16,.014,'#f2f6f7');
         }
         const outer=(batch,h0,h1,col,span=1,y=0)=>batch.quad(
@@ -305,17 +324,18 @@ export function buildScenery(scene,track) {
         outer(paintwork,1.35,1.43,ink);
         if(gridZone || Math.abs(q.k)>.002) outer(wire,1.43,3.72,white,2);
         if(!gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
-          const bankHeight=d=>6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
+          // Do not extrude tall skirts through a neighbouring hairpin.
+          const bankHeight=d=>track.line?-2:6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
           const near=bankHeight(d),far=bankHeight(d+scale);
           terrain.quad(loc(q,side*w,-.1),loc(r,side*v,-.1),loc(r,side*45,far),loc(q,side*45,near),'#85a34e',3,(i+1)/4,0,i/4);
-          terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
-          if(rng()<.56) pine(trees,q,side,rng);
+          if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
+          if(rng()<(track.id==='shanghai'?.095:track.id==='monza'?.83:.48)) pine(trees,q,side,rng,track);
         }
       }
     }
     surface.mesh(scene,road);terrain.mesh(scene,grass);bed.mesh(scene,stones);paintwork.mesh(scene,solid);
     trees.mesh(scene,solid);wire.mesh(scene,fence);ad.mesh(scene,ads);
   }
-  paddock(scene,solid,ads,rng);
+  paddock(scene,solid,ads,rng,track);
   return sky;
 }

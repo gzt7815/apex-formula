@@ -8,7 +8,7 @@ export function devices() {
   let pad=false,previous=null;
   const state={driver,keys:keyboard,active:false,change:()=>{}};
   function select(usePad) {
-    const ps=/dualshock|dualsense|playstation|054c|sony|wireless controller/i.test(driver.model);
+    const ps=/dualshock|dualsense|playstation|054c|sony|^wireless controller/i.test(driver.model);
     const keys=usePad?(ps?sony:xbox):keyboard;
     if(previous===keys) return;
     previous=state.keys=keys;

@@ -24,7 +24,8 @@ export function keySteer(session,axis) {
   let demand=axis*lock;
   const heading=angle(s.heading-p.heading);
   if(beginner && speed>5 && Math.abs(heading)<.53 && Math.abs(p.offset)<HALF+2) {
-    const look=clamp(speed*.42,6,31);
+    const real=!!track.line;
+    const look=real?clamp(speed*.31,4.5,19):clamp(speed*.42,6,31);
     const ahead=track.at(p.d+look);
     const turn=angle(ahead.heading-p.heading);
     const k=turn/look;
@@ -38,10 +39,11 @@ export function keySteer(session,axis) {
     if(axis && (axis*turn>.003 || axis*p.k>0 || early || releasing)) {
       const curve=.38*p.k+.62*(k*axis>0?k:0);
       const error=heading+clamp(s.sideslip,-.12,.12);
-      const span=Math.max(12,speed*.63);
+      const span=real?clamp(speed*.57,8,27):Math.max(12,speed*.63);
       const correction=-1.9*error/span-1.6*p.offset/(span*span);
       const desired=curve+clamp(correction,-.013,.013);
-      demand=clamp((CAR.wheelbase*desired + .023*(speed*desired-s.yawRate))/rack,-1,1);
+      const geometric=CAR.wheelbase*desired;
+      demand=clamp(((real?Math.atan(geometric):geometric)+.023*(speed*desired-s.yawRate))/rack,-1,1);
     } else if(!axis && !track.inBend(p.d) && Math.abs(heading)<.21) {
       const span=Math.max(16,speed*.72);
       demand=clamp(-CAR.wheelbase*(2.1*(heading+s.sideslip)/span+1.65*p.offset/span**2)/rack,-.31,.31);
@@ -144,7 +146,18 @@ export class DrivingSession {
         *unit(Math.min(Math.abs(y)-HALF,KERB-Math.abs(y))/.25) : 0);
     }
     road.corners.length=0;
-    if(c>.5 && this.car.assists.braking!=='off') {
+    if(c>.5 && this.car.assists.braking!=='off' && track.line) {
+      // A tightening spiral can have several distinct braking references.
+      // Sample the same geometry used by the line, including the next bend.
+      let previous=Infinity;
+      for(let gap=0;gap<Math.max(80,s.speed*s.speed/17+55);gap+=gap<56?4:9){
+        const r=this.line.at(p.d+gap).radius;
+        if(r<previous && r<460) {
+          road.corners.push({distance:gap,radius:r});
+          previous=r;
+        }
+      }
+    } else if(c>.5 && this.car.assists.braking!=='off') {
       for(const bend of track.turns) {
         const distance=track.gap(p.d,bend);
         if(distance<460) road.corners.push({distance,radius:bend.radius*.81});

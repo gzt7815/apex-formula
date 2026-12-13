@@ -131,8 +131,10 @@ function instruments(session,input) {
     lamps.forEach((el,i)=>el.style.background=s.rpm>6400+i*(CAR.shiftRPM-6400)/16 ?
       (i<6?'#49e9b4':i<12?'#ff5e36':'#928dff'):'');
     const b=track.next(p.d), gap=track.gap(p.d,b);
-    const target=Math.round(entrySpeed(b.radius*.81)*3.6);
-    const slow=gap<Math.max(0,(s.speed**2-(target/3.6)**2)/26+s.speed*.28);
+    const target=Math.round(3.6*(track.line?
+      Math.min(session.line.at(p.d+gap+Math.min(22,s.speed*.4)).target,session.line.at(p.d+gap+8).target)
+      :entrySpeed(b.radius*.81)));
+    const slow=s.speed>target/3.6+.4 && gap<Math.max(0,(s.speed**2-(target/3.6)**2)/26+s.speed*.28);
     const steering=session.mode==='beginner' && s.speed>5 && gap<s.speed*(input.active?.88:1.38);
     const release=!steering && session.mode==='beginner' && !track.inBend(p.d) && s.speed>5 &&
       track.turns.some(t=>p.d>=t.end && p.d-t.end<s.speed*RELEASE_SECONDS);
@@ -155,6 +157,7 @@ function instruments(session,input) {
 }
 
 function start(input,config){
+  document.title='APEX Formula · '+config.track.name;
   const session=new DrivingSession(config.mode,config.track,config.car),clock=new PhysicsClock(session);
   session.guide=config.guide;
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);

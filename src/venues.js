@@ -34,7 +34,7 @@ function sampleRoute(config) {
   });
   // Symmetric low pass, then restore arc-length parametrization. A raw
   // GPS polyline has an infinite steering impulse at every vertex.
-  for(let pass=0;pass<5;pass++) path=path.map((_,i)=>{
+  for(let pass=0;pass<9;pass++) path=path.map((_,i)=>{
     let x=0,y=0;
     for(let j=-4;j<=4;j++){const p=path[(i+j+n)%n];x+=p.x;y+=p.y;}
     return {x:x/9,y:y/9};
