@@ -61,7 +61,9 @@ function advanceBody(s, fx, fy, torque) {
 
 export class FormulaCar {
   constructor({ speed = 0, assists = 'standard', brakeBias = C.brakeBias, setup, ...options } = {}) {
-    this.assists = settings(assists);
+    // Older callers pass an explicit collection of pedal/gear aids. Keep
+    // those raw driving setups free of unrequested steering intervention.
+    this.assists = settings(typeof assists==='string'?assists:{stability:'off',...assists});
     this.setup = setupFor(setup);
     this.options = Object.freeze(options);
     this.setBrakeBias(brakeBias);

@@ -32,13 +32,14 @@ test('同样刹车并打方向，按速度、转向量和踏板行程对照有�
         }
     console.log('Stability sweep',JSON.stringify({level,count,peak,mean:total/count,spins,active}));
     if(level==='off') assert.equal(active,0);
-    else assert.ok(active>0);
+    else assert.ok(active>0 && peak<12 && spins===0);
   }
   const off=replay('off',180,.5,.6);
   const full=replay('full',180,.5,.6);
   console.log('Overlap replay',JSON.stringify({off,full}));
   assert.ok(full.beta<off.beta && full.heading>.05 && full.speed<43);
   assert.deepEqual(replay('off',160,.7,0),replay('full',160,.7,0));
+  assert.equal(new FormulaCar({assists:{abs:false,traction:'off'}}).assists.stability,'off');
 });
 
 test('辅助可独立切换，控制器、键盘通用，拟真预设关闭防甩尾',()=>{
