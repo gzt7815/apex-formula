@@ -157,6 +157,47 @@ test('五级辅助与独立开关，三辆车的气动及制动设定生效',()=
   assert.ok(drag[1]<drag[0] && drag[0]<drag[2]);
 });
 
+test('连续弯只显示当前进弯的距离牌，蒙扎 T3 的 200 米牌不穿插在 T1 前',()=>{
+  for(const v of venues) {
+    const track=venue(v.id);
+    for(const t of track.turns) for(const n of [200,150,100,50]){
+      const p=track.brakeBoard(t,n);
+      if(p) assert.ok(Math.abs(track.gap(p.d)-n)<.01);
+    }
+    if(v.id==='monza') {
+      assert.equal(track.brakeBoard(track.turns[2],200),null);
+      assert.ok(track.brakeBoard(track.turns[0],50));
+    }
+  }
+});
+
+test('200 km/h 降挡转向对照，区分降挡、持续制动和逐步松刹车',()=>{
+  function run(shift,release,abs=false){
+    const car=new FormulaCar({speed:200/3.6,assists:'manual'});
+    car.setAssists({abs});
+    car.state.gear=6;
+    let peakSlip=0,peakYaw=0,peakBeta=0,lockedTicks=0;
+    for(let i=0;i<240;i++){
+      const f=Math.min(1,Math.max(0,(i-72)/72));
+      const s=car.step({brake:.35*(release?1-f:1),steer:f*.36,downshift:shift && (i===10||i===60)});
+      if(i<72) continue;
+      const rear=s.wheels.slice(2);
+      peakSlip=Math.max(peakSlip,...rear.map(w=>-w.slip));
+      peakBeta=Math.max(peakBeta,Math.abs(s.sideslip)*180/Math.PI);
+      peakYaw=Math.max(peakYaw,Math.abs(s.yawRate));
+      if(rear.some(w=>w.locked)) lockedTicks++;
+    }
+    const {gear,speed}=car.state;
+    assert.equal(gear,shift?4:6);
+    assert.ok(Number.isFinite(peakSlip+peakYaw+peakBeta+speed) && peakYaw>0);
+    return {gear,kmh:speed*3.6,peakSlip,peakBeta,peakYaw,lockedTicks};
+  }
+  const result={hold:run(false,false),down:run(true,false),trail:run(true,true),abs:run(true,false,true)};
+  console.log('Turn-in comparison',JSON.stringify(result));
+  assert.ok(result.trail.kmh>result.down.kmh);
+  assert.ok(result.abs.lockedTicks<=result.down.lockedTicks);
+});
+
 test('提前显示提示后，正常、延迟和持续按键都能回正通过一号弯',()=>{
   for(const delay of [0,.7,1.25]) {
     const game=new DrivingSession();

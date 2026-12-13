@@ -401,8 +401,8 @@ export function buildScenery(scene,track) {
   for(const [n,material] of numbers) {
     const batch=new Batch();
     for(const b of track.turns) {
-      const q=track.at(b.start-n);
-      if(Math.abs(q.k)>.002 || track.inBend(q.d)) continue;
+      const q=track.brakeBoard(b,n);
+      if(!q) continue;
       const y=-b.side*10.6;
       batch.quad(loc(q,y+1.05,.04),loc(q,y-1.05,.04),loc(q,y-1.05,1.22),loc(q,y+1.05,1.22),white);
     }

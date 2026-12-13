@@ -72,6 +72,14 @@ export class Circuit {
   inBend(d) { return this.turns.some(t=>d>=t.start && d<t.end); }
   gap(d,b=this.next(d)) { return d>=b.start && d<b.end ? 0 : wrap(b.start-d,this.length); }
 
+  brakeBoard(bend,metres) {
+    const p=this.at(bend.start-metres);
+    // A chicane has one set of distance boards on its approach. Signs for
+    // later turns must never jump across the preceding corner.
+    if(this.next(p.d)!==bend || this.inBend(p.d) || Math.abs(p.k)>.002) return null;
+    return p;
+  }
+
   // Smooth grades with flat start boxes. The renderer and gravity use this profile.
   profile(distance) {
     const d=wrap(distance,this.length);
