@@ -80,9 +80,21 @@ try {
   assert.match(await plan.locator('#track').textContent(),/轻量/);
   assert.equal(await plan.locator('#camera').getAttribute('aria-label'),'切换俯视远近');
   assert.equal(await plan.locator('#speed').textContent(),'0');
+  const before=await plan.evaluate(()=>{
+    const canvas=document.querySelector('#road canvas');
+    const top=Math.floor(canvas.height*.64)-25;
+    const left=Math.floor(canvas.width/2)-30;
+    return Array.from(canvas.getContext('2d').getImageData(left,top,60,50).data).join(',');
+  });
   await plan.keyboard.down('w');
   await plan.waitForFunction(()=>+document.querySelector('#speed').textContent>=30);
   await plan.keyboard.up('w');
+  await plan.waitForFunction(before=>{
+    const canvas=document.querySelector('#road canvas');
+    const top=Math.floor(canvas.height*.64)-25;
+    const left=Math.floor(canvas.width/2)-30;
+    return Array.from(canvas.getContext('2d').getImageData(left,top,60,50).data).join(',')!==before;
+  },before);
   await plan.keyboard.press('c');
   await plan.keyboard.down('s');
   await plan.waitForFunction(()=>+document.querySelector('#speed').textContent<5);

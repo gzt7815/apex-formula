@@ -135,5 +135,6 @@ export function createPlanView(container,track) {
     ctx.restore();
   }
   resize();
-  return {draw,resize};
+  // Canvas 2D has no WebGL GPU fence to wait for.
+  return {draw,resize,ready:()=>true};
 }
