@@ -7,10 +7,12 @@ import { angle } from '../src/circuit.js';
 import { clamp, CAR } from '../src/spec.js';
 
 function mountCar(scene) {
-  const base=new T.Group(), body=createCar(), shade=contacts();
+  const base=new T.Group(), body=createCar({driving:true}), shade=contacts();
   scene.add(base);
   base.add(body,shade);
-  shade.position.y=.023;
+  shade.position.y=.029;
+  shade.scale.set(1.11,1.16,1);
+  shade.material.opacity=1.65;
   // Align the CG to the physics wheelbase. Keep independent rolling hubs
   // in the road frame so that sprung heave and pitch don't lift the tyres.
   const shift=CAR.wheelbase*(1-CAR.frontFraction)-1.49;
@@ -36,7 +38,7 @@ function mountCar(scene) {
     if(!m?.isMeshStandardMaterial) return;
     if(!converted.has(m)) {
       const fast=new T.MeshPhongMaterial({color:m.color,map:m.map,side:m.side,
-        specular:new T.Color().setScalar(.065+.30*(1-m.roughness)),
+        specular:new T.Color().setScalar(m.roughness>.6?.017:.052+.26*(1-m.roughness)),
         shininess:Math.max(4,96*(1-m.roughness)),transparent:m.transparent,
         depthWrite:m.depthWrite,alphaTest:m.alphaTest,emissive:m.emissive,
         emissiveIntensity:m.emissiveIntensity,polygonOffset:m.polygonOffset,
@@ -65,10 +67,10 @@ function mountCar(scene) {
 }
 
 export function createView(container,track) {
-  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
   renderer.domElement.setAttribute('aria-label','APEX 27 号赛车 · 云岭试车场');
   container.append(renderer.domElement);
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,1000);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
   const sky=buildScenery(scene,track),pose=mountCar(scene);
   const key=new T.DirectionalLight(0xfff2d8,2.2);
   key.position.set(-6,9,-4);
@@ -85,9 +87,9 @@ export function createView(container,track) {
     const s=session.state,p=session.pose;
     if(dt>0 && !snap) {
       average+=.06*(Math.min(120,dt*1000)-average);
-      if(++samples>=70) {
+      if(++samples>=48 || (average>45 && samples>=4)) {
         samples=0;
-        const next=clamp(quality+(average>24?-.13:average<17.7?.055:0),.62,1);
+        const next=clamp(quality+(average>45?-.26:average>24?-.10:average<17.7?.055:0),.54,1);
         if(next!==quality){quality=next;resize();}
       }
     }

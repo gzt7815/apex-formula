@@ -13,7 +13,7 @@ const mat=(map,options={})=>new T.MeshBasicMaterial({map,vertexColors:true,
 function tile(w,h,draw) {
   const t=texture(w,h,draw);
   t.wrapS=t.wrapT=T.RepeatWrapping;
-  t.anisotropy=8;
+  t.anisotropy=2;
   return t;
 }
 
@@ -124,8 +124,8 @@ function panorama(scene,rng) {
       g.fillStyle=haze;
       g.beginPath();g.moveTo(0,h);tops.forEach((v,x)=>g.lineTo(x,v));g.lineTo(w,h);g.fill();
       for(let x=1;x<w;x++) {
-        if(layer===0 && tops[x]<372+rng()*13){
-          g.fillStyle='#f7f7f6af';g.fillRect(x,tops[x],1,(383-tops[x])*rng());
+        if(layer===0 && tops[x]<366+4*Math.sin(x*.16)){
+          g.fillStyle='#f7f7f690';g.fillRect(x,tops[x],1,(369-tops[x])*(.52+.22*Math.sin(x*.22)+.09*rng()));
         }
         if(layer>=2){
           g.fillStyle='#3e59663a';g.fillRect(x,tops[x]-rng()*6,1,12+rng()*11);
@@ -133,7 +133,7 @@ function panorama(scene,rng) {
       }
     }
   });
-  const dome=new T.Mesh(new T.CylinderGeometry(730,730,1146,128,1,true),
+  const dome=new T.Mesh(new T.CylinderGeometry(310,310,487,128,1,true),
     new T.MeshBasicMaterial({map:sky,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));
   dome.renderOrder=-100;
   scene.add(dome);
@@ -205,7 +205,7 @@ function paddock(scene,solid,ads,rng) {
   }
   // Grid outlines and start/finish chequers.
   for(let x=-152;x<90;x+=9){
-    const y=(Math.abs(x)%18===8?1:-1)*3.35;
+    const y=((x+152)%18===0?1:-1)*3.35;
     const line=(a,b,l,w,color=white)=>box(a,b,.012,l,w,.009,color);
     line(x,y,.12,2.7);line(x-.73,y+1.34,1.48,.10);line(x-.73,y-1.34,1.48,.10);
     line(x+.47,y,.12,.84,'#f2c939');

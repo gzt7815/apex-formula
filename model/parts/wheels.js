@@ -115,7 +115,7 @@ function rubber() {
 }
 
 function ring(o,m,r,t,z) {
-  return solid(o,new T.TorusGeometry(r,t,6,80),m,[0,0,z]);
+  return solid(o,new T.TorusGeometry(r,t,o.userData.driving?4:6,o.userData.driving?28:80),m,[0,0,z]);
 }
 
 // Circumference on V, so patch() can smooth the seam. Give the tyre crown
@@ -169,7 +169,7 @@ function cover(o,m,{bead:b}) {
   }
   bore(0,-.163,.021);
   solid(o,new T.ExtrudeGeometry(disk,{
-    depth:.004,bevelSize:.001,bevelThickness:.0009,bevelSegments:2,curveSegments:24
+    depth:.004,bevelSize:.001,bevelThickness:.0009,bevelSegments:o.userData.driving?1:2,curveSegments:o.userData.driving?5:24
   }),m.orange,[0,0,z-.006]);
   revolved(o,m.orange,[[.095,z-.002],[.088,z-.004],[.082,z-.011],[.078,z-.021],
     [.073,z-.029],[.067,z-.034],[.054,z-.035]]);

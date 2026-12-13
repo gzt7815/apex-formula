@@ -12,9 +12,11 @@ try {
   await page.waitForSelector('#hud',{timeout:60000});
   await page.waitForSelector('#road canvas');
   assert.equal(await page.textContent('#speed'),'0');
+  const start=Date.now();
   await page.keyboard.down('w');
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent>=30,null,{timeout:60000});
   await page.keyboard.up('w');
+  console.log('Chrome startup to displayed 30 km/h, wall ms',Date.now()-start);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#menu');
   const paused=await page.textContent('#time');

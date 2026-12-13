@@ -110,7 +110,9 @@ export function label(draw,w=1024,h=256) {
 }
 
 export function group(parent,name) {
-  const o=new T.Group(); o.name=name; parent.add(o); return o;
+  const o=new T.Group(); o.name=name;
+  if(parent.userData.driving) o.userData.driving=true;
+  parent.add(o); return o;
 }
 export function solid(o,geo,mat,p=[0,0,0]) {
   const m=new T.Mesh(geo,mat);
@@ -120,6 +122,12 @@ export function solid(o,geo,mat,p=[0,0,0]) {
 
 // Parameterized panels; keep independent UVs on both sides of periodic seams.
 export function patch(o,mat,nu,nv,fn,wrap=false) {
+  // Sample the same parametric surfaces less densely for the moving car.
+  // Keep an even count on closed sections for foil leading/trailing edges.
+  if(o.userData.driving) {
+    if(nu>5) nu=Math.max(4,Math.round(nu*.32));
+    if(nv>6) nv=2*Math.max(wrap?4:2,Math.round(nv*.16));
+  }
   const pts=[],uv=[],idx=[],stride=nu+1;
   for (let j=0;j<=nv;j++) for (let i=0;i<=nu;i++) {
     const u=i/nu,v=j/nv,k=j*stride+i;
@@ -142,15 +150,18 @@ export function patch(o,mat,nu,nv,fn,wrap=false) {
 
 export const box=(o,m,p,d)=>solid(o,new T.BoxGeometry(...d),m,p);
 export function oval(o,m,p,d) {
-  const q=solid(o,new T.SphereGeometry(1,24,16),m,p); q.scale.set(...d); return q;
+  const q=solid(o,o.userData.driving?new T.SphereGeometry(1,8,5):new T.SphereGeometry(1,24,16),m,p);
+  q.scale.set(...d); return q;
 }
 export function path(o,m,pts,r,flat=1) {
   const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
-  const mesh=solid(o,new T.TubeGeometry(curve,Math.max(12,pts.length*6),r,10,false),m);
+  const driving=o.userData.driving;
+  const radial=driving?5:10;
+  const mesh=solid(o,new T.TubeGeometry(curve,Math.max(4,pts.length*(driving?2:6)),r,radial,false),m);
   if(flat!==1) {
     const a=mesh.geometry.getAttribute('position');
     for(let k=0;k<a.count;k++) {
-      const p=curve.getPointAt(Math.floor(k/11)/mesh.geometry.parameters.tubularSegments);
+      const p=curve.getPointAt(Math.floor(k/(radial+1))/mesh.geometry.parameters.tubularSegments);
       a.setY(k,p.y+(a.getY(k)-p.y)*flat);
     }
     mesh.geometry.computeVertexNormals();
@@ -159,7 +170,7 @@ export function path(o,m,pts,r,flat=1) {
 }
 export function rod(o,m,a,b,r,rb=r,n=16) {
   const v=new T.Vector3(...b).sub(new T.Vector3(...a));
-  const q=solid(o,new T.CylinderGeometry(rb,r,v.length(),n),m);
+  const q=solid(o,new T.CylinderGeometry(rb,r,v.length(),o.userData.driving?Math.max(6,Math.ceil(n*.4)):n),m);
   q.position.set(...a).addScaledVector(v,.5);
   q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());
   return q;
@@ -169,7 +180,7 @@ export function rod(o,m,a,b,r,rb=r,n=16) {
 export function plate(o,m,points,z,h,bevel=.003,horizontal=false) {
   const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));
   const geo=new T.ExtrudeGeometry(shape,{
-    depth:h,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3
+    depth:h,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:o.userData.driving?1:3
   });
   if(horizontal) {geo.rotateX(Math.PI/2);geo.translate(0,z+h*.5,0);}
   else geo.translate(0,0,z-h*.5);

@@ -39,8 +39,9 @@ function batchParts(root) {
  * Canvas-generated markings need a DOM. The model owns no lights, camera,
  * runtime or dynamics state and can be inspected independently.
  */
-export function createCar() {
+export function createCar({driving=false}={}) {
   const car = new THREE.Group();
+  if(driving) car.userData.driving=true;
   car.name = 'APEX 27 - SF-25 exterior study';
   const m = palette();
   floor(car,m);

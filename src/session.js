@@ -21,8 +21,12 @@ export function keySteer(session,axis) {
     // Driver must select and hold the bend. A matching key requests a
     // radius, with feedback for line error and tyre slip, through the rack.
     // No steering into a bend from neutral, no edits to position or velocity.
-    if(axis && (axis*turn>.003 || axis*p.k>0)) {
-      const curve=.38*p.k+.62*k;
+    const upcoming=track.next(p.d);
+    const early=axis===upcoming.side && track.gap(p.d,upcoming)<speed*.96;
+    const releasing=axis && !p.k && track.turns.some(b=>b.side===axis &&
+      p.d>=b.end && p.d-b.end<speed*.52);
+    if(axis && (axis*turn>.003 || axis*p.k>0 || early || releasing)) {
+      const curve=.38*p.k+.62*(k*axis>0?k:0);
       const error=heading+clamp(s.sideslip,-.12,.12);
       const span=Math.max(12,speed*.63);
       const correction=-1.9*error/span-1.6*p.offset/(span*span);

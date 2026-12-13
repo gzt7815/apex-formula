@@ -11,7 +11,7 @@ const write=(id,value)=>{if($(id).textContent!==String(value)) $(id).textContent
 const two=n=>String(n).padStart(2,'0');
 function stamp(seconds){
   if(seconds==null) return '—:——.———';
-  const ms=Math.floor(seconds*1000);
+  const ms=Math.round(seconds*1000);
   return Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0');
 }
 
@@ -102,7 +102,7 @@ function start(){
   const session=new DrivingSession(),clock=new PhysicsClock(session);
   const driver=new GamepadDriver(),audio=soundEngine(),hud=instruments(session);
   const view=createView($('road'),session.track);
-  let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false;
+  let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
   const keys=new Set(),touches=new Map();
   const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c));
   function clear(){
@@ -110,9 +110,10 @@ function start(){
     for(const el of document.querySelectorAll('.held')) el.classList.remove('held');
     driver.stopFeedback();clock.reset();
     audio.mix(session.state,false);
-    previous=0;
+    previous=lastSample=0;
   }
   function pause(on) {
+    if(on) advance();
     clear();paused=on;
     $('menu').hidden=!on;
     if(!on) {if(sound)audio.unlock();dirty=true;}
@@ -151,6 +152,7 @@ function start(){
     if(driveKeys.includes(e.code)){
       e.preventDefault();
       if(!e.repeat) {
+        advance();
         keys.add(e.code);
         if(e.code==='KeyX') drs=true;
         if(sound) audio.unlock();
@@ -158,15 +160,15 @@ function start(){
     }
     if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover'}[e.code])?.click();
   });
-  addEventListener('keyup',e=>keys.delete(e.code));
+  addEventListener('keyup',e=>{if(keys.has(e.code)) advance();keys.delete(e.code);});
   for(const b of document.querySelectorAll('[data-input]')){
     b.onpointerdown=e=>{
-      e.preventDefault();b.setPointerCapture(e.pointerId);
+      e.preventDefault();advance();b.setPointerCapture(e.pointerId);
       touches.set(e.pointerId,b.dataset.input);b.classList.add('held');
       if(sound) audio.unlock();
     };
     b.onpointerup=b.onlostpointercapture=b.onpointercancel=e=>{
-      touches.delete(e.pointerId);
+      advance();touches.delete(e.pointerId);
       b.classList.toggle('held',held(b.dataset.input));
     };
   }
@@ -174,24 +176,38 @@ function start(){
   addEventListener('blur',away);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)away();});
   addEventListener('resize',()=>{view.resize();dirty=true;});
+  // Sample the held input before every key edge, even between slow WebGL
+  // frames. Keep the 240 Hz solver independent of presentation. Never catch
+  // up a suspended tab or run an unbounded backlog after a GPU stall.
+  function advance() {
+    if(paused || document.hidden) return;
+    const now=performance.now();
+    let seconds=lastSample?Math.min(.5,(now-lastSample)/1000):0;
+    lastSample=now;
+    const pad=driver.poll();
+    const digital=Number(held('KeyA','ArrowLeft'))-Number(held('KeyD','ArrowRight'));
+    const controls={
+      axis:!digital && pad.steer ? null : digital,steer:pad.steer,
+      throttle:held('KeyW','ArrowUp')?1:pad.throttle,
+      brake:held('KeyS','ArrowDown','Space')?1:pad.brake,
+      overtake:pad.overtake||held('ShiftLeft','ShiftRight'),drs:drs||pad.drs,
+    };
+    if(!session.started && !controls.throttle) return;
+    do {
+      const step=Math.min(.1,seconds);
+      clock.advance(step,controls);
+      controls.drs=drs=false;
+      seconds-=step;
+    } while(seconds>1e-8);
+    if(session.started) {
+      driver.feedback(session.state,.72,now);
+      audio.mix(session.state,sound);
+    }
+  }
+  setInterval(advance,12);
   function frame(now) {
     const dt=previous?Math.max(0,(now-previous)*.001):0;previous=now;
-    if(!paused) {
-      const pad=driver.poll();
-      const digital=Number(held('KeyA','ArrowLeft'))-Number(held('KeyD','ArrowRight'));
-      const controls={
-        axis:!digital && pad.steer ? null : digital,steer:pad.steer,
-        throttle:held('KeyW','ArrowUp')?1:pad.throttle,
-        brake:held('KeyS','ArrowDown','Space')?1:pad.brake,
-        overtake:pad.overtake||held('ShiftLeft','ShiftRight'),drs:drs||pad.drs,
-      };
-      if(session.started || controls.throttle>0) {
-        clock.advance(dt,controls);
-        drs=false;
-        driver.feedback(session.state,.72,now);
-        audio.mix(session.state,sound);
-      }
-    }
+    advance();
     if(dirty || (!paused && session.started)) {
       view.draw(session,mode,dt,dirty);
       hud.update();dirty=false;

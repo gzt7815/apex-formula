@@ -70,7 +70,8 @@ test('分轮路肩高度、护墙碰撞、复位和反向过线',()=>{
   assert.ok(game.distance>0 && game.lap===1 && game.last===null);
 });
 
-test('入门键盘整圈，只按方向和油门，检查每个弯道和计时',()=>{
+for(const [name,lead,late] of [['基准',.19,0],['提前转向',.65,.24],['延迟转向',-.12,.16]]) {
+test('入门键盘整圈，检查每个弯道和计时 · '+name,()=>{
   const game=new DrivingSession();
   const track=game.track;
   let maxOffset=0,top=0,min=400,braking=0,turn=0;
@@ -79,7 +80,9 @@ test('入门键盘整圈，只按方向和油门，检查每个弯道和计时',
   for(let frame=0;frame<60*260 && game.lap===1;frame++) {
     const d=game.pose.d, b=track.next(d);
     const gap=track.gap(d,b);
-    throttle.axis=gap<game.state.speed*.19?b.side:0;
+    const exiting=track.turns.find(t=>d>=t.end && d<t.end+late*game.state.speed);
+    throttle.axis=exiting?.side ?? (gap<game.state.speed*lead ||
+      (d>=b.start && d>=b.start-lead*game.state.speed && d<b.end)?b.side:0);
     for(let i=0;i<4;i++) game.step(throttle);
     const speed=game.state.speed*3.6;
     if(throttle.axis && turn!==b.id) {
@@ -95,7 +98,8 @@ test('入门键盘整圈，只按方向和油门，检查每个弯道和计时',
       break;
     }
   }
-  console.log('Lap report',JSON.stringify({rows,top,min,maxOffset,braking,lap:game.last}));
+  console.log('Lap report',JSON.stringify({name,rows,top,min,maxOffset,braking,lap:game.last}));
   assert.equal(game.lap,2);
   assert.ok(game.last.valid && game.best>65 && game.best<260 && top>250 && braking>60);
 });
+}
