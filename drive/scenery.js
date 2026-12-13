@@ -2,6 +2,8 @@ import * as T from 'three';
 import { apex, texture, title } from '../model/parts/studio.js';
 import { HALF, GRAVEL } from '../src/circuit.js';
 import { protection } from '../src/barriers.js';
+import { foliage, ground } from './landscape.js';
+import { gantry, landmarks, livery, occupied } from './landmarks.js';
 
 const tau=Math.PI*2;
 const ink='#15202d',orange='#ff641b',white='#f4f5ef';
@@ -262,18 +264,19 @@ function block(batch,x,y,z,l,w,h,color) {
 }
 function paddock(scene,solid,ads,rng,track) {
   const b=new Batch(),ad=new Batch();
+  const accent=livery(track.id);
   const box=(...args)=>block(b,...args);
   // Pit garages on the right, with a glazed upper gallery and overhanging roof.
   box(39,-23,0,284,12,10,'#a9b6c4');
   for(const h of [4.6,8.7,10.2]) box(39,-22,h,286,15,.45,white);
-  box(39,-14.45,9.9,286,.24,.42,orange);
+  box(39,-14.45,9.9,286,.24,.42,accent);
   for(let i=-12;i<22;i++){
     const x=i*8;
     box(x,-16.75,.1,7.75,.5,4.4,'#333c45');
     for(let j=0;j<6;j++) box(x,-16.43,.25+.57*j,7.5,.12,.065,'#768898');
     for(let j=0;j<4;j++) box(x-3+2*j,-16,5.13,1.91,2,3.5,j%2?'#375069':'#3b546c');
     box(x,-14.95,7.25,8,.12,.09,'#879caf');
-    box(x,-16.35,3.96,7.72,.26,.42,i%3?orange:white);
+    box(x,-16.35,3.96,7.72,.26,.42,i%3?accent:white);
     box(x,-14.5,5.1,7.91,.08,.8,'#46515f');
     if(i%2===0) ad.quad(grid(x+4,-14.41,5.1),grid(x-4,-14.41,5.1),
       grid(x-4,-14.41,5.94),grid(x+4,-14.41,5.94));
@@ -286,7 +289,7 @@ function paddock(scene,solid,ads,rng,track) {
       if(Math.abs(x%15)<.8 || rng()<.18) continue;
       const top=h+.49+rng()*.46;
       b.quad(grid(x,y, h),grid(x+.49,y,h),grid(x+.42,y,top),grid(x+.1,y,top),
-        [orange,white,'#2776aa','#3d4c68','#de5134','#f7c76a','#1e2b3b'][Math.floor(rng()*7)]);
+        [accent,white,'#2776aa','#3d4c68','#de5134','#f7c76a','#1e2b3b'][Math.floor(rng()*7)]);
     }
   }
   for(let x=-74;x<135;x+=13){
@@ -294,34 +297,22 @@ function paddock(scene,solid,ads,rng,track) {
     box(x,21,13,.28,16,.5,'#d6d7d8');
     box(x,15,13.75,.095,.095,3,'#a9b6c2');
     b.quad(grid(x,15,16.75),grid(x+2.8,14.7,16.48),grid(x+2.8,14.7,15.25),grid(x,15,15.43),
-      x%2?orange:white);
+      x%2?accent:white);
   }
   box(30,21,13.5,211,16,.26,'#e3e7ed');box(30,13,13.36,211,.15,.54,ink);
-  box(30,12.9,13.82,211,.08,.18,orange);
-  if(track.id==='shanghai') {
-    // Elevated gallery and a row of round tensile canopies.
-    for(let x=-65;x<=145;x+=23){
-      box(x,20,13.8,.45,.45,6,ink);
-      for(let i=0;i<24;i++){
-        const rim=(j,r,h)=>grid(x+r*Math.cos(j*tau/24),20+r*Math.sin(j*tau/24),h);
-        b.quad(rim(i,1,19.7),rim(i+1,1,19.7),rim(i+1,11,17.5),rim(i,11,17.5),i%2?'#f6f4ea':'#cccaca');
-      }
-    }
-    box(143,0,11,13,44,4.8,'#254862');
-    for(const z of [10.55,15.8]) box(143,0,z,15,45,.54,white);
-    for(let i=-20;i<=20;i+=2) box(136.42,i,11,.27,.13,4.8,'#9eabb7');
-  }
+  box(30,12.9,13.82,211,.08,.18,accent);
+  const sign=new Batch();
   // Starter's bridge and light clusters.
   const bridge=30;
   for(const s of [-1,1]){
     box(bridge,12.7*s,0,1.6,1,8,ink);
-    box(bridge-1,12.68*s,0,.43,.91,8,orange);
+    box(bridge-1,12.68*s,0,.43,.91,8,accent);
   }
   box(bridge,0,5.7,1.6,26,3.15,ink);
-  box(bridge,0,8.86,1.7,26,.17,orange);
+  box(bridge,0,8.86,1.7,26,.17,accent);
   // Sun shadow across the straight, slightly oblique to the bridge.
   b.quad(grid(32,12,.026),grid(30,-12,.026),grid(34,-12,.026),grid(36,12,.026),'#3b424b');
-  ad.quad(grid(bridge-.82,12.9,5.8),grid(bridge-.82,-12.9,5.8),
+  sign.quad(grid(bridge-.82,12.9,5.8),grid(bridge-.82,-12.9,5.8),
     grid(bridge-.82,-12.9,8.86),grid(bridge-.82,12.9,8.86));
   box(bridge,0,5.18,.45,4.65,.56,'#363e48');
   for(let j=-2;j<=2;j++){
@@ -339,42 +330,24 @@ function paddock(scene,solid,ads,rng,track) {
   for(let i=0;i<40;i++) for(let j=0;j<2;j++)
     box(tileWidth*j,(i-19.5)*tileWidth,.013,tileWidth,tileWidth,.008,(i+j)%2?ink:white);
   b.mesh(scene,solid);ad.mesh(scene,ads);
+  sign.mesh(scene,track.line?mat(gantry(track.id)):ads);
 }
 
-function pine(b,q,side,rng,track,w) {
-  const height=6+13*rng(), width=height*(.11+rng()*.09);
-  const y=side*(w+5+Math.min(17,39-w)*rng());
+function grove(b,q,side,rng,track,w,depth=0) {
+  const park=track.id==='monza';
+  const height=(park?16:10)+10*rng(),width=height*.5;
+  const y=side*(w+8+depth+13*rng());
   if(track.line) {
     const p=track.project(q.x-y*q.s,q.y+y*q.c);
     if(Math.abs(p.offset)<protection(track,p.d,Math.sign(p.offset)).width+width+1) return;
   }
-  const base=track.line?-.8:5.2;
-  const pt=(a,r,h)=>loc(q,y+Math.cos(a)*r,base+h,Math.sin(a)*r);
-  const trunk=base+height*.5;
-  b.quad(loc(q,y,-3,-.23),loc(q,y,-3,.23),loc(q,y,trunk,.15),loc(q,y,trunk,-.15),'#493d31');
-  b.quad(loc(q,y-.23,-3),loc(q,y+.23,-3),loc(q,y+.15,trunk),loc(q,y-.15,trunk),'#574b39');
-  if(track.id==='shanghai' || track.id==='monza'){
-    const radius=width*1.28;
-    for(let j=0;j<6;j++){
-      const a=j*tau/6,next=a+tau/6;
-      const low=t=>pt(t,radius*.73,height*.21);
-      const mid=t=>pt(t,radius,height*(.4+.04*Math.sin(t*2)));
-      const top=t=>pt(t,radius*.61,height*(.61+.09*Math.cos(t*3)));
-      const light=.75+.18*Math.sin(a)+.17*rng();
-      b.quad(low(a),low(next),mid(next),mid(a),new T.Color('#234f3b').multiplyScalar(light));
-      b.quad(mid(a),mid(next),top(next),top(a),new T.Color('#376c3c').multiplyScalar(light));
-      const peak=pt(0,0,height*.72);
-      b.quad(top(a),top(next),peak,peak,new T.Color('#598343').multiplyScalar(light));
-    }
-    return;
-  }
-  for(let j=0;j<2;j++) for(let k=0;k<5;k++){
-    const a=k*tau/5;
-    const r=width*(1-.32*j);
-    const h=height*(.15+j*.29);
-    const tip=pt(0,0,height*(.76+j*.24));
-    const col=new T.Color(j?'#477761':'#285442').multiplyScalar(.58+.39*Math.cos(a)+.38*rng());
-    b.quad(pt(a,r,h),pt(a+tau/5,r,h),tip,tip,col);
+  const base=track.line?-3:2.3;
+  const t=Math.floor(rng()*4),start=rng()*tau;
+  const tint=new T.Color(1,1,1).multiplyScalar(.67+.47*rng());
+  for(let i=0;i<3;i++){
+    const a=start+i*Math.PI/3,dx=Math.cos(a)*width,dy=Math.sin(a)*width;
+    const point=(s,h)=>loc(q,y+s*dy,base+h,s*dx);
+    b.quad(point(-1,0),point(1,0),point(1,height),point(-1,height),tint,(t+1)*.25,1,t*.25,0);
   }
 }
 
@@ -386,6 +359,8 @@ export function buildScenery(scene,track) {
   const walls=mat(barrierAtlas()),chunks=[];
   const apron=track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
   const solid=mat(null),road=mat(asphalt(rng),{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),grass=mat(verge(rng));
+  ground(scene,track,Batch,grass);
+  const leaves=mat(foliage(track.id,randomSource(909)),{alphaTest:.48,alphaToCoverage:true});
   if(track.line) {
     // A continuous ground plane below the lowest point of the survey.
     const ground=new T.Mesh(new T.PlaneGeometry(7600,7600),new T.MeshBasicMaterial({color:'#688743'}));
@@ -482,15 +457,19 @@ export function buildScenery(scene,track) {
           const near=bankHeight(d),far=bankHeight(d+scale);
           terrain.quad(loc(q,side*w,-.1),loc(r,side*v,-.1),loc(r,side*45,far),loc(q,side*45,near),'#85a34e',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
-          if(rng()<(track.id==='shanghai'?.16:track.id==='monza'?.56:.48)) pine(trees,q,side,rng,track,w);
+          if(!occupied(track.id,d,side)){
+            if(rng()<(track.id==='shanghai'?.115:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w);
+            if(track.id==='monza' && rng()<.56) grove(trees,q,side,rng,track,w,13);
+          }
         }
       }
     }
     surface.mesh(scene,road);terrain.mesh(scene,grass);bed.mesh(scene,stones);paintwork.mesh(scene,solid);
-    trees.mesh(scene,solid);wire.mesh(scene,fence);ad.mesh(scene,ads);
+    trees.mesh(scene,leaves);wire.mesh(scene,fence);ad.mesh(scene,ads);
     const pos=barrier.mesh(scene,walls);
     if(pos) chunks.push({pos,base:pos.array.slice(),panels,from:k*scale,to:(k+110)*scale});
   }
   paddock(scene,solid,ads,rng,track);
+  landmarks(scene,track,Batch,solid,loc,randomSource(3737));
   return {sky,updateWalls:deflect(chunks,track)};
 }

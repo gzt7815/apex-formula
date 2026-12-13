@@ -33,6 +33,7 @@ try {
     await sample(-1);
     await press(9);
     await page.waitForSelector('#hud',{timeout:60000});
+    assert.equal(await page.getAttribute('#road','data-renderer'),'3d',name+' 三维场景');
     assert.equal(await page.textContent('#track'),name);
     assert.match(await page.getAttribute('#road canvas','aria-label'),new RegExp(number));
     assert.match(await page.textContent('#bindings'),/RT/);
@@ -45,6 +46,8 @@ try {
     assert.match(await page.textContent('#lineAid'),/仅弯道/);
     assert.match(await page.textContent('#keyHelp'),/LB/);
     assert.match(await page.textContent('#stabilityAid'),/强/);
+    await page.click('#stabilityAid');
+    assert.doesNotMatch(await page.textContent('#stabilityAid'),/强/);
     await press(12);
     assert.ok(await page.evaluate(()=>document.querySelector('#menu').contains(document.activeElement)));
     await press(1);

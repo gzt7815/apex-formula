@@ -13,13 +13,15 @@
 | 蒙扎国家赛车场 | 5.793 km | 11 | 重刹后连续变向 |
 | 红牛环 | 4.318 km | 10 | 上坡制动与下坡弯 |
 
-云岭是原创试车场。其余三条赛道按 [bacinger/f1-circuits 的开放中心线](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2/circuits)投影、平滑和重采样，再按圈长标定。[数据许可](ROUTES-LICENSE.md)随正式站分发。路宽、坡度、路肩、分段、开翼区、缓冲区、护墙和场景均为近似设计，未使用激光扫描。连续同向弯有时共用一个操作提示。
+云岭是原创试车场。其余三条赛道按 [bacinger/f1-circuits 的开放中心线](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2/circuits)投影、平滑和重采样，再按圈长标定。路宽参考 [TUM 赛道数据库](https://github.com/TUMFTM/racetrack-database)的卫星图估计值，按公布的范围修正总宽，再分配到中心线两侧。[数据许可](ROUTES-LICENSE.md)随正式站分发。连续同向弯有时共用一个操作提示。
 
 按住 W 起步，S 或空格制动，A / D 左右转向。也可用方向键、触屏或标准手柄。C 在跟车、车载和高位视角间切换，R 修复并原地回到赛道中心，M 控制声音，Esc 暂停。X 开关 DRS，按住 Shift 部署超车能量。暂停菜单可重新起跑、切换驾驶模式和进入展厅。
 
-入门辅助提供制动和键盘、触屏方向辅助。橙色提示出现时按住对应方向，绿色提示出现时松开。练习模式只保留部分制动辅助和完整牵引力控制。标准驾驶需要自己刹车和转向，保留防抱死和中等牵引力控制。进阶关闭防抱死，拟真进一步关闭牵引力控制。后两档默认手动换挡。暂停时还可单独调整制动辅助、牵引力控制和防抱死。模拟摇杆可直接控制转向。
+入门辅助提供制动和键盘、触屏方向辅助。橙色提示出现时按住对应方向，绿色提示出现时松开。练习模式保留部分制动辅助和完整牵引力控制。标准驾驶需要自己刹车和转向，保留防抱死和中等牵引力控制。进阶关闭防抱死，拟真进一步关闭牵引力控制。后两档默认手动换挡。模拟摇杆可直接控制转向。
 
-按 L 切换全程、仅弯道或关闭赛车线。绿色可加速，黄色准备收油，红色提示制动。引导速度参考干地曲率和估算抓地。轮胎温度、载油量、赛车损伤和行车路线都会影响实际极限。首次给油开始计时，四条胎面全部越过白线、撞墙、复位或中途更改辅助会取消当圈成绩。最佳圈按赛道、车辆、等级与辅助设置保存在浏览器中。
+暂停菜单可以独立调整防甩尾、制动辅助、牵引力控制和防抱死。入门和练习默认强防甩尾，标准为中，进阶和拟真默认关闭。带刹入弯时，辅助根据后轮侧偏和滑移适当减小后轴制动与反拖，收小过大的转向输入，保留主动反打。介入时仪表显示防甩尾提示。代价是同样的踏板行程可能需要更长的制动距离。想练手动刹车时，可以选标准，再把防甩尾调到强。
+
+按 L 切换全程、仅弯道或关闭赛车线。绿色可加速，黄色准备收油，红色提示制动。先用外侧入弯、内侧弯心和外侧出弯确定初始走线，再按可用路宽和车身余量，迭代降低整圈曲率平方积分。连续弯共用衔接段。坡度、横坡、车辆翼面设定和前后弯的加减速距离共同决定建议速度。这是干地近似走线，尚未对每辆车、每种胎况求最短圈时。首次给油开始计时，四条胎面全部越过白线、撞墙、复位或中途更改辅助会取消当圈成绩。最佳圈按赛道、车辆、等级与辅助设置保存在浏览器中。
 
 按 Q 降挡、E 升挡，或用屏幕 − / + 接管 8 挡变速箱。每按一次换一挡，降挡会超转时系统拒绝执行。G 或暂停菜单切回自动。仪表中央显示当前挡位，接近升挡点时变紫。右侧为车速和转速，左侧为 DRS 状态和电量，下方红绿条表示制动和油门。
 
@@ -33,7 +35,13 @@
 
 ### 分站资料
 
-取不同年份公开资料中能核对的路段作为参考，布置起止距离仍按游戏路线估算。
+三条分站参照不同年份的公开资料。公开高差和坡度极值用于约束高程曲线，参见 [F1 各赛道高程图](https://www.formula1.com/en/latest/article/highs-and-lows-which-f1-track-has-the-most-elevation-changes-.7I9JEcBw3R2AqXbnJ6hyvc)。纵坡和横坡参与重力分解与车身姿态，路肩分内外侧、宽度和高度，轮胎逐轮判断接地材质。中间高程点、各弯横坡、路肩断面、分段、开翼区、防护设施、建筑尺寸和位置均含估算。没有逐米测绘，不能视为特定赛季的精确复刻。
+
+| 分站 | 标定依据 | 游戏内地形及参照物 |
+| --- | --- | --- |
+| 上海 | [赛道宽度](https://auto.sina.com.cn/news/2003-06-06/38463.shtml)、[FIA 纵坡](https://www.fia.com/sites/default/files/media_kit_-_chinese_gp.pdf#page=14)、[组合路肩](https://www.fia.com/system/files/decision-document/2025_chinese_grand_prix_-_race_directors_event_notes_v2.pdf#page=7) | 高差约 7.4 米，T2 坡顶、T12–13 逐渐变化的倾斜弯道、跨线廊桥、[灯笼式主看台与荷叶顶侧看台](https://english.jiading.gov.cn/2013-07/12/c_709347.htm) |
+| 蒙扎 | [赛道宽度](https://www.monzanet.it/en/circuit/)、[赛道官方弯道介绍](https://www.monzanet.it/tracciato-pista-monza/) | 高差约 12.8 米，Lesmo 到 Ascari 之间的低点、旧高速环线下穿段、公园阔叶林和三色看台 |
+| 红牛环 | [赛道官方坡度](https://www.redbullring.com/en/events-tickets/formula-1/formula-1-circuit/)、[FIA 赛道资料](https://api.fia.com/sites/default/files/spg2024_0060_f1_mediakit_2024_eng_a4_300dpi_240625_view_tisc_0.pdf#page=3) | 沿用 4.318 公里布局，高差约 65 米，T3 前爬坡、T4 反向横坡、山坡针叶林、[钢牛和翼形屋顶](https://www.redbullring.com/en/history/) |
 
 - [FIA 蒙扎赛前资料](https://www.fia.com/sites/default/files/2017_italian_preview.pdf#page=1)记录了 4、8、11 号弯的吸能模块。
 - [FIA 奥地利赛前资料](https://www.fia.com/sites/default/files/2017_austrian_preview.pdf#page=1)记录了 4、7、8 号弯的轮胎墙。按 [2024 年赛道调整说明](https://www.fia.com/news/f1-ringing-changes-how-fia-finding-limit-red-bull-ring-thanks-key-circuit-updates)，9、10 号弯出口左侧路肩后接 2.5 米砂石带，1、3、4、6 号弯也缩短了白线到砂石的距离。
