@@ -263,6 +263,23 @@ test('200 km/h 降挡转向对照，区分降挡、持续制动和逐步松刹�
   assert.ok(result.abs.lockedTicks<=result.down.lockedTicks);
 });
 
+test('红牛环一号弯入门键盘提前约半秒松方向，出弯仍在白线内',()=>{
+  const track=venue('spielberg'),game=new DrivingSession('beginner',track),t=track.turns[0];
+  let released=false,used=false,peak=0;
+  for(let i=0;i<20*240 && game.pose.d<500;i++){
+    const d=game.pose.d;
+    if(t.end-d<16) released=true;
+    const turn=!released && t.start-d<.75*game.state.speed;
+    game.step({axis:turn?t.side:0,throttle:1});
+    if(released && game.exitHold && game.state.time<game.holdUntil)used=true;
+    peak=Math.max(peak,Math.abs(game.pose.offset));
+  }
+  console.log('Spielberg early release',game.pose.d,peak,game.invalid);
+  assert.ok(used && game.pose.d>=500 && !game.invalid && peak<6);
+  game.restart();
+  assert.equal(game.exitHold,null);
+});
+
 test('提前显示提示后，正常、延迟和持续按键都能回正通过一号弯',()=>{
   for(const delay of [0,.7,1.25]) {
     const game=new DrivingSession();

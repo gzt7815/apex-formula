@@ -42,8 +42,10 @@ export class DriverFeedback {
     if(nearWall && s.speed<1.8 && !fresh) return this.alert(s,'贴墙受困 · 按 R 或点右上角复位',9,.6);
     if(!s.fuel) return this.alert(s,'燃油耗尽 · 重新起跑',10);
     if(s.damage.engine>=1 || s.damage.gearbox>=1) return this.alert(s,'动力系统损坏 · 重新起跑',10);
-    if(s.shiftRejected) this.alert(s,input.upshift?'已在最高挡':s.gear===1?'已在最低挡':'降挡会超转 · 先制动减速',8,1.35);
-    if(s.shiftBusy) this.alert(s,'上次换挡尚未完成 · 请再拨一次',3,.75);
+    // Rear wheelspin can make an automatic downshift unsafe on gravel.
+    // A veto by the gearbox must leave the surface warning visible.
+    if(manual && s.shiftRejected) this.alert(s,input.upshift?'已在最高挡':s.gear===1?'已在最低挡':'降挡会超转 · 先制动减速',8,1.35);
+    if(manual && s.shiftBusy) this.alert(s,'上次换挡尚未完成 · 请再拨一次',3,.75);
     if(fresh || s.impactPulse>.12) {
       const part=s.damage.frontWing>=s.damage.rearWing?'前翼受损，转向抓地下降':'尾翼受损，车尾稳定性下降';
       const object=barriers[impact?.type]?.name??'护墙';

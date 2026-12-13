@@ -55,6 +55,16 @@ test('手动换挡接管与复位保留设置，过高转速拒绝降挡并提�
   assert.equal(game.car.assists.gearbox,'auto');
 });
 
+test('自动变速箱在砂石上拒绝降挡时保留路面提示',()=>{
+  const s=new FormulaCar({speed:28}).state;
+  s.shiftRejected=true;
+  s.gear=2;
+  for(const wheel of s.wheels) Object.assign(wheel,{grounded:true,material:'gravel'});
+  const feedback=new DriverFeedback();
+  feedback.step(s,{heading:0},{},false);
+  assert.match(feedback.current,/砂石/);
+});
+
 test('相同初速松油滑行，砂石比草地减速多，单侧压砂产生对应方向力矩',()=>{
   function coast(material,n=240) {
     const car=new FormulaCar({speed:36});

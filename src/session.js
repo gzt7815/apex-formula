@@ -24,7 +24,7 @@ export function keySteer(session,axis) {
   const beginner=mode==='beginner';
   let demand=axis*lock;
   const heading=angle(s.heading-p.heading);
-  if(beginner && speed>5 && Math.abs(heading)<.53 && Math.abs(p.offset)<HALF+2) {
+  if(beginner && speed>5 && Math.abs(heading)<.53 && Math.abs(p.offset)<(p.edge??HALF)+2) {
     const real=!!track.line;
     const look=real?clamp(speed*.31,4.5,19):clamp(speed*.42,6,31);
     const ahead=track.at(p.d+look);
@@ -34,6 +34,15 @@ export function keySteer(session,axis) {
     // radius, with feedback for line error and tyre slip, through the rack.
     // No steering into a bend from neutral, no edits to position or velocity.
     const upcoming=track.next(p.d);
+    // A key springs straight back to zero. Allow the driver to start
+    // unwinding just before the exit cue, only on the turn they selected.
+    if(axis) {
+      session.exitHold=real && axis===upcoming.side && p.d>=(upcoming.start+upcoming.end)/2 &&
+        upcoming.end-p.d<Math.min(32,speed*.87) ? upcoming : null;
+      session.holdUntil=s.time+.88;
+    } else if(session.exitHold===upcoming && s.time<session.holdUntil) {
+      axis=upcoming.side;
+    }
     const early=axis===upcoming.side && track.gap(p.d,upcoming)<speed*1.72;
     const releasing=axis && !track.inBend(p.d) && track.turns.some(b=>b.side===axis &&
       p.d>=b.end && p.d-b.end<speed*RELEASE_SECONDS);
@@ -91,6 +100,7 @@ export class DrivingSession {
     this.resetPresentation();
   }
   resetPresentation() {
+    this.exitHold=null;
     this.nearWall=false;
     this.impact=null;
     this.rig=new ChaseRig(this.state,this.pose);
@@ -108,6 +118,7 @@ export class DrivingSession {
     this.setGearbox(this.gearbox);
     this.mode=mode;
     this.rack=0;
+    this.exitHold=null;
   }
   setAid(name,value) {
     this.car.setAssists({[name]:value});
@@ -203,6 +214,7 @@ export class DrivingSession {
     const paddle=!!input.upshift!==!!input.downshift;
     if(paddle) this.gearChosen=true;
     if(paddle && this.gearbox!=='manual') this.setGearbox('manual');
+    if(input.axis==null) this.exitHold=null;
     const steer=input.axis!=null ? keySteer(this,input.axis) : input.steer;
     if(!this.started && !(input.throttle>0)) {
       steerRack(this.state,steer);
