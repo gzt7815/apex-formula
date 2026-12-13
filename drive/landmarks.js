@@ -1,6 +1,7 @@
 import {Color,Vector3} from 'three';
 import {protection} from '../src/barriers.js';
 import {title,texture} from '../model/parts/studio.js';
+import {seated} from './landscape.js';
 
 const tau=Math.PI*2,white='#f6f5ec',red='#ed353a',steel='#a6b4bf',navy='#182945';
 const sites={
@@ -35,7 +36,7 @@ export function gantry(id){
 
 // Approximate placements in metres along the game route. Map into the
 // local road frame once so even inclined sections share a single draw call.
-export function landmarks(scene,track,Batch,solid,loc,rng) {
+export function landmarks(scene,track,Batch,solid,loc,rng,fans) {
   const site=sites[track.id];
   if(!site)return;
   const b=new Batch();
@@ -69,7 +70,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng) {
   }
   // Raked terraces, coloured seating, spectators and local flags.
   for(const [start,end,side] of site.stands)for(let d=start+8;d<end;d+=16) {
-    const {face,box,tube}=frame(d);
+    const {point,face,box,tube}=frame(d);
     const setback=Math.max(...[-9,0,9].map(x=>protection(track,d+x,side).width))+4;
     const y=v=>side*(setback+v);
     const p=track.at(d,y(12)),other=track.project(p.x,p.y);
@@ -80,15 +81,13 @@ export function landmarks(scene,track,Batch,solid,loc,rng) {
       box(0,offset,1.8,16,.93,z-1.55,j%3?site.accent:navy);
       for(let x=-7.3;x<7.4;x+=.69) {
         if(rng()<.19)continue;
-        const h=z+.87+rng()*.4;
-        face([x,offset,z],[x+.52,offset,z],[x+.44,offset,h],[x+.08,offset,h],
-          [white,'#74a9cc',red,navy,'#ffa52a',site.accent][Math.floor(rng()*6)]);
+        seated(fans,(u,h)=>point(x+u,offset,z+.25+h),rng);
       }
     }
-    const high=track.id==='shanghai',roof=high?13:11;
+    const high=track.id==='shanghai',open=track.id==='spielberg' && start<1000,roof=high?13:open?8:11;
     for(const x of [-7,7]) {
       box(x,y(9),0,.23,.28,roof,steel);
-      tube([x,y(9),8],[x,y(.2),roof],.14,.085,white,4);
+      if(!open)tube([x,y(9),8],[x,y(.2),roof],.14,.085,white,4);
     }
     if(high) {
       // Radial membrane roofs on the auxiliary stands.

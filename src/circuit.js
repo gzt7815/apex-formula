@@ -182,6 +182,29 @@ export class Circuit {
     if(kerb) return edge+kerb.width+(this.gravelStrip(d,side)?0:.77);
     return edge+(Math.min(d,this.length-d)<210?.78:0);
   }
+  // Beyond the kerb/apron and the narrow exit strips. Station limits are
+  // approximations. A strip and the main run-off can have different surfaces.
+  runoff(distance,side) {
+    if(!this.line) return {start:GRAVEL,material:'gravel'};
+    const step=this.length/Math.ceil(this.length/2);
+    const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
+    for(const t of this.turns){
+      if(side===t.side || d<t.start-34 || d>t.end+64)continue;
+      if(this.id==='monza' && (t.label==='01' || t.label==='04')){
+        // The two escape roads continue beyond the chicane entry.
+        const next=this.turns[t.id];
+        if(d>=t.start-8 && d<next.end+12) return {start:this.halfWidth(d)+2.5,material:'asphalt'};
+      }
+      if(this.id==='shanghai'){
+        if(t.label==='01–02' && d>t.apex-102) return {start:this.halfWidth(d)+4.2,material:'asphalt'};
+        if(t.label==='12–13' && d<t.start+125) return {start:this.halfWidth(d)+2.6,material:'asphalt'};
+      }
+      if(this.id==='spielberg' && (t.id===9 || t.id===10)) continue;
+      if(this.id==='monza' && t.label==='03') continue;
+      return {start:GRAVEL,material:'gravel'};
+    }
+    return {start:GRAVEL,material:'grass'};
+  }
   material(distance,offset) {
     const a=Math.abs(offset);
     const edge=this.halfWidth(distance);
@@ -190,7 +213,7 @@ export class Circuit {
     if(kerb && a<edge+kerb.width) return 'kerb';
     if(kerb && a<edge+kerb.width+this.gravelStrip(distance,side)) return 'gravel';
     if(a<this.apron(distance,side)) return 'asphalt';
-    if(a<GRAVEL) return 'grass';
-    return 'gravel';
+    const runoff=this.runoff(distance,side);
+    return a<runoff.start?'grass':runoff.material;
   }
 }

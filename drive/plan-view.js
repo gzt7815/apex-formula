@@ -1,4 +1,4 @@
-import { angle, GRAVEL } from '../src/circuit.js';
+import { angle } from '../src/circuit.js';
 import { clamp } from '../src/spec.js';
 import { lineColor } from '../src/racing-line.js';
 import { barriers,protection } from '../src/barriers.js';
@@ -23,31 +23,37 @@ function circuitDrawing(track) {
     return p;
   }
   const tarmac=ribbon(d=>track.apron(d,1),d=>-track.apron(d,-1));
-  const shoulder=ribbon(d=>Math.min(GRAVEL,protection(track,d,1).width),d=>-Math.min(GRAVEL,protection(track,d,-1).width));
-  const runoff=ribbon(d=>protection(track,d,1).width,d=>-protection(track,d,-1).width);
+  const shoulder=ribbon(d=>protection(track,d,1).width,d=>-protection(track,d,-1).width);
+  const runoff={gravel:new Path2D(),asphalt:new Path2D()};
   const boundaries=Object.fromEntries(Object.keys(barriers).map(id=>[id,new Path2D()]));
   for(const side of [-1,1]){
     let a=track.at(0,side*protection(track,0,side).width);
     for(const d of distances.slice(1)){
       const b=track.at(d,side*protection(track,d,side).width);
-      const path=boundaries[protection(track,d-track.length/count/2,side).type];
+      const mid=d-track.length/count/2;
+      const path=boundaries[protection(track,mid,side).type];
+      const {start,material}=track.runoff(mid,side),bed=runoff[material];
+      if(bed && (Math.abs(a.offset)>start || Math.abs(b.offset)>start)){
+        const c=track.at(d,side*Math.min(start,Math.abs(b.offset)));
+        const e=track.at(d-track.length/count,side*Math.min(start,Math.abs(a.offset)));
+        bed.moveTo(a.x,a.y);bed.lineTo(b.x,b.y);bed.lineTo(c.x,c.y);bed.lineTo(e.x,e.y);bed.closePath();
+      }
       path.moveTo(a.x,a.y);path.lineTo(b.x,b.y);a=b;
     }
   }
   const edges=[path(d=>track.halfWidth(d)-.1),path(d=>-track.halfWidth(d)+.1)];
-  const kerbs=[new Path2D(),new Path2D()];
+  const kerbs=[new Path2D(),new Path2D(),new Path2D()];
   const strips=new Path2D();
   const stripe=track.length/Math.ceil(track.length/2);
   for(let d=0,j=0;d<track.length;d+=stripe,j++){
     const end=Math.min(d+stripe,track.length);
-    if(!track.kerb((d+end)*.5)) continue;
     for(const side of [-1,1]){
       const spec=track.kerbSpec((d+end)*.5,side);
       if(!spec) continue;
       const left=track.halfWidth(d),right=track.halfWidth(end);
       const quad=[track.at(d,side*left),track.at(end,side*right),
         track.at(end,side*(right+spec.width)),track.at(d,side*(left+spec.width))];
-      const p=kerbs[j%2];
+      const p=kerbs[j%(track.id==='monza'?3:2)];
       p.moveTo(quad[0].x,quad[0].y);
       quad.slice(1).forEach(q=>p.lineTo(q.x,q.y));
       p.closePath();
@@ -137,8 +143,9 @@ export function createPlanView(container,track) {
     const sn=Math.sin(bearing), c=Math.cos(bearing);
     ctx.transform(sn,-c,-c,-sn,0,0);
     ctx.translate(-s.x,-s.y);
-    ctx.fillStyle='#857866';ctx.fill(paths.runoff,'evenodd');
     ctx.fillStyle='#345146';ctx.fill(paths.shoulder,'evenodd');
+    ctx.fillStyle='#857866';ctx.fill(paths.runoff.gravel);
+    ctx.fillStyle='#454b55';ctx.fill(paths.runoff.asphalt);
     ctx.fillStyle='#2a303b';ctx.fill(paths.tarmac,'evenodd');
     ctx.fillStyle='#bfa477';ctx.fill(paths.strips);
     ctx.lineJoin='round';ctx.lineCap='round';
@@ -148,6 +155,7 @@ export function createPlanView(container,track) {
     }
     ctx.fillStyle='#ad483a';ctx.fill(paths.kerbs[0]);
     ctx.fillStyle='#dbc5a9';ctx.fill(paths.kerbs[1]);
+    ctx.fillStyle='#20875a';ctx.fill(paths.kerbs[2]);
     ctx.strokeStyle='#bec5bc';ctx.lineWidth=.17;
     for(const p of paths.edges) ctx.stroke(p);
     ctx.lineWidth=.13;ctx.stroke(paths.grid);

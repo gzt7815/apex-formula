@@ -129,6 +129,17 @@ test('分站护墙和红牛环末两弯出口左侧 2.5 米砂石带',()=>{
   }
 });
 
+test('缓冲区按路段和左右侧区分沥青、草地和砂石',()=>{
+  const it=venue('monza'),cn=venue('shanghai'),at=venue('spielberg');
+  assert.equal(it.material(370,15),'grass');
+  assert.equal(it.material(it.turns[0].apex,12),'asphalt');
+  assert.equal(it.material(it.turns[0].apex,-12),'grass');
+  assert.equal(cn.material(cn.turns[0].apex,16),'asphalt');
+  assert.equal(cn.material(cn.turns[0].apex,-16),'grass');
+  assert.equal(at.material(at.turns[3].apex,16),'gravel');
+  assert.equal(at.material(700,16),'grass');
+});
+
 test('分站宽度、高差、倾角与驾驶重力方向，三维路肩按轮胎所在侧采样',()=>{
   for(const [id,range,lo,hi] of [['shanghai',7.4,13,20],['monza',12.8,10,12],['spielberg',65,12,13]]){
     const track=venue(id),g=new DrivingSession('standard',track);

@@ -88,7 +88,8 @@ export class DrivingSession {
     this.setGearbox(this.gearbox);
     // Separate the two tyre paths. In a wide central strip, the second
     // tyre would see the rubber deposited by the first in this same tick.
-    this.surface=new TrackSurface({length:this.track.length,width:2*HALF,strips:12,rubber:.18});
+    const fullWidth=this.track.sections?Math.max(...this.track.sections.map(section=>section.edge*2)):2*HALF;
+    this.surface=new TrackSurface({length:this.track.length,width:fullWidth,strips:Math.ceil(fullWidth*.75),rubber:.18});
     this.road={surface:this.surface,session:'qualifying',height:[],material:[],corners:[]};
     this.distance=this.lapStart=this.rack=this.elapsed=0;
     this.lap=1;

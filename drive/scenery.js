@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { apex, texture, title } from '../model/parts/studio.js';
-import { HALF, GRAVEL } from '../src/circuit.js';
+import { HALF } from '../src/circuit.js';
 import { protection } from '../src/barriers.js';
-import { foliage, ground } from './landscape.js';
+import { foliage, ground, seated, spectators } from './landscape.js';
 import { gantry, landmarks, livery, occupied } from './landmarks.js';
 
 const tau=Math.PI*2;
@@ -262,7 +262,7 @@ function block(batch,x,y,z,l,w,h,color) {
   batch.quad(grid(a,c,z+h),grid(b,c,z+h),grid(b,d,z+h),grid(a,d,z+h),color);
   batch.quad(grid(a,c,z),grid(b,c,z),grid(b,d,z),grid(a,d,z),new T.Color(color).multiplyScalar(.41));
 }
-function paddock(scene,solid,ads,rng,track) {
+function paddock(scene,solid,ads,rng,track,fans) {
   const b=new Batch(),ad=new Batch();
   const accent=livery(track.id);
   const box=(...args)=>block(b,...args);
@@ -287,9 +287,7 @@ function paddock(scene,solid,ads,rng,track) {
     box(30,y,0,210,.9,h,j%4?'#354361':'#596377');
     for(let x=-73;x<=133;x+=.66) {
       if(Math.abs(x%15)<.8 || rng()<.18) continue;
-      const top=h+.49+rng()*.46;
-      b.quad(grid(x,y, h),grid(x+.49,y,h),grid(x+.42,y,top),grid(x+.1,y,top),
-        [accent,white,'#2776aa','#3d4c68','#de5134','#f7c76a','#1e2b3b'][Math.floor(rng()*7)]);
+      seated(fans,(u,z)=>grid(x+u,y,h+z),rng);
     }
   }
   for(let x=-74;x<135;x+=13){
@@ -417,11 +415,19 @@ export function buildScenery(scene,track) {
         // Follow the crossfall to the end of the apron. A single strip to
         // the gravel would cut through the low side of a banked corner.
         band(terrain,0,2,-.011,turf,4);
-        band(terrain,2,GRAVEL-edge,-.011,turf,4,-.011,GRAVEL-next);
-        if(w>GRAVEL || v>GRAVEL)
-          bed.quad(loc(q,side*GRAVEL,-.01),loc(q,side*Math.max(GRAVEL,w),-.01),
-            loc(r,side*Math.max(GRAVEL,v),-.01),loc(r,side*GRAVEL,-.01),
-            '#f4dcb6',Math.max(.1,(w+v-2*GRAVEL)/8),(i+1)/2,0,i/2);
+        const runoff=track.runoff(midpoint,side),start=runoff.start;
+        const left=Math.min(w,start),right=Math.min(v,start);
+        band(terrain,2,left-edge,-.011,turf,4,-.011,right-next);
+        if(w>start || v>start) {
+          const grit=runoff.material==='gravel',paved=runoff.material==='asphalt';
+          const target=grit?bed:paved?surface:terrain;
+          target.quad(loc(q,side*left,-.011),loc(q,side*w,-.011),
+            loc(r,side*v,-.011),loc(r,side*right,-.011),
+            grit?'#f4dcb6':paved?'#d9dce2':turf,Math.max(.1,(w+v-left-right)/8),(i+1)/4,0,i/4);
+          if(paved && left+.18<w && right+.18<v)
+            paintwork.quad(loc(q,side*left),loc(q,side*(left+.18)),
+              loc(r,side*(right+.18)),loc(r,side*right),track.id==='monza'?'#f4c439':white);
+        }
         if(gridZone && !kerb) {
           band(paintwork,0,.78,.012,apron);
           if(i%4===0) band(paintwork,0,.16,.014,'#f2f6f7');
@@ -469,7 +475,9 @@ export function buildScenery(scene,track) {
     const pos=barrier.mesh(scene,walls);
     if(pos) chunks.push({pos,base:pos.array.slice(),panels,from:k*scale,to:(k+110)*scale});
   }
-  paddock(scene,solid,ads,rng,track);
-  landmarks(scene,track,Batch,solid,loc,randomSource(3737));
+  const fans=new Batch();
+  paddock(scene,solid,ads,rng,track,fans);
+  landmarks(scene,track,Batch,solid,loc,randomSource(3737),fans);
+  fans.mesh(scene,mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true}));
   return {sky,updateWalls:deflect(chunks,track)};
 }

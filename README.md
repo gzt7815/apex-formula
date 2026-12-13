@@ -46,6 +46,7 @@
 - [FIA 蒙扎赛前资料](https://www.fia.com/sites/default/files/2017_italian_preview.pdf#page=1)记录了 4、8、11 号弯的吸能模块。
 - [FIA 奥地利赛前资料](https://www.fia.com/sites/default/files/2017_austrian_preview.pdf#page=1)记录了 4、7、8 号弯的轮胎墙。按 [2024 年赛道调整说明](https://www.fia.com/news/f1-ringing-changes-how-fia-finding-limit-red-bull-ring-thanks-key-circuit-updates)，9、10 号弯出口左侧路肩后接 2.5 米砂石带，1、3、4、6 号弯也缩短了白线到砂石的距离。
 - [FIA 中国站赛会说明](https://www.fia.com/system/files/decision-document/2026_chinese_grand_prix_-_race_directors_competition_notes_.pdf#page=8)提及上海 7 号弯左侧的轮胎墙。
+- 直道多留草地，弯外按位置安排砂石床或沥青缓冲区。铺装参考上海 [T2](https://www.fia.com/sites/default/files/2017_china_preview.pdf#page=1) 和 [T12](https://www.fia.com/sites/default/files/decision-document/2024%20Chinese%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes.pdf#page=5) 以及[蒙扎两组减速弯的逃生通道](https://www.fia.com/sites/default/files/decision-document/2024%20Monza%20Event%20-%20F2%20Event%20Notes.pdf#page=6)。仅近似铺装材质和范围，未完整重建绕桩通道。
 
 ## 赛车展厅
 
