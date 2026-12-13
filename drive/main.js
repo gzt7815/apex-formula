@@ -4,6 +4,7 @@ import { angle } from '../src/circuit.js';
 import { entrySpeed } from '../src/assists.js';
 import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
+import { createPlanView } from './plan-view.js';
 import { soundEngine } from './sound.js';
 
 const $=id=>document.getElementById(id);
@@ -107,13 +108,30 @@ function instruments(session) {
 function start(){
   const session=new DrivingSession(),clock=new PhysicsClock(session);
   const driver=new GamepadDriver(),audio=soundEngine(),hud=instruments(session);
-  const view=createView($('road'),session.track);
-  if($('road').dataset.renderer==='plan'){
+  const road=$('road');
+  let view=createView(road,session.track,recoverGraphics);
+  if(road.dataset.renderer==='plan') labelPlanView();
+  function labelPlanView(){
     $('track').textContent='云岭 · 轻量';
     $('camera').title='切换俯视远近 C';
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
   let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
+  let padNeedsNeutral=false;
+  const contextNotice=document.createElement('p');
+  contextNotice.id='graphics-recovery';
+  contextNotice.setAttribute('role','status');
+  contextNotice.hidden=true;
+  $('resume').before(contextNotice);
+  function recoverGraphics(){
+    // No extra physics sample at loss. Keep the session, including its lap.
+    pause(true,false);
+    view=createPlanView(road,session.track);
+    mode=0;dirty=true;padNeedsNeutral=true;
+    labelPlanView();
+    contextNotice.hidden=false;
+    contextNotice.textContent='三维画面已中断，已切换为轻量俯视。继续驾驶可从当前位置接着跑。';
+  }
   const keys=new Set(),touches=new Map();
   const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c));
   function clear(){
@@ -123,11 +141,15 @@ function start(){
     audio.mix(session.state,false);
     previous=lastSample=0;
   }
-  function pause(on) {
-    if(on) advance();
+  function pause(on,sample=true) {
+    if(on && sample) advance();
     clear();paused=on;
     $('menu').hidden=!on;
-    if(!on) {if(sound)audio.unlock();dirty=true;}
+    if(!on) {
+      contextNotice.hidden=true;
+      if(sound)audio.unlock();
+      dirty=true;
+    }
     $('resume').blur();
     hud.update();
   }
@@ -186,22 +208,26 @@ function start(){
   const away=()=>{ if(session.started) pause(true);else clear(); };
   addEventListener('blur',away);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)away();});
-  addEventListener('resize',()=>{view.resize();dirty=true;});
+  addEventListener('resize',()=>{if(!view.lost?.()) view.resize();dirty=true;});
   // Sample the held input before every key edge, even between slow WebGL
   // frames. Keep the 240 Hz solver independent of presentation. Never catch
   // up a suspended tab or run an unbounded backlog after a GPU stall.
   function advance() {
-    if(paused || document.hidden) return;
+    if(paused || document.hidden || view.lost?.()) return;
     const now=performance.now();
     let seconds=lastSample?Math.min(.5,(now-lastSample)/1000):0;
     lastSample=now;
     const pad=driver.poll();
+    if(padNeedsNeutral && !pad.steer && !pad.throttle && !pad.brake &&
+      !pad.overtake && !pad.drs && !pad.upshift && !pad.downshift) padNeedsNeutral=false;
     const digital=Number(held('KeyA','ArrowLeft'))-Number(held('KeyD','ArrowRight'));
     const controls={
-      axis:!digital && pad.steer ? null : digital,steer:pad.steer,
-      throttle:held('KeyW','ArrowUp')?1:pad.throttle,
-      brake:held('KeyS','ArrowDown','Space')?1:pad.brake,
-      overtake:pad.overtake||held('ShiftLeft','ShiftRight'),drs:drs||pad.drs,
+      axis:!digital && !padNeedsNeutral && pad.steer ? null : digital,
+      steer:padNeedsNeutral?0:pad.steer,
+      throttle:held('KeyW','ArrowUp')?1:padNeedsNeutral?0:pad.throttle,
+      brake:held('KeyS','ArrowDown','Space')?1:padNeedsNeutral?0:pad.brake,
+      overtake:(!padNeedsNeutral&&pad.overtake)||held('ShiftLeft','ShiftRight'),
+      drs:drs||(!padNeedsNeutral&&pad.drs),
     };
     if(!session.started && !controls.throttle) return;
     do {
@@ -218,7 +244,7 @@ function start(){
   setInterval(advance,12);
   function frame(now) {
     advance();
-    if(dirty || (!paused && session.started && view.ready())) {
+    if(!view.lost?.() && (dirty || (!paused && session.started && view.ready()))) {
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
       view.draw(session,mode,dt,dirty);

@@ -62,6 +62,7 @@ try {
   assert.equal(result.valid,'最佳圈速');
   assert.ok(parseFloat(result.meters)>=.95);
   assert.deepEqual(errors,[]);
+  await page.close();
 
   const plan=await browser.newPage({viewport:{width:390,height:844}});
   const planErrors=[];
@@ -105,4 +106,74 @@ try {
   assert.deepEqual(planErrors,[]);
   await plan.close();
   console.log('正式站 Canvas 2D 回退：禁用 WebGL 仍可起步、切视角、制动并复位');
+
+  // Lose a genuinely active 3D context. Keep the lap intact and never
+  // pass a held gamepad trigger straight into the resumed session.
+  const lost=await browser.newPage({viewport:{width:1080,height:680}});
+  const runtimeErrors=[];
+  lost.on('pageerror',error=>runtimeErrors.push(error.message));
+  await lost.addInitScript(()=>{
+    let throttle=0,polls=0;
+    window.setTestThrottle=value=>{throttle=value;return polls;};
+    window.testPadPolls=()=>polls;
+    Object.defineProperty(navigator,'getGamepads',{value:()=>{polls++;return [{
+      connected:true,index:0,id:'Context-loss check',mapping:'standard',axes:[0,0],
+      buttons:Array.from({length:17},(_,i)=>({value:i===7?throttle:0}))
+    }];}});
+  });
+  await openSite(lost);
+  await lost.waitForSelector('#hud',{timeout:60000});
+  assert.equal(await lost.locator('#road').getAttribute('data-renderer'),'3d');
+  await lost.evaluate(()=>window.setTestThrottle(1));
+  await lost.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>=40);
+  const sessionSnapshot=()=>lost.evaluate(()=>Object.fromEntries(['time','lap','valid','speed','meters','dot'].map(id=>{
+    const el=document.getElementById(id);
+    return [id,id==='dot'?[el.getAttribute('cx'),el.getAttribute('cy')]:el.textContent];
+  })));
+  const old=await lost.evaluate(()=>{
+    const gl=document.querySelector('#road canvas').getContext('webgl2');
+    const extension=gl?.getExtension('WEBGL_lose_context');
+    if(!extension) throw new Error('Missing WebGL context-loss test extension');
+    const state=Object.fromEntries(['time','lap','valid','speed','meters','dot'].map(id=>{
+      const el=document.getElementById(id);
+      return [id,id==='dot'?[el.getAttribute('cx'),el.getAttribute('cy')]:el.textContent];
+    }));
+    extension.loseContext();
+    return state;
+  });
+  await lost.waitForSelector('#graphics-recovery');
+  await lost.waitForSelector('#road[data-renderer="plan"] canvas');
+  assert.equal(await lost.locator('#road canvas').count(),1);
+  assert.equal(await lost.locator('#menu').isVisible(),true);
+  assert.equal(await lost.locator('#prompt').isVisible(),false);
+  const frozen=await sessionSnapshot();
+  assert.equal(frozen.lap,old.lap);
+  assert.equal(frozen.valid,old.valid);
+  assert.notEqual(frozen.time,'0:00.000');
+  assert.ok(Number(frozen.speed)>=40);
+  const seconds=stamp=>{const [m,s]=stamp.split(':').map(Number);return m*60+s;};
+  // The last visible 3D HUD can legitimately lag the independent physics
+  // clock by a fraction of a second before the loss event arrives.
+  assert.ok(seconds(frozen.time)>=seconds(old.time) && seconds(frozen.time)-seconds(old.time)<1);
+  const lag=Math.hypot(frozen.dot[0]-old.dot[0],frozen.dot[1]-old.dot[1]);
+  assert.ok(lag<25,'The car must stay near its last visible position');
+  await lost.waitForTimeout(850);
+  assert.deepEqual(await sessionSnapshot(),frozen);
+  await lost.click('#resume');
+  await lost.waitForFunction(oldTime=>document.getElementById('time').textContent!==oldTime,frozen.time);
+  await lost.waitForFunction(()=>document.getElementById('gas').style.transform==='scaleX(0)');
+  const moving=await sessionSnapshot();
+  assert.equal(moving.lap,frozen.lap);
+  assert.notDeepEqual(moving.dot,frozen.dot);
+  const polls=await lost.evaluate(()=>window.setTestThrottle(0));
+  await lost.waitForFunction(old=>window.testPadPolls()>=old+2,polls);
+  await lost.evaluate(()=>window.setTestThrottle(1));
+  await lost.waitForFunction(()=>parseFloat(document.getElementById('gas').style.transform.slice(7))>.5);
+  await lost.evaluate(()=>window.setTestThrottle(0));
+  await lost.keyboard.down('s');
+  await lost.waitForFunction(()=>Number(document.getElementById('speed').textContent)<5);
+  await lost.keyboard.up('s');
+  assert.deepEqual(runtimeErrors,[]);
+  console.log('线上 3D 中断暂停、原圈续跑、手柄回中后再接管、刹车通过');
+  await lost.close();
 } finally { await browser.close(); }

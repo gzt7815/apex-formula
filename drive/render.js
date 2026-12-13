@@ -95,7 +95,7 @@ function mountCar(scene) {
   };
 }
 
-export function createView(container,track) {
+export function createView(container,track,onLost) {
   const canvas=document.createElement('canvas');
   const attributes={antialias:false,powerPreference:'high-performance'};
   let context;
@@ -165,5 +165,11 @@ export function createView(container,track) {
     fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
     gl.flush();
   }
-  return {draw,resize,ready};
+  canvas.addEventListener('webglcontextlost',()=>{
+    if(!onLost) return;
+    canvas.remove();
+    onLost();
+    renderer.dispose();
+  },{once:true});
+  return {draw,resize,ready,lost:()=>gl.isContextLost()};
 }
