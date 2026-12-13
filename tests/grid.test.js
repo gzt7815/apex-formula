@@ -17,7 +17,8 @@ for(const config of venues) test(config.name+' · 封闭线路、轮距投影、
   for(let d=0;d<track.length;d+=3.75){
     const p=track.at(d,5),q=track.project(p.x,p.y,d);
     assert.ok(Math.abs(q.offset-5)<.09);
-    assert.ok(Math.abs(guide.at(d).offset)<=4.81 && guide.at(d).target>4);
+    const marker=guide.at(d);
+    assert.ok(Math.abs(marker.offset)<=track.halfWidth(marker.d)-1.249 && marker.target>4);
     minRadius=Math.min(minRadius,1/Math.abs(p.k));
     maxAngle=Math.max(maxAngle,Math.abs(angle(p.heading-track.at(d+.1).heading)));
   }
@@ -30,6 +31,26 @@ for(const config of venues) test(config.name+' · 封闭线路、轮距投影、
   const game=new DrivingSession('beginner',track);
   for(let i=0;i<480;i++) game.step({throttle:1,axis:0});
   assert.ok(game.distance>5 && !game.invalid);
+});
+
+for(const v of venues) test(v.name+' · 走线使用外侧入弯、内侧弯心和外侧出口，平滑跨越计时线',()=>{
+  const track=venue(v.id),guide=racingLine(track);
+  let peak=0,length=0,penalty=0,ref=0,mean=0;
+  for(const p of guide.points){
+    peak=Math.max(peak,Math.abs(p.offset));
+    mean+=Math.abs(p.offset)/guide.points.length;
+    length+=p.ds;
+    penalty+=p.ds*p.curvature**2;
+    ref+=guide.step*p.k**2;
+    assert.ok(p.ds>.6 && p.ds<4.2 && Number.isFinite(p.target));
+  }
+  const t=track.turns[0], apex=t.apex??(t.start+t.end)/2;
+  const entry=guide.at(t.start-35).offset*t.side, inside=guide.at(apex).offset*t.side;
+  const exit=guide.at(t.end+30).offset*t.side;
+  console.log('Line fit',v.id,JSON.stringify({peak,mean,entry,inside,exit,length,penalty,ref}));
+  assert.ok(peak>3 && mean>1.4 && penalty<ref && entry<-1.5 && inside>1);
+  if(v.id==='yunling' || v.id==='spielberg') assert.ok(exit<-1.5);
+  assert.ok(Math.abs(angle(guide.points[0].direction-guide.points.at(-1).direction))<.025);
 });
 
 for(const config of venues.slice(1)) test(config.name+' · 入门辅助按弯向提示完成有效圈',()=>{

@@ -38,10 +38,14 @@ export function keySteer(session,axis) {
     const releasing=axis && !track.inBend(p.d) && track.turns.some(b=>b.side===axis &&
       p.d>=b.end && p.d-b.end<speed*RELEASE_SECONDS);
     if(axis && (axis*turn>.003 || axis*p.k>0 || early || releasing)) {
-      const curve=.38*p.k+.62*(k*axis>0?k:0);
-      const error=heading+clamp(s.sideslip,-.12,.12);
-      const span=real?clamp(speed*.57,8,27):Math.max(12,speed*.63);
-      const correction=-1.9*error/span-1.6*p.offset/(span*span);
+      const target=session.line.at(p.d),future=session.line.at(p.d+look);
+      const fraction=session.guide==='off'?0:real?.66:.72;
+      const curvature=angle(future.direction-target.direction)/look;
+      const centre=.38*p.k+.62*(k*axis>0?k:0);
+      const curve=centre+fraction*(.38*target.curvature+.62*curvature-centre);
+      const error=heading+clamp(s.sideslip,-.12,.12)-fraction*angle(target.direction-target.heading);
+      const span=real?clamp(speed*.54,8,27):Math.max(12,speed*.61);
+      const correction=-1.9*error/span-1.6*(p.offset-fraction*target.offset)/(span*span);
       const desired=curve+clamp(correction,-.013,.013);
       const geometric=CAR.wheelbase*desired;
       demand=clamp(((real?Math.atan(geometric):geometric)+.023*(speed*desired-s.yawRate))/rack,-1,1);
@@ -58,7 +62,7 @@ export function keySteer(session,axis) {
 export class DrivingSession {
   constructor(mode='beginner',track=new Circuit(),vehicle=garage[0]) {
     this.track=track;
-    this.line=racingLine(track);
+    this.line=racingLine(track,vehicle);
     this.guide='full';
     this.vehicle=vehicle;
     this.mode=mode;
@@ -154,7 +158,7 @@ export class DrivingSession {
       // Sample the same geometry used by the line, including the next bend.
       let previous=Infinity;
       for(let gap=0;gap<Math.max(80,s.speed*s.speed/17+55);gap+=gap<56?4:9){
-        const r=this.line.at(p.d+gap).radius;
+        const r=this.line.at(p.d+gap).safeRadius;
         if(r<previous && r<460) {
           road.corners.push({distance:gap,radius:r});
           previous=r;
