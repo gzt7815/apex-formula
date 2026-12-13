@@ -76,6 +76,7 @@ try {
   await phone.evaluate(()=>window.trainingGas(0));
   await phone.waitForSelector('#academy-coach');
   assert.match(await phone.textContent('#academy-screen-stage'),/准备/);
+  await phone.waitForFunction(()=>document.querySelector('#academy-metric').textContent.includes('开始'));
   await finishFollow(phone);
   assert.match(await phone.textContent('#academy-next'),/下一关.*尾流/);
   await phone.locator('#academy-next').click();

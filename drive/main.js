@@ -288,7 +288,7 @@ function start(input,config){
     road.dataset.rivals=String(session.rivals?.cars.length??0);
     write('academy-screen-title',run.challenge.name);
     write('academy-screen-stage',run.stage);
-    write('academy-metric',session.started?run.metric:key.gas+' 开始');
+    write('academy-metric',session.started?run.metric:padNeedsNeutral?'松开扳机并回中':key.gas+' 开始');
     let cue=run.cue;
     if(run.challenge.id==='upshift') cue=cue.replace('现在升一挡','按 '+key.up+' 升一挡');
     if(run.challenge.id==='brake') cue=cue.replace('先踩刹车','先按 '+key.brake+' 制动')
@@ -404,7 +404,10 @@ function start(input,config){
     let seconds=lastSample?Math.min(.5,(now-lastSample)/1000):0;
     lastSample=now;
     if(padNeedsNeutral && !pad.steer && !pad.throttle && !pad.brake &&
-      !pad.overtake && !pad.drs && !pad.upshift && !pad.downshift) padNeedsNeutral=false;
+      !pad.overtake && !pad.drs && !pad.upshift && !pad.downshift){
+      padNeedsNeutral=false;
+      if(session.training && !session.started)updateTraining();
+    }
     const digital=Number(held('KeyA','ArrowLeft'))-Number(held('KeyD','ArrowRight'));
     // Once the keyboard or a touch button has control, an idle controller
     // must not override a lesson with a stale trigger or stick position.
