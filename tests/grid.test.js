@@ -106,6 +106,9 @@ test('相同法向速度撞击四种护墙，回弹、压缩量、损伤和反�
     assert.ok(session.invalid && s.damage.frontWing>0 && s.u<=0);
     session.feedback.step(s,session.pose,{},false,true,session.impact);
     assert.ok(session.feedback.current.includes(hit.spec.name));
+    s.time+=1.65;
+    session.feedback.step(s,session.pose,{},false,true,session.impact);
+    assert.match(session.feedback.current,/贴墙受困/);
     const result={speed:s.speed,damage:s.damage.frontWing,stroke:session.impact.stroke};
     session.recover();
     assert.equal(session.impact,null);

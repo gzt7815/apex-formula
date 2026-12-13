@@ -131,9 +131,10 @@ function panorama(scene,rng,track) {
       const tops=[];
       for(let x=0;x<=w;x++) {
         const t=x*tau/w+layer*1.93;
-        let y=398+layer*37+(track.id==='shanghai'?70:track.id==='monza'?50:0);
+        const flat=track.id==='shanghai';
+        let y=flat?483+layer*12:398+layer*37+(track.id==='monza'?50:0);
         for(const [freq,amp] of [[6,43],[11,18],[23,13],[47,5],[136,3],[290,1.5]])
-          y+=Math.sin(freq*t+freq)*amp*(1-layer*.14);
+          y+=Math.sin(freq*t+freq)*amp*(1-layer*.14)*(flat?.15:1);
         tops.push(y+rng()*3);
       }
       const haze=g.createLinearGradient(0,330,0,560);
@@ -345,8 +346,26 @@ function pine(b,q,side,rng,track,w) {
     const p=track.project(q.x-y*q.s,q.y+y*q.c);
     if(Math.abs(p.offset)<protection(track,p.d,Math.sign(p.offset)).width+width+1) return;
   }
-  const base=2+rng()*2;
+  const base=track.line?-.8:5.2;
   const pt=(a,r,h)=>loc(q,y+Math.cos(a)*r,base+h,Math.sin(a)*r);
+  const trunk=base+height*.5;
+  b.quad(loc(q,y,-3,-.23),loc(q,y,-3,.23),loc(q,y,trunk,.15),loc(q,y,trunk,-.15),'#493d31');
+  b.quad(loc(q,y-.23,-3),loc(q,y+.23,-3),loc(q,y+.15,trunk),loc(q,y-.15,trunk),'#574b39');
+  if(track.id==='shanghai' || track.id==='monza'){
+    const radius=width*1.28;
+    for(let j=0;j<6;j++){
+      const a=j*tau/6,next=a+tau/6;
+      const low=t=>pt(t,radius*.73,height*.21);
+      const mid=t=>pt(t,radius,height*(.4+.04*Math.sin(t*2)));
+      const top=t=>pt(t,radius*.61,height*(.61+.09*Math.cos(t*3)));
+      const light=.75+.18*Math.sin(a)+.17*rng();
+      b.quad(low(a),low(next),mid(next),mid(a),new T.Color('#234f3b').multiplyScalar(light));
+      b.quad(mid(a),mid(next),top(next),top(a),new T.Color('#376c3c').multiplyScalar(light));
+      const peak=pt(0,0,height*.72);
+      b.quad(top(a),top(next),peak,peak,new T.Color('#598343').multiplyScalar(light));
+    }
+    return;
+  }
   for(let j=0;j<2;j++) for(let k=0;k<5;k++){
     const a=k*tau/5;
     const r=width*(1-.32*j);
@@ -355,7 +374,6 @@ function pine(b,q,side,rng,track,w) {
     const col=new T.Color(j?'#477761':'#285442').multiplyScalar(.58+.39*Math.cos(a)+.38*rng());
     b.quad(pt(a,r,h),pt(a+tau/5,r,h),tip,tip,col);
   }
-  b.quad(loc(q,y,-3,-.25),loc(q,y,-3,.25),loc(q,y,height*.4,.25),loc(q,y,height*.4,-.25),'#493d31');
 }
 
 export function buildScenery(scene,track) {
@@ -366,6 +384,13 @@ export function buildScenery(scene,track) {
   const walls=mat(barrierAtlas()),chunks=[];
   const apron=track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
   const solid=mat(null),road=mat(asphalt(rng),{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),grass=mat(verge(rng));
+  if(track.line) {
+    // A continuous ground plane below the lowest point of the survey.
+    const ground=new T.Mesh(new T.PlaneGeometry(7600,7600),new T.MeshBasicMaterial({color:'#688743'}));
+    ground.rotation.x=-Math.PI/2;
+    ground.position.y=-9;
+    scene.add(ground);
+  }
   const ads=mat(billboard()),stones=mat(gravelBed(randomSource(718)));
   const fence=mat(meshFence(),{transparent:true,depthWrite:false});
   const numbers=[200,150,100,50].map(n=>[n,mat(texture(256,144,(g,w,h)=>{
@@ -432,13 +457,19 @@ export function buildScenery(scene,track) {
               loc(r,side*(v+depth),3.5),loc(q,side*(w+depth),3.5),white,(i+1)/2,1,i/2,0);
           }
         }
+        if(track.line) {
+          // Close the subgrade directly below the roadside, where the
+          // clearance check prevents it crossing an adjacent stretch.
+          terrain.quad(loc(q,side*w,-.06),loc(r,side*v,-.06),
+            loc(r,side*v,-10-r.z),loc(q,side*w,-10-q.z),'#597540',1,3);
+        }
         if(!gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
           // Do not extrude tall skirts through a neighbouring hairpin.
           const bankHeight=d=>track.line?-2:6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
           const near=bankHeight(d),far=bankHeight(d+scale);
           terrain.quad(loc(q,side*w,-.1),loc(r,side*v,-.1),loc(r,side*45,far),loc(q,side*45,near),'#85a34e',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
-          if(rng()<(track.id==='shanghai'?.095:track.id==='monza'?.83:.48)) pine(trees,q,side,rng,track,w);
+          if(rng()<(track.id==='shanghai'?.16:track.id==='monza'?.56:.48)) pine(trees,q,side,rng,track,w);
         }
       }
     }

@@ -76,8 +76,10 @@ export function mountCar(scene,vehicle) {
   scene.add(base);
   base.add(body,shade);
   shade.position.y=.029;
-  shade.scale.set(1.11,1.16,1);
-  shade.material.opacity=1.65;
+  // The shadow map has contact points in chassis metres. Scaling it
+  // slides the rear contact patches backwards and out from under the tyres.
+  shade.material.opacity=1.52;
+  shade.renderOrder=1;
   // Align the CG to the physics wheelbase. Keep independent rolling hubs
   // in the road frame so that sprung heave and pitch don't lift the tyres.
   const shift=CAR.wheelbase*(1-CAR.frontFraction)-1.49;

@@ -38,15 +38,17 @@ export class DriverFeedback {
   }
   step(s,p,input,manual,nearWall=false,impact=null) {
     if(s.time>=this.until) this.current='';
-    if(nearWall && s.speed<1.8) return this.alert(s,'贴墙受困 · 按 R 或点右上角复位',9,.6);
+    const fresh=impact && s.time-impact.time<1.55;
+    if(nearWall && s.speed<1.8 && !fresh) return this.alert(s,'贴墙受困 · 按 R 或点右上角复位',9,.6);
     if(!s.fuel) return this.alert(s,'燃油耗尽 · 重新起跑',10);
     if(s.damage.engine>=1 || s.damage.gearbox>=1) return this.alert(s,'动力系统损坏 · 重新起跑',10);
     if(s.shiftRejected) this.alert(s,input.upshift?'已在最高挡':s.gear===1?'已在最低挡':'降挡会超转 · 先制动减速',8,1.35);
     if(s.shiftBusy) this.alert(s,'上次换挡尚未完成 · 请再拨一次',3,.75);
-    if(s.impactPulse>.12) {
+    if(fresh || s.impactPulse>.12) {
       const part=s.damage.frontWing>=s.damage.rearWing?'前翼受损，转向抓地下降':'尾翼受损，车尾稳定性下降';
       const object=barriers[impact?.type]?.name??'护墙';
-      this.alert(s,'撞击'+object+' · '+part,7,2.3);
+      const damage=Math.max(s.damage.frontWing,s.damage.rearWing);
+      this.alert(s,'撞击'+object+' · '+(damage>.012?part:'轻微擦碰，检查车况'),7,fresh?.77:2.3);
     }
     if(Math.abs(angle(s.heading-p.heading))>1.67) this.alert(s,'逆向行驶 · 按 R 回到赛道',6,.65);
     let grass=0,gravel=0;
