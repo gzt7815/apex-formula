@@ -4,8 +4,9 @@ import { createCar } from '../model/car.js';
 import { contacts } from '../model/contacts.js';
 import { oval } from '../model/parts/studio.js';
 import { buildScenery } from './scenery.js';
+import { mountSpray } from './spray.js';
 import { createPlanView } from './plan-view.js';
-import { angle } from '../src/circuit.js';
+import { renderScale } from '../src/chase.js';
 import { clamp, CAR } from '../src/spec.js';
 
 // Merge fixed meshes across assemblies, never across a moving pivot.
@@ -33,6 +34,29 @@ function batchFixed(root,pivots) {
   }
 }
 
+// Spatially average the tread along its direction of travel at high wheel
+// speed. Each contact band has its own angular speed and dirt pickup.
+function treadShader(mesh) {
+  const motion={value:0}, dirt={value:0};
+  mesh.material=mesh.material.clone();
+  mesh.material.onBeforeCompile=shader=>{
+    shader.uniforms.motion=motion;
+    shader.uniforms.dirt=dirt;
+    shader.fragmentShader='uniform float motion, dirt;\n'+shader.fragmentShader.replace(
+      '#include <map_fragment>',`
+      vec2 stepUV=vec2(.046*motion,0.);
+      vec3 band=texture2D(map,vMapUv).rgb;
+      band+=texture2D(map,vMapUv+stepUV).rgb+texture2D(map,vMapUv-stepUV).rgb;
+      band=mix(band/3.,vec3(.017,.016,.016),.84*motion);
+      diffuseColor.rgb*=mix(band,vec3(.23,.15,.067),.66*dirt);
+    `);
+  };
+  return w=>{
+    motion.value=clamp((Math.abs(w.omega)-10)/83,0,1);
+    dirt.value=w.dirt;
+  };
+}
+
 function mountCar(scene) {
   const base=new T.Group(), body=createCar({driving:true}), shade=contacts();
   scene.add(base);
@@ -45,10 +69,16 @@ function mountCar(scene) {
   const shift=CAR.wheelbase*(1-CAR.frontFraction)-1.49;
   shade.position.x=body.position.x=shift;
   const wheels=['Front left','Front right','Rear left','Rear right'].map(name=>{
-    const wheel=body.getObjectByName(name);
-    base.add(wheel);
-    wheel.position.x+=shift;
-    return wheel;
+    const wheel=body.getObjectByName(name), upright=body.getObjectByName(name+' upright');
+    const steer=new T.Group(),roll=new T.Group();
+    steer.position.copy(wheel.position);
+    upright.position.copy(wheel.position).negate();
+    wheel.position.set(0,0,0);
+    steer.position.x+=shift;
+    base.add(steer);
+    steer.add(upright,roll);
+    roll.add(wheel); // mirrored wheel sits inside the rolling axle
+    return {steer,roll,band:wheel.getObjectByName('Contact band')};
   });
   const flap=body.getObjectByName('DRS hinge');
   const controls=body.getObjectByName('Display and controls');
@@ -76,6 +106,7 @@ function mountCar(scene) {
     obj.material=converted.get(m);
   });
   batchFixed(body,new Set([flap,controls,helmet]));
+  for(const wheel of wheels) wheel.tread=treadShader(wheel.band);
   return (s,p)=>{
     base.position.set(s.x,p.z+.003,-s.y);
     base.rotation.set(Math.atan(p.slope*Math.sin(p.heading-s.heading)),s.heading,
@@ -88,16 +119,17 @@ function mountCar(scene) {
     helmet.rotation.z=-.002*s.ax;
     wheels.forEach((wheel,i)=>{
       const w=s.wheels[i];
-      wheel.position.y=.36+w.hubHeight;
-      const left=i%2===0;
-      wheel.rotation.set(0,w.steer+(left?Math.PI:0),left?w.rotation:-w.rotation,'YXZ');
+      wheel.steer.position.y=CAR.radius+w.hubHeight;
+      wheel.steer.rotation.y=w.steer;
+      wheel.roll.rotation.z=-w.rotation;
+      wheel.tread(w);
     });
   };
 }
 
 export function createView(container,track,onLost) {
   const canvas=document.createElement('canvas');
-  const attributes={antialias:false,powerPreference:'high-performance'};
+  const attributes={antialias:true,powerPreference:'high-performance'};
   let context;
   try {context=canvas.getContext('webgl2',{...attributes,alpha:true});} catch {}
   if(!context || context.isContextLost()) return createPlanView(container,track);
@@ -107,6 +139,7 @@ export function createView(container,track,onLost) {
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
   const sky=buildScenery(scene,track),pose=mountCar(scene);
+  const spray=mountSpray(scene);
   const gl=renderer.getContext();
   let fence=null;
   // Avoid accumulating several stale views on a busy or software GPU. Never
@@ -121,43 +154,31 @@ export function createView(container,track,onLost) {
   const key=new T.DirectionalLight(0xfff2d8,2.2);
   key.position.set(-6,9,-4);
   scene.add(key,new T.HemisphereLight(0xe5f4ff,0xc4b6b3,1.96));
-  let bearing=0,zoom=0,quality=1,average=16,samples=0;
+  let quality='native';
   function resize(){
     camera.aspect=innerWidth/innerHeight;
-    const density=Math.min(devicePixelRatio,1.7,Math.sqrt(2450000/(innerWidth*innerHeight)));
-    renderer.setPixelRatio(quality*density);
+    const density=renderScale(innerWidth,innerHeight,devicePixelRatio,quality);
+    renderer.setPixelRatio(density);
     renderer.setSize(innerWidth,innerHeight,false);
+    container.dataset.quality=quality;
   }
   resize();
-  function draw(session,mode,dt=0,snap=false) {
-    const s=session.state,p=session.pose;
-    if(dt>0 && !snap) {
-      average+=.06*(Math.min(120,dt*1000)-average);
-      if(++samples>=48 || (average>45 && samples>=4)) {
-        samples=0;
-        const next=clamp(quality+(average>45?-.26:average>24?-.10:average<17.7?.055:0),.54,1);
-        if(next!==quality){quality=next;resize();}
-      }
-    }
+  function draw(session,mode) {
+    const {state:s,pose:p,rig}=session;
     pose(s,p);
-    const speed=clamp(s.speed/86,0,1);
-    const lag=snap?1:1-Math.exp(-dt*12);
-    bearing+=angle(s.heading-bearing)*lag;
-    zoom+=(speed-zoom)*lag;
-    const pitch=Math.atan(p.slope*Math.cos(s.heading-p.heading));
+    spray(session,canvas.height);
+    const {speed:zoom,pitch}=rig;
     const onboard=mode===1,high=mode===2;
     camera.near=onboard?.075:.45;
-    const yaw=onboard?s.heading:bearing;
+    const yaw=onboard?s.heading:rig.yaw;
     const narrow=clamp((.93-camera.aspect)*1.6,0,1);
-    const back=onboard?-.24:(high?10.9:8.02)+zoom*.39+1.7*narrow;
-    const up=onboard?1.16:(high?4.14:2.39)+narrow*.36;
-    const height=p.z+up-back*Math.tan(pitch)+(onboard?s.suspension.heave:0);
+    const back=onboard?-.24:(high?10.9:8.28)+zoom*.16+1.7*narrow;
+    const up=onboard?1.16:(high?4.14:2.68)+narrow*.36;
+    const height=p.z+up-back*Math.tan(pitch);
     camera.position.set(s.x-back*Math.cos(yaw),height,-s.y+back*Math.sin(yaw));
-    const look=yaw+clamp((onboard?.08:.185)*s.yawRate,-.135,.135);
-    const down=(onboard?.076:high?.244:.154)+.027*narrow-pitch;
-    camera.lookAt(camera.position.x+Math.cos(look),height-Math.tan(down),camera.position.z-Math.sin(look));
-    camera.rotateZ(onboard?s.roll*.64:clamp(s.transferY*.0005,-.022,.022));
-    camera.fov=(onboard?68:high?54:48)+6*zoom+9*narrow;
+    const down=(onboard?.076:high?.266:.199)+.027*narrow-pitch;
+    camera.lookAt(camera.position.x+Math.cos(yaw),height-Math.tan(down),camera.position.z-Math.sin(yaw));
+    camera.fov=(onboard?68:high?54:47)+2.3*zoom+9*narrow;
     camera.updateProjectionMatrix();
     sky.position.copy(camera.position);
     renderer.render(scene,camera);
@@ -171,5 +192,6 @@ export function createView(container,track,onLost) {
     onLost();
     renderer.dispose();
   },{once:true});
-  return {draw,resize,ready,lost:()=>gl.isContextLost()};
+  return {draw,resize,ready,lost:()=>gl.isContextLost(),
+    setQuality(value){quality=value;resize();}};
 }

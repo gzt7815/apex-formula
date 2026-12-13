@@ -88,7 +88,7 @@ function sidewall() {
   return material(0xffffff,.64,.015,{map});
 }
 
-function rubber() {
+function rubber(driving) {
   const m=texture(1024,256,(g,w,h)=>{
     let n=1009;
     const rand=()=>((n=n*16807%2147483647)/2147483647);
@@ -108,6 +108,20 @@ function rubber() {
     }
     for(const y of [52,104,152,204]) for(let i=0;i<10;i++) {
       g.fillStyle='#0a0a0c'; g.beginPath();g.arc(w*(i+.5)/10,y,1.2,0,tau);g.fill();
+    }
+    // Chalk witness marks and unequal scuffs on the shoulders of a slick.
+    // From directly behind the car the sidewall lettering is invisible.
+    if(driving) {
+      for(const [x,y,length] of [[54,20,74],[458,216,63],[744,20,38]]) {
+        g.fillStyle='#ada783';
+        g.fillRect(x,y,length,20);
+        g.fillStyle='#777264';
+        g.fillRect(x+length+10,y,11,20);
+      }
+      for(let i=0;i<110;i++) {
+        g.fillStyle='#78747547';
+        g.fillRect(rand()*w,rand()*h,12+rand()*55,rand()*6);
+      }
     }
   });
   m.wrapS=T.RepeatWrapping;
@@ -131,7 +145,9 @@ function tyre(o,{half:w,tread:t,bead:b},tread,wall) {
   const half=[[R,0],[R-.0002,t*.53],[R-.0007,t*.86],[.358,t-.005],[.356,t+.003],
     [.352,w-.013],[.347,w-.009],[.34,w-.006]];
   const section=[...half.slice(1).reverse().map(([r,z])=>[r,-z]),...half];
-  const {uv,position}=revolved(o,tread,section).geometry.attributes;
+  const crown=revolved(o,tread,section);
+  crown.name='Contact band';
+  const {uv,position}=crown.geometry.attributes;
   for (let i=0;i<uv.count;i++) uv.setXY(i,uv.getY(i),.5+position.getZ(i)/(2*w));
   for (const sign of S) {
     const profile=[[.34,w-.006],[.331,w-.003],[.32,w-.001],[.307,w],
@@ -154,6 +170,7 @@ function cover(o,m,{bead:b}) {
     rod(o,m.orange,[0,0,z-.01],[0,0,z],.219,.219,56);
     rod(o,m.satin,[0,0,z],[0,0,z+.003],.092,.092,36);
     rod(o,m.gold,[0,0,z+.003],[0,0,z+.007],.037,.037,16);
+    box(o,m.satin,[.15,0,z+.001],[.095,.023,.003]);
     return;
   }
   rod(o,m.dark,[0,0,-b],[0,0,b-.050],.233,.233,80);
@@ -310,7 +327,7 @@ function suspension(o,m,at,front,mark) {
 }
 
 export function runningGear(car,m) {
-  const tread=rubber(),wall=sidewall();
+  const tread=rubber(car.userData.driving),wall=sidewall();
   const badge=label((g,w,h)=>{
     g.beginPath();g.arc(w/2,h/2,w*.47,0,tau);g.fillStyle='#f1f1ee';g.fill();
     g.beginPath();g.arc(w/2,h/2,w*.432,0,tau);g.fillStyle='#202529';g.fill();
@@ -322,6 +339,7 @@ export function runningGear(car,m) {
   for(const s of S) for(const a of axles) {
     const {front,x,half}=a;
     const wheel=group(hub,(front?'Front':'Rear')+(s>0?' right':' left'));
+    wheel.userData.tireProfile=true;
     wheel.position.set(x,R,s*(1-half));
     if(s<0) wheel.rotation.y=Math.PI;
     tyre(wheel,a,tread,wall);
@@ -329,8 +347,9 @@ export function runningGear(car,m) {
 
     const at=(dx,y,z)=>[x+dx,y,s*z];
     const inner=(dx,y,d)=>at(dx,y,1-2*half-d);
-    brakes(hub,m,inner,front);
-    if(front) deflector(hub,m,inner,s,badge);
+    const carrier=car.userData.driving?group(hub,wheel.name+' upright'):hub;
+    brakes(carrier,m,inner,front);
+    if(front) deflector(carrier,m,inner,s,badge);
     suspension(under,m,at,front,mark);
   }
 }

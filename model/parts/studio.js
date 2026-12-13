@@ -124,7 +124,9 @@ export function solid(o,geo,mat,p=[0,0,0]) {
 export function patch(o,mat,nu,nv,fn,wrap=false) {
   // Sample the same parametric surfaces less densely for the moving car.
   // Keep an even count on closed sections for foil leading/trailing edges.
-  if(o.userData.driving) {
+  if(o.userData.driving && o.userData.tireProfile) {
+    nv=64; // Keep every shoulder point and a round silhouette at chase distance.
+  } else if(o.userData.driving) {
     if(nu>5) nu=Math.max(4,Math.round(nu*.32));
     if(nv>6) nv=2*Math.max(wrap?4:2,Math.round(nv*.16));
   }

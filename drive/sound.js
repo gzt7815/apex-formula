@@ -31,8 +31,9 @@ export function soundEngine() {
     ramp(out.gain,play && s.fuel>0 ? .105+.156*s.throttle : 0);
     if(!play) return;
     for(const {o,ratio} of osc) ramp(o.frequency,ratio*s.rpm/60);
-    ramp(air.gain,.003*s.speed+.84*s.haptics.weak+1.6*s.haptics.strong);
-    ramp(filter.frequency,320+1180*s.haptics.weak);
+    const loose=Math.min(1,(s.surfaceDrag||0)*3)*Math.min(1,s.speed/10);
+    ramp(air.gain,.003*s.speed+.84*s.haptics.weak+1.6*s.haptics.strong+.55*loose);
+    ramp(filter.frequency,320+1180*s.haptics.weak+2050*loose);
   }
   return {unlock,mix};
 }

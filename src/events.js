@@ -35,6 +35,10 @@ export function feedback(s) {
   }
   for (let i=0;i<4;i++) {
     const w=s.wheels[i];
+    if(w.grounded && w.resistance) {
+      const rattle=.72+.28*Math.sin(6.1*s.distance+3*w.y);
+      strong=Math.max(strong,(w.material==='gravel'?.64:.23)*rattle);
+    }
     if (w.material==='kerb') {
       strong=Math.max(strong,.3+.25*Math.sin(s.distance*9));
       if (w.load>25000) w.damage=unit(w.damage+DT*(w.load-25000)/240000);

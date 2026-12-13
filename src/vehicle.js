@@ -26,7 +26,7 @@ function advanceBody(s, fx, fy, torque) {
   const mass = s.loadMass;
   s.transferX += (fx / mass - s.transferX) * (1 - Math.exp(-DT / .052));
   s.transferY += (fy / mass - s.transferY) * (1 - Math.exp(-DT / .075));
-  s.ax = (fx - s.dragX) / mass - G * ((.016+s.surfaceDrag)*Math.tanh(s.u)+Math.sin(s.grade));
+  s.ax = (fx - s.dragX) / mass - G * (.016*Math.tanh(s.u)+Math.sin(s.grade));
   s.ay = (fy - s.dragY) / mass + G * Math.sin(s.bank);
   const du = s.u + s.ax * DT, dv = s.v + s.ay * DT;
   const dyaw = (s.yawRate + .5 * torque / C.yawInertia * DT) * DT;
@@ -124,7 +124,15 @@ export class FormulaCar {
       const brake = .5 * C.maxBrakeForce * s.brake * bias * C.radius * s.setup.brakePressure * w.brakeEfficiency;
       integrateWheel(w, u * c + v * sn, -u * sn + v * c, w.driveTorque, brake, this.assists.abs);
       s.aids.absActive ||= w.absActive;
-      const x = c * w.fx - sn * w.fy, y = sn * w.fx + c * w.fy;
+      let x = c * w.fx - sn * w.fy, y = sn * w.fx + c * w.fy;
+      if(w.resistance && w.grounded) {
+        // Do not count aero load as extra mass. Split surfaces pull the car
+        // towards the slow side. The force does no work at zero velocity.
+        const share=w.load / (s.loadMass*G+s.downforce);
+        const drag=w.resistance*s.loadMass*G*share / Math.hypot(1,u,v);
+        x-=drag*u;
+        y-=drag*v;
+      }
       fx += x;
       fy += y;
       torque += w.x * y - w.y * x;

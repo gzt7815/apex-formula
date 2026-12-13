@@ -67,6 +67,18 @@ export function initialGear(speed) {
   return gear;
 }
 
+export function selectGear(s,up,down,speed,stationary=false) {
+  s.shiftRejected=false;
+  if(!!up===!!down || s.damage.gearbox>=1) return;
+  const to=s.gear+(up?1:-1);
+  if(to<1 || to>8 || (!up && roadRPM(to,speed)>=C.cutRPM)) {
+    s.shiftRejected=true;
+    return;
+  }
+  s.gear=to;
+  if(!stationary) s.shiftRemaining=.082*(1+.85*s.damage.gearbox);
+}
+
 export function powertrain(s, controls, aids) {
   s.loadMass = s.mass;
   if (s.lap > s.ersLap) {
@@ -84,13 +96,7 @@ export function powertrain(s, controls, aids) {
     const auto = aids.gearbox === 'auto';
     const up = auto ? roadRPM(s.gear, shiftSpeed) >= C.shiftRPM : controls.upshift;
     const down = auto ? s.gear > 1 && roadRPM(s.gear - 1, rolling) < 10500 : controls.downshift;
-    if (!!up !== !!down) {
-      const to = s.gear + (up ? 1 : -1);
-      if (to >= 1 && to <= 8 && (up || roadRPM(to, Math.max(drivenSpeed, rolling)) < C.cutRPM)) {
-        s.gear = to;
-        s.shiftRemaining = .082 * (1 + .85 * s.damage.gearbox);
-      } else s.shiftRejected = true;
-    }
+    selectGear(s,up,down,Math.max(drivenSpeed,rolling));
   }
   // The crank can outrun the rear axle during launch. Fuel pays for clutch
   // slip as well as useful work. Limit both to what is left in the tank.

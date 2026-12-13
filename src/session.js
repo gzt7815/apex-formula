@@ -2,6 +2,10 @@ import { FormulaCar } from './vehicle.js';
 import { CAR, DT, clamp, unit, approach } from './spec.js';
 import { Circuit, angle, wrap, HALF, KERB } from './circuit.js';
 import { TrackSurface } from './track.js';
+import { ChaseRig } from './chase.js';
+import { Spray } from './spray.js';
+import { DriverFeedback } from './feedback.js';
+import { selectGear } from './powertrain.js';
 
 // A key is an on/off switch. Limit the rack rate for taps, and give a
 // sustained press progressively more lock. Analogue input bypasses this.
@@ -46,12 +50,14 @@ export class DrivingSession {
   constructor(mode='beginner',track=new Circuit()) {
     this.track=track;
     this.mode=mode;
+    this.gearbox='auto';
     this.best=null;
     this.restart();
   }
   get state() { return this.car.state; }
   restart() {
     this.car=new FormulaCar({assists:this.mode, fuel:24});
+    this.setGearbox(this.gearbox);
     // Separate the two tyre paths. In a wide central strip, the second
     // tyre would see the rubber deposited by the first in this same tick.
     this.surface=new TrackSurface({length:this.track.length,width:2*HALF,strips:12,rubber:.18});
@@ -63,9 +69,20 @@ export class DrivingSession {
     this.started=false;
     this.hits=0;
     this.pose=this.track.at(0);
+    this.resetPresentation();
+  }
+  resetPresentation() {
+    this.rig=new ChaseRig(this.state,this.pose);
+    this.spray=new Spray();
+    this.feedback=new DriverFeedback();
+  }
+  setGearbox(gearbox) {
+    this.car.setAssists({gearbox});
+    this.gearbox=gearbox;
   }
   setMode(mode) {
     this.car.setAssists(mode);
+    this.setGearbox(this.gearbox);
     this.mode=mode;
     this.rack=0;
   }
@@ -75,6 +92,7 @@ export class DrivingSession {
     Object.assign(this.state,{x:q.x,y:q.y,heading:q.heading,lap:this.lap});
     this.rack=0;
     this.pose=this.track.at(q.d);
+    this.resetPresentation();
     this.invalid ||= this.started;
   }
   sample() {
@@ -132,7 +150,15 @@ export class DrivingSession {
     this.invalid=true;
   }
   step(input={}) {
-    if(!this.started && !(input.throttle>0)) return;
+    const paddle=!!input.upshift!==!!input.downshift;
+    if(paddle && this.gearbox!=='manual') this.setGearbox('manual');
+    if(!this.started && !(input.throttle>0)) {
+      if(paddle) {
+        selectGear(this.state,input.upshift,input.downshift,0,true);
+        this.feedback.current=this.state.shiftRejected?(input.upshift?'已在最高挡':'已在最低挡'):'';
+      }
+      return;
+    }
     this.started=true;
     const state=this.state, track=this.track;
     const steer=input.axis!=null ? keySteer(this,input.axis) : input.steer;
@@ -142,6 +168,9 @@ export class DrivingSession {
     this.elapsed+=DT;
     this.pose=track.project(state.x,state.y,old);
     this.collide();
+    this.rig.step(state,this.pose);
+    this.spray.step(state,this.pose);
+    this.feedback.step(state,this.pose,input,this.gearbox==='manual');
     const d=this.pose.d;
     const delta=wrap(d-old+track.length/2,track.length)-track.length/2;
     this.distance+=delta;

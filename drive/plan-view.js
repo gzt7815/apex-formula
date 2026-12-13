@@ -64,8 +64,10 @@ function drawCar(ctx,s) {
     ctx.rotate(w.steer || 0);
     ctx.fillStyle='#15191e';
     ctx.fillRect(-.36,-.205,.72,.41);
-    ctx.fillStyle='#909da5';
-    ctx.fillRect(-.15,-.12,.30,.24);
+    ctx.fillStyle='#a1a09a';
+    ctx.fillRect(.29*Math.sin(w.rotation)-.06,-.17,.12,.34);
+    ctx.fillStyle='#ecb62c';
+    ctx.fillRect(.27,-.19,.065,.38);
     ctx.restore();
   }
   ctx.fillStyle='#141c24';
@@ -131,6 +133,13 @@ export function createPlanView(container,track) {
       ctx.fillRect(-.42,-HALF+i*(2*HALF/20),.84,2*HALF/20);
     }
     ctx.restore();
+    session.spray.sample(s.time,(a,x,y,z,u)=>{
+      ctx.globalAlpha=(1-u)*(a.dust?.25:1);
+      ctx.fillStyle=a.gravel?'#f3cb8e':'#9dd357';
+      const size=a.dust?1+u:Math.max(.23,a.size*4);
+      ctx.fillRect(x-size*.5,y-size*.5,size,size);
+    });
+    ctx.globalAlpha=1;
     drawCar(ctx,s);
     ctx.restore();
   }

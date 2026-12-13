@@ -13,6 +13,26 @@ try {
   await page.waitForSelector('#road canvas');
   assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
   assert.equal(await page.textContent('#speed'),'0');
+  await page.setViewportSize({width:3438,height:1304});
+  await page.waitForFunction(()=>document.querySelector('#road canvas').width>=3438);
+  const wide=await page.evaluate(()=>{
+    const gl=document.querySelector('#road canvas').getContext('webgl2');
+    const box=document.querySelector('#gear').getBoundingClientRect();
+    return {width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,aa:gl.getContextAttributes().antialias,
+      center:box.x+box.width/2,top:box.top};
+  });
+  console.log('Ultrawide WebGL',wide);
+  assert.equal(wide.height,1304);
+  assert.ok(Math.abs(wide.center-1719)<5 && wide.top>1304*.79);
+  await page.setViewportSize({width:1280,height:780});
+  await page.keyboard.down('e');
+  await page.waitForFunction(()=>document.querySelector('#gear').textContent==='2');
+  await page.keyboard.up('e');
+  assert.equal(await page.textContent('#shiftMode'),'手动');
+  await page.keyboard.press('q');
+  await page.waitForFunction(()=>document.querySelector('#gear').textContent==='1');
+  await page.keyboard.press('g');
+  assert.equal(await page.textContent('#shiftMode'),'自动');
   const start=Date.now();
   await page.keyboard.down('w');
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent>=30,null,{timeout:60000});
@@ -23,6 +43,12 @@ try {
   const paused=await page.textContent('#time');
   await page.click('[data-mode="standard"]');
   assert.equal(await page.textContent('#time'),paused);
+  await page.click('#quality');
+  assert.equal(await page.locator('#road').getAttribute('data-quality'),'fine');
+  await page.click('#quality');
+  assert.equal(await page.locator('#road').getAttribute('data-quality'),'fast');
+  await page.click('#quality');
+  assert.equal(await page.locator('#road').getAttribute('data-quality'),'native');
   await page.click('#resume');
   await page.keyboard.press('c');
   await page.keyboard.down('s');
@@ -37,6 +63,12 @@ try {
   assert.ok(rect && rect.x+rect.width<=390 && rect.y+rect.height<=844);
   const cdp=await page.context().newCDPSession(page);
   const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  await page.tap('[data-input=KeyE]');
+  await page.waitForFunction(()=>document.querySelector('#gear').textContent==='2');
+  await page.tap('[data-input=KeyQ]');
+  await page.waitForFunction(()=>document.querySelector('#gear').textContent==='1');
+  await page.keyboard.press('g');
+  console.log('正式站键盘与触屏升降挡、自动接管、画质切换通过');
   await touch('touchStart',[{x:rect.x+12,y:rect.y+12}]);
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent>=10);
   await touch('touchEnd',[]);

@@ -13,7 +13,7 @@ const mat=(map,options={})=>new T.MeshBasicMaterial({map,vertexColors:true,
 function tile(w,h,draw) {
   const t=texture(w,h,draw);
   t.wrapS=t.wrapT=T.RepeatWrapping;
-  t.anisotropy=2;
+  t.anisotropy=8;
   return t;
 }
 
@@ -44,11 +44,11 @@ function asphalt(rng) {
     const im=g.createImageData(w,h);
     for(let x=0;x<w;x++) {
       const f=x/w;
-      let shade=89+rng()*3+2*Math.sin(x*.053);
+      let shade=88+rng()*1.5+1.6*Math.sin(x*.053);
       for(const line of [.36,.46,.54,.64]) shade-=10*Math.exp(-(((line-f)*44)**2));
-      if(x%256<2) shade-=9;
+      if(x%256<3) shade-=4;
       for(let y=0;y<h;y++) {
-        const i=(y*w+x)*4, v=shade+29*(rng()-.5)+16*(rng()-.5);
+        const i=(y*w+x)*4, v=shade+12*(rng()-.5)+7*(rng()-.5);
         im.data.set([v,v+1,v+5,255],i);
       }
     }
@@ -58,7 +58,7 @@ function asphalt(rng) {
       g.fillRect(rng()*w,rng()*h,rng()*4,8+rng()*154);
     }
     for(let i=0;i<24000;i++){
-      g.fillStyle=i%2?'#25283432':'#dddbd232';
+      g.fillStyle=i%2?'#25283416':'#dddbd216';
       g.fillRect(rng()*w,rng()*h,1+rng()*2,1+rng());
     }
   });
@@ -67,14 +67,14 @@ function verge(rng) {
   return tile(256,256,(g,w,h)=>{
     g.fillStyle='#c5c5c5';g.fillRect(0,0,w,h);
     for(let i=0;i<39000;i++){
-      g.fillStyle=i%2?'#ddd9ce64':'#26282143';
+      g.fillStyle=i%2?'#ddd9ce4e':'#2628212f';
       g.fillRect(rng()*w,rng()*h,1+2*rng(),1+4*rng());
     }
   });
 }
 function meshFence(){
   return tile(256,128,(g,w,h)=>{
-    g.strokeStyle='#35435180';g.lineWidth=.8;
+    g.strokeStyle='#35435153';g.lineWidth=1.2;
     for(let i=-128;i<384;i+=9) for(const sign of [-1,1]){
       g.beginPath();g.moveTo(i,0);g.lineTo(i+sign*h,h);g.stroke();
     }
@@ -238,7 +238,7 @@ export function buildScenery(scene,track) {
   scene.background=new T.Color('#93c2eb');
   scene.fog=new T.FogExp2('#c0d4df',.0038);
   const sky=panorama(scene,rng);
-  const solid=mat(null),road=mat(asphalt(rng)),grass=mat(verge(rng));
+  const solid=mat(null),road=mat(asphalt(rng),{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),grass=mat(verge(rng));
   const ads=mat(billboard());
   const fence=mat(meshFence(),{transparent:true,depthWrite:false});
   const numbers=[200,150,100,50].map(n=>[n,mat(texture(256,144,(g,w,h)=>{

@@ -1,6 +1,6 @@
 import { DrivingSession } from '../src/session.js';
 import { GamepadDriver, PhysicsClock } from '../src/index.js';
-import { angle } from '../src/circuit.js';
+import { CAR } from '../src/spec.js';
 import { entrySpeed } from '../src/assists.js';
 import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
@@ -39,7 +39,7 @@ function instruments(session) {
     modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
     const easy=mode==='beginner';
     write('help',easy?'系统辅助减速。入弯按住对应方向键，出弯松开。摇杆由你直接控制方向。':
-      '自己判断刹车点和转向幅度。保留自动换挡、防抱死和中等牵引力控制。');
+      '自己判断刹车点和转向幅度。保留防抱死和中等牵引力控制。');
     write('assist',easy?'入门辅助 · 入弯按住方向，出弯松开':'标准驾驶 · 自主制动');
     saved=null;
     try { saved=Number(localStorage.getItem(key+mode)) || null; } catch {}
@@ -75,12 +75,19 @@ function instruments(session) {
     $('dot').setAttribute('cx',s.x);
     $('dot').setAttribute('cy',-s.y);
     write('gear',s.gear);write('speed',Math.round(3.6*s.speed));
+    const manual=session.gearbox==='manual';
+    write('rpm',Math.round(s.rpm));
+    write('gearbox',manual?'手动换挡':'自动换挡');
+    write('shiftMode',manual?'手动':'自动');
+    $('dash').classList.toggle('shift',s.gear<8 && s.rpm>=CAR.shiftRPM-280);
+    $('incident').hidden=!session.feedback.last;
+    if(session.feedback.last) write('incident','最近提示　'+session.feedback.last);
     write('charge',Math.round(s.charge*100)+'%');
     $('power').firstElementChild.style.transform='scaleX('+s.charge+')';
     $('brake').style.transform='scaleX('+s.brake+')';
     $('gas').style.transform='scaleX('+s.throttle+')';
     $('drs').className=s.drs?'open':s.drsAvailable?'ready':'';
-    lamps.forEach((el,i)=>el.style.background=s.rpm>3200+i*594 ?
+    lamps.forEach((el,i)=>el.style.background=s.rpm>6400+i*(CAR.shiftRPM-6400)/16 ?
       (i<6?'#49e9b4':i<12?'#ff5e36':'#928dff'):'');
     const b=track.next(p.d), gap=track.gap(p.d,b);
     const target=Math.round(entrySpeed(b.radius*.81)*3.6);
@@ -96,9 +103,7 @@ function instruments(session) {
     write('bend',release?'出弯':'T'+b.label+'   '+(gap?Math.ceil(gap/5)*5+' M':(b.side>0?'左弯':'右弯')));
     write('advice',release?'回正方向':(s.aids.autoBrake>.01?'辅助制动':slow?'减速':'建议')+'  '+target+' km/h');
     $('advice').style.color=slow?'#ff975d':'';
-    const off=Math.abs(p.offset)>9.35, wrong=Math.abs(angle(s.heading-p.heading))>1.67;
-    write('message',elapsed<until?notice:!s.fuel?'燃油耗尽 · 请重新起跑':
-      off?'驶离赛道 · 按 R 复位':wrong?'逆向行驶 · 按 R 复位':'');
+    write('message',session.feedback.current || (elapsed<until?notice:''));
     $('prompt').hidden=session.started;
     write('details','云岭  ·  '+(track.length/1000).toFixed(2)+' km  ·  17 弯  ·  '+s.fuel.toFixed(1)+' kg 燃油');
   }
@@ -113,10 +118,12 @@ function start(){
   if(road.dataset.renderer==='plan') labelPlanView();
   function labelPlanView(){
     $('track').textContent='云岭 · 轻量';
+    $('quality').hidden=true;
     $('camera').title='切换俯视远近 C';
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
   let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
+  let upshift=false,downshift=false;
   let padNeedsNeutral=false;
   const contextNotice=document.createElement('p');
   contextNotice.id='graphics-recovery';
@@ -135,7 +142,7 @@ function start(){
   const keys=new Set(),touches=new Map();
   const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c));
   function clear(){
-    keys.clear();touches.clear();drs=false;
+    keys.clear();touches.clear();drs=upshift=downshift=false;
     for(const el of document.querySelectorAll('.held')) el.classList.remove('held');
     driver.stopFeedback();clock.reset();
     audio.mix(session.state,false);
@@ -154,6 +161,18 @@ function start(){
     hud.update();
   }
   $('pause').onclick=()=>pause(true);
+  $('gearbox').onclick=()=>{
+    advance();
+    session.setGearbox(session.gearbox==='auto'?'manual':'auto');
+    session.feedback.current='';
+    hud.update();
+  };
+  $('quality').onclick=()=>{
+    const next={native:'fine',fine:'fast',fast:'native'}[road.dataset.quality];
+    view.setQuality(next);
+    write('quality','画质 · '+({native:'原生',fine:'超采样',fast:'流畅'}[next]));
+    dirty=true;
+  };
   $('resume').onclick=()=>pause(false);
   $('showroom').onclick=()=>{location.hash='showroom';};
   $('full').hidden=!document.fullscreenEnabled;
@@ -177,7 +196,12 @@ function start(){
     clear();session.recover();dirty=true;
     hud.message('已回到赛道',1.4);
   };
-  const driveKeys=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyX'];
+  function edge(code) {
+    if(code==='KeyX') drs=true;
+    if(code==='KeyQ') downshift=true;
+    if(code==='KeyE') upshift=true;
+  }
+  const driveKeys=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyX','KeyQ','KeyE'];
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey) return;
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
@@ -187,16 +211,17 @@ function start(){
       if(!e.repeat) {
         advance();
         keys.add(e.code);
-        if(e.code==='KeyX') drs=true;
+        edge(e.code);
         if(sound) audio.unlock();
       }
     }
-    if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover'}[e.code])?.click();
+    if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover',KeyG:'gearbox'}[e.code])?.click();
   });
   addEventListener('keyup',e=>{if(keys.has(e.code)) advance();keys.delete(e.code);});
   for(const b of document.querySelectorAll('[data-input]')){
     b.onpointerdown=e=>{
       e.preventDefault();advance();b.setPointerCapture(e.pointerId);
+      edge(b.dataset.input);
       touches.set(e.pointerId,b.dataset.input);b.classList.add('held');
       if(sound) audio.unlock();
     };
@@ -228,14 +253,20 @@ function start(){
       brake:held('KeyS','ArrowDown','Space')?1:padNeedsNeutral?0:pad.brake,
       overtake:(!padNeedsNeutral&&pad.overtake)||held('ShiftLeft','ShiftRight'),
       drs:drs||(!padNeedsNeutral&&pad.drs),
+      upshift:upshift||(!padNeedsNeutral&&pad.upshift),
+      downshift:downshift||(!padNeedsNeutral&&pad.downshift),
     };
-    if(!session.started && !controls.throttle) return;
+    const onGrid=!session.started;
+    if(onGrid && !controls.throttle && !controls.upshift && !controls.downshift &&
+       !clock.pendingUp && !clock.pendingDown) return;
     do {
       const step=Math.min(.1,seconds);
       clock.advance(step,controls);
       controls.drs=drs=false;
+      controls.upshift=controls.downshift=upshift=downshift=false;
       seconds-=step;
     } while(seconds>1e-8);
+    if(onGrid && !session.started) hud.update();
     if(session.started) {
       driver.feedback(session.state,.72,now);
       audio.mix(session.state,sound);
@@ -248,8 +279,12 @@ function start(){
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
       view.draw(session,mode,dt,dirty);
-      hud.update();dirty=false;
+      dirty=false;
       $('loading')?.remove();$('hud').hidden=false;
+      hud.update();
+    } else if(!paused && session.started) {
+      // Gear, rev lights and turn cues must never wait for the GPU fence.
+      hud.update();
     }
     requestAnimationFrame(frame);
   }

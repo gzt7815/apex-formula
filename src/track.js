@@ -107,15 +107,23 @@ export function sampleRoad(s,road) {
     w.rubber=number(at(road.rubber,i),surface ? surface.rubber[index] : 0,0,1);
     const friction=number(at(road.grip,i),1,0,1.5);
     let scale=1 + w.rubber*(.075-.24*w.water);
-    if (w.material==='grass') { scale=.49-.24*w.water; resistance+=.035; }
-    else if (w.material==='gravel') { scale=.41; resistance+=.14; }
+    // Prototype loose-surface calibration. Grip scales the tyre envelope;
+    // ploughing resistance acts separately, opposing local contact motion.
+    w.resistance=0;
+    if (w.material==='grass') { scale=.44-.22*w.water; w.resistance=.053+.038*unit(s.speed/40); }
+    else if (w.material==='gravel') { scale=.36; w.resistance=.18+.19*unit(s.speed/36); }
     else if (w.material==='kerb') scale=.91-.32*w.water;
     else if (surface) surface.pass(index,w,s.speed);
+    resistance+=w.resistance;
     const grip=clamp(friction*scale,0,1.5);
     s.grip[i]=grip;
     least=Math.min(least,grip*Math.min(1,w.tireGrip));
     let height=number(at(road.height,i),0,-.18,.18);
     if (rough) height+=rough*(.002*Math.sin(3.6*d+.7*y)+.0011*Math.sin(8.31*d-2*y));
+    if(w.resistance) {
+      const amp=w.material==='grass'?.0028:.0055;
+      height+=amp*(Math.sin(1.84*d+3*y)+.48*Math.sin(4.38*d-1.7*y));
+    }
     if (raised) {
       const ramp=unit(Math.min(d-kerb.start,kerb.end-d)/.5);
       height+=ramp*number(kerb.height,.038,0,.14)*(.84-.16*Math.cos((d-kerb.start)*9));
