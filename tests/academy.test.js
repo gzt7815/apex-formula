@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { AcademyRun, challenges, challengeFor, trainingPlan } from '../src/academy.js';
 import { DrivingSession } from '../src/session.js';
 import { venue } from '../src/venues.js';
-import { CAR, DT } from '../src/spec.js';
+import { CAR, DT, clamp, rackTravel } from '../src/spec.js';
+import { angle } from '../src/circuit.js';
 
 const sample=(run,extra={})=>run.step({state:{speed:62,gear:3,tow:.5},input:{throttle:.4},priorGear:3,priorRPM:12600,
   pose:{d:0},distance:20,elapsed:1,dt:.1,invalid:false,hits:0,...extra});
@@ -86,4 +87,27 @@ test('超车必须先有尾流、再并排留距离、最后整车超过；接�
   const dirty=run();
   sample(dirty,{field:{targetGap:2,targetOffset:.1,contact:true}});
   assert.equal(dirty.result.ok,false);
+});
+
+test('正式站物理 · 先吸尾流，再平顺变道，带着侧向安全距离超过实际练习车',()=>{
+  const game=new DrivingSession('beginner',venue('yunling'),undefined,challengeFor('pass'));
+  let smallestGap=Infinity,maxOffset=0;
+  for(let i=0;i<15*240&&!game.training.result;i++){
+    const {pose:p,state:s,rivals:f,training}=game;
+    const pulled=training.trace.draft>.58;
+    const offset=pulled?3.75:0, horizon=clamp(s.speed*.47,13,28);
+    const heading=angle(s.heading-p.heading)+.7*s.sideslip;
+    const curvature=-2.25*heading/horizon-1.72*(p.offset-offset)/horizon**2;
+    const turn=Math.atan(CAR.wheelbase*curvature)+.028*(curvature*s.speed-s.yawRate);
+    const target=pulled?56:47;
+    const throttle=clamp(.16+(target-s.speed)*.055,.035,.63);
+    const brake=f.targetGap>0 && f.targetGap<12 && p.offset<2.8?.30:0;
+    game.step({axis:null,steer:clamp(turn/rackTravel(s),-.75,.75),throttle,brake});
+    smallestGap=Math.min(smallestGap,f.targetGap);
+    maxOffset=Math.max(maxOffset,Math.abs(p.offset));
+  }
+  console.log('Academy real pass', {result:game.training.result,targets:game.training.trace,smallestGap,maxOffset,cars:game.rivals.cars.length});
+  assert.equal(game.rivals.contacts,0);
+  assert.ok(game.training.trace.draft>.58 && game.training.trace.drawn && maxOffset>2.35);
+  assert.equal(game.training.result?.ok,true);
 });

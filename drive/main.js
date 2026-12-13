@@ -276,7 +276,7 @@ function start(input,config){
     if(!session.training)return;
     const run=session.training;
     const report=run.result;
-    const key=input.keys;
+    const key=!input.active&&matchMedia('(pointer:coarse)').matches?{gas:'油门',brake:'制动',up:'＋',down:'−'}:input.keys;
     $('academy-coach').hidden=!!report;
     road.dataset.rivals=String(session.rivals?.cars.length??0);
     write('academy-screen-title',run.challenge.name);

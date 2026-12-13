@@ -86,6 +86,22 @@ try {
   try {await race.waitForFunction(()=>document.querySelector('#academy-metric').textContent.includes('P4 / 4'));}
   finally {await race.keyboard.up('w');}
   await race.close();
+  for (const [id,name] of [['silverstone','银石'],['spa','斯帕'],['interlagos','英特拉格斯']]){
+    const course=await browser.newPage({viewport:{width:1024,height:700}});
+    course.on('pageerror',e=>errors.push(e.message));
+    await openSite(course);
+    await course.locator('[data-track="'+id+'"]').click();
+    await course.locator('#launch').click();
+    await course.waitForSelector('#hud',{timeout:60000});
+    assert.equal(await course.getAttribute('#road','data-renderer'),'3d',name+' 三维场景');
+    assert.ok((await course.textContent('#track')).includes(name));
+    await course.keyboard.down('w');
+    try {
+      await course.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>25,{},{timeout:10000});
+    } finally {await course.keyboard.up('w');}
+    console.log('Official WebGL circuit smoke:',id,name);
+    await course.close();
+  }
   assert.deepEqual(errors,[]);
   console.log('正式站驾驶学院：滚动升挡 ×2、390px 轻量跟车通关与重试、三维练习车、四车竞速起跑通过');
 } finally {await browser.close();}

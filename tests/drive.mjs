@@ -10,7 +10,8 @@ try {
   page.on('console',m=>{if(m.type()==='error'){console.log(m.text());errors.push(m.text());}});
   await openSite(page);
   await page.waitForSelector('#home');
-  assert.equal(await page.locator('#tracks button').count(),4);
+  const trackIds=await page.locator('#tracks button').evaluateAll(buttons=>buttons.map(b=>b.dataset.track));
+  assert.deepEqual(trackIds,['yunling','shanghai','monza','spielberg','silverstone','spa','interlagos']);
   assert.equal(await page.locator('#cars button').count(),3);
   await page.click('#launch');
   await page.waitForSelector('#hud',{timeout:60000});
