@@ -1,0 +1,57 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { palette } from './parts/studio.js';
+import { runningGear } from './parts/wheels.js';
+import { monocoque, cockpit, sidepods } from './parts/body.js';
+import { powerUnit } from './parts/engine.js';
+import { floor, frontWing, rearWing } from './parts/aero.js';
+
+// Keep the assemblies and wheel pivots independent. Batch opaque parts only
+// within a single assembly, preserving UVs and split normals at hard edges.
+function batchParts(root) {
+  for (const assembly of root.children) {
+    if (!assembly.isGroup) continue;
+    batchParts(assembly);
+    const batches = new Map();
+    for (const mesh of assembly.children) {
+      if (!mesh.isMesh || mesh.material.transparent) continue;
+      const key = mesh.material.uuid + (mesh.geometry.index ? ':indexed' : ':flat');
+      if (!batches.has(key)) batches.set(key, []);
+      batches.get(key).push(mesh);
+    }
+    for (const meshes of batches.values()) {
+      if (meshes.length < 2) continue;
+      const geometry = mergeGeometries(meshes.map(mesh => {
+        mesh.updateMatrix();
+        return mesh.geometry.applyMatrix4(mesh.matrix);
+      }));
+      const batch = new THREE.Mesh(geometry,meshes[0].material);
+      batch.castShadow = batch.receiveShadow = true;
+      assembly.remove(...meshes);
+      assembly.add(batch);
+      for (const mesh of meshes) mesh.geometry.dispose();
+    }
+  }
+}
+
+/**
+ * Original open-wheel concept. Coordinates in metres, nose +X, up +Y.
+ * Canvas-generated markings need a DOM. The model owns no lights, camera,
+ * runtime or dynamics state and can be inspected independently.
+ */
+export function createCar() {
+  const car = new THREE.Group();
+  car.name = 'APEX 27';
+  const m = palette();
+  floor(car,m);
+  monocoque(car,m);
+  sidepods(car,m);
+  powerUnit(car,m);
+  cockpit(car,m);
+  frontWing(car,m);
+  rearWing(car,m);
+  runningGear(car,m);
+  batchParts(car);
+  return car;
+}
+
