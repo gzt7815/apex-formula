@@ -12,7 +12,14 @@
 
 ## 独立物理内核
 
-展厅不载入物理引擎。当前没有可驾驶赛道。车辆模块固定每秒计算 240 步，分别计算四轮载荷、纵向滑移、侧偏和车轮角速度。前后轮共用同一套轮胎受力模型，每个轮胎自身的加速、制动和转弯能力相互制约。车辆是平面刚体，含空气阻力、下压力、简化载荷转移、后轮限滑差速器和八个前进挡。尚未标定胎温、磨损、悬架行程或路肩冲击。
+展厅与物理内核独立。当前没有可驾驶赛道。内核每秒计算 240 步，车身在平面上行驶。四轮独立计算载荷、滑移、侧偏和角速度，每条轮胎的转弯、加速、制动能力相互制约。垂向部分在准静态载荷转移上叠加四个轮心和车身升沉、俯仰、侧倾的运动。轮胎、悬挂、尾流和热管理系数为游戏调校值，尚未用车队遥测或实体手柄标定。
+
+- 五种轮胎各有工作温度、排水能力和磨损速度。每轮分内肩、中部、外肩、胎体，计算压力、热衰退、起泡、锁死平斑和草砂附着。摩擦制动发热扣除后轴能量回收。换胎保留刹车温度及车身损伤。
+- 路面按位置累积积水和橡胶。雨量及日照改变赛道温度，车流能排水和留下干线。区分路面磨蚀程度和垂向颠簸。路肩可引起回弹、短暂离地、底板触地和损伤。
+- 直道尾流降低阻力，脏空气影响气动平衡和冷却。相对风、离地间隙、底板失速、前后翼设置、DRS 作动过程与损伤影响空气动力。
+- 八速变速箱和后轴限滑差速器配合燃油机、电机与能量回收。每圈分别记录电池至 MGU-K、MGU-K 至电池和排气回收，过线不补满电池。车重随燃油变化。发动机过热会限功率，持续极端高温会产生损坏。
+
+参考 [EA 对 F1 25 操控的说明](https://www.ea.com/sports/news/f1-25-advancements-deep-dive)、[FIA 2025 技术规则第 5 条](https://api.fia.com/sites/default/files/documents/fia_2025_formula_1_technical_regulations_-_issue_03_-_2025-04-07.pdf#page=53)及[运动规则第 22 条](https://www.fia.com/system/files/documents/fia_2025_formula_1_sporting_regulations_-_issue_4_-_2025-02-26.pdf#page=24)。模型使用可用容量 4 MJ、每圈电池到 K 最多 4 MJ、K 回电最多 2 MJ，电机功率上限 120 kW。省略 H 至 K 直接供电、完整电气网络和整车碰撞求解。
 
 | 预设 | 弯前减速 | 防抱死 | 牵引力控制 | 换挡 |
 | --- | --- | --- | --- | --- |
@@ -23,6 +30,8 @@
 
 每项可单独修改。弯前减速另有中档，需要赛道提供前方弯道的剩余距离和半径。它只调踏板，不转方向。手柄用浏览器标准映射，左摇杆控制方向，左右扳机分别为刹车和油门，左右肩键分别降挡和升挡。浏览器自动测试用模拟手柄。以上功能通过内核接口调用，展厅内没有驾驶或难度菜单。
 
+入门自动开翼和用电，标准只自动用电，进阶、手动均由玩家管理。可独立切换 `drs` 和 `ers`。标准手柄下方按键（A / ×）按一下开关尾翼，右侧按键（B / ○）按住超车。渲染帧调用 `driver.feedback(car.state, gain)`，设备支持时会收到路肩、抓地极限、空转或锁死的双马达反馈。暂停时调用 `driver.stopFeedback()`。
+
 ### 开发接口
 
 `src/index.js` 导出 FormulaCar、GamepadDriver、PhysicsClock、DT 和 PRESETS。`new FormulaCar({speed: 20, assists: 'standard'})` 创建一辆初速 20 m/s 的车。通过 `car.setAssists({braking: 'medium', abs: true, traction: 'off', gearbox: 'manual'})` 调整辅助。
@@ -32,9 +41,35 @@
 - `road.grip` 是标量或四轮系数。可传入 `road.corners = [{distance: 120, radius: 45}]`，单位米，进入弯道后距离保持为零，出弯后移除。没有预告时系统不会主动减速。
 - `new PhysicsClock(car).advance(seconds, input, road)` 用于逐帧推进。input 可来自 `driver.poll()`，也可用按模拟步编号返回控制量的函数。road 可用读取车身状态的函数。超过 0.1 秒的单帧只补算 0.1 秒，超出时间计入 dropped。切回前台时应重置时钟缓存。
 
+### 调校和场景
+
+- 构造参数 `compound` 取 soft、medium、hard、inter、wet。可给出 tireTemp、brakeTemp、engineTemp（℃），pressure（psi），fuel（kg），wear、charge（0–1）。默认暖好中胎，10 kg 燃油和满电。`car.changeTires({compound:'wet'})` 仅允许停车时换胎。
+- `setup` 的 rideFront、rideRear 为米，camberFront、camberRear 为负外倾角绝对值，toeFront、toeRear 为前束角，角度均用度。rollFront 为前轴侧倾刚度分配。其余为倍率，包含前后翼 frontWing、rearWing，spring、damping、brakePressure、engineBrake、diffPower、diffCoast、radiator。
+- `car.impact(part, normalSpeed)` 接收外部碰撞系统给出的法向撞击速度（m/s）。part 为车轮编号 0–3 或 frontWing、rearWing、floor、engine、gearbox。可在构造时传 damage 指定部件的损坏量（0–1）。
+- `input.ers` 取 off、medium、hotlap、overtake，或用 overtake 按住部署。drs 为开翼按钮。单车场景用 road.lap（首圈为 1），detection、gapSeconds、drsZone 表示检测点、车距秒数和开放区。显式 drsEligible 可提供赛会已判定的许可。yellow、safetyCar 或 drsEnabled 关闭时禁用。排位传 session 为 qualifying。
+- road.leader 的 gap 与 offset 为前车纵向间距与横向偏移（米）。windX、windY 为车身坐标风速（m/s），grade、bank 为上坡和向左下倾弧度。airTemp、trackTemp 为℃，rain、water、rubber、roughness 为 0–1，abrasion 为倍率。height 为米，material 为 asphalt、kerb、grass 或 gravel。height、material、water、rubber、grip、abrasion 可单独传四轮数组。kerb 可设为 `{side:1,start:20,end:40,height:.04}`，沿当前里程 20 到 40 米的左轮将压过 4 厘米路肩。
+
+### 多车共享赛道
+
+以下示例每次推进 1/240 秒。RaceField 统一推进天气、比较同一时刻的车辆位置、记录检测点通过时间并计算跟车间距。它复用固定大小的车流记录。赛道的积水和橡胶按空间分区，每半秒更新一次天气，每个车轮经过时更新接触区。
+
+```js
+import { FormulaCar, TrackSurface, RaceField } from './src/index.js';
+const cars = [new FormulaCar({speed:55}), new FormulaCar({speed:55})];
+const surface = new TrackSurface({length:5000, trackTemp:35});
+const field = new RaceField(cars, {
+  surface, starts:[0,-18], zones:[{detection:250,start:350,end:980}]
+});
+field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
+```
+
+传入各车 road.distance 时使用沿赛道中心线累计的米数，跨圈不归零。offset 为横向米数。省略 distance 时以起点加里程估算，适合直线台架。赛道几何投影、障碍物碰撞、AI 和绘制由后续游戏层提供。多车模式不要再给同一辆车单独调用 step 或重复调用 surface.advance。
+
 
 ## 发布和验收
 
 每次更新 main，GitHub Actions 将最新展厅和物理模块发布到同一个 GitHub Pages 地址。发布成功后，测试先核对页面提交号和线上模块内容，再检查车辆动力学、模拟手柄、桌面及手机视口交互和导出的 GLB 模型。测试失败会标红该次运行，已发布的页面会继续在线，修复后重新发布。
+
+Chrome 基准从正式站载入物理模块，预热并回收垃圾后，比较空车队和保留 256 辆车时的 JS 堆。计时单独测 20 辆车、每帧四次世界更新和 1200 帧。日志记录平均时间、p50、p95 及回收后的堆变化。该基准不含三维渲染、AI、完整浏览器进程内存和等待显示器刷新。
 
 仓库仅维护当前源文件。构建产物、依赖目录和测试截图不另存为版本。项目约定见 [AGENTS.md](AGENTS.md)。

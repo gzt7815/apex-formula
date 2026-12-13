@@ -25,24 +25,25 @@ try {
   }
 
   const info = await page.evaluate(async () => {
-    const { FormulaCar, TrackSurface, DT } = await import(location.href);
+    const { FormulaCar, TrackSurface, RaceField, DT } = await import(location.href);
     const surface = new TrackSurface();
-    const road = { surface, leader: { gap: 18, offset: 0 } };
     const controls = { throttle: .7, brake: 0, steer: 0 };
-    let cars = [];
+    let cars = [], field, inputs;
     function populate(n) {
       cars = Array.from({length:n}, (_, i) => new FormulaCar({speed: 38 + i % 20}));
+      inputs=Array(n).fill(controls);
+      field=n ? new RaceField(cars,{surface,starts:cars.map((_,i)=>-18*i),
+        zones:[{detection:100,start:125,end:800},{detection:990,start:1040,end:1640}]}) : null;
       // 首次迭代触发延迟初始化，测量时只保留车队，不保留遥测快照。
       if (n) tick(0);
       return cars.length;
     }
     function tick(t) {
-      surface.advance();
       const braking = t % 1200 >= 1080;
       controls.brake = braking ? .45 : 0;
       controls.throttle = braking ? 0 : .7;
       controls.steer = Math.sin(t / 112) * .125;
-      for (let i = 0; i < cars.length; i++) cars[i].step(controls, road);
+      field.step(inputs);
     }
     function run(frames) {
       const times = new Float64Array(frames);
@@ -91,7 +92,7 @@ try {
     'Chrome 版本': browser.version(),
     '空车队 GC 后 JS 堆 (B)': empty,
     '保留 256 辆 GC 后 JS 堆 (B)': retained,
-    '单车增量估算 (KiB)': (perCar / 1024).toFixed(2),
+    '单车增量估算（含车流状态） (KiB)': (perCar / 1024).toFixed(2),
     '共享赛道长度 (m)': info.length,
     '横向分区数': info.strips,
     '积水及橡胶数组合计 (B)': info.bytes,
