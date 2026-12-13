@@ -47,7 +47,8 @@ function treadShader(mesh) {
       vec2 stepUV=vec2(.046*motion,0.);
       vec3 band=texture2D(map,vMapUv).rgb;
       band+=texture2D(map,vMapUv+stepUV).rgb+texture2D(map,vMapUv-stepUV).rgb;
-      band=mix(band/3.,vec3(.017,.016,.016),.84*motion);
+      float edge=smoothstep(.26,.43,abs(vMapUv.y-.5));
+      band=mix(band/3.,vec3(.017,.016,.016)+.006*edge,.84*motion);
       diffuseColor.rgb*=mix(band,vec3(.23,.15,.067),.66*dirt);
     `);
   };

@@ -1,4 +1,4 @@
-import { DrivingSession } from '../src/session.js';
+import { DrivingSession, RELEASE_SECONDS } from '../src/session.js';
 import { GamepadDriver, PhysicsClock } from '../src/index.js';
 import { CAR } from '../src/spec.js';
 import { entrySpeed } from '../src/assists.js';
@@ -92,19 +92,21 @@ function instruments(session) {
     const b=track.next(p.d), gap=track.gap(p.d,b);
     const target=Math.round(entrySpeed(b.radius*.81)*3.6);
     const slow=gap<Math.max(0,(s.speed**2-(target/3.6)**2)/26+s.speed*.28);
-    const release=session.mode==='beginner' && !p.k && s.speed>5 &&
-      track.turns.some(t=>p.d>=t.end && p.d-t.end<s.speed*.49);
-    const steering=session.mode==='beginner' && s.speed>5 && gap<s.speed*.76;
+    const steering=session.mode==='beginner' && s.speed>5 && gap<s.speed*.87;
+    const release=!steering && session.mode==='beginner' && !p.k && s.speed>5 &&
+      track.turns.some(t=>p.d>=t.end && p.d-t.end<s.speed*RELEASE_SECONDS);
+    const recovering=session.feedback.current && session.feedback.priority>=5 &&
+      session.feedback.priority!==8;
     $('cue').hidden=!release && !steering;
     $('cue').classList.toggle('release',release);
     write('cue',release?'松开方向':b.side>0?'按住左转':'按住右转');
-    $('call').hidden=!release && gap>370;
+    $('call').hidden=!!recovering || (!release && gap>370);
     write('arrow',release?'↑':b.side>0?'↰':'↱');
     write('bend',release?'出弯':'T'+b.label+'   '+(gap?Math.ceil(gap/5)*5+' M':(b.side>0?'左弯':'右弯')));
     write('advice',release?'回正方向':(s.aids.autoBrake>.01?'辅助制动':slow?'减速':'建议')+'  '+target+' km/h');
     $('advice').style.color=slow?'#ff975d':'';
     write('message',session.feedback.current || (elapsed<until?notice:''));
-    $('prompt').hidden=session.started;
+    $('prompt').hidden=session.started || !!session.feedback.current;
     write('details','云岭  ·  '+(track.length/1000).toFixed(2)+' km  ·  17 弯  ·  '+s.fuel.toFixed(1)+' kg 燃油');
   }
   return {update,message};
@@ -123,7 +125,7 @@ function start(){
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
   let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
-  let upshift=false,downshift=false;
+  let upshift=false,downshift=false,gridRedraw=false;
   let padNeedsNeutral=false;
   const contextNotice=document.createElement('p');
   contextNotice.id='graphics-recovery';
@@ -257,7 +259,9 @@ function start(){
       downshift:downshift||(!padNeedsNeutral&&pad.downshift),
     };
     const onGrid=!session.started;
-    if(onGrid && !controls.throttle && !controls.upshift && !controls.downshift &&
+    const priorAngle=session.state.steerAngle;
+    if(onGrid && !digital && !controls.steer && !priorAngle && !session.rack &&
+       !controls.throttle && !controls.upshift && !controls.downshift &&
        !clock.pendingUp && !clock.pendingDown) return;
     do {
       const step=Math.min(.1,seconds);
@@ -266,25 +270,37 @@ function start(){
       controls.upshift=controls.downshift=upshift=downshift=false;
       seconds-=step;
     } while(seconds>1e-8);
-    if(onGrid && !session.started) hud.update();
+    if(onGrid && !session.started) {
+      gridRedraw ||= session.state.steerAngle!==priorAngle;
+      hud.update();
+    }
     if(session.started) {
       driver.feedback(session.state,.72,now);
       audio.mix(session.state,sound);
     }
   }
-  setInterval(advance,12);
+  let lastHud=0;
+  setInterval(()=>{
+    advance();
+    // A busy multisample resolve can delay requestAnimationFrame. Keep
+    // short-lived exit cues and paddle feedback on the input clock too.
+    if(!paused && session.started && performance.now()-lastHud>=50) {
+      hud.update();
+      lastHud=performance.now();
+    }
+  },12);
   function frame(now) {
     advance();
-    if(!view.lost?.() && (dirty || (!paused && session.started && view.ready()))) {
+    if(!view.lost?.() && (dirty || (!paused && (session.started || gridRedraw) && view.ready()))) {
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
       view.draw(session,mode,dt,dirty);
-      dirty=false;
+      dirty=gridRedraw=false;
       $('loading')?.remove();$('hud').hidden=false;
-      hud.update();
+      hud.update();lastHud=performance.now();
     } else if(!paused && session.started) {
       // Gear, rev lights and turn cues must never wait for the GPU fence.
-      hud.update();
+      hud.update();lastHud=performance.now();
     }
     requestAnimationFrame(frame);
   }

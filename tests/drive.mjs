@@ -78,13 +78,21 @@ try {
   await page.click('[data-mode="beginner"]');
   await page.click('#restart');
   await page.keyboard.press('c');
+  const readInstruments=()=>page.evaluate(()=>Object.fromEntries(
+    ['time','valid','meters','speed','shiftMode','gear','message','cue','assist'].map(id=>[id,document.getElementById(id).textContent])));
   // A real-time pass through T1. Read only the same timing cues as the
   // player and send ordinary key presses, including overlapping inputs.
   const run=Date.now();
   await page.keyboard.down('w');
-  await page.getByText('按住左转',{exact:true}).waitFor({state:'visible',timeout:45000});
-  await page.keyboard.down('a');
-  await page.getByText('松开方向',{exact:true}).waitFor({state:'visible',timeout:12000});
+  try {
+    await page.getByText('按住左转',{exact:true}).waitFor({state:'visible',timeout:45000});
+    await page.keyboard.down('a');
+    console.log('T1 turn in',JSON.stringify(await readInstruments()));
+    await page.getByText('松开方向',{exact:true}).waitFor({state:'visible',timeout:12000});
+  } catch (error) {
+    console.log('T1 cue timeout',JSON.stringify(await readInstruments()));
+    throw error;
+  }
   await page.keyboard.up('a');
   await page.keyboard.up('w');
   await page.keyboard.press('Escape');

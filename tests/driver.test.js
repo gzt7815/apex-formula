@@ -96,6 +96,13 @@ test('分轮压草、压砂、沾泥与颗粒寿命，复位清除飞溅',()=>{
 });
 
 test('车轮转角、独立轮速和持续推头、甩尾提示',()=>{
+  const game=new DrivingSession();
+  for(let i=0;i<110;i++) game.step({axis:1});
+  assert.ok(game.state.wheels[0].steer>.39 && game.state.wheels[1].steer>.39);
+  assert.equal(game.elapsed,0);
+  assert.equal(game.state.tick,0);
+  for(let i=0;i<65;i++) game.step({axis:0});
+  assert.equal(game.state.steerAngle,0);
   const car=new FormulaCar({speed:24});
   for(let i=0;i<60;i++) car.step({steer:.5,throttle:.4});
   const s=car.state,[fl,fr,rl,rr]=s.wheels;
@@ -112,4 +119,15 @@ test('车轮转角、独立轮速和持续推头、甩尾提示',()=>{
   s.sideslip=.21;
   for(let i=0;i<30;i++) tick();
   assert.match(feedback.current,/侧滑/);
+});
+
+test('贴墙停住时提示复位，恢复后不再沿用旧原因',()=>{
+  const game=new DrivingSession();
+  game.step({throttle:1});
+  game.state.y=game.track.wall(0)-1.15;
+  game.step({});
+  assert.match(game.feedback.current,/贴墙受困/);
+  game.recover();
+  game.step({});
+  assert.equal(game.feedback.current,'');
 });

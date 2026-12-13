@@ -15,10 +15,20 @@ function pedalsAndSteering(s, input, assists, road) {
   const throttle = Math.min(unit(finite(input.throttle)), s.aids.throttleLimit);
   s.brake = approach(s.brake, brake, DT * 14);
   s.throttle = approach(s.throttle, throttle * (1 - s.brake), DT * 11);
+  steerRack(s,input.steer);
+}
+
+// The same rack and uprights also move while stationary on the grid.
+export function steerRack(s,steer) {
   // Speed-sensitive rack travel still permits exceeding front tire peak slip.
   const range = .083 + .375 / (1 + (s.speed / 13) ** 2);
-  const target = range * clamp(finite(input.steer), -1, 1);
+  const target = range * clamp(finite(steer), -1, 1);
   s.steerAngle = approach(s.steerAngle, target, DT * (range * 5.8 + .4));
+  const tangent=Math.tan(s.steerAngle);
+  for(const w of s.wheels) {
+    w.steer=w.front?Math.atan2(tangent,1-.64*w.y*tangent/C.wheelbase):0;
+    w.steer-=Math.sign(w.y)*(w.front?s.setup.toeFront:s.setup.toeRear)*Math.PI/180;
+  }
 }
 
 function advanceBody(s, fx, fy, torque) {
@@ -114,10 +124,7 @@ export class FormulaCar {
     let fx = 0, fy = 0, torque = 0;
     s.aids.absActive = false;
     for (const w of s.wheels) {
-      // Partial Ackermann geometry. Contact velocity = CG velocity + yaw cross offset.
-      w.steer = w.front ? Math.atan2(Math.tan(s.steerAngle),
-        1 - .64 * w.y * Math.tan(s.steerAngle) / C.wheelbase) : 0;
-      w.steer -= Math.sign(w.y) * (w.front ? s.setup.toeFront : s.setup.toeRear) * Math.PI/180;
+      // Contact velocity = CG velocity + yaw cross offset.
       const c = Math.cos(w.steer), sn = Math.sin(w.steer);
       const u = s.u - s.yawRate * w.y, v = s.v + s.yawRate * w.x;
       const bias = w.front ? this.brakeBias : 1 - this.brakeBias;

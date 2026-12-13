@@ -64,11 +64,26 @@ function asphalt(rng) {
   });
 }
 function verge(rng) {
-  return tile(256,256,(g,w,h)=>{
+  return tile(512,512,(g,w,h)=>{
     g.fillStyle='#c5c5c5';g.fillRect(0,0,w,h);
-    for(let i=0;i<39000;i++){
-      g.fillStyle=i%2?'#ddd9ce4e':'#2628212f';
-      g.fillRect(rng()*w,rng()*h,1+2*rng(),1+4*rng());
+    for(let i=0;i<88000;i++){
+      g.fillStyle=i%2?'#eaf8bc4a':'#2628213f';
+      g.fillRect(rng()*w,rng()*h,.7+1.6*rng(),2+6*rng());
+    }
+  });
+}
+function gravelBed(rng) {
+  return tile(512,512,(g,w,h)=>{
+    g.fillStyle='#b7afa7';g.fillRect(0,0,w,h);
+    const colors=['#bca886','#eae2d1','#cabfab','#9e958c','#c6bdb0'];
+    for(let i=0;i<30000;i++){
+      const x=rng()*w,y=rng()*h,r=1.1+1.8*rng();
+      g.fillStyle='#3d312373';
+      g.fillRect(x-r,y-r+1.2,r*2,r*1.65);
+      g.fillStyle=colors[i%colors.length];
+      g.beginPath();
+      g.ellipse(x,y,r,r*.77,rng()*Math.PI,0,tau);
+      g.fill();
     }
   });
 }
@@ -239,7 +254,7 @@ export function buildScenery(scene,track) {
   scene.fog=new T.FogExp2('#c0d4df',.0038);
   const sky=panorama(scene,rng);
   const solid=mat(null),road=mat(asphalt(rng),{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),grass=mat(verge(rng));
-  const ads=mat(billboard());
+  const ads=mat(billboard()),stones=mat(gravelBed(randomSource(718)));
   const fence=mat(meshFence(),{transparent:true,depthWrite:false});
   const numbers=[200,150,100,50].map(n=>[n,mat(texture(256,144,(g,w,h)=>{
     g.fillStyle=ink;g.fillRect(0,0,w,h);
@@ -258,7 +273,7 @@ export function buildScenery(scene,track) {
   }
   const steps=Math.ceil(track.length/2), scale=track.length/steps;
   for(let k=0;k<steps;k+=110) {
-    const surface=new Batch(),terrain=new Batch(),paintwork=new Batch(),trees=new Batch(),wire=new Batch(),ad=new Batch();
+    const surface=new Batch(),terrain=new Batch(),bed=new Batch(),paintwork=new Batch(),trees=new Batch(),wire=new Batch(),ad=new Batch();
     for(let i=k;i<Math.min(steps,k+110);i++){
       const d=i*scale,q=track.at(d),r=track.at(d+scale);
       const midpoint=d+scale/2;
@@ -276,7 +291,7 @@ export function buildScenery(scene,track) {
           band(paintwork,KERB,KERB+.77,.012,'#15999c');
         }
         band(terrain,8,GRAVEL,-.008,(i%16<8)?'#9abb52':'#a0bf5c',4);
-        band(terrain,GRAVEL,22,-.01,'#efcd9a',3);
+        strip(bed,side*GRAVEL,side*22,-.01,'#f4dcb6',2,(i+1)/2,0,i/2);
         if(gridZone) {
           band(paintwork,8,8.78,.012,'#099d9f');
           if(i%4===0) band(paintwork,8,8.16,.014,'#f2f6f7');
@@ -298,7 +313,7 @@ export function buildScenery(scene,track) {
         }
       }
     }
-    surface.mesh(scene,road);terrain.mesh(scene,grass);paintwork.mesh(scene,solid);
+    surface.mesh(scene,road);terrain.mesh(scene,grass);bed.mesh(scene,stones);paintwork.mesh(scene,solid);
     trees.mesh(scene,solid);wire.mesh(scene,fence);ad.mesh(scene,ads);
   }
   paddock(scene,solid,ads,rng);

@@ -1,4 +1,4 @@
-import { FormulaCar } from './vehicle.js';
+import { FormulaCar, steerRack } from './vehicle.js';
 import { CAR, DT, clamp, unit, approach } from './spec.js';
 import { Circuit, angle, wrap, HALF, KERB } from './circuit.js';
 import { TrackSurface } from './track.js';
@@ -6,6 +6,10 @@ import { ChaseRig } from './chase.js';
 import { Spray } from './spray.js';
 import { DriverFeedback } from './feedback.js';
 import { selectGear } from './powertrain.js';
+
+// Allow enough time to read the exit cue even at low frame rates. A new
+// approaching turn takes priority on short links between bends.
+export const RELEASE_SECONDS=1.1;
 
 // A key is an on/off switch. Limit the rack rate for taps, and give a
 // sustained press progressively more lock. Analogue input bypasses this.
@@ -28,7 +32,7 @@ export function keySteer(session,axis) {
     const upcoming=track.next(p.d);
     const early=axis===upcoming.side && track.gap(p.d,upcoming)<speed*.96;
     const releasing=axis && !p.k && track.turns.some(b=>b.side===axis &&
-      p.d>=b.end && p.d-b.end<speed*.52);
+      p.d>=b.end && p.d-b.end<speed*RELEASE_SECONDS);
     if(axis && (axis*turn>.003 || axis*p.k>0 || early || releasing)) {
       const curve=.38*p.k+.62*(k*axis>0?k:0);
       const error=heading+clamp(s.sideslip,-.12,.12);
@@ -72,6 +76,7 @@ export class DrivingSession {
     this.resetPresentation();
   }
   resetPresentation() {
+    this.nearWall=false;
     this.rig=new ChaseRig(this.state,this.pose);
     this.spray=new Spray();
     this.feedback=new DriverFeedback();
@@ -132,6 +137,7 @@ export class DrivingSession {
     const a=s.heading-p.heading, sn=Math.sin(a), c=Math.cos(a);
     const side=Math.sign(p.offset);
     const limit=this.track.wall(p.d)-1.02*Math.abs(c)-3.28*Math.abs(sn)-.12;
+    this.nearWall=limit-Math.abs(p.offset)<.55;
     if(Math.abs(p.offset)<=limit) return;
     p.offset=side*limit;
     s.x=p.x-p.s*p.offset;
@@ -152,7 +158,9 @@ export class DrivingSession {
   step(input={}) {
     const paddle=!!input.upshift!==!!input.downshift;
     if(paddle && this.gearbox!=='manual') this.setGearbox('manual');
+    const steer=input.axis!=null ? keySteer(this,input.axis) : input.steer;
     if(!this.started && !(input.throttle>0)) {
+      steerRack(this.state,steer);
       if(paddle) {
         selectGear(this.state,input.upshift,input.downshift,0,true);
         this.feedback.current=this.state.shiftRejected?(input.upshift?'已在最高挡':'已在最低挡'):'';
@@ -161,7 +169,6 @@ export class DrivingSession {
     }
     this.started=true;
     const state=this.state, track=this.track;
-    const steer=input.axis!=null ? keySteer(this,input.axis) : input.steer;
     const old=this.pose.d;
     this.surface.advance();
     this.car.step({...input,steer},this.sample());
@@ -170,7 +177,7 @@ export class DrivingSession {
     this.collide();
     this.rig.step(state,this.pose);
     this.spray.step(state,this.pose);
-    this.feedback.step(state,this.pose,input,this.gearbox==='manual');
+    this.feedback.step(state,this.pose,input,this.gearbox==='manual',this.nearWall);
     const d=this.pose.d;
     const delta=wrap(d-old+track.length/2,track.length)-track.length/2;
     this.distance+=delta;

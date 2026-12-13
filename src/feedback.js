@@ -32,8 +32,9 @@ export class DriverFeedback {
     this.priority=priority;
     this.until=s.time+hold;
   }
-  step(s,p,input,manual) {
+  step(s,p,input,manual,nearWall=false) {
     if(s.time>=this.until) this.current='';
+    if(nearWall && s.speed<1.8) return this.alert(s,'贴墙受困 · 按 R 或点右上角复位',9,.6);
     if(!s.fuel) return this.alert(s,'燃油耗尽 · 重新起跑',10);
     if(s.damage.engine>=1 || s.damage.gearbox>=1) return this.alert(s,'动力系统损坏 · 重新起跑',10);
     if(s.shiftRejected) this.alert(s,input.upshift?'已在最高挡':s.gear===1?'已在最低挡':'降挡会超转 · 先制动减速',8,1.35);
@@ -55,6 +56,6 @@ export class DriverFeedback {
     this.duration+=DT;
     if(cause && this.duration>.095) this.alert(s,cause,4);
     if(manual && s.rpm>=CAR.cutRPM-300 && s.gear<8 && s.throttle>.5)
-      this.alert(s,'接近断油转速 · 按 E 升挡',2,.45);
+      this.alert(s,'接近断油转速 · 请升挡',2,.45);
   }
 }

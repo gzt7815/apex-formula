@@ -265,6 +265,12 @@ function deflector(o,m,at,s,badge) {
   for(const u of [0,1])
     path(o,m.titanium,Array.from({length:25},(_,i)=>surface(u,i/24,-.002)),.0021);
   patch(o,badge,14,18,(u,v)=>surface(.34+.233*v,.827+s*(.5-u)*.312,.0014));
+  // A contrasting edge on the upright makes small front-wheel angles
+  // readable from the cockpit as well as from above and behind.
+  if(o.userData.driving) {
+    patch(o,m.orange,32,4,(u,v)=>surface(.04+.92*u,.92+.08*v,.002));
+    patch(o,m.pearl,6,4,(u,v)=>surface(.82+.08*u,.81+.19*v,.003));
+  }
 }
 
 // Flattened, tapered airfoil fairings around the load-bearing links. End

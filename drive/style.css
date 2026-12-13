@@ -40,12 +40,12 @@ button svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;s
 #chart div{justify-content:center;gap:10px;text-shadow:0 1px 3px #000;letter-spacing:.05em}
 #meters{font-size:15px}
 #prompt,#call,#message{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
-#prompt{top:var(--edge)}
+#prompt{top:28%}
 #prompt>div{border-radius:5px;font-size:13px;gap:7px;padding:9px 16px}
 kbd{font:600 16px Raj,sans-serif;border:1px solid #fff8;min-width:23px;border-radius:4px;line-height:22px;color:white}
 kbd:not(:first-child){margin-left:6px}
 kbd+kbd{margin-left:-4px!important}
-#assist{display:block;margin-top:9px;font:600 12px system-ui,sans-serif;letter-spacing:.07em;text-shadow:0 1px 5px #000,0 1px 1px #000}
+#assist{display:block;margin-top:9px;font:600 13px system-ui,sans-serif;letter-spacing:.07em;text-shadow:0 1px 5px #000,0 1px 1px #000}
 #call{top:var(--edge);border-radius:6px;padding:6px 19px 6px 13px;gap:10px;text-align:left}
 #arrow{font:700 33px system-ui;color:#ff833e}
 #bend,#advice{display:block}
@@ -93,9 +93,6 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
  #dash{transform:translateX(-50%) scale(1.24);bottom:4.4vh}
  #call,#message,#prompt{transform:translateX(-50%) scale(1.2);transform-origin:top center}
 }
-@media(max-width:1010px){
- #prompt{top:105px}
-}
 @media(pointer:coarse),(max-width:700px){
  :root{--mobile:84px}
  .desktop{display:none!important}
@@ -141,7 +138,7 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
  #chart div{display:none}
  #dash{transform:translateX(-50%) scale(.64);bottom:max(7px,env(safe-area-inset-bottom))}
  #timing{transform:scale(.62)}
- #prompt{top:7px}
+ #prompt{top:23%}
  #prompt>div{gap:4px}
  #prompt small{font-size:10px}
  #call{top:6px}
@@ -163,4 +160,8 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
 @media(max-width:700px) and (min-height:551px){
  #chart{top:32%;width:68px}
  #touch button:is([data-input=KeyQ],[data-input=KeyE]){width:44px}
+}
+@media(max-width:360px) and (min-height:551px){
+ #touch button:is([data-input=KeyQ],[data-input=KeyE]){width:39px}
+ #dash{transform:translateX(-50%) scale(.58)}
 }
