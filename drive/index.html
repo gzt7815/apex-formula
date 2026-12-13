@@ -12,7 +12,7 @@
 <section id="home" hidden aria-label="驾驶主页">
   <nav>
     <div class="identity"><canvas id="brand" width="470" height="100" aria-label="APEX"></canvas> FORMULA</div>
-    <div><span id="device"></span><button id="gallery">27 号展厅　↗</button></div>
+    <div><span id="device"></span><button id="academy-open" aria-expanded="false" aria-controls="academy-portal">驾驶学院</button><button id="gallery">27 号展厅　↗</button></div>
   </nav>
   <div class="selection">
     <article id="garage">
@@ -32,6 +32,19 @@
       <p id="levelNote"></p>
       <button id="lineChoice"><span>动态赛车线</span><span id="lineName"></span></button>
       <button id="launch"><span>开始驾驶</span><span id="goKey"></span></button>
+    </aside>
+    <aside id="academy-portal" aria-label="驾驶学院" hidden>
+      <div class="eyebrow"><i></i> APEX / DRIVING ACADEMY</div>
+      <h2>驾驶学院</h2>
+      <div id="academy-groups" role="group" aria-label="训练类型"></div>
+      <p id="academy-group-note"></p>
+      <div id="academy-lessons" role="group" aria-label="训练关卡"></div>
+      <div id="academy-brief">
+        <span id="academy-venue"></span>
+        <strong id="academy-name"></strong>
+        <p id="academy-goal"></p>
+      </div>
+      <button id="academy-launch"><span>开始练习</span><span aria-hidden="true">→</span></button>
     </aside>
   </div>
   <footer><span id="homeHelp"></span><span>真实赛道采用公开路线数据 · 场景及高程为近似建模</span></footer>
@@ -58,6 +71,21 @@
     <div id="lessonHint"></div><i id="approach"></i>
   </aside>
   <div id="message" role="status"></div>
+  <aside id="academy-coach" aria-label="关卡提示" hidden>
+    <div class="academy-strip"><span id="academy-screen-stage"></span><b id="academy-metric"></b></div>
+    <strong id="academy-screen-title"></strong>
+    <p id="academy-cue"></p>
+    <div id="academy-stick" hidden><span>←</span><i aria-hidden="true"><b></b></i><span>→</span></div>
+    <progress id="academy-distance" aria-label="关卡进度" max="1" value="0"></progress>
+  </aside>
+  <div id="academy-result" role="dialog" aria-labelledby="academy-result-title" aria-modal="true" hidden>
+    <section>
+      <div class="eyebrow"><i></i> APEX / SESSION REPORT</div>
+      <h1 id="academy-result-title"></h1>
+      <p id="academy-result-copy"></p>
+      <div><button id="academy-retry">重试本关</button><button id="academy-return">返回学院</button><button id="academy-next">下一关　→</button></div>
+    </section>
+  </div>
   <aside id="chart">
     <svg id="map" viewBox="-780 -1225 1760 1310" aria-label="赛道位置">
       <path id="outline"/><path id="route"/><path id="progress"/><circle id="start" r="25"/><circle id="dot" r="50"/>

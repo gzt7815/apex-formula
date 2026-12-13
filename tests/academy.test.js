@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { AcademyRun, challenges, challengeFor, trainingPlan } from '../src/academy.js';
+import { DrivingSession } from '../src/session.js';
+import { venue } from '../src/venues.js';
+import { CAR, DT } from '../src/spec.js';
+
+const sample=(run,extra={})=>run.step({state:{speed:62,gear:3,tow:.5},input:{throttle:.4},priorGear:3,priorRPM:12600,
+  pose:{d:0},distance:20,elapsed:1,dt:.1,invalid:false,hits:0,...extra});
+
+test('九个关卡分成单车和多车，滚动起点、长度及适用赛道合理',()=>{
+  assert.equal(challenges.length,9);
+  assert.equal(new Set(challenges.map(c=>c.id)).size,8);
+  assert.equal(challenges.filter(c=>c.group==='race').length,4);
+  const tracks=new Map(['yunling','monza','spielberg'].map(id=>[id,venue(id)]));
+  for(const c of challenges){
+    const track=tracks.get(c.venue??'yunling'),s=new DrivingSession('beginner',track,undefined,c);
+    const p=s.training.plan;
+    assert.ok(p.length>85 && p.length<=track.length && p.start+p.length<track.length+1e-6,c.id);
+    assert.ok(s.state.speed>24 && !s.started,c.id);
+    assert.equal(s.state.x,s.pose.x);
+    assert.equal(s.state.y,s.pose.y);
+    assert.equal(Boolean(s.rivals),c.group==='race');
+    if(c.manual)assert.equal(s.gearbox,'manual');
+    if(c.id==='esses')assert.notEqual(p.turn.side,p.second.side);
+    if(c.id==='brake')assert.equal(s.car.assists.braking,'off');
+    const before=s.elapsed;
+    s.step({});
+    assert.equal(s.elapsed,before);
+    s.step({throttle:.2,axis:0});
+    assert.ok(s.started && s.elapsed===DT,c.id);
+    if(c.group==='race'){
+      assert.ok(s.state.tow>.2 && s.rivals.leader.gap>0);
+      s.recover();
+      assert.equal(s.training.result,null);
+      assert.equal(s.elapsed,0);
+      assert.equal(s.started,false);
+      assert.equal(s.rivals.contacts,0);
+    }
+  }
+});
+test('升挡判定必须真正进挡、油门保持且转速处于窗口',()=>{
+  const r=new AcademyRun(challengeFor('upshift'),{start:0,length:450,timeLimit:30});
+  for (const pre of [9000,9900]) sample(r,{priorRPM:pre,state:{speed:59,gear:4}});
+  assert.equal(r.trace.up,0);
+  sample(r,{priorRPM:CAR.shiftRPM-700,state:{speed:61,gear:4}});
+  sample(r,{priorRPM:CAR.shiftRPM-680,state:{speed:67,gear:5},priorGear:4});
+  assert.equal(r.trace.up,2);
+  sample(r,{distance:456,elapsed:9});
+  assert.equal(r.result.ok,true);
+});
+test('不能用倒车或只过左弯代替一次完整的 S 弯',()=>{
+  const a={start:100,end:155,side:1},b={start:175,end:230,side:-1};
+  const run=()=>new AcademyRun(challengeFor('esses'),{start:0,length:258,timeLimit:35,turn:a,second:b});
+  const r=run();
+  sample(r,{distance:-27,elapsed:2});
+  assert.equal(r.result.ok,false);
+  const missing=run();
+  sample(missing,{distance:109,input:{steer:.36},dt:.2});
+  sample(missing,{distance:265,input:{throttle:.6},dt:.2});
+  assert.equal(missing.result.ok,false);
+  const clean=run();
+  sample(clean,{distance:106,input:{steer:.37},dt:.2});
+  sample(clean,{distance:185,input:{steer:-.41},dt:.2});
+  sample(clean,{distance:259,input:{throttle:.4},dt:.2});
+  assert.equal(clean.result.ok,true);
+});
+test('降挡必须发生在实际制动之后，提前拨挡不能计分',()=>{
+  const r=new AcademyRun(challengeFor('brake'),{start:0,length:270,timeLimit:35,turn:{start:130,end:190}});
+  sample(r,{priorGear:5,state:{speed:64,gear:4,brake:0}});
+  assert.equal(r.trace.down,0);
+  sample(r,{input:{brake:.6},distance:65,dt:.3,priorGear:5,state:{speed:54,gear:4,brake:.4}});
+  sample(r,{input:{brake:.7},distance:90,dt:.2,priorGear:4,state:{speed:49,gear:3,brake:.56}});
+  sample(r,{distance:275,elapsed:7});
+  assert.equal(r.result.ok,true);
+});
+test('超车必须先有尾流、再并排留距离、最后整车超过；接触不计成绩',()=>{
+  const run=()=>new AcademyRun(challengeFor('pass'),{start:0,length:520,timeLimit:30});
+  const r=run();
+  for(let i=0;i<7;i++)sample(r,{field:{leader:{gap:27,offset:.15},targetGap:27,targetOffset:.15}});
+  sample(r,{field:{targetGap:-9,targetOffset:0}});
+  assert.equal(r.result,null);
+  sample(r,{field:{targetGap:2,targetOffset:-3}});
+  sample(r,{field:{targetGap:-9,targetOffset:-3}});
+  assert.equal(r.result.ok,true);
+  const dirty=run();
+  sample(dirty,{field:{targetGap:2,targetOffset:.1,contact:true}});
+  assert.equal(dirty.result.ok,false);
+});

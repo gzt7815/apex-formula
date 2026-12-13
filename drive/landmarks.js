@@ -10,16 +10,21 @@ const sites={
   monza:{name:'MONZA',accent:'#008e60',flag:['#008650',white,red],
     stands:[[430,606,1],[1772,1852,-1],[3470,3614,-1],[4640,4816,1],[5290,5514,1]]},
   spielberg:{name:'SPIELBERG',accent:'#285cb6',flag:[red,white,red],
-    stands:[[425,825,1],[1180,1276,1],[2010,2106,1],[3790,3918,1]]}
+    stands:[[425,825,1],[1180,1276,1],[2010,2106,1],[3790,3918,1]]},
+  // Signage palettes only. The new layouts share the generic paddock until
+  // their venue-specific buildings and locations have been surveyed.
+  silverstone:{name:'SILVERSTONE',accent:'#3377cd',flag:['#2357a1',white,red]},
+  spa:{name:'SPA-FRANCORCHAMPS',accent:'#efc652',flag:['#131719','#f0d343',red]},
+  interlagos:{name:'INTERLAGOS',accent:'#3aa65e',flag:['#249550','#efc542','#305caf']},
 };
 export const livery=id=>sites[id]?.accent??'#ff641b';
 export function occupied(id,d,s){
-  return sites[id]?.stands.some(([a,b,side])=>s===side && d>a-10 && d<b+10)
+  return sites[id]?.stands?.some(([a,b,side])=>s===side && d>a-10 && d<b+10)
     || (id==='spielberg' && s<0 && d<765)
     || (id==='monza' && Math.abs(d-3240)<26);
 }
 export function gantry(id){
-  const site=sites[id];
+  const site=sites[id]??{name:(id||'APEX').toUpperCase(),accent:livery(id),flag:[navy,white,navy]};
   return texture(2048,256,(g,w,h)=>{
     g.fillStyle='#101e31';g.fillRect(0,0,w,h);
     title(g,site.name,w/2,127,id==='monza'?790:1160,134,white,false);
@@ -38,7 +43,7 @@ export function gantry(id){
 // local road frame once so even inclined sections share a single draw call.
 export function landmarks(scene,track,Batch,solid,loc,rng,fans) {
   const site=sites[track.id];
-  if(!site)return;
+  if(!site?.stands)return;
   const b=new Batch();
   function frame(d){
     const q=track.at(d);

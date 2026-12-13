@@ -134,3 +134,38 @@
  #menu #modes{grid-template-columns:repeat(3,1fr)}
  #bindings{max-width:94vw;white-space:normal;flex-wrap:wrap;justify-content:center}
 }
+
+/* Driving Academy: the lesson ledger stays separate from free-drive setup. */
+#home [hidden],#hud [hidden]{display:none!important}
+#home #academy-open{height:38px;padding:0 13px;color:#ffcfb7}
+#academy-portal{display:grid;gap:10px}
+#academy-portal h2{font:800 clamp(27px,4vw,48px)/1.15 system-ui;margin:2px 0 6px;letter-spacing:-.055em}
+#academy-groups,#academy-lessons{display:grid;gap:6px}
+#academy-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+#academy-lessons{grid-template-columns:repeat(2,minmax(0,1fr))}
+#academy-groups button,#academy-lessons button{min-height:42px;padding:8px 10px}
+#academy-lessons button span{float:right;color:#72e6be}
+#academy-group-note{margin:1px 0 3px;color:#b1c1d0;font-size:12px}
+#academy-brief{display:grid;gap:6px;padding:12px 14px;border-left:2px solid var(--team);background:#ffffff0b}
+#academy-brief span{font-size:12px;color:#ffbaa0}
+#academy-brief p{margin:0;color:#c7d3de;line-height:1.5;font-size:13px}
+#home #academy-launch{display:flex;align-items:center;justify-content:space-between;background:#ff712d;color:#170d09;padding:0 16px;min-height:52px;font-weight:800}
+#academy-coach{--stage:#ffbb91;position:absolute;pointer-events:none;z-index:3;left:2.4vw;top:35%;width:min(255px,31vw);background:linear-gradient(120deg,#102030f2,#102030b3);border-left:2px solid #ff9262;border-radius:0 7px 7px 0;padding:10px 12px;display:grid;gap:6px;font-family:system-ui}
+.academy-strip{display:flex;gap:6px;justify-content:space-between;color:var(--stage);font-size:11px}
+#academy-metric{font-variant-numeric:tabular-nums;white-space:nowrap;color:#bdcedb}
+#academy-screen-title{font-size:14px;color:white}
+#academy-cue{font-size:13px;line-height:1.45;margin:0;color:#e1e8ee}
+#academy-distance{width:100%;height:4px;accent-color:#ff935e;margin:3px 0 0}
+#academy-stick{display:flex;justify-content:space-between;align-items:center;gap:7px;font-size:11px;color:#b8c9d8}
+#academy-stick i{position:relative;height:2px;background:#c7dbec45;flex:1}
+#academy-stick i:after{content:"";position:absolute;left:50%;top:-3px;height:8px;width:1px;background:#c7dbec}
+#academy-stick b{position:absolute;left:var(--position,50%);height:7px;width:7px;top:-2px;background:#ff9362;border-radius:50%;transform:translateX(-50%);z-index:1}
+#academy-result{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:#07101bd9;padding:20px;pointer-events:auto}
+#academy-result section{padding:clamp(20px,4vw,48px);max-width:450px;background:#14212e;border:1px solid #8facc646;border-top:3px solid #ff8251;border-radius:10px}
+#academy-result h1{margin:.35em 0 .25em;letter-spacing:-.04em}
+#academy-result p{color:#c9d7e2;line-height:1.6;margin:0 0 16px}
+#academy-result section div:last-child{display:flex;flex-wrap:wrap;gap:7px}
+#academy-result button{width:auto;min-height:42px;padding:0 12px}
+#academy-result button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:700px){#home #academy-open{font-size:12px;padding:0 8px;height:35px;white-space:nowrap}#home nav div{gap:8px}#academy-coach{left:8px;top:33%;width:min(193px,47vw);padding:7px 8px;gap:4px}#academy-cue{font-size:11px}#academy-screen-title{font-size:12px}.academy-strip{font-size:10px}}
+@media(max-height:520px) and (orientation:landscape){#academy-coach{top:33%;padding:6px 8px}#academy-cue{font-size:11px}}

@@ -6,7 +6,17 @@ The separate [width table](src/widths.js) is derived from the [Technical Univers
 
 ## Plan geometry
 
-[Tomislav Bacinger · F1 circuits](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2/circuits) · cn-2004, it-1922, at-1969. The coordinate arrays in src/routes.js are from the GeoJSON LineStrings. The game reprojects, smooths and scales these coordinates. Track widths, heights, barriers, sectors and scenery are game approximations.
+[Tomislav Bacinger · F1 circuits](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2/circuits) · cn-2004, it-1922, at-1969, gb-1948, be-1925, br-1940. The WGS84 arrays in [src/routes.js](src/routes.js) keep the pinned GeoJSON LineStrings in source order. The game reprojects, smooths and scales these coordinates. The ID dates identify the venues, not a historical layout variant.
+
+| Course | Geometry file and blob | Reference for the GP layout |
+| --- | --- | --- |
+| Silverstone | gb-1948.geojson, `6cd447e0194047d5454fed346185c0fe37b7890a` | [FIA 2025 British GP circuit map V2](https://www.fia.com/system/files/decision-document/2025_british_grand_prix_-_event_notes_-_circuit_map_v2.pdf#page=2), 5.891 km and 18 turns. The game places zero on Hamilton Straight before Abbey, rather than the National Pits Straight in the source. |
+| Spa-Francorchamps | be-1925.geojson, `f063a30add10634b6138126def498484237e53c3` | [FIA 2025 Belgian GP circuit map](https://www.fia.com/system/files/decision-document/2025_belgian_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_quarantine_zone_and_red_zones.pdf#page=2), 7.004 km and 19 turns. The game uses the GP control line before La Source, rather than the lower pits by Eau Rouge. |
+| Interlagos | br-1940.geojson, `8a4c39663393646f983b4987ec71fecf7b26b1b0` | [FIA 2025 São Paulo GP circuit map](https://www.fia.com/system/files/decision-document/2025_sao_paulo_grand_prix_-_event_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_quarantine_zone_and_red_zones_map.pdf#page=2), 4.309 km and 15 turns, anticlockwise through the Senna S. |
+
+The FIA maps guide the corner numbering, timing references and locations of the straight sections. Their artwork is not part of the game. The GP control lines and sector stations are estimated from the maps; the game uses a single start/finish line. DRS areas follow the broad 2025 map locations, shortened where needed for gameplay. They are not event-accurate activation/detection maps or a reproduction of the 2026 rules.
+
+Widths and crossfalls for Silverstone, Spa and Interlagos are original game estimates. The height profiles use the broad terrain and ranges described by [Formula 1's elevation overview](https://www.formula1.com/en/latest/article/highs-and-lows-which-f1-track-has-the-most-elevation-changes-.7I9JEcBw3R2AqXbnJ6hyvc) and [Spa's corner guide](https://www.spa-francorchamps.be/en/news/96_the-corners-of-the-spa-francorchamps-circuit) as references. Cross-sections, elevation stations, barriers and scenery are gameplay approximations, not lidar or engineering surveys.
 
 Copyright (c) 2019-2025 Tomislav Bacinger
 

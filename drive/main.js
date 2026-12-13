@@ -9,6 +9,7 @@ import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
 import { createPlanView } from './plan-view.js';
 import { soundEngine } from './sound.js';
+import { challenges } from '../src/academy.js';
 import { mountLessonUI } from './coach.js';
 
 const $=id=>document.getElementById(id);
@@ -37,6 +38,7 @@ function instruments(session,input) {
   });
   let notice='',until=0,lap=1,saved=null;
   const coach=mountLessonUI(session,input,lesson=>{
+    if(session.challenge)return;
     if(lesson==='demo')select('beginner');
     session.setLesson(lesson);
     labels();update();
@@ -97,7 +99,7 @@ function instruments(session,input) {
   function update(){
     const {state:s,pose:p,elapsed,invalid}=session;
     const sector=track.sector(p.d);
-    if(session.lap>lap && session.last) {
+    if(!session.challenge && session.lap>lap && session.last) {
       message('上一圈  '+stamp(session.last.time)+(session.last.valid?'':'  ·  无效圈'),4);
       if(session.best && session.best!==saved){
         saved=session.best;
@@ -107,9 +109,9 @@ function instruments(session,input) {
     lap=session.lap;
     write('lap','LAP '+two(lap));
     write('time',stamp(elapsed-session.lapStart));
-    write('valid',session.assisted?'教学圈 · 不计成绩':invalid?'本圈无效':'最佳圈速');
+    write('valid',session.challenge?'练习计时':session.assisted?'教学圈 · 不计成绩':invalid?'本圈无效':'最佳圈速');
     $('valid').style.color=invalid?'#ffa176':'';
-    write('best',stamp(session.best));
+    write('best',session.challenge?'—':stamp(session.best));
     sectors.forEach((el,i)=>el.classList.toggle('on',i<sector));
     write('section','S'+sector);
     write('meters',(p.d/1000).toFixed(2)+' / '+(track.length/1000).toFixed(2)+' KM');
@@ -162,6 +164,7 @@ function instruments(session,input) {
     write('message',explain(session.feedback.current) || (elapsed<until?notice:''));
     $('prompt').hidden=session.started || !!session.feedback.current || session.lesson!=='free';
     coach();
+    if(session.challenge)$('call').hidden=true;
     write('details',session.vehicle.name+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+s.fuel.toFixed(1)+' kg');
   }
   return {update,message};
@@ -169,9 +172,9 @@ function instruments(session,input) {
 
 function start(input,config){
   document.title='APEX Formula · '+config.track.name;
-  const session=new DrivingSession(config.mode,config.track,config.car),clock=new PhysicsClock(session);
+  const session=new DrivingSession(config.mode,config.track,config.car,config.challenge),clock=new PhysicsClock(session);
   session.guide=config.guide;
-  session.setLesson(config.lesson);
+  if(!config.challenge && config.lesson) session.setLesson(config.lesson);
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
   if(navigator.userActivation?.isActive)audio.unlock();
   const road=$('road');
@@ -184,7 +187,7 @@ function start(input,config){
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
   let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
-  let upshift=false,downshift=false,gridRedraw=false,launchDemo=false;
+  let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
   let padNeedsNeutral=false;
   const contextNotice=document.createElement('p');
   contextNotice.id='graphics-recovery';
@@ -227,8 +230,9 @@ function start(input,config){
     session.setSteering(session.rackScale===1.2?1:session.rackScale===1?1.1:1.2);
     hud.update();
   };
+  $('gearbox').disabled=!!config.challenge?.manual;
   $('gearbox').onclick=()=>{
-    if(session.lesson==='demo')return;
+    if(config.challenge?.manual || session.lesson==='demo')return;
     session.gearChosen=true;
     session.setGearbox(session.gearbox==='auto'?'manual':'auto');
     session.feedback.current='';
@@ -241,7 +245,67 @@ function start(input,config){
     dirty=true;
   };
   $('resume').onclick=()=>pause(false);
-  $('backHome').onclick=()=>location.reload();
+  function home(challenge){
+    const next=new URL(location.href);
+    next.searchParams.delete('lesson');
+    next.searchParams.delete('academy');
+    if(challenge)next.searchParams.set('lesson',challenge);
+    if(next.href===location.href)location.reload();
+    else location.assign(next);
+  }
+  $('backHome').onclick=()=>home(config.challenge?.id);
+  $('academy-return').onclick=()=>home(config.challenge?.id);
+  const nextLesson=config.challenge?challenges[challenges.indexOf(config.challenge)+1]:null;
+  $('academy-next').hidden=!nextLesson;
+  $('academy-next').onclick=()=>nextLesson&&home(nextLesson.id);
+  $('academy-retry').onclick=()=>resetTraining();
+  function setResult(open){
+    const overlay=$('academy-result');
+    overlay.hidden=!open;
+    for(const el of $('hud').children)if(el!==overlay)el.inert=open;
+  }
+  function resetTraining(){
+    trainingReport=null;lastSteer=0;padNeedsNeutral=true;
+    setResult(false);
+    session.restart();dirty=true;
+    hud.message('',0);
+    pause(false,false);
+    updateTraining();
+  }
+  function updateTraining(){
+    if(!session.training)return;
+    const run=session.training;
+    const report=run.result;
+    const key=input.keys;
+    $('academy-coach').hidden=!!report;
+    road.dataset.rivals=String(session.rivals?.cars.length??0);
+    write('academy-screen-title',run.challenge.name);
+    write('academy-screen-stage',run.stage);
+    write('academy-metric',session.started?run.metric:key.gas+' 开始');
+    let cue=run.cue;
+    if(run.challenge.id==='upshift') cue=cue.replace('现在升一挡','按 '+key.up+' 升一挡');
+    if(run.challenge.id==='brake') cue=cue.replace('先踩刹车','先按 '+key.brake+' 制动')
+      .replace('分次拨低挡','分次按 '+key.down+' 降挡');
+    write('academy-cue',cue);
+    $('academy-stick').hidden=!['fast','esses','pass'].includes(run.challenge.id);
+    // A positive steering command is left in the car; CSS grows rightward.
+    $('academy-stick').style.setProperty('--position',(50-42*lastSteer)+'%');
+    $('academy-distance').value=Math.max(0,Math.min(1,session.distance/run.plan.length));
+    if(!report || trainingReport===report)return;
+    trainingReport=report;clear();dirty=true;
+    setResult(true);
+    $('academy-next').hidden=!report.ok||!nextLesson;
+    write('academy-result-title',report.ok?'练习通过':'本次未通过');
+    write('academy-result-copy',(report.ok?report.reason+' · '+stamp(report.elapsed):report.reason));
+    if(report.ok){
+      try {
+        const storage='apex.academy.'+run.challenge.id;
+        const old=Number(localStorage.getItem(storage))||Infinity;
+        localStorage.setItem(storage,String(Math.min(old,report.elapsed)));
+      } catch {}
+    }
+    (report.ok&&nextLesson?$('academy-next'):$('academy-retry')).focus();
+  }
   $('lineAid').onclick=()=>{
     if(session.assisted)return;
     session.guide=cycle(guides,session.guide);
@@ -257,6 +321,7 @@ function start(input,config){
     catch { $('full').hidden=true; }
   };
   $('restart').onclick=()=>{
+    if(config.challenge){resetTraining();return;}
     session.restart();hud.message('',0);
     pause(false);
   };
@@ -268,6 +333,7 @@ function start(input,config){
   };
   $('camera').onclick=()=>{mode=(mode+1)%3;dirty=true;};
   $('recover').onclick=()=>{
+    if(config.challenge){resetTraining();return;}
     clear();session.recover();dirty=true;
     hud.message('已回到赛道',1.4);
   };
@@ -279,6 +345,7 @@ function start(input,config){
   const driveKeys=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyX','KeyQ','KeyE'];
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey) return;
+    if(trainingReport){if(e.code==='Escape')home(config.challenge?.id);return;}
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
     if(paused) return;
     if(driveKeys.includes(e.code)){
@@ -305,7 +372,7 @@ function start(input,config){
       b.classList.toggle('held',held(b.dataset.input));
     };
   }
-  const away=()=>{ if(session.started) pause(true);else clear(); };
+  const away=()=>{ if(trainingReport)return;if(session.started)pause(true);else clear(); };
   addEventListener('blur',away);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)away();});
   addEventListener('resize',()=>{if(!view.lost?.()) view.resize();dirty=true;});
@@ -315,6 +382,7 @@ function start(input,config){
   function advance() {
     if(document.hidden || view.lost?.()) return;
     const pad=input.poll();
+    if(trainingReport){if(input.active)input.navigate($('academy-result'),$('academy-retry'),()=>home(config.challenge?.id));return;}
     if(input.press(9)){pause(!paused,false);return;}
     if(paused){
       if(input.active) input.navigate($('menu'),$('resume'),()=>pause(false,false));
@@ -341,6 +409,7 @@ function start(input,config){
       upshift:upshift||(!padNeedsNeutral&&pad.upshift),
       downshift:downshift||(!padNeedsNeutral&&pad.downshift),
     };
+    lastSteer=controls.axis??controls.steer??0;
     const onGrid=!session.started;
     launchDemo=onGrid && session.lesson==='demo' && (launchDemo || controls.throttle>.05);
     if(launchDemo)controls.throttle=1;
@@ -359,6 +428,7 @@ function start(input,config){
       gridRedraw ||= session.state.steerAngle!==priorAngle;
       hud.update();
     }
+    if(session.training?.result){updateTraining();return;}
     if(session.started) {
       driver.feedback(session.state,.72,now);
       audio.mix(session.state,sound);
@@ -370,7 +440,7 @@ function start(input,config){
     // A busy multisample resolve can delay requestAnimationFrame. Keep
     // short-lived exit cues and paddle feedback on the input clock too.
     if(!paused && session.started && performance.now()-lastHud>=50) {
-      hud.update();
+      hud.update();updateTraining();
       lastHud=performance.now();
     }
   },12);
@@ -379,13 +449,13 @@ function start(input,config){
     if(!view.lost?.() && (dirty || (!paused && (session.started || gridRedraw) && view.ready()))) {
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
-      view.draw(session,mode,dt,dirty);
+      view.draw(session,mode,dt,dirty,session.rivals);
       dirty=gridRedraw=false;
       $('loading')?.remove();$('hud').hidden=false;
-      hud.update();lastHud=performance.now();
+      hud.update();updateTraining();lastHud=performance.now();
     } else if(!paused && session.started) {
       // Gear, rev lights and turn cues must never wait for the GPU fence.
-      hud.update();lastHud=performance.now();
+      hud.update();updateTraining();lastHud=performance.now();
     }
     requestAnimationFrame(frame);
   }

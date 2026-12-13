@@ -14,7 +14,10 @@ const heavy={
   yunling:['01','05','08–09','11','17'],
   shanghai:['01–02','06','11','14–15'],
   monza:['01','04','08','11'],
-  spielberg:['01','03','04','10']
+  spielberg:['01','03','04','10'],
+  silverstone:['03','04','06','15','16'],
+  spa:['01','05','08','18'],
+  interlagos:['01','04','08','10','12']
 };
 
 export function protection(track,d,side) {

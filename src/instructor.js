@@ -52,7 +52,7 @@ export function lessonPlan(line,track) {
 }
 
 export function lessonZones(game){
-  return game.lap===1?game.plan.launch:game.plan.zones;
+  return game.lap===1&&!game.challenge?game.plan.launch:game.plan.zones;
 }
 
 // Use the automatic gearbox's lower-gear rpm threshold for the lesson.

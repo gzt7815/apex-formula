@@ -4,6 +4,7 @@ import {apex} from '../model/parts/studio.js';
 import {garage,levels} from '../src/garage.js';
 import {venues,venue} from '../src/venues.js';
 import {FormulaCar} from '../src/vehicle.js';
+import {challengeFor,challenges,groups} from '../src/academy.js';
 import {lessons,lessonNotes} from '../src/instructor.js';
 
 export const guides={full:'全程',corners:'仅弯道',off:'关闭'};
@@ -87,6 +88,8 @@ export function lobby(input,start) {
   home.hidden=false;
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
   let car=garage[0],track=tracks[0],mode='beginner',guide='full',lesson='free';
+  const requested=challengeFor(new URLSearchParams(location.search).get('lesson'));
+  let selection=requested??challenges[0],group=selection.group,school=false;
   const view=preview($('display'));
   function button(parent,text,fn){
     const b=document.createElement('button');
@@ -138,6 +141,46 @@ export function lobby(input,start) {
   }
   $('levelChoice').onclick=()=>{mode=cycle(levels,mode);setup();};
   $('lineChoice').onclick=()=>{guide=cycle(guides,guide);setup();};
+  function trainingTrack(item){return tracks.find(t=>t.id===item.venue)??track;}
+  function selectChallenge(item){
+    selection=item;
+    const layout=trainingTrack(item);
+    $('academy-venue').textContent=layout.name+'  ·  '+(item.manual?'手动拨挡':'滚动出发');
+    $('academy-name').textContent=item.name;
+    $('academy-goal').textContent=item.skill;
+    for(const b of $('academy-lessons').children)b.setAttribute('aria-pressed',String(b.dataset.challenge===item.id));
+  }
+  function completed(item){
+    try{return !!localStorage.getItem('apex.academy.'+item.id);}catch{return false;}
+  }
+  function showGroup(value,focus=false){
+    group=value;
+    for(const b of $('academy-groups').children)b.setAttribute('aria-pressed',String(b.dataset.group===value));
+    const g=groups.find(v=>v.id===value);
+    $('academy-group-note').textContent=g.subtitle;
+    $('academy-lessons').replaceChildren();
+    const items=challenges.filter(v=>v.group===value);
+    for(const item of items){
+      const b=button('academy-lessons',item.name+(completed(item)?'<span aria-label="已通过">✓</span>':''),()=>selectChallenge(item));
+      b.dataset.challenge=item.id;
+    }
+    selectChallenge(items.includes(selection)?selection:items[0]);
+    if(focus)$('academy-groups').querySelector('[data-group="'+value+'"]').focus();
+  }
+  groups.forEach(g=>{
+    const b=button('academy-groups',g.title,()=>showGroup(g.id,true));
+    b.dataset.group=g.id;
+  });
+  function showAcademy(value){
+    school=value;
+    $('entry').hidden=value;
+    $('academy-portal').hidden=!value;
+    $('academy-open').setAttribute('aria-expanded',String(value));
+    $('academy-open').textContent=value?'自由驾驶':'驾驶学院';
+    if(value)showGroup(group);
+  }
+  $('academy-open').onclick=()=>showAcademy(!school);
+  if(requested || new URLSearchParams(location.search).has('academy'))showAcademy(true);
   $('gallery').onclick=()=>{location.hash='showroom';};
   input.change=()=>{
     const k=input.keys;
@@ -151,21 +194,25 @@ export function lobby(input,start) {
   const timer=setInterval(()=>{
     if(document.hidden) return;
     input.poll();
-    if(input.press(9)) $('launch').click();
-    else if(input.active) input.navigate(home,$('launch'));
+    const primary=school?$('academy-launch'):$('launch');
+    if(input.press(9)) primary.click();
+    else if(input.active) input.navigate(home,primary,()=>school&&showAcademy(false));
   },20);
   function enter(e){
-    if(e.code==='Enter' && !e.repeat && e.target.tagName!=='BUTTON') $('launch').click();
+    if(e.code==='Enter' && !e.repeat && e.target.tagName!=='BUTTON') (school?$('academy-launch'):$('launch')).click();
   }
   addEventListener('keydown',enter);
-  $('launch').onclick=()=>{
+  function launch(challenge=null){
+    const course=challenge?trainingTrack(challenge):track;
     removeEventListener('keydown',enter);
     clearInterval(timer);
     input.change=()=>{};
     view.dispose();
     home.remove();
     $('loading').hidden=false;
-    $('loading').textContent='正在载入'+track.name+'…';
-    start({car,track,mode:lesson==='demo'?'beginner':mode,guide,lesson});
-  };
+    $('loading').textContent='正在载入'+course.name+'…';
+    start({car,track:course,mode:challenge?'beginner':lesson==='demo'?'beginner':mode,guide,challenge,lesson});
+  }
+  $('launch').onclick=()=>launch();
+  $('academy-launch').onclick=()=>launch(selection);
 }

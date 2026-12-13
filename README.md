@@ -1,6 +1,6 @@
 # APEX Formula
 
-[选择赛车和赛道](https://gzt7815.github.io/apex-formula/) · [赛车展厅](https://gzt7815.github.io/apex-formula/#showroom) · [发布和测试结果](https://github.com/gzt7815/apex-formula/actions/workflows/pages.yml)
+[选择赛车和赛道](https://gzt7815.github.io/apex-formula/) · [驾驶学院](https://gzt7815.github.io/apex-formula/?academy=1) · [赛车展厅](https://gzt7815.github.io/apex-formula/#showroom) · [发布和测试结果](https://github.com/gzt7815/apex-formula/actions/workflows/pages.yml)
 
 ## 单圈练习
 
@@ -12,8 +12,11 @@
 | 上海国际赛车场 | 5.451 km | 16 | 弯中继续减速和长直道末端重刹 |
 | 蒙扎国家赛车场 | 5.793 km | 11 | 重刹后连续变向 |
 | 红牛环 | 4.318 km | 10 | 上坡制动与下坡弯 |
+| 银石 | 5.891 km | 18 | 高速扫弯与连续变向 |
+| 斯帕 | 7.004 km | 19 | 坡顶、长直道与组合弯 |
+| 英特拉格斯 | 4.309 km | 15 | 脚刹入弯、下坡 S 弯与爬坡出弯 |
 
-云岭是原创试车场。其余三条赛道按 [bacinger/f1-circuits 的开放中心线](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2/circuits)投影、平滑和重采样，再按圈长标定。路宽参考 [TUM 赛道数据库](https://github.com/TUMFTM/racetrack-database)的卫星图估计值，按公布的范围修正总宽，再分配到中心线两侧。[数据许可](ROUTES-LICENSE.md)随正式站分发。连续同向弯有时共用一个操作提示。
+云岭是原创试车场。其余赛道按 [bacinger/f1-circuits 的开放中心线](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2/circuits)投影、平滑和重采样，再按圈长标定。路宽参考 [TUM 赛道数据库](https://github.com/TUMFTM/racetrack-database)的卫星图估计值，按公布的范围修正总宽，再分配到中心线两侧。[数据许可](ROUTES-LICENSE.md)随正式站分发。连续同向弯有时共用一个操作提示。
 
 按住 W 起步，S 或空格制动，A / D 左右转向。也可用方向键、触屏或标准手柄。C 在跟车、车载和高位视角间切换，R 修复并原地回到赛道中心，M 控制声音，Esc 暂停。X 开关 DRS，按住 Shift 部署超车能量。暂停菜单可重新起跑、切换驾驶模式和进入展厅。
 
@@ -35,7 +38,7 @@
 
 ### 分站资料
 
-三条分站参照不同年份的公开资料。公开高差和坡度极值用于约束高程曲线，参见 [F1 各赛道高程图](https://www.formula1.com/en/latest/article/highs-and-lows-which-f1-track-has-the-most-elevation-changes-.7I9JEcBw3R2AqXbnJ6hyvc)。纵坡和横坡参与重力分解与车身姿态，路肩分内外侧、宽度和高度，轮胎逐轮判断接地材质。中间高程点、各弯横坡、路肩断面、分段、开翼区、防护设施、建筑尺寸和位置均含估算。没有逐米测绘，不能视为特定赛季的精确复刻。
+真实分站参照不同年份的公开资料。公开高差和坡度极值用于约束高程曲线，参见 [F1 各赛道高程图](https://www.formula1.com/en/latest/article/highs-and-lows-which-f1-track-has-the-most-elevation-changes-.7I9JEcBw3R2AqXbnJ6hyvc)。纵坡和横坡参与重力分解与车身姿态，路肩分内外侧、宽度和高度，轮胎逐轮判断接地材质。中间高程点、各弯横坡、路肩断面、分段、开翼区、防护设施、建筑尺寸和位置均含估算。没有逐米测绘，不能视为特定赛季的精确复刻。
 
 | 分站 | 标定依据 | 游戏内地形及参照物 |
 | --- | --- | --- |
@@ -47,6 +50,12 @@
 - [FIA 奥地利赛前资料](https://www.fia.com/sites/default/files/2017_austrian_preview.pdf#page=1)记录了 4、7、8 号弯的轮胎墙。按 [2024 年赛道调整说明](https://www.fia.com/news/f1-ringing-changes-how-fia-finding-limit-red-bull-ring-thanks-key-circuit-updates)，9、10 号弯出口左侧路肩后接 2.5 米砂石带，1、3、4、6 号弯也缩短了白线到砂石的距离。
 - [FIA 中国站赛会说明](https://www.fia.com/system/files/decision-document/2026_chinese_grand_prix_-_race_directors_competition_notes_.pdf#page=8)提及上海 7 号弯左侧的轮胎墙。
 - 直道多留草地，弯外按位置安排砂石床或沥青缓冲区。铺装参考上海 [T2](https://www.fia.com/sites/default/files/2017_china_preview.pdf#page=1) 和 [T12](https://www.fia.com/sites/default/files/decision-document/2024%20Chinese%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes.pdf#page=5) 以及[蒙扎两组减速弯的逃生通道](https://www.fia.com/sites/default/files/decision-document/2024%20Monza%20Event%20-%20F2%20Event%20Notes.pdf#page=6)。仅近似铺装材质和范围，未完整重建绕桩通道。
+
+## 驾驶学院
+
+从主页右上方进入。单车练习依次是加速升挡、高速弯、重刹与降挡、连续 S 弯、完整飞驰圈。多车练习设置稳定跟车、直道尾流、抽头超车、一圈竞速。短关卡从固定位置滚动出发，界面只提示现在要做的动作；结算给出扣分原因，可回同一起点重试。通关标记保存在当前浏览器，和自由练习的最佳圈分开。教练示范、循线辅助、自主练习仍可在自由驾驶里选择。
+
+练习车按固定策略行驶，会在弯前减速，也占用各自的车道；不是在线对手，也不假定有真人判断。前车间距和横向位置送入相同的尾流与脏空气模型。车身接触判本次不通过，不额外模拟两车碰撞后的回弹。练习内容是游戏控制训练；真实速度、最佳路线及手柄手感没有实车标定。关卡结构参考 [SCS Software 的 Driving Academy](https://blog.scssoft.com/2024/09/152-update-driving-academy.html) 的短场景及过程提示，场景和美术使用项目自己的内容。
 
 ## 赛车展厅
 

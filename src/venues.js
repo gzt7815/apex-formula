@@ -3,8 +3,8 @@ import { routes } from './routes.js';
 import { clamp } from './spec.js';
 import { sectionAt, prepareSections } from './sections.js';
 
-// Distances below are annotations on the source survey, before start-line
-// translation. Adjacent turns of the same handedness share a driving cue.
+// Route annotations are approximate source stations, not homologation data.
+// For courses with an origin, measure from the mapped GP control line.
 export const venues=[
   {id:'yunling',name:'云岭试车场',place:'中国 · 原创',length:6746,turnCount:17,theme:'#ff7138',description:'长直道与复合弯'},
   {id:'shanghai',name:'上海国际赛车场',place:'中国 · 上海',length:5451,turnCount:16,theme:'#47e8c3',description:'收紧的螺旋弯',source:'cn-2004',shift:222,
@@ -15,7 +15,31 @@ export const venues=[
     zones:[[0,408],[2770,3440],[5320,5793]],sectors:[0,1660,3560]},
   {id:'spielberg',name:'红牛环',place:'奥地利 · 施皮尔贝格',length:4318,turnCount:10,theme:'#90aaff',description:'上坡重刹与下坡弯',source:'at-1969',shift:0,
     turns:[[293,359,-1,'01'],[890,1080,1,'02'],[1234,1306,-1,'03'],[2034,2145,-1,'04'],[2158,2340,-1,'05'],[2500,2705,1,'06'],[2820,2994,1,'07'],[3010,3180,-1,'08'],[3600,3725,-1,'09'],[3820,3912,-1,'10']],
-    zones:[[0,151],[486,1100],[1410,1890],[4050,4318]],sectors:[0,1160,2760]}
+    zones:[[0,151],[486,1100],[1410,1890],[4050,4318]],sectors:[0,1160,2760]},
+  {id:'silverstone',name:'银石赛道',place:'英国 · 银石',length:5891,turnCount:18,theme:'#829bff',description:'高速变向与机库直道',source:'gb-1948',origin:3050,
+    turns:[[375,510,-1,'01','Abbey'],[535,710,1,'02','Farm Curve'],[845,965,-1,'03','Village'],
+      [1000,1120,1,'04','The Loop'],[1135,1300,1,'05','Aintree'],[1885,2085,1,'06','Brooklands'],
+      [2095,2345,-1,'07','Luffield'],[2405,2705,-1,'08','Woodcote'],[3012,3237,-1,'09','Copse'],
+      [3578,3679,1,'10','Maggotts'],[3685,3801,-1,'11','Maggotts'],[3827,3954,1,'12','Becketts'],
+      [3967,4146,-1,'13','Becketts'],[4161,4311,1,'14','Chapel'],[4926,5201,-1,'15','Stowe'],
+      [5496,5571,1,'16','Vale'],[5576,5677,-1,'17','Club'],[5677,5851,-1,'18','Club']],
+    zones:[[1315,1805],[4341,4916]],sectors:[0,1835,4337]},
+  {id:'spa',name:'斯帕-弗朗科尔尚赛道',place:'比利时 · 阿登',length:7004,turnCount:19,theme:'#73d59e',description:'峡谷压缩、陡坡与高速扫弯',source:'be-1925',origin:6855,
+    turns:[[359,450,-1,'01','La Source'],[1019,1098,1,'02','Eau Rouge'],[1105,1257,-1,'03','Raidillon'],
+      [1259,1344,1,'04','Raidillon'],[2379,2470,-1,'05','Les Combes'],[2470,2563,1,'06','Les Combes'],
+      [2614,2729,-1,'07','Malmedy'],[2967,3187,-1,'08','Bruxelles'],[3252,3360,1,'09','Rivage exit'],
+      [3767,3929,1,'10','Pouhon'],[3939,4179,1,'11','Pouhon'],[4431,4599,-1,'12','Fagnes'],
+      [4599,4756,1,'13','Fagnes'],[4906,5017,-1,'14','Stavelot'],[5109,5276,-1,'15','Courbe Paul Frère'],
+      [5802,6037,1,'16','Blanchimont'],[6121,6309,1,'17','Blanchimont'],[6719,6783,-1,'18','Chicane'],
+      [6783,6859,1,'19','Chicane']],
+    zones:[[0,303],[1683,2349],[6891,7004]],sectors:[0,2266,5166]},
+  {id:'interlagos',name:'英特拉格斯赛道',place:'巴西 · 圣保罗',length:4309,turnCount:15,theme:'#f0cb53',description:'反时针布局、塞纳 S 弯与上坡冲线',source:'br-1940',origin:4260,
+    turns:[[293,441,1,'01','Senna S'],[441,514,-1,'02','Senna S'],[514,801,1,'03','Curva do Sol'],
+      [1384,1519,1,'04','Descida do Lago'],[1532,1734,1,'05','Turn 5'],[1999,2124,-1,'06','Ferradura'],
+      [2124,2289,-1,'07','Laranjinha'],[2299,2412,-1,'08','Infield'],[2412,2594,1,'09','Pinheirinho'],
+      [2717,2839,-1,'10','Bico do Pato'],[2889,3127,1,'11','Mergulho'],[3239,3352,1,'12','Junção'],
+      [3373,3497,1,'13','Subida dos Boxes'],[3509,3799,1,'14','Subida dos Boxes'],[3986,4169,1,'15','Arquibancadas']],
+    zones:[[0,253],[831,1314],[4192,4309]],sectors:[0,1276,3196]}
 ];
 
 function sampleRoute(config) {
@@ -27,8 +51,9 @@ function sampleRoute(config) {
     b.d=a.d+Math.hypot(b.x-a.x,b.y-a.y);
   }
   const total=pts.at(-1).d,n=Math.ceil(config.length/2),step=config.length/n;
+  const origin=config.origin??0,shift=config.shift??0;
   let path=Array.from({length:n},(_,i)=>{
-    const d=wrap(i*step-config.shift,config.length)*total/config.length;
+    const d=wrap(i*step+origin-shift,config.length)*total/config.length;
     const j=pts.findIndex(p=>p.d>d);
     const a=pts[j-1],b=pts[j],t=(d-a.d)/(b.d-a.d);
     return {x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)};
@@ -61,7 +86,12 @@ function sampleRoute(config) {
     line[i].heading=Math.atan2(b.y-a.y,b.x-a.x);
   }
   for(let i=0;i<n;i++) line[i].k=angle(line[(i+1)%n].heading-line[(i+n-1)%n].heading)/(2*step);
-  return {line,step,measure:d=>arc[Math.round((d+config.shift)/step)]*scale};
+  const measure=config.origin==null?d=>arc[Math.round((d+shift)/step)]*scale:d=>{
+    if(d>=config.length)return config.length;
+    const u=Math.max(0,d/step),i=Math.floor(u);
+    return (arc[i]+(u-i)*(arc[i+1]-arc[i]))*scale;
+  };
+  return {line,step,measure};
 }
 
 // Stay on this stretch's side of the perpendicular bisector of the
@@ -98,15 +128,18 @@ class GrandPrix extends Circuit {
     this.line=line;
     this.step=step;
     this.clearance=clearances(line,step);
-    this.sections=prepareSections(config,line,step);
-    this.bends=this.turns=config.turns.map(([a,b,side,label],i)=>{
+    const station=config.origin==null?d=>d:measure;
+    this.zones=config.zones.map(([a,b])=>[station(a),station(b)]);
+    this.sectors=config.sectors.map(station);
+    this.sections=prepareSections(config,line,step,station);
+    this.bends=this.turns=config.turns.map(([a,b,side,label,name],i)=>{
       const start=measure(a),end=measure(b);
       let peak=.001,apex=start;
       for(let d=start;d<end;d+=step) {
         const k=side*this.at(d).k;
         if(k>peak) {peak=k;apex=d;}
       }
-      return {id:i+1,start,end,side,label,apex,radius:1/peak};
+      return {id:i+1,start,end,side,label,name,apex,radius:1/peak};
     });
   }
   profile(d,y=0) { return sectionAt(this,wrap(d,this.length),y); }

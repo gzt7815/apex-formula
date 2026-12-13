@@ -10,6 +10,7 @@ function write(id,text){
 }
 export function mountLessonUI(session,input,change) {
   let previous='',lastGear=1,gearTime=-1,gearFrom=1,hold=0;
+  $('lessonMenu').hidden=$('lessonHelp').hidden=!!session.challenge;
   const buttons=Object.entries(lessons).map(([id,label])=>{
     const b=document.createElement('button');
     b.textContent=label;b.dataset.lesson=id;
@@ -19,10 +20,10 @@ export function mountLessonUI(session,input,change) {
   });
   return ()=>{
     const {state:s,lesson,elapsed,started,pose:p}=session, k=input.keys;
-    const demo=lesson==='demo',visible=lesson!=='free';
+    const demo=lesson==='demo',visible=lesson!=='free'&&!session.challenge;
     if(previous!==lesson) {
       for(const b of buttons)b.setAttribute('aria-pressed',lesson===b.dataset.lesson);
-      for(const b of document.querySelectorAll('#modes button,#gearbox,#brakeAid,#stabilityAid,#absAid,#tractionAid'))b.disabled=demo;
+      for(const b of document.querySelectorAll('#modes button,#gearbox,#brakeAid,#stabilityAid,#absAid,#tractionAid'))b.disabled=demo || (b.id==='gearbox' && !!session.challenge?.manual);
       $('lineAid').disabled=session.assisted;
       write('lessonHelp',lessonNotes[lesson]);
       $('hud').dataset.lesson=lesson;

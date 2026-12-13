@@ -1,5 +1,5 @@
 import { angle } from '../src/circuit.js';
-import { clamp } from '../src/spec.js';
+import { clamp, CAR } from '../src/spec.js';
 import { lineColor } from '../src/racing-line.js';
 import { lessonZones } from '../src/instructor.js';
 import { barriers,protection } from '../src/barriers.js';
@@ -77,6 +77,9 @@ function circuitDrawing(track) {
   return {tarmac,shoulder,runoff,boundaries,edges,kerbs,strips,grid};
 }
 
+const rivalWheels=[CAR.wheelbase*(1-CAR.frontFraction),-CAR.wheelbase*CAR.frontFraction]
+  .flatMap((x,i)=>[-1,1].map(side=>({x,y:side*(i?CAR.rearTrack:CAR.frontTrack)*.5,rotation:0})));
+
 function drawCar(ctx,s,color) {
   ctx.save();
   ctx.translate(s.x,s.y);
@@ -85,7 +88,7 @@ function drawCar(ctx,s,color) {
   ctx.beginPath();
   ctx.ellipse(-.12,-.12,2.94,1.14,0,0,2*Math.PI);
   ctx.fill();
-  for(const w of s.wheels){
+  for(const w of s.wheels??rivalWheels){
     ctx.save();
     ctx.translate(w.x,w.y);
     ctx.rotate(w.steer || 0);
@@ -108,7 +111,7 @@ function drawCar(ctx,s,color) {
   ctx.closePath();ctx.fill();
   ctx.fillStyle='#ffe7c8';
   ctx.fillRect(-.43,-.18,.38,.36);
-  ctx.fillStyle=s.drs?'#56e7ae':'#ed5423';
+  ctx.fillStyle=s.drs?'#56e7ae':s.braking?'#ff4f31':'#ed5423';
   ctx.fillRect(-2.69,-.74,.11,1.48);
   ctx.restore();
 }
@@ -132,7 +135,7 @@ export function createPlanView(container,track) {
     canvas.width=Math.max(1,Math.round(width*density));
     canvas.height=Math.max(1,Math.round(height*density));
   }
-  function draw(session,mode,dt=0,snap=false){
+  function draw(session,mode,dt=0,snap=false,rivals=session.rivals){
     const s=session.state;
     bearing+=angle(s.heading-bearing)*(snap?1:1-Math.exp(-dt*(reducedMotion?5:8)));
     const scale=clamp(Math.min(width/84,height/112),2.3,7.2)*[1,1.32,.74][mode];
@@ -190,6 +193,8 @@ export function createPlanView(container,track) {
         ctx.fillRect(-1.3,-.51,2.6,1.02);ctx.restore();
       }
     }
+    const cars=Array.isArray(rivals)?rivals:rivals?.cars;
+    if(cars)for(const rival of cars)drawCar(ctx,rival,rival.color);
     drawCar(ctx,s,session.vehicle.accent);
     ctx.restore();
   }
