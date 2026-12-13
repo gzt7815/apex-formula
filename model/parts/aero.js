@@ -1,193 +1,398 @@
-import {S,mix,spline,patch,plate,rod,path,box,oval,group,label,apex,title} from './studio.js';
+import {S, tau, mix, spline, patch, plate, rod, path, box, oval, group, label, apex, title} from './studio.js';
 
-// Closed, cambered sections with a rounded leading edge and thin trailing edge.
-function aerofoil(o,mat,fn,h) {
-  patch(o,mat,64,28,(u,v)=>{
-    const a=v*2*Math.PI, t=(1-Math.cos(a))/2;
-    const p=fn(u,t); p[1]+=h*Math.sin(a)*(1-.57*t); return p;
-  },true);
+// Profiles are visual fits to the 2025 launch views, in metres. Each section
+// has a rounded nose and a thin trailing edge. Decals and fasteners use the
+// same surface function, so they track the spanwise twist and camber.
+function foil(o, mat, section, thickness, spans = 64) {
+  const face = (u,t,side=1,offset=0) => {
+    const p = section(u,t);
+    p[1] += side*(thickness*2*Math.sqrt(t*(1-t))*(1-.76*t)+offset);
+    return p;
+  };
+  patch(o,mat,spans,24,(u,v)=>face(u,.5-.5*Math.cos(tau*v),v<.5?1:-1),true);
+  for(const end of [0,1])
+    patch(o,mat,12,1,(u,v)=>face(end,.5-.5*Math.cos(Math.PI*u),2*v-1));
+  return face;
 }
 
+const wordmark = (ink='#fffdf7')=>label((g,w,h)=>apex(g,w/2,h/2,w*.94,h*.84,ink));
+
+// Half span, leading and trailing X, then the heights of five chord stations.
+// The centre is dished below the nose, the shoulders crest inboard of the
+// tyres, and the outboard sections lose incidence near the endplates.
+const front = spline([
+  [0,    2.790,2.357, .128,.138,.187,.226,.266],
+  [.062, 2.779,2.356, .128,.139,.19, .229,.268],
+  [.155, 2.748,2.351, .142,.153,.202,.242,.28 ],
+  [.226, 2.731,2.337, .15, .157,.208,.251,.292],
+  [.316, 2.697,2.311, .152,.159,.221,.27, .317],
+  [.441, 2.649,2.240, .15, .167,.238,.287,.344],
+  [.526, 2.617,2.183, .149,.17, .237,.284,.336],
+  [.663, 2.564,2.066, .145,.166,.219,.257,.294],
+  [.792, 2.510,1.977, .14, .16, .201,.231,.258],
+  [.849, 2.489,1.972, .137,.156,.189,.213,.235],
+  [.914, 2.463,1.981, .135,.153,.181,.204,.222],
+  [.975, 2.438,2.007, .135,.154,.18, .202,.219],
+]);
+
 export function frontWing(car,m) {
-  const o=group(car,'Four-element front wing');
-  const sponsor=label((g,w,h)=>apex(g,w/2,h/2,w*.95,h*.83,'#f9f9f5'));
-  const serial=label((g,w,h)=>title(g,'A / 27',w/2,h/2,w*.8,h*.72,'#14171c'));
+  const o=group(car,'Swept front wing & adjusters');
+  const sponsor=wordmark(), serial=label((g,w,h)=>title(g,'A / 27',w/2,h/2,w*.89,h*.75,'#111317'));
+  const chord=[0,.347,.683,.849,1];
+  const span=[.97,.951,.931,.914];
+  const blades=[];
   for(let i=0;i<4;i++) {
-    const surface=(u,t)=>{
-      const z=(u-.5)*1.952, k=Math.abs(z);
-      const scoop=Math.exp(-(((k-.42)/.238)**2));
-      const bend=k*k;
-      const x0=[2.775,2.561,2.438,2.343][i];
-      const chord=[.225,.14,.117,.1][i];
-      const x=x0-t*chord-bend*(.116-.025*i)-.018*scoop;
-      const y0=[.094,.127,.168,.209][i];
-      const y=y0+(.043+i*.005)*(t*t*.56+t*.44)
-        +(.026+.021*i)*scoop-.016*i*bend+.021*bend*bend;
-      return [x,y,z];
+    const section=(u,t)=>{
+      const z=(2*u-1)*span[i], k=Math.abs(z);
+      const [a,b,...h]=front(k);
+      const q=mix(chord[i],chord[i+1],t);
+      const x=mix(a,b,q)+(i?.01*(1-t):0);
+      const camber=mix(h[i],h[i+1],t*(.47+.53*t));
+      const blend=Math.max(0,(k-span[i]+.052)/.052);
+      const tip=blend**3*(.101-.017*i);
+      return [x,camber+(i?.011*(1-t):0)-.005*Math.sin(Math.PI*t)+tip,z];
     };
-    aerofoil(o,[m.carbon,m.orange,m.black,m.carbon][i],surface,i===0 ? .019 : .009);
-    if (i===3||i===0) {
-      patch(o,i?m.orange:m.ember,64,2,(u,v)=>{
-        const p=surface(u,i ? .91+.09*v : .004+.033*v);
-        p[1]+=i ? .0038 : .0073;
-        return p;
-      });
-      for(const s of S) {
-        patch(o,sponsor,24,6,(u,v)=>{
-          const z=(s*.602+(.5-u)*(i ? .317 : .384));
-          const p=surface(z/1.952+.5,i ? .08+v*.83 : .195+v*.56);
-          p[1]+=i ? .0093 : .016;
-          return p;
-        });
+    blades.push(foil(o,[m.carbon,m.black,m.orange,m.orange][i],section,[.012,.011,.007,.006][i],128));
+  }
+  // Leave dark exposed tips and a narrow chordwise break between both flaps.
+  for(const i of [2,3]) for(const s of S) {
+    patch(o,m.carbon,16,10,(u,v)=>blades[i](.5+s*mix(.403,.5,u)*.999,v,1,.0013));
+    patch(o,m.black,32,2,(u,v)=>blades[i](.5+s*.474*u,.931+.069*v,1,.0014));
+  }
+  patch(o,m.ember,96,2,(u,v)=>blades[0](.035+.93*u,.022+.044*v,1,.0012));
+
+  for(const s of S) {
+    const skin=(i,z,t,side=1,offset=0)=>blades[i](.5+s*z/(2*span[i]),t,side,offset);
+    patch(o,sponsor,32,8,(u,v)=>skin(1,.467+s*(.5-u)*.402,.16+.641*v,1,.0017));
+    for(const [i,distances] of [[0,[.201,.649,.792]],[1,[.206,.506,.835]],[2,[.219,.407,.636,.843]]]) {
+      for(const z of distances) {
+        const a=skin(i,z,.866), b=skin(i+1,z,.14,1,.003);
+        rod(o,m.titanium,a,b,.0031,.0023,9);
+        for(const p of [a,b]) oval(o,m.satin,p,[.013,.0038,.007]);
       }
     }
-    if(i>0) for(const s of S) for(const k of [.23,.39,.71,.9,.967]) {
-      const [x,y,z]=surface(.5+s*k/1.952,.17);
-      rod(o,m.satin,[x+.033,y-.026,z],[x-.009,y+.005,z],.0038);
+    // The two upper flaps have a common adjustment axis and narrow local fins.
+    for(const z of [.217,.844]) {
+      const a=skin(1,z,.855),b=skin(3,z,.654);
+      path(o,m.satin,[a,skin(2,z,.31,1,.011),b],.0038);
+      rod(o,m.titanium,b,[b[0],b[1]+.022,b[2]],.0042);
+      oval(o,m.black,b,[.024,.008,.009]);
     }
+
+    // The endplate leans inward towards its top. The lower edge wraps back
+    // into the four individual elements, each with a different corner radius.
+    const fin=[[1.976,.155],[2.438,.153],[2.441,.216],[2.42,.27],
+      [2.383,.337],[2.345,.383],[2.293,.422],[2.232,.448],
+      [2.148,.472],[2.068,.485],[2.008,.493],[1.987,.493],[1.98,.357]];
+    const endZ=y=>.97-(y-.15)*.134;
+    const panel=plate(o,m.orange,fin,0,.009,.003);
+    const pos=panel.geometry.attributes.position;
+    for(let j=0;j<pos.count;j++) pos.setZ(j,pos.getZ(j)+s*endZ(pos.getY(j)));
+    panel.geometry.computeVertexNormals();
+    const side=(x,y,offset=0)=>[x,y,s*(endZ(y)+offset)];
+    path(o,m.black,fin.slice(1).map(([x,y])=>side(x,y)),.0045);
+    path(o,m.carbon,[[1.973,.162,.97],[2.219,.147,.97],[2.43,.141,.965]].map(([x,y,z])=>[x,y,s*z]),.011,.79);
+    patch(o,serial,16,4,(u,v)=>{
+      const x=2.18+s*(u-.5)*.294;
+      return side(x,.361+.065*v-(x-2.18)*.286,.008);
+    });
+    // Outside diveplane is swept up at the back and thins to either end.
+    foil(o,m.carbon,(u,t)=>{
+      const x=2.385-.39*t, y=.289+.083*t*t-.014*Math.sin(Math.PI*t);
+      return side(x,y+.01*u,u*(.008+.043*Math.sin(Math.PI*t*.68)));
+    },.004,9);
+    for(const i of [1,2,3]) {
+      const p=skin(i,span[i],.64);
+      rod(o,m.carbon,p,side(p[0],p[1]+.006),.007);
+    }
+    rod(o,m.satin,side(2.327,.364,-.014),side(2.327,.364,.009),.009);
+    oval(o,m.titanium,side(2.327,.364,-.015),[.006,.006,.002]);
   }
+}
+
+// A single swan neck wraps around the exhaust, then arches over the depressed
+// centre of the mainplane. The link ends at the movable upper element.
+function swanNeck(o,m) {
+  const profile=spline([
+    // height, front, rear, half-width
+    [.445,-2.077,-2.223,.025],
+    [.554,-2.089,-2.224,.023],
+    [.632,-2.107,-2.223,.019],
+    [.735,-2.13,-2.248,.017],
+    [.821,-2.168,-2.322,.015],
+    [.852,-2.187,-2.371,.016],
+  ]);
+  patch(o,m.carbon,28,24,(u,v)=>{
+    const y=mix(.445,.852,u), [a,b,w]=profile(y);
+    return [mix(a,b,.5-.5*Math.cos(tau*v)),y,w*Math.sin(tau*v)];
+  },true);
+  const pod=spline([
+    [-2.513,.921,.006,.006],[-2.466,.927,.018,.016],[-2.362,.93,.022,.02],
+    [-2.311,.922,.023,.02],[-2.264,.892,.023,.019],[-2.196,.811,.031,.017],
+  ]);
+  patch(o,m.black,42,24,(u,v)=>{
+    const x=mix(-2.513,-2.196,u),[y,h,w]=pod(x);
+    return [x,y+h*Math.cos(tau*v),w*Math.sin(tau*v)];
+  },true);
+  plate(o,m.satin,[[-2.35,.918],[-2.281,.856],[-2.25,.759],[-2.343,.735],
+    [-2.355,.759],[-2.297,.838]],0,.025,.003);
   for(const s of S) {
-    const fin=[[2.214,.079],[2.55,.071],[2.638,.09],[2.66,.11],
-      [2.654,.151],[2.592,.164],[2.46,.177],[2.392,.212],[2.321,.238],[2.226,.243],[2.208,.226]];
-    plate(o,m.orange,fin,s*.979,.014,.006);
-    plate(o,m.carbon,[[2.203,.072],[2.58,.066],[2.66,.089],[2.654,.107],[2.58,.09],[2.21,.092]],s*.98,.029,.003);
-    patch(o,serial,2,2,(u,v)=>[2.392+s*(u-.5)*.252,.118+v*.051,s*.993]);
-    path(o,m.ember,[[2.625,.152,s*.97],[2.475,.177,s*.97],[2.322,.243,s*.97],[2.233,.248,s*.97]],.006);
-    rod(o,m.carbon,[2.514,.124,s*.07],[2.495,.216,s*.07],.023);
+    path(o,m.satin,[[-2.345,.576,s*.031],[-2.304,.557,s*.071],[-2.263,.49,s*.086],
+      [-2.291,.436,s*.073],[-2.37,.41,s*.051]],.014);
+    rod(o,m.titanium,[-2.476,.921,.012*s],[-2.564,.898,.012*s],.004);
+    rod(o,m.satin,[-2.565,.899,.019*s],[-2.531,.827,.014*s],.006);
+    oval(o,m.steel,[-2.564,.898,.013*s],[.008,.008,.005]);
+    foil(o,m.carbon,(u,t)=>[-2.212-.121*t,.667-.018*u+.019*t,s*(.012+.219*u)],.006,16);
   }
+  rod(o,m.titanium,[-2.562,.899,-.022],[-2.562,.899,.022],.005);
+  path(o,m.orange,[[-2.216,.875,0],[-2.265,.923,0],[-2.317,.947,0],[-2.454,.946,0]],.0028);
 }
 
 export function rearWing(car,m) {
-  const o=group(car,'Swan-neck rear wing & DRS');
-  const brand=label((g,w,h)=>apex(g,w/2,h/2,w*.95,h*.84,'#fbfbf8'));
-  const number=label((g,w,h)=>title(g,'27',w/2,h/2,w*.8,h*.85),384,256);
-  const main=(u,t)=>{
-    const k=2*u-1;
-    return [-2.293-.303*t-.03*k*k,.694+.093*t*t+.076*k*k+.018*k**8,.505*k];
-  };
-  const flap=(u,t)=>{
-    const k=2*u-1;
-    return [-2.551-.194*t-.02*k*k,.793+.162*t+.021*k*k*(1-t)+.037*k**8*(1-t),.496*k];
-  };
-  aerofoil(o,m.orange,main,.023);
-  aerofoil(o,m.black,flap,.016);
-  patch(o,m.orange,46,2,(u,v)=>{
-    const p=flap(u,.927+.073*v);p[1]+=.005;return p;
-  });
-  patch(o,brand,34,8,(u,v)=>{
-    const p=flap(.5+(.5-u)*.855,.142+v*.698); p[1]+=.017;return p;
-  });
-  patch(o,brand,34,8,(u,v)=>{
-    const p=flap(.5+(u-.5)*.845,.161+v*.704); p[1]-=.018;return p;
-  });
+  const o=group(car,'Single-pylon rear wing & DRS');
+  const sponsor=wordmark(), number=label((g,w,h)=>title(g,'27',w*.5,h*.5,w*.86,h*.85),384,256);
+  const crown=spline([
+    [0,.715,.768],[.12,.718,.773],[.26,.739,.793],[.392,.776,.827],
+    [.475,.797,.849],[.513,.801,.847],[.572,.809,.833],[.603,.804,.805],
+  ]);
+  const main=foil(o,m.orange,(u,t)=>{
+    const z=(u-.5)*1.206, k=Math.abs(z);
+    const [a,b]=crown(k);
+    return [mix(-2.274+.029*k,-2.506-.049*k,t),mix(a,b,t*t)-.005*Math.sin(Math.PI*t),z];
+  },.021,84);
+  const flap=foil(o,m.black,(u,t)=>{
+    const z=(u-.5)*.93;
+    const start=crown(Math.abs(z))[1]+.018;
+    const notch=.009*Math.max(0,1-Math.abs(z)/.014);
+    return [mix(-2.485-.049*Math.abs(z),-2.683+notch,t),mix(start,.949-notch,.79*t+.21*t*t),z];
+  },.012,78);
+  patch(o,m.orange,70,2,(u,v)=>flap(u,.933+.067*v,1,.0018));
+  patch(o,sponsor,48,12,(u,v)=>flap(.048+u*.904,.119+.746*v,-1,.0016));
+
   for(const s of S) {
-    const card=[[-2.768,.954],[-2.488,.954],[-2.279,.777],[-2.277,.712],
-      [-2.332,.56],[-2.348,.353],[-2.579,.32],[-2.593,.585],[-2.741,.687]];
-    plate(o,m.carbon,card,.512*s,.012,.008);
-    plate(o,m.orange,[[-2.76,.95],[-2.485,.95],[-2.297,.792],[-2.419,.771],
-      [-2.676,.7],[-2.747,.708]],.524*s,.011,.005);
-    plate(o,m.black,[[-2.747,.947],[-2.678,.948],[-2.48,.76],[-2.568,.74]],s*.532,.004,.002);
-    patch(o,number,2,2,(u,v)=>[-2.509+s*(u-.5)*.164,.814+.095*v,s*.542]);
-    path(o,m.orange,[[-2.738,.688,s*.524],[-2.594,.584,s*.524],[-2.578,.33,s*.524]],.008);
-    for(let j=0;j<9;j++) box(o,m.lamp,[-2.592,.389+j*.017,s*.51],[.008,.012,.013]);
-    plate(o,m.satin,[[-2.236,.433],[-2.306,.44],[-2.344,.671],[-2.507,.743],
-      [-2.483,.773],[-2.233,.714],[-2.199,.665]],.105*s,.022,.005);
-    rod(o,m.titanium,[-2.561,.811,s*.48],[-2.613,.858,s*.51],.008);
+    patch(o,sponsor,28,10,(u,v)=>flap(.5+.264*s+(.5-u)*.312,.15+.578*v,1,.0019));
+    const edge=(u,v,offset=0)=>{
+      const x=mix(-2.399+.142*v,-2.723-.05*v,u);
+      const y=mix(.417+.028*u,.802+.007*u,v);
+      const z=.449+.15*v+.011*v**3-.013*Math.sin(Math.PI*v);
+      return [x,y,s*(z+offset)];
+    };
+    // Canted endplates slope outward from the beam wing and fold over into
+    // the mainplane. A slit separates the static tips from the movable flap.
+    for(const d of [-.004,.004]) patch(o,m.carbon,14,24,(u,v)=>edge(u,v,d));
+    for(const k of [0,1]){
+      patch(o,m.satin,18,2,(u,v)=>edge(k,u,.008*v-.004));
+      patch(o,m.satin,18,2,(u,v)=>edge(u,k,.008*v-.004));
+    }
+    patch(o,m.orange,20,9,(u,v)=>edge(.015+.965*u,.51+.46*v+.02*u,.0056));
+    patch(o,number,13,9,(u,v)=>edge(.474-s*(u-.5)*.337,.559+.305*v,.0074));
+    path(o,m.black,Array.from({length:12},(_,i)=>edge(i/11,.994)),.006);
+    const tip=foil(o,m.orange,(u,t)=>{
+      const blend=u*u;
+      const x=mix(-2.509+.082*blend,-2.684,t);
+      const y=mix(.861-.052*blend,.949,t)-.013*Math.sin(Math.PI*t);
+      return [x,y,s*(.472+.121*u+.012*u*(1-t))];
+    },.009,18);
+    patch(o,m.black,5,9,(u,v)=>tip(.007+.197*u,v,1,.0017));
+    const hinge=flap(s<0?0:1,.834);
+    rod(o,m.satin,hinge,tip(.174,.851),.009);
+    oval(o,m.titanium,hinge,[.009,.009,.006]);
+    for(const k of [.207,.397]){
+      rod(o,m.satin,main(.5+s*k/1.206,.89),flap(.5+s*k/.93,.127),.0038);
+    }
+    // Thin side rain lights run diagonally up the trailing edges.
+    const led=t=>edge(1.018,mix(.055,.47,t));
+    rod(o,m.dark,led(-.06),led(1.06),.0115);
+    for(let i=0;i<15;i++) {
+      const [x,y,z]=led(i/14);
+      oval(o,m.lamp,[x-.0115,y,z],[.0038,.0046,.0045]);
+    }
   }
-  // Centre actuator, flap pivots, and the lower pair of beam wings.
-  path(o,m.satin,[[-2.302,.703,0],[-2.34,.833,0],[-2.445,.876,0],[-2.543,.879,0]],.022);
-  oval(o,m.carbon,[-2.45,.875,0],[.137,.023,.028]);
-  rod(o,m.steel,[-2.527,.872,0],[-2.641,.874,0],.008);
-  for(let i=0;i<2;i++) aerofoil(o,m.carbon,(u,t)=>{
-    const k=u*2-1;
-    return [-2.285-.17*t-.082*i,.328+i*.075+.055*t+.025*k*k,k*.516];
-  },.012);
+  swanNeck(o,m);
+  for(const i of [0,1]) foil(o,m.carbon,(u,t)=>{
+    const z=(2*u-1)*(.45+.013*i), c=Math.abs(z);
+    const lift=.032*Math.exp(-((c-.123)**2)/.005);
+    return [-2.365-.137*t-.121*i,.36+.061*i+.041*t*t+lift+.021*c,z];
+  },.009,60);
+}
+
+// Station, outside edge, roof by the centreline, tunnel arch, outer lip.
+// The tunnel throat is just forward of the rear axle. Its unseen underside
+// is an approximation, not a measured floor or an aerodynamic simulation.
+const floorProfile=spline([
+  [-2.645,.438,.291,.308,.318],
+  [-2.498,.437,.267,.286,.298],
+  [-2.344,.427,.229,.243,.254],
+  [-2.091,.413,.173,.175,.151],
+  [-1.87, .451,.139,.141,.095],
+  [-1.764,.52, .136,.135,.092],
+  [-1.687,.622,.127,.137,.09 ],
+  [-1.306,.658,.114,.142,.084],
+  [-1.041,.682,.118,.152,.098],
+  [-.694, .704,.139,.166,.095],
+  [-.417, .706,.172,.186,.092],
+  [-.215, .711,.206,.204,.081],
+  [-.074, .695,.212,.221,.085],
+  [.125,  .676,.239,.247,.115],
+  [.386,  .661,.272,.281,.175],
+  [.651,  .627,.279,.278,.232],
+  [.871,  .599,.262,.245,.213],
+]);
+
+function roof(s,x,v) {
+  const [w,h,c,y]=floorProfile(x);
+  const z=mix(.089,w,v);
+  const arch=mix(h,y,v*v)+(c-mix(h,y,.25))*Math.sin(Math.PI*v);
+  return [x,arch,s*z];
+}
+
+function floorInlet(o,m,s,skin,mark) {
+  // The leading lip runs back to the outer fence. Three internal guide
+  // vanes pierce it, opening into the dark tunnel instead of a flat plate.
+  const lip=v=>roof(s,.871-.231*v,v);
+  patch(o,skin,30,14,(u,v)=>{
+    const x=mix(.552,.871-.231*v,u);
+    return roof(s,x,v);
+  });
+  path(o,m.satin,Array.from({length:13},(_,i)=>lip(i/12)),.007);
+  patch(o,m.hole,20,5,(u,v)=>{
+    const [x,y,z]=lip(u);
+    return [x-.177+.013*v,mix(.081,y,v),z];
+  });
+  for(let i=0;i<3;i++) {
+    const divider=(u,v)=>{
+      const x=mix(.973-.069*i,.27,u)-v*.033;
+      const z=mix(.249+.116*i,.256+.151*i,u)+.036*Math.sin(Math.PI*u);
+      const y=mix(.067,.269+.02*i+.057*Math.sin(Math.PI*u),v);
+      return [x,y,s*z];
+    };
+    patch(o,m.carbon,18,6,divider);
+    path(o,m.satin,Array.from({length:8},(_,j)=>divider(j/7,1)),.003);
+    path(o,m.carbon,[divider(0,0),divider(0,.5),divider(0,1)],.004);
+  }
+
+  // The tall, swept outboard fence ends in three descending steps.
+  const guide=spline([
+    [-.107,.704,.09,.089],[-.047,.708,.105,.086],[.052,.701,.143,.087],
+    [.236,.685,.222,.089],[.493,.662,.313,.098],
+    [.745,.623,.389,.109],[.96,.601,.407,.125],
+  ]);
+  const wall=(t,v,lift=0)=>{
+    const x=mix(-.107,.96,t)+.095*(v-1)*t*t;
+    const [z,h,b]=guide(x);
+    return [x,mix(b,h,v),s*(z+.019*v+.021*Math.sin(v*Math.PI)+lift)];
+  };
+  patch(o,skin,49,13,wall);
+  patch(o,mark,18,8,(u,v)=>wall(.706+s*(u-.5)*.348,.198+.196*v,.002));
+  path(o,m.carbon,Array.from({length:17},(_,i)=>wall(i/16,1)),.006);
+  path(o,m.black,Array.from({length:8},(_,i)=>wall(1,i/7)),.006);
+  for(let i=0;i<3;i++) {
+    const t=.24+.045*i;
+    patch(o,m.satin,10,6,(u,v)=>{
+      const p=wall(t-.068*u,1-.029*v);
+      return [p[0],p[1]+.006*v,s*(Math.abs(p[2])+.036*v*(.2+.8*u))];
+    });
+  }
+}
+
+function floorEdge(o,m,s) {
+  // Separate forward and rearward slots, with a rolled edge and stays.
+  const edge=spline([
+    // Station, bridge radius, outside radius, inner and outer height
+    [-1.707,.605,.644,.083,.09],[-1.615,.628,.667,.091,.125],
+    [-1.411,.649,.708,.084,.146],[-1.334,.654,.715,.082,.143],
+    [-1.273,.674,.727,.079,.121],[-1.114,.683,.731,.091,.109],
+    [-.847,.696,.738,.093,.112],[-.503,.709,.739,.089,.098],
+    [-.322,.716,.742,.08,.092],[-.173,.721,.744,.078,.115],
+    [.051,.702,.746,.088,.175],[.264,.683,.719,.11,.206],
+  ]);
+  const rolled=(x,v)=>{
+    const [zi,zo,yi,yo]=edge(x);
+    return [x,mix(yi,yo,v*v)+.012*Math.sin(Math.PI*v),s*mix(zi,zo,v)];
+  };
+  for(const [a,b] of [[-1.707,-1.345],[-1.323,-.17],[-.146,.264]]) {
+    foil(o,m.carbon,(u,t)=>rolled(mix(a,b,u),t),.005,28);
+    path(o,m.satin,Array.from({length:12},(_,i)=>rolled(mix(a,b,i/11),1)),.0035);
+  }
+  for(const x of [-1.566,-1.435,-1.259,-.96,-.579,-.263,-.066,.077,.191]) {
+    const foot=roof(s,x,.952);
+    const tip=rolled(x-.033,.716);
+    path(o,m.titanium,[foot,[foot[0]-.013,tip[1]+.013,tip[2]-s*.021],tip],.006,.44);
+    oval(o,m.satin,tip,[.011,.005,.007]);
+  }
+  for(const x of [-1.271,-.071,.028,.127]){
+    path(o,m.carbon,[rolled(x,.15),rolled(x-.036,.542),rolled(x-.077,1)],.006);
+  }
+}
+
+function diffuser(o,m) {
+  // Two open exits, rounded shoulders and an inset strake in each channel.
+  for(const s of S) {
+    for(const k of [.799,1]) {
+      const vane=(u,v)=>{
+        const x=mix(-1.927,-2.645,u);
+        const [,y,z]=roof(s,x,k);
+        const low=k===1?.081:.045;
+        return [x,mix(y,low,v),z+s*.017*Math.sin(Math.PI*v)*u];
+      };
+      patch(o,m.carbon,34,9,vane);
+      path(o,m.satin,Array.from({length:12},(_,i)=>vane(i/11,1)),.0045);
+      rod(o,m.satin,vane(1,0),vane(1,1),.0045);
+    }
+    patch(o,m.dark,20,4,(u,v)=>{
+      const [x,y,z]=roof(s,-2.112,u);
+      return [x,mix(.078,y,v),z];
+    });
+    path(o,m.satin,Array.from({length:16},(_,i)=>roof(s,-2.645,i/15)),.006);
+  }
+  // Rear crash structure, exposed pipe and rolled exhaust lip.
+  const tail=spline([
+    [-2.774,.153,.299,.051],[-2.706,.131,.329,.065],[-2.622,.105,.382,.083],
+    [-2.452,.098,.424,.103],[-2.209,.088,.417,.108],
+  ]);
+  patch(o,m.carbon,32,32,(u,v)=>{
+    const x=mix(-2.774,-2.209,u),[b,t,w]=tail(x);
+    const corner=a=>Math.sign(a)*Math.abs(a)**.459;
+    return [x,mix(b,t,.5+.5*corner(Math.cos(v*tau))),w*corner(Math.sin(v*tau))];
+  },true);
+  box(o,m.black,[-2.769,.226,0],[.033,.147,.108]);
+  box(o,m.hole,[-2.786,.226,0],[.006,.114,.091]);
+  for(let col=-1;col<=1;col++) for(let row=-2;row<=2;row++) {
+    const p=[-2.791,.226+.02*row,.024*col];
+    rod(o,m.lamp,p,[p[0]-.004,p[1],p[2]],.0073,.0065,12);
+  }
+  for(const s of S) for(const side of S) {
+    const [x,y,z]=[-2.785,.226+s*.064,side*.041];
+    rod(o,m.titanium,[x,y,z],[x-.003,y,z],.0034,.0031,8);
+  }
+  rod(o,m.titanium,[-2.029,.482,0],[-2.641,.506,0],.074,.056,48);
+  rod(o,m.steel,[-2.633,.506,0],[-2.649,.506,0],.057,.056,48);
+  rod(o,m.hole,[-2.649,.506,0],[-2.65,.506,0],.052,.052,48);
 }
 
 export function floor(car,m) {
-  const o=group(car,'Venturi floor, fences & diffuser');
-  const edge=[[1.22,.14],[1.045,.223],[.873,.477],[.737,.784],[.55,.853],
-    [-.07,.888],[-.211,.862],[-.396,.886],[-1.125,.89],[-1.368,.867],
-    [-1.46,.554],[-2.384,.492],[-2.469,.39]];
-  const mirror=t=>[...t,...t.slice().reverse().map(([x,z])=>[x,-z])];
-  const floorSkin=m.carbon.clone();
-  floorSkin.envMapIntensity=.27;
-  floorSkin.roughness=.57;
-  floorSkin.color.set(0xa6acb0);
-  plate(o,floorSkin,mirror(edge),.069,.047,.008,true);
-  plate(o,m.dark,mirror([[1.216,.14],[.752,.155],[-2.47,.157]]),.036,.012,.003,true);
-  // Keel closes the underside of the survival cell. The two raised tunnel
-  // roofs meet the plenum below the sidepods and diverge at the diffuser.
-  const spine=spline([
-    [-2.337,.107,.284],[-1.931,.142,.254],[-1.2,.198,.231],[-.42,.298,.216],
-    [.12,.292,.236],[.704,.221,.279],[1.014,.159,.243],[1.23,.123,.218]
-  ]);
-  const venturi=spline([
-    // station, half-breadth, crown, edge
-    [-2.359,.426,.252,.212],[-1.991,.437,.204,.147],[-1.548,.488,.172,.127],
-    [-1.252,.688,.207,.118],[-.931,.723,.221,.111],[-.562,.744,.262,.119],
-    [-.207,.764,.283,.154],[.202,.775,.261,.205],[.503,.781,.213,.224],
-    [.686,.747,.202,.196]
-  ]);
-  const tunnel=(x,v,s)=>{
-    const [reach,peak,y]=venturi(x);
-    const rise=.018*Math.sin(v*Math.PI*1.4);
-    return [x,mix(peak,y,v*v)+rise,s*mix(.094,reach,v)];
-  };
+  const o=group(car,'Floor fences, venturi tunnels & diffuser');
+  const skin=m.carbon.clone();
+  skin.envMapIntensity=.35;
+  skin.roughness=.52;
+  const mark=wordmark();
+  const edge=[[1.173,.094],[1.09,.137],[.762,.157],[-1.581,.149],[-2.094,.073]];
+  plate(o,m.dark,[...edge,...edge.slice().reverse().map(([x,z])=>[x,-z])],.051,.017,.003,true);
   for(const s of S) {
-    patch(o,m.dark,95,8,(u,v)=>{
-      const x=mix(-2.337,1.23,u), [r,h]=spine(x);
-      return [x,mix(.058,h,v),s*r*(.87+.13*v)];
+    patch(o,skin,127,22,(u,v)=>roof(s,mix(-2.645,.552,u),v));
+    patch(o,m.carbon,94,5,(u,v)=>{
+      const [x,y,z]=roof(s,mix(-2.645,.866,u),0);
+      return [x,mix(.054,y,v),z+s*.013*(1-v)];
     });
-    patch(o,m.dark,42,3,(u,v)=>{
-      const x=mix(-2.337,1.23,u), [r,h]=spine(x);
-      return [x,h,s*r*v];
+    patch(o,m.carbon,94,6,(u,v)=>{
+      const [x,y,z]=roof(s,mix(-1.922,.64,u),1);
+      return [x,mix(.076,y,v),z-s*.023*(1-v)**2];
     });
-    patch(o,floorSkin,85,18,(u,v)=>tunnel(mix(-2.359,.686,u),v,s));
-    patch(o,m.carbon,85,5,(u,v)=>{
-      const x=mix(-2.359,.686,u),[,y,z]=tunnel(x,1,s);
-      return [x,mix(.084,y,v),z-s*(1-v)*.027];
-    });
-    patch(o,m.hole,17,4,(u,v)=>{
-      const [,y,z]=tunnel(.686,u,s);
-      return [.686,y*v+.091*(1-v),z];
-    });
-    path(o,m.satin,Array.from({length:25},(_,i)=>tunnel(mix(.686,-1.281,i/24),1,s)),.009);
-    path(o,m.carbon,Array.from({length:10},(_,i)=>tunnel(.683,i/9,s)),.0115);
-    // Shadowed inner channel underneath the sidepod.
-    patch(o,floorSkin,38,9,(u,v)=>{
-      const x=mix(-1.311,.243,u), [r,h]=spine(x);
-      return [x,h+.143*v,s*(r+.053*Math.sin(v*Math.PI*.88))];
-    });
+    // A narrow central keel blends into the front of the survival cell.
+    plate(o,m.carbon,[[.735,.073],[1.112,.061],[1.173,.089],[1.18,.216],
+      [1.129,.222],[.879,.254],[.732,.246]],.068*s,.097,.008);
+    floorInlet(o,m,s,skin,mark);
+    floorEdge(o,m,s);
   }
-  for(const s of S) {
-    const strip=[[.656,.806],[.528,.878],[.071,.895],[-.189,.882],
-      [-.368,.906],[-1.221,.904],[-1.34,.871],[-1.085,.854],[-.067,.84],[.418,.843]];
-    plate(o,m.carbon,strip.map(([x,z])=>[x,z*s]),.103,.017,.003,true);
-    path(o,m.orange,strip.slice(0,7).map(([x,z])=>[x,.115,z*s]),.0045);
-    for(let i=0;i<4;i++) {
-      const z=.375+i*.146;
-      patch(o,m.carbon,12,8,(u,v)=>[
-        .899-.062*i-u*.528-.082*v*v,
-        .08+v*(.132+i*.012)*Math.sin(Math.PI*(.14+u*.86)),
-        s*(z+.078*(1-u)*u+.041*u)
-      ]);
-    }
-    patch(o,m.carbon,25,7,(u,v)=>[
-      .76-.532*u-.054*v,.084+.17*v*(1-.87*u)+.024*Math.sin(u*Math.PI),
-      s*(.813+.044*u+.019*v)
-    ]);
-    path(o,m.orange,[[.707,.254,s*.832],[.539,.223,s*.846],[.346,.156,s*.862],[.184,.103,s*.876]],.007);
-    for(let j=0;j<3;j++) path(o,m.satin,[
-      [-.42-j*.087,.106,s*.862],[-.541-j*.087,.127,s*.895]],.011,.48);
-  }
-  patch(o,m.carbon,24,24,(u,v)=>[-1.537-.939*u,.081+.178*u*u,(v-.5)*.976]);
-  for (const z of [-.476,-.318,-.166,0,.166,.318,.476])
-    plate(o,m.satin,[[-1.584,.084],[-2.45,.058],[-2.49,.246],[-2.254,.211],[-1.929,.131]],z,.012);
-  box(o,m.dark,[-2.453,.267,0],[.084,.202,.098]);
-  for(let i=0;i<4;i++) for(let j=0;j<7;j++)
-    box(o,m.lamp,[-2.498,.211+.018*j,-.027+.018*i],[.005,.013,.013]);
-  rod(o,m.titanium,[-2.196,.508,0],[-2.49,.548,0],.076,.066,48);
-  rod(o,m.hole,[-2.493,.548,0],[-2.499,.548,0],.061,.061,48);
+  diffuser(o,m);
 }
-
