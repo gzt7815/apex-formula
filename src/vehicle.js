@@ -1,7 +1,7 @@
 import { CAR as C, G, DT, approach, clamp, unit, settings, createWheel, setupFor } from './spec.js';
 import { loadWheels, integrateWheel } from './tires.js';
 import { initialGear, roadRPM, powertrain, initPower, settleRegen } from './powertrain.js';
-import { planBraking } from './assists.js';
+import { planBraking, stabilize } from './assists.js';
 import { initChassis, updateAero } from './chassis.js';
 import { initTires, updateTires } from './thermal.js';
 import { sampleRoad } from './track.js';
@@ -15,7 +15,7 @@ function pedalsAndSteering(s, input, assists, road) {
   const throttle = Math.min(unit(finite(input.throttle)), s.aids.throttleLimit);
   s.brake = approach(s.brake, brake, DT * 14);
   s.throttle = approach(s.throttle, throttle * (1 - s.brake), DT * 11);
-  steerRack(s,input.steer);
+  steerRack(s,stabilize(s,clamp(finite(input.steer),-1,1),assists.stability,unit(finite(input.brake))));
 }
 
 // The same rack and uprights also move while stationary on the grid.
@@ -100,7 +100,7 @@ export class FormulaCar {
       airTemp:24, trackTemp:32, cooling:1, standingWater:0, grip:[1,1,1,1],
       drsTicket:false, inZone:false, detecting:false, drsBlocked:false,
       haptics:{weak:0,strong:0}, impactPulse:0,
-      aids: { absActive: false, tcActive: false, autoBrake: 0, targetSpeed: null, throttleLimit: 1 },
+      aids: { absActive: false, tcActive: false, autoBrake: 0, targetSpeed: null, throttleLimit: 1, stabilizing:false, rearBrake:1 },
     };
     for (const w of s.wheels) {
       w.damage=w.roadHeight=w.water=0;
@@ -127,7 +127,7 @@ export class FormulaCar {
       // Contact velocity = CG velocity + yaw cross offset.
       const c = Math.cos(w.steer), sn = Math.sin(w.steer);
       const u = s.u - s.yawRate * w.y, v = s.v + s.yawRate * w.x;
-      const bias = w.front ? this.brakeBias : 1 - this.brakeBias;
+      const bias = w.front ? this.brakeBias : (1-this.brakeBias)*s.aids.rearBrake;
       const brake = .5 * C.maxBrakeForce * s.brake * bias * C.radius * s.setup.brakePressure * w.brakeEfficiency;
       integrateWheel(w, u * c + v * sn, -u * sn + v * c, w.driveTorque, brake, this.assists.abs);
       s.aids.absActive ||= w.absActive;

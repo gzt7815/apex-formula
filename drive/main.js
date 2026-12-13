@@ -36,7 +36,7 @@ function instruments(session,input) {
   });
   let notice='',until=0,lap=1,saved=null;
   const prefix='apex.'+track.id+'.'+(session.vehicle.id==='apex'?'':session.vehicle.id+'.')+'best.';
-  const key=()=>prefix+session.mode+'.'+[session.car.assists.braking,session.car.assists.abs,session.car.assists.traction].join('.');
+  const key=()=>prefix+session.mode+'.'+[session.car.assists.braking,session.car.assists.abs,session.car.assists.traction,session.car.assists.stability].join('.');
   const explain=str=>input.active?str.replace('按 R 或点右上角复位','按 '+input.keys.reset+' 复位').replace('按 R','按 '+input.keys.reset)
     .replace('请升挡','按 '+input.keys.up+' 升挡').replace('先制动减速','先按 '+input.keys.brake+' 减速'):str;
   function labels(){
@@ -80,7 +80,7 @@ function instruments(session,input) {
   });
   select(session.mode);
   const strengths={off:'关',medium:'中',full:'强'};
-  for(const [id,name] of [['brakeAid','braking'],['tractionAid','traction'],['absAid','abs']]){
+  for(const [id,name] of [['brakeAid','braking'],['tractionAid','traction'],['absAid','abs'],['stabilityAid','stability']]){
     $(id).onclick=()=>{
       const v=session.car.assists[name];
       session.setAid(name,name==='abs'?!v:cycle(strengths,v));
@@ -121,6 +121,8 @@ function instruments(session,input) {
     const assists=session.car.assists;
     write('brakeAid','辅助制动 · '+strengths[assists.braking]);
     write('tractionAid','牵引力控制 · '+strengths[assists.traction]);
+    write('stabilityAid','防甩尾 · '+strengths[assists.stability]);
+    $('stability').hidden=!s.aids.stabilizing;
     write('absAid','防抱死 · '+(assists.abs?'开':'关'));
     write('lineAid','赛车线 · '+guides[session.guide]);
     write('help',Object.keys(session.overrides).length?'已自定义辅助。重新选择等级可恢复预设。':levels[session.mode][1]);

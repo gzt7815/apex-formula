@@ -162,7 +162,7 @@ export function powertrain(s, controls, aids) {
   const reserve=aids.abs && s.downshiftAge<.55 ?
     1-.55*unit((demand-.036)/.075)*unit((.55-s.downshiftAge)/.18):1;
   s.engineBrakeTorque = (1 - s.throttle) * clutch * ratio * 2.1 * relief *
-    s.setup.engineBrake * transmission * coupling * reserve;
+    s.setup.engineBrake * transmission * coupling * reserve * s.aids.rearBrake;
   const torque = drive - s.engineBrakeTorque;
   // Viscous limited-slip coupling transfers torque from the faster wheel.
   const lock = torque > 0 ? s.setup.diffPower : s.setup.diffCoast;

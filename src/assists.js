@@ -1,6 +1,44 @@
 import { CAR as C, G, unit, clamp } from './spec.js';
 import { peakForce } from './tires.js';
 
+// Driver aid for combined braking and steering. Use the velocity of the
+// rear contact patches to unwind lock before the chassis rotates too far.
+// There is no reference to the course, no direct yaw force or pose edit.
+export function stabilize(s,request,level,driverBrake) {
+  const a=s.aids;
+  a.rearBrake=1;
+  a.stabilizing=false;
+  if(level==='off' || s.u<5) return request;
+  const full=level==='full';
+  const gain=full?1:.78;
+  const [,,rl,rr]=s.wheels;
+  const slip=.5*(rl.angle+rr.angle);
+  const lateral=Math.abs(slip);
+  const rack=.083+.375/(1+(s.speed/13)**2);
+  const brake=unit(Math.max(s.brake,driverBrake)*3);
+  const speed=unit((s.u-5)/9);
+  const overlap=brake*unit(Math.max(Math.abs(request)*rack,Math.abs(s.steerAngle))/.04)*speed;
+  const rear=unit((lateral-(full?.041:.054))/.052)*speed;
+  if(overlap===0 && rear===0) return request;
+  // The rear axle is unloaded on the brakes. Trade some rear retardation
+  // for side force. Front brakes still do their normal work.
+  const loss=Math.max(rear,unit((-Math.min(rl.slip,rr.slip)-.035)/.08));
+  a.rearBrake=1-gain*unit(.44*overlap+.55*loss*brake+.24*rear);
+  const reserve=1-.31*brake;
+  const lock=Math.atan(C.wheelbase*(16+.0029*s.u*s.u)*reserve/(s.u*s.u+45))+.011;
+  let target=request*rack;
+  if(target*slip>=0 || lateral<.025){
+    const limit=clamp(target,-lock,lock);
+    target+=(limit-target)*overlap*gain;
+  }
+  const unwind=gain*rear*clamp(slip*1.36,-.17,.17);
+  // Leave deliberate opposite lock in the player's hands.
+  if(request*slip>=0 || Math.abs(target)<Math.abs(unwind))
+    target-=unwind*(request*slip<0?1-Math.abs(target/unwind):1);
+  a.stabilizing=a.rearBrake<.88 || Math.abs(target-request*rack)>.005;
+  return clamp(target/rack,-1,1);
+}
+
 // Estimate corner entry speed from the predicted lateral grip, including
 // speed-dependent downforce. Radius is the magnitude, in metres.
 export function entrySpeed(radius, grip = 1) {

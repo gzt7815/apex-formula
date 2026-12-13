@@ -44,6 +44,7 @@ try {
     await page.waitForSelector('#menu');
     assert.match(await page.textContent('#lineAid'),/仅弯道/);
     assert.match(await page.textContent('#keyHelp'),/LB/);
+    assert.match(await page.textContent('#stabilityAid'),/强/);
     await press(12);
     assert.ok(await page.evaluate(()=>document.querySelector('#menu').contains(document.activeElement)));
     await press(1);

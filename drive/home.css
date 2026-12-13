@@ -47,6 +47,8 @@
 #menu #modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 #menu #modes button,#aids button{font-size:13px;height:36px}
 #aids{gap:6px;margin:7px 0}
+#lineAid{grid-column:1/-1}
+#stability{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#102a31ed;border-bottom:2px solid #51edc6;color:#bcffee;font:600 12px/25px system-ui;padding:0 12px;border-radius:4px}
 #keyHelp{white-space:pre-line;line-height:1.6}
 #menu p{margin:8px 0}
 #bindings kbd{padding:0 4px}
