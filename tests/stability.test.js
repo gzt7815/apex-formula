@@ -19,7 +19,7 @@ function replay(stability,kmh,brake,steer,abs=true){
 }
 
 test('同样刹车并打方向，按速度、转向量和踏板行程对照有无防甩尾',()=>{
-  const peaks=[];
+  const peaks=[],losses=[];
   for(const level of ['off','trace','light','medium','full']){
     let peak=0,total=0,spins=0,active=0,count=0;
     for(const kmh of [100,150,200,250])
@@ -33,10 +33,12 @@ test('同样刹车并打方向，按速度、转向量和踏板行程对照有�
         }
     console.log('Stability sweep',JSON.stringify({level,count,peak,mean:total/count,spins,active}));
     peaks.push(total/count);
+    losses.push(spins);
     if(level==='off') assert.equal(active,0);
     if(level==='medium' || level==='full') assert.ok(active>0 && peak<12 && spins===0);
   }
   assert.ok(peaks.every((value,i)=>!i || value<peaks[i-1]));
+  assert.ok(losses.every((value,i)=>!i || value<=losses[i-1]));
   const off=replay('off',180,.5,.6);
   const full=replay('full',180,.5,.6);
   console.log('Overlap replay',JSON.stringify({off,full}));

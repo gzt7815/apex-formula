@@ -173,6 +173,7 @@ function start(input,config){
   session.guide=config.guide;
   session.setLesson(config.lesson);
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
+  if(navigator.userActivation?.isActive)audio.unlock();
   const road=$('road');
   let view=createView(road,session.track,recoverGraphics,session.vehicle);
   if(road.dataset.renderer==='plan') labelPlanView();
