@@ -65,6 +65,23 @@ try {
     assert.match(await page.textContent('#absAid'),/关/);
     await page.click('#backHome');
     await page.waitForSelector('#home');
+    if(i===1){
+      await page.click('#tracks [data-track=spielberg]');
+      await page.click('#lessons [data-lesson=demo]');
+      await page.click('#launch');
+      await page.waitForSelector('#coach',{timeout:60000});
+      await page.keyboard.press('w');
+      await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>50);
+      assert.match(await page.textContent('#course'),/示范/);
+      await page.keyboard.down('s');
+      await page.waitForFunction(()=>document.querySelector('#course').textContent.includes('练习'));
+      await page.keyboard.up('s');
+      await page.keyboard.press('Escape');
+      await page.click('#lessonMenu [data-lesson=follow]');
+      assert.match(await page.textContent('#course'),/循线/);
+      assert.equal(await page.isDisabled('#lineAid'),true);
+      console.log('Live lesson: automatic launch, brake takeover and line assist');
+    }
     assert.deepEqual(errors,[]);
     console.log('Live venue and controller',name,number);
     await page.close();

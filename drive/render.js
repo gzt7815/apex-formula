@@ -6,6 +6,7 @@ import { fitDriver } from '../model/parts/driver.js';
 import { buildScenery } from './scenery.js';
 import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
+import { mountBoards } from './coach.js';
 import { createPlanView } from './plan-view.js';
 import { renderScale } from '../src/chase.js';
 import { clamp, CAR } from '../src/spec.js';
@@ -152,7 +153,7 @@ export function createView(container,track,onLost,vehicle) {
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
   const {sky,updateWalls}=buildScenery(scene,track),pose=mountCar(scene,vehicle);
   const spray=mountSpray(scene);
-  const line=mountLine(scene);
+  const line=mountLine(scene),boards=mountBoards(scene);
   const gl=renderer.getContext();
   let fence=null;
   // Avoid accumulating several stale views on a busy or software GPU. Never
@@ -182,6 +183,7 @@ export function createView(container,track,onLost,vehicle) {
     updateWalls(session);
     spray(session,canvas.height);
     line(session);
+    boards(session);
     const {speed:zoom,pitch}=rig;
     const onboard=mode===1,high=mode===2;
     camera.near=onboard?.075:.45;
@@ -193,6 +195,7 @@ export function createView(container,track,onLost,vehicle) {
     camera.position.set(s.x-back*Math.cos(yaw),height,-s.y+back*Math.sin(yaw));
     const down=(onboard?.076:high?.266:.199)+.027*narrow-pitch;
     camera.lookAt(camera.position.x+Math.cos(yaw),height-Math.tan(down),camera.position.z-Math.sin(yaw));
+    camera.rotateZ(-rig.cross*(onboard?.88:high?.2:.46));
     camera.fov=(onboard?68:high?54:47)+2.3*zoom+9*narrow;
     camera.updateProjectionMatrix();
     sky.position.copy(camera.position);

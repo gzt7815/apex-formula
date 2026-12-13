@@ -7,7 +7,7 @@ export const lessons={free:'自由驾驶',demo:'教练示范',follow:'循线辅�
 export const lessonNotes={
   free:'按所选等级驾驶。教程可选择示范、循线或自主练习。',
   demo:'轻点油门开始示范。观察制动和降挡，转向或刹车接管。',
-  follow:'自动循线，自己踩油门和刹车。转向可接管，拨片可手动换挡。',
+  follow:'自动循线，自己踩油门。制动按辅助等级介入，转向可接管。',
   coach:'看路面刹车标记，跟随提示练习。辅助按所选等级生效。'
 };
 
@@ -26,21 +26,33 @@ export function lessonPlan(line,track) {
     speed[ix(i)]=Math.min(speed[ix(i)],Math.sqrt(speed[j]**2+2*points[j].ds*(6.2-9.81*points[j].slope)));
   }
   const at=d=>ix(Math.round(wrap(d,track.length)/step));
-  const zones=[];
-  for(let i=0;i<n;i++){
-    if(speed[i]<speed[ix(i-1)] || speed[i]<=speed[ix(i+1)]) continue;
-    let end=i+1;
-    while(end<i+n && speed[ix(end+1)]<=speed[ix(end)])end++;
-    if(speed[i]-speed[ix(end)]<3.2)continue;
-    const start=points[i],min=points[ix(end)],turn=track.next(start.d);
-    const gears=[];
-    for(let j=i;j<=end;j++){
-      const gear=gearFor(speed[ix(j)]);
-      if(!gears.length || gear<gears.at(-1).gear)gears.push({d:points[ix(j)].d,gear});
+  function markers(standing) {
+    const zones=[];
+    // A launch from rest cannot reach the flying-lap approach speed.
+    // Use the intersection of the launch and braking curves on lap one.
+    const ref=standing?speed.map((v,i)=>Math.min(v,Math.sqrt(2*10.4*i*step))):speed;
+    for(let i=0;i<n;i++){
+      if(ref[i]<ref[ix(i-1)] || ref[i]<=ref[ix(i+1)])continue;
+      let end=i+1;
+      while(end<i+n && ref[ix(end+1)]<=ref[ix(end)] && (!standing || end+1<n))end++;
+      if(standing && end>=n || ref[i]-ref[ix(end)]<3.2)continue;
+      const start=points[i],min=points[ix(end)];
+      const turn=track.next(Math.max(0,min.d-8));
+      const gears=[];
+      for(let j=i;j<=end;j++){
+        const gear=gearFor(ref[ix(j)]);
+        if(!gears.length || gear<gears.at(-1).gear)gears.push({d:points[ix(j)].d,gear});
+      }
+      zones.push({start:start.d,end:min.d,turn:turn.label,side:turn.side,speed:ref[ix(end)],gears});
+      i=end-1;
     }
-    zones.push({start:start.d,end:min.d,turn:turn.label,side:turn.side,speed:speed[ix(end)],gears});
+    return zones;
   }
-  return {zones,speed,at,demand:d=>speed[at(d)]};
+  return {zones:markers(false),launch:markers(true),speed,at,demand:d=>speed[at(d)]};
+}
+
+export function lessonZones(game){
+  return game.lap===1?game.plan.launch:game.plan.zones;
 }
 
 // Use the automatic gearbox's lower-gear rpm threshold for the lesson.
@@ -53,15 +65,16 @@ export function gearFor(speed) {
 export function lessonAt(session){
   const {plan,track,pose:p,state:s}=session;
   const n=track.length,d=p.d;
-  const z=plan.zones.find(x=>wrap(d-x.start,n)<=wrap(x.end-x.start,n)) ??
-    plan.zones.find(x=>x.start>d) ?? plan.zones[0];
+  const zones=lessonZones(session);
+  const z=zones.find(x=>wrap(d-x.start,n)<=wrap(x.end-x.start,n)) ??
+    zones.find(x=>x.start>d) ?? plan.zones[0];
   if(!z)return null;
   const braking=wrap(d-z.start,n)<=wrap(z.end-z.start,n);
   const gap=braking?0:wrap(z.start-d,n);
   const wanted=gearFor(s.speed),gear=gearFor(z.speed);
   const ready=s.gear>gear && s.gear>wanted && s.shiftRemaining<=0;
   const turn=track.next(d);
-  const phase=braking?(s.speed<=z.speed+3 || Math.abs(p.k)>.006?'release':'brake'):
+  const phase=braking?(s.speed<plan.demand(d)-4?'balance':s.speed<=z.speed+3 || Math.abs(p.k)>.006?'release':'brake'):
     gap<Math.max(55,s.speed*2.7)?'prepare':
     track.inBend(d)?'turn':'exit';
   return {z,phase,gap,gear,wanted,ready,turn};
@@ -86,12 +99,15 @@ export function instructor(session,input){
   const delta=Math.atan(CAR.wheelbase*desired)+.032*(speed*desired-s.yawRate);
   const range=rackTravel(s);
   const steer=clamp(delta/range,-1,1);
-  if(session.lesson==='follow')return {...input,axis:null,steer};
+  const follow=session.lesson==='follow';
+  if(follow && session.car.assists.braking!=='full')return {...input,axis:null,steer};
   const v=plan.demand(p.d),next=plan.demand(p.d+Math.max(3,speed*.16));
   const distance=Math.max(3,speed*.16);
   const slope=(next*next-v*v)/(2*distance);
   const demand=clamp(slope,-13,7)+3.6*(v-speed)+s.dragX/s.mass+9.81*p.slope+.45;
   const throttle=unit((demand+1.55)/Math.max(6,Math.min(16,740/speed)));
   const brake=unit((-demand-1.55)*s.mass/CAR.maxBrakeForce);
+  if(follow)return {...input,axis:null,steer,throttle:Math.min(input.throttle||0,speed<2?1:throttle),
+    brake:Math.max(input.brake||0,brake)};
   return {steer,throttle:speed<2?1:throttle,brake};
 }

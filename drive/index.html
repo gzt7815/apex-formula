@@ -26,6 +26,8 @@
       <div class="eyebrow">01　选择赛道</div>
       <div id="tracks"></div>
       <div class="eyebrow">02　驾驶设置</div>
+      <div id="lessons" aria-label="赛道教程"></div>
+      <p id="lessonNote"></p>
       <button id="levelChoice"><span>驾驶辅助</span><span id="levelName"></span></button>
       <p id="levelNote"></p>
       <button id="lineChoice"><span>动态赛车线</span><span id="lineName"></span></button>
@@ -51,6 +53,10 @@
     </div>
   </header>
   <div id="call" hidden><b id="arrow"></b><span><strong id="bend"></strong><small id="advice"></small></span><kbd id="cue" hidden></kbd></div>
+  <aside id="coach" hidden aria-label="赛道教练">
+    <div><span id="course"></span><strong id="stage"></strong><b id="lessonGear"></b></div>
+    <div id="lessonHint"></div><i id="approach"></i>
+  </aside>
   <div id="message" role="status"></div>
   <aside id="chart">
     <svg id="map" viewBox="-780 -1225 1760 1310" aria-label="赛道位置">
@@ -64,6 +70,7 @@
     <small id="assist"></small>
   </div>
   <section id="dash" aria-label="驾驶仪表">
+    <div id="telemetry"><span id="bank" hidden></span><span id="paddle" hidden></span></div>
     <div id="stability" hidden>防甩尾介入</div>
     <div id="rev"></div>
     <div class="numbers">
@@ -82,10 +89,13 @@
       <div class="kicker">APEX &nbsp; / &nbsp; TEST SESSION</div>
       <h1>已暂停</h1>
       <p id="details"></p>
+      <div id="lessonMenu" aria-label="赛道教程"></div>
+      <p id="lessonHelp"></p>
       <div id="modes"></div>
       <p id="help"></p>
       <div class="options"><button id="gearbox">自动换挡</button><button id="quality">画质 · 原生</button></div>
       <div id="aids"><button id="brakeAid"></button><button id="tractionAid"></button><button id="absAid"></button><button id="stabilityAid"></button><button id="steeringAid"></button><button id="lineAid"></button></div>
+      <p id="aidHelp">防甩尾控制入弯时的车尾滑动，牵引力控制抑制给油时的后轮空转。点击按钮逐档切换。</p>
       <p id="keyHelp" class="desktop"></p>
       <p class="mobile">点 − / + 接管换挡，可在此切回自动。</p>
       <p id="incident" hidden></p>

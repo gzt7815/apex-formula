@@ -9,6 +9,7 @@ import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
 import { createPlanView } from './plan-view.js';
 import { soundEngine } from './sound.js';
+import { mountLessonUI } from './coach.js';
 
 const $=id=>document.getElementById(id);
 const write=(id,value)=>{if($(id).textContent!==String(value)) $(id).textContent=value;};
@@ -35,6 +36,11 @@ function instruments(session,input) {
     b.dataset.mode=mode;b.textContent=levels[mode][0];$('modes').append(b);return b;
   });
   let notice='',until=0,lap=1,saved=null;
+  const coach=mountLessonUI(session,input,lesson=>{
+    if(lesson==='demo')select('beginner');
+    session.setLesson(lesson);
+    labels();update();
+  });
   const prefix='apex.'+track.id+'.'+(session.vehicle.id==='apex'?'':session.vehicle.id+'.')+'best.';
   const key=()=>prefix+session.mode+'.'+[session.car.assists.braking,session.car.assists.abs,session.car.assists.traction,session.car.assists.stability].join('.');
   const explain=str=>input.active?str.replace('按 R 或点右上角复位','按 '+input.keys.reset+' 复位').replace('按 R','按 '+input.keys.reset)
@@ -101,7 +107,7 @@ function instruments(session,input) {
     lap=session.lap;
     write('lap','LAP '+two(lap));
     write('time',stamp(elapsed-session.lapStart));
-    write('valid',invalid?'本圈无效':'最佳圈速');
+    write('valid',session.assisted?'教学圈 · 不计成绩':invalid?'本圈无效':'最佳圈速');
     $('valid').style.color=invalid?'#ffa176':'';
     write('best',stamp(session.best));
     sectors.forEach((el,i)=>el.classList.toggle('on',i<sector));
@@ -154,7 +160,8 @@ function instruments(session,input) {
     write('advice',release?'回正方向':(s.aids.autoBrake>.01?'辅助制动':slow?(input.active?input.keys.brake+' 制动':'减速'):'建议')+'  '+target+' km/h');
     $('advice').style.color=slow?'#ff975d':'';
     write('message',explain(session.feedback.current) || (elapsed<until?notice:''));
-    $('prompt').hidden=session.started || !!session.feedback.current;
+    $('prompt').hidden=session.started || !!session.feedback.current || session.lesson!=='free';
+    coach();
     write('details',session.vehicle.name+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+s.fuel.toFixed(1)+' kg');
   }
   return {update,message};
@@ -164,6 +171,7 @@ function start(input,config){
   document.title='APEX Formula · '+config.track.name;
   const session=new DrivingSession(config.mode,config.track,config.car),clock=new PhysicsClock(session);
   session.guide=config.guide;
+  session.setLesson(config.lesson);
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
   const road=$('road');
   let view=createView(road,session.track,recoverGraphics,session.vehicle);
@@ -175,7 +183,7 @@ function start(input,config){
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
   let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
-  let upshift=false,downshift=false,gridRedraw=false;
+  let upshift=false,downshift=false,gridRedraw=false,launchDemo=false;
   let padNeedsNeutral=false;
   const contextNotice=document.createElement('p');
   contextNotice.id='graphics-recovery';
@@ -194,7 +202,7 @@ function start(input,config){
   const keys=new Set(),touches=new Map();
   const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c));
   function clear(){
-    keys.clear();touches.clear();drs=upshift=downshift=false;
+    keys.clear();touches.clear();drs=upshift=downshift=launchDemo=false;
     session.state.downQueue.length=0;
     for(const el of document.querySelectorAll('.held')) el.classList.remove('held');
     driver.stopFeedback();clock.reset();
@@ -219,6 +227,7 @@ function start(input,config){
     hud.update();
   };
   $('gearbox').onclick=()=>{
+    if(session.lesson==='demo')return;
     session.gearChosen=true;
     session.setGearbox(session.gearbox==='auto'?'manual':'auto');
     session.feedback.current='';
@@ -233,6 +242,7 @@ function start(input,config){
   $('resume').onclick=()=>pause(false);
   $('backHome').onclick=()=>location.reload();
   $('lineAid').onclick=()=>{
+    if(session.assisted)return;
     session.guide=cycle(guides,session.guide);
     input.change();
     dirty=true;
@@ -331,6 +341,8 @@ function start(input,config){
       downshift:downshift||(!padNeedsNeutral&&pad.downshift),
     };
     const onGrid=!session.started;
+    launchDemo=onGrid && session.lesson==='demo' && (launchDemo || controls.throttle>.05);
+    if(launchDemo)controls.throttle=1;
     const priorAngle=session.state.steerAngle;
     if(onGrid && !digital && !controls.steer && !priorAngle && !session.rack &&
        !controls.throttle && !controls.upshift && !controls.downshift &&

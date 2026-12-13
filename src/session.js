@@ -97,6 +97,7 @@ export class DrivingSession {
     this.exitHold=null;
     this.rack=0;
     this.lesson=lesson;
+    if(!this.started)this.invalid=this.assisted;
     if(this.assisted) {
       this.guide='full';
       this.invalid=true;
@@ -190,7 +191,7 @@ export class DrivingSession {
       road.height[i]=crown+(mat==='kerb'?track.kerbHeight(d,y):0);
     }
     road.corners.length=0;
-    if(this.lesson==='demo')return road;
+    if(this.lesson==='demo' || this.lesson==='follow' && this.car.assists.braking==='full')return road;
     if(c>.5 && this.car.assists.braking!=='off' && track.line) {
       // A tightening spiral can have several distinct braking references.
       // Sample the same geometry used by the line, including the next bend.

@@ -10,10 +10,13 @@ export function stabilize(s,request,level,driverBrake) {
   a.stabilizing=false;
   if(level==='off' || s.u<5) return request;
   const full=level==='full';
-  const gain=full?1:level==='medium'?.56:level==='light'?.24:.075;
   const [,,rl,rr]=s.wheels;
   const slip=.5*(rl.angle+rr.angle);
   const lateral=Math.abs(slip);
+  // Let a small slide develop on the two light settings. A fixed weak
+  // correction can prolong it, so unwind more as rear slip runs away.
+  const catchUp=unit((lateral-.165)/.14);
+  const gain=full?1:level==='medium'?.56:level==='light'?.26+.28*catchUp:.135+.27*catchUp;
   const rack=rackTravel(s);
   const brake=unit(Math.max(s.brake,driverBrake)*3);
   const speed=unit((s.u-5)/9);

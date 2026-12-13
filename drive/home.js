@@ -4,6 +4,7 @@ import {apex} from '../model/parts/studio.js';
 import {garage,levels} from '../src/garage.js';
 import {venues,venue} from '../src/venues.js';
 import {FormulaCar} from '../src/vehicle.js';
+import {lessons,lessonNotes} from '../src/instructor.js';
 
 export const guides={full:'全程',corners:'仅弯道',off:'关闭'};
 export const cycle=(obj,key)=>{
@@ -85,7 +86,7 @@ export function lobby(input,start) {
   const home=$('home');
   home.hidden=false;
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
-  let car=garage[0],track=tracks[0],mode='beginner',guide='full';
+  let car=garage[0],track=tracks[0],mode='beginner',guide='full',lesson='free';
   const view=preview($('display'));
   function button(parent,text,fn){
     const b=document.createElement('button');
@@ -117,9 +118,22 @@ export function lobby(input,start) {
     b.title=venues[i].place+' · '+venues[i].description;
     b.dataset.track=v.id;
   });
+  for(const [name,label] of Object.entries(lessons))button('lessons',label,()=>{
+    lesson=name;
+    if(lesson!=='free')guide='full';
+    setup();
+  }).dataset.lesson=name;
   function setup(){
+    active('lessons',Object.keys(lessons).indexOf(lesson));
+    $('lessonNote').textContent=lessonNotes[lesson];
+    $('lineChoice').disabled=lesson==='demo'||lesson==='follow';
+    $('levelChoice').disabled=lesson==='demo';
     $('levelName').textContent=levels[mode][0];
     $('levelNote').textContent=levels[mode][1];
+    if(lesson==='demo'){
+      $('levelName').textContent='教练接管';
+      $('levelNote').textContent='自动转向、制动和换挡，示范圈不计成绩。';
+    }
     $('lineName').textContent=guides[guide];
   }
   $('levelChoice').onclick=()=>{mode=cycle(levels,mode);setup();};
@@ -152,6 +166,6 @@ export function lobby(input,start) {
     home.remove();
     $('loading').hidden=false;
     $('loading').textContent='正在载入'+track.name+'…';
-    start({car,track,mode,guide});
+    start({car,track,mode:lesson==='demo'?'beginner':mode,guide,lesson});
   };
 }

@@ -6,6 +6,7 @@ import { DT, clamp, unit } from './spec.js';
 export class ChaseRig {
   constructor(s,p) {
     this.target=this.yaw=s.heading;
+    this.cross=p.cross||0;
     this.pitch=Math.atan(p.slope*Math.cos(s.heading-p.heading)+(p.cross||0)*Math.sin(s.heading-p.heading));
     this.speed=unit(s.speed/86);
   }
@@ -14,6 +15,10 @@ export class ChaseRig {
     const slip=clamp(s.sideslip,-.17,.17)*.24*unit(s.speed/16);
     this.target+=angle(s.heading+slip-this.target)*filter;
     this.yaw+=angle(this.target-this.yaw)*filter;
+    // Only terrain roll reaches the lens. Spring motion and steering remain isolated.
+    const delta=s.heading-p.heading;
+    const bank=Math.atan((p.cross||0)*Math.cos(delta)-p.slope*Math.sin(delta));
+    this.cross+=(bank-this.cross)*(1-Math.exp(-6.5*DT));
     this.pitch+=(Math.atan(p.slope*Math.cos(s.heading-p.heading)+(p.cross||0)*Math.sin(s.heading-p.heading))-this.pitch)*(1-Math.exp(-13*DT));
     this.speed+=(unit(s.speed/86)-this.speed)*(1-Math.exp(-4*DT));
   }

@@ -12,6 +12,8 @@ for(const v of venues)test(v.name+' · 教练示范靠轮胎循线通过整圈�
   let error=0,peak=0,count=0,brakes=0,shifts=0,out=0,last=1,worst=0;
   console.log('Brake zones',v.id,plan.zones.map(z=>[z.turn,Math.round(z.start),z.gears.map(x=>x.gear).join('')]));
   assert.ok(plan.zones.length>=3 && plan.zones.some(z=>z.gears.length>1));
+  assert.ok(plan.launch.length>=3 && plan.launch[0].start>=plan.zones[0].start);
+  console.log('Teaching start',v.id,plan.launch[0].start,plan.zones[0].start);
   assert.ok(lessonAt(game));
   for(let i=0;i<240*235 && !game.last && !game.hits;i++){
     game.step({throttle:i===0?1:0,axis:0});
@@ -28,7 +30,7 @@ for(const v of venues)test(v.name+' · 教练示范靠轮胎循线通过整圈�
   }
   console.log('Demo lap',v.id,JSON.stringify({distance:game.distance,mean:error/count,peak,worst,out,brakes,shifts,hits:game.hits,lap:game.last}));
   assert.ok(game.last && !game.last.valid && !game.best && !game.hits && !out);
-  assert.ok(brakes>200 && shifts>=3 && error/count<1.2);
+  assert.ok(brakes>200 && shifts>=3 && error/count<.55 && peak<2.5);
 });
 
 test('循线保留踏板和拨片，转向立即接管，自动示范可以用制动退出',()=>{
