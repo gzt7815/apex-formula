@@ -4,6 +4,7 @@ import { DrivingSession } from '../src/session.js';
 import { venues,venue } from '../src/venues.js';
 import { lessonAt } from '../src/instructor.js';
 import { garage } from '../src/garage.js';
+import { PhysicsClock } from '../src/clock.js';
 
 for(const v of venues)test(v.name+' · 教练示范靠轮胎循线通过整圈，示范不写个人纪录',()=>{
   const game=new DrivingSession('beginner',venue(v.id));
@@ -45,4 +46,21 @@ test('循线保留踏板和拨片，转向立即接管，自动示范可以用�
   game.setLesson('demo');
   game.step({brake:.25});
   assert.equal(game.lesson,'coach');
+  assert.match(game.feedback.current,/制动接管/);
 });
+
+for(const [id,car,lesson] of [['shanghai',1,'demo'],['monza',2,'follow']]){
+  test(garage[car].name+' · '+id+' · 同一帧多个物理步内持续循线',()=>{
+    const game=new DrivingSession('beginner',venue(id),garage[car]);
+    const clock=new PhysicsClock(game);
+    game.setLesson(lesson);
+    let peak=0;
+    for(let frame=0;frame<60*210 && !game.last && !game.hits;frame++){
+      clock.advance(1/60,{axis:0,steer:0,throttle:lesson==='follow'||frame<1?1:0,brake:0,upshift:false,downshift:false});
+      if(game.pose.d>75)peak=Math.max(peak,Math.abs(game.pose.offset-game.line.at(game.pose.d).offset));
+    }
+    console.log('Assisted lap',id,game.vehicle.name,lesson,game.lesson,peak,game.hits,game.last);
+    assert.equal(game.lesson,lesson);
+    assert.ok(game.last && !game.last.valid && !game.best && !game.hits && peak<2.5);
+  });
+}

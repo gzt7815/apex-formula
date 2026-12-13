@@ -399,15 +399,18 @@ function start(input,config){
     if(padNeedsNeutral && !pad.steer && !pad.throttle && !pad.brake &&
       !pad.overtake && !pad.drs && !pad.upshift && !pad.downshift) padNeedsNeutral=false;
     const digital=Number(held('KeyA','ArrowLeft'))-Number(held('KeyD','ArrowRight'));
+    // Once the keyboard or a touch button has control, an idle controller
+    // must not override a lesson with a stale trigger or stick position.
+    const usePad=input.active && !padNeedsNeutral;
     const controls={
-      axis:!digital && !padNeedsNeutral && pad.steer ? null : digital,
-      steer:padNeedsNeutral?0:pad.steer,
-      throttle:held('KeyW','ArrowUp')?1:padNeedsNeutral?0:pad.throttle,
-      brake:held('KeyS','ArrowDown','Space')?1:padNeedsNeutral?0:pad.brake,
-      overtake:(!padNeedsNeutral&&pad.overtake)||held('ShiftLeft','ShiftRight'),
-      drs:drs||(!padNeedsNeutral&&pad.drs),
-      upshift:upshift||(!padNeedsNeutral&&pad.upshift),
-      downshift:downshift||(!padNeedsNeutral&&pad.downshift),
+      axis:!digital && usePad && pad.steer ? null : digital,
+      steer:usePad?pad.steer:0,
+      throttle:held('KeyW','ArrowUp')?1:usePad?pad.throttle:0,
+      brake:held('KeyS','ArrowDown','Space')?1:usePad?pad.brake:0,
+      overtake:(usePad&&pad.overtake)||held('ShiftLeft','ShiftRight'),
+      drs:drs||(usePad&&pad.drs),
+      upshift:upshift||(usePad&&pad.upshift),
+      downshift:downshift||(usePad&&pad.downshift),
     };
     lastSteer=controls.axis??controls.steer??0;
     const onGrid=!session.started;

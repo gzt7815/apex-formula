@@ -263,9 +263,12 @@ export class DrivingSession {
     if(this.training?.result)return;
     const paddle=!!input.upshift!==!!input.downshift;
     if(this.assisted) {
-      const takeOver=input.axis || Math.abs(input.steer||0)>.08 ||
-        (this.lesson==='demo' && (input.brake>.025 || paddle));
-      if(takeOver)this.setLesson('coach');
+      const turning=Math.abs(input.axis||0)>.08 || Math.abs(input.steer||0)>.08;
+      const reason=turning?'转向':this.lesson!=='demo'?'':paddle?'拨片':input.brake>.06?'制动':'';
+      if(reason) {
+        this.setLesson('coach');
+        this.feedback.alert(this.state,reason+'接管 · 已切换至自主练习',3,1.9);
+      }
       else if(this.started || input.throttle>0)input=instructor(this,input);
     }
     if(paddle) this.gearChosen=true;
