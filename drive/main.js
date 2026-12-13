@@ -1,0 +1,208 @@
+import { DrivingSession } from '../src/session.js';
+import { GamepadDriver, PhysicsClock } from '../src/index.js';
+import { angle } from '../src/circuit.js';
+import { entrySpeed } from '../src/assists.js';
+import { apex } from '../model/parts/studio.js';
+import { createView } from './render.js';
+import { soundEngine } from './sound.js';
+
+const $=id=>document.getElementById(id);
+const write=(id,value)=>{if($(id).textContent!==String(value)) $(id).textContent=value;};
+const two=n=>String(n).padStart(2,'0');
+function stamp(seconds){
+  if(seconds==null) return '—:——.———';
+  const ms=Math.floor(seconds*1000);
+  return Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0');
+}
+
+function instruments(session) {
+  const {track}=session;
+  apex($('logo').getContext('2d'),235,50,470,100,'#ffffff');
+  const path=[];
+  for(let d=0;d<track.length;d+=9) {
+    const p=track.at(d);
+    path.push((d?'L':'M')+p.x+' '+(-p.y));
+  }
+  for(const id of ['outline','route','progress']) $(id).setAttribute('d',path.join(' ')+'Z');
+  $('progress').setAttribute('pathLength',track.length);
+  const lamps=Array.from({length:16},()=>$('rev').appendChild(document.createElement('i')));
+  const sectors=document.querySelectorAll('.sectors i');
+  const modes=[...document.querySelectorAll('[data-mode]')];
+  let notice='',until=0,lap=1,saved=null;
+  const key='apex.yunling.best.';
+  function message(value,duration=2.2) {
+    notice=value;until=session.elapsed+duration;
+  }
+  function select(mode) {
+    session.setMode(mode);
+    modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+    const easy=mode==='beginner';
+    write('help',easy?'系统辅助减速。入弯按住对应方向键，出弯松开。摇杆由你直接控制方向。':
+      '自己判断刹车点和转向幅度。保留自动换挡、防抱死和中等牵引力控制。');
+    write('assist',easy?'入门辅助 · 入弯按住方向，出弯松开':'标准驾驶 · 自主制动');
+    saved=null;
+    try { saved=Number(localStorage.getItem(key+mode)) || null; } catch {}
+    session.best=saved;
+  }
+  modes.forEach(b=>b.onclick=()=>{
+    if(session.mode!==b.dataset.mode) {
+      select(b.dataset.mode);
+      if(session.started) session.invalid=true;
+    }
+  });
+  select(session.mode);
+  function update(){
+    const {state:s,pose:p,elapsed,invalid}=session;
+    const sector=track.sector(p.d);
+    if(session.lap>lap && session.last) {
+      message('上一圈  '+stamp(session.last.time)+(session.last.valid?'':'  ·  无效圈'),4);
+      if(session.best && session.best!==saved){
+        saved=session.best;
+        try {localStorage.setItem(key+session.mode,saved);} catch {}
+      }
+    }
+    lap=session.lap;
+    write('lap','LAP '+two(lap));
+    write('time',stamp(elapsed-session.lapStart));
+    write('valid',invalid?'本圈无效':'最佳圈速');
+    $('valid').style.color=invalid?'#ffa176':'';
+    write('best',stamp(session.best));
+    sectors.forEach((el,i)=>el.classList.toggle('on',i<sector));
+    write('section','S'+sector);
+    write('meters',(p.d/1000).toFixed(2)+' / '+(track.length/1000).toFixed(2)+' KM');
+    $('progress').setAttribute('stroke-dasharray',p.d+' '+track.length);
+    $('dot').setAttribute('cx',s.x);
+    $('dot').setAttribute('cy',-s.y);
+    write('gear',s.gear);write('speed',Math.round(3.6*s.speed));
+    write('charge',Math.round(s.charge*100)+'%');
+    $('power').firstElementChild.style.transform='scaleX('+s.charge+')';
+    $('brake').style.transform='scaleX('+s.brake+')';
+    $('gas').style.transform='scaleX('+s.throttle+')';
+    $('drs').className=s.drs?'open':s.drsAvailable?'ready':'';
+    lamps.forEach((el,i)=>el.style.background=s.rpm>3200+i*594 ?
+      (i<6?'#49e9b4':i<12?'#ff5e36':'#928dff'):'');
+    const b=track.next(p.d), gap=track.gap(p.d,b);
+    const target=Math.round(entrySpeed(b.radius*.81)*3.6);
+    const slow=gap<Math.max(0,(s.speed**2-(target/3.6)**2)/26+s.speed*.28);
+    $('call').hidden=gap>370;
+    write('arrow',b.side>0?'↰':'↱');
+    write('bend','T'+b.label+'   '+(gap?Math.ceil(gap/5)*5+' M':(b.side>0?'左弯':'右弯')));
+    write('advice',(s.aids.autoBrake>.01?'辅助制动':slow?'减速':'建议')+'  '+target+' km/h');
+    $('advice').style.color=slow?'#ff975d':'';
+    const off=Math.abs(p.offset)>9.35, wrong=Math.abs(angle(s.heading-p.heading))>1.67;
+    write('message',elapsed<until?notice:!s.fuel?'燃油耗尽 · 请重新起跑':
+      off?'驶离赛道 · 按 R 复位':wrong?'逆向行驶 · 按 R 复位':'');
+    $('prompt').hidden=session.started;
+    write('details','云岭  ·  '+(track.length/1000).toFixed(2)+' km  ·  17 弯  ·  '+s.fuel.toFixed(1)+' kg 燃油');
+  }
+  return {update,message};
+}
+
+function start(){
+  const session=new DrivingSession(),clock=new PhysicsClock(session);
+  const driver=new GamepadDriver(),audio=soundEngine(),hud=instruments(session);
+  const view=createView($('road'),session.track);
+  let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false;
+  const keys=new Set(),touches=new Map();
+  const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c));
+  function clear(){
+    keys.clear();touches.clear();drs=false;
+    for(const el of document.querySelectorAll('.held')) el.classList.remove('held');
+    driver.stopFeedback();clock.reset();
+    audio.mix(session.state,false);
+    previous=0;
+  }
+  function pause(on) {
+    clear();paused=on;
+    $('menu').hidden=!on;
+    if(!on) {if(sound)audio.unlock();dirty=true;}
+    $('resume').blur();
+    hud.update();
+  }
+  $('pause').onclick=()=>pause(true);
+  $('resume').onclick=()=>pause(false);
+  $('showroom').onclick=()=>{location.hash='showroom';};
+  $('full').hidden=!document.fullscreenEnabled;
+  $('full').onclick=async()=>{
+    try { if(document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen(); }
+    catch { $('full').hidden=true; }
+  };
+  $('restart').onclick=()=>{
+    session.restart();hud.message('',0);
+    pause(false);
+  };
+  $('sound').onclick=()=>{
+    sound=!sound;
+    if(sound) audio.unlock();
+    audio.mix(session.state,sound && session.started && !paused);
+    $('sound').setAttribute('aria-pressed',sound);
+  };
+  $('camera').onclick=()=>{mode=(mode+1)%3;dirty=true;};
+  $('recover').onclick=()=>{
+    clear();session.recover();dirty=true;
+    hud.message('已回到赛道',1.4);
+  };
+  const driveKeys=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyX'];
+  addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey) return;
+    if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
+    if(paused) return;
+    if(driveKeys.includes(e.code)){
+      e.preventDefault();
+      if(!e.repeat) {
+        keys.add(e.code);
+        if(e.code==='KeyX') drs=true;
+        if(sound) audio.unlock();
+      }
+    }
+    if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover'}[e.code])?.click();
+  });
+  addEventListener('keyup',e=>keys.delete(e.code));
+  for(const b of document.querySelectorAll('[data-input]')){
+    b.onpointerdown=e=>{
+      e.preventDefault();b.setPointerCapture(e.pointerId);
+      touches.set(e.pointerId,b.dataset.input);b.classList.add('held');
+      if(sound) audio.unlock();
+    };
+    b.onpointerup=b.onlostpointercapture=b.onpointercancel=e=>{
+      touches.delete(e.pointerId);
+      b.classList.toggle('held',held(b.dataset.input));
+    };
+  }
+  const away=()=>{ if(session.started) pause(true);else clear(); };
+  addEventListener('blur',away);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)away();});
+  addEventListener('resize',()=>{view.resize();dirty=true;});
+  function frame(now) {
+    const dt=previous?Math.max(0,(now-previous)*.001):0;previous=now;
+    if(!paused) {
+      const pad=driver.poll();
+      const digital=Number(held('KeyA','ArrowLeft'))-Number(held('KeyD','ArrowRight'));
+      const controls={
+        axis:!digital && pad.steer ? null : digital,steer:pad.steer,
+        throttle:held('KeyW','ArrowUp')?1:pad.throttle,
+        brake:held('KeyS','ArrowDown','Space')?1:pad.brake,
+        overtake:pad.overtake||held('ShiftLeft','ShiftRight'),drs:drs||pad.drs,
+      };
+      if(session.started || controls.throttle>0) {
+        clock.advance(dt,controls);
+        drs=false;
+        driver.feedback(session.state,.72,now);
+        audio.mix(session.state,sound);
+      }
+    }
+    if(dirty || (!paused && session.started)) {
+      view.draw(session,mode,dt,dirty);
+      hud.update();dirty=false;
+      $('loading')?.remove();$('hud').hidden=false;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+try { start(); } catch(error) {
+  console.error(error);
+  $('loading').innerHTML='赛道载入失败，请使用支持 WebGL 2 的浏览器。<a href="#showroom">赛车展厅</a>';
+}

@@ -11,7 +11,7 @@ try {
   const errors=[];
   page.on('console',m=>{if(['error','warning'].includes(m.type())){console.log(m.text().slice(0,700));if(m.type()==='error')errors.push(m.text())}});
   page.on('pageerror',e=>{errors.push(e.message);console.log(e)});
-  await openSite(page);
+  await openSite(page,'#showroom');
   await page.waitForSelector('#loading',{state:'detached',timeout:60000});
   await page.waitForSelector('#studio canvas',{state:'visible'});
   async function shot(name){

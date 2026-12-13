@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Circuit, angle } from '../src/circuit.js';
+import { DrivingSession } from '../src/session.js';
+import { PhysicsClock, DT } from '../src/index.js';
+
+test('云岭路线闭合，投影和坡度连续，两段开翼区可用',()=>{
+  const track=new Circuit();
+  console.log('Circuit metres',track.length,'bends',track.bends.length,'turns',track.turns.map(b=>[b.id,Math.round(b.start)]));
+  assert.ok(track.length>5500);
+  assert.equal(track.bends.length,17);
+  assert.ok(track.inDRS(180) && !track.inDRS(790));
+  assert.ok(track.zones.every(([a,b])=>b>a));
+  for(let d=0;d<track.length;d+=4.7){
+    const q=track.at(d,6);
+    const p=track.project(q.x,q.y);
+    assert.ok(Math.abs(p.d-d)<1e-5 || Math.abs(p.d-d)>track.length-1e-5,'projection at '+d);
+    assert.ok(Math.abs(p.offset-6)<.0001 && Math.abs(p.slope)<.06);
+    const next=track.at(d+.01,6);
+    assert.ok(Math.hypot(next.x-q.x,next.y-q.y)<.012);
+    assert.ok(Math.abs(angle(next.heading-q.heading))<.0003);
+  }
+});
+
+function drive(session,input,seconds) {
+  for(let i=0;i<Math.round(seconds/DT);i++) session.step(input);
+}
+
+test('键盘直道小幅修正与制动，换帧率不改变结果',()=>{
+  function run(fps){
+    const session=new DrivingSession(),clock=new PhysicsClock(session);
+    for(let i=0;i<fps*7;i++) clock.advance(1/fps,{throttle:1,axis:0});
+    const speed=session.state.speed;
+    assert.ok(speed>49 && session.state.drs);
+    for(let i=0;i<fps/10;i++) clock.advance(1/fps,{throttle:1,axis:-1});
+    for(let i=0;i<fps;i++) clock.advance(1/fps,{throttle:1,axis:0});
+    const {offset}=session.pose;
+    console.log('Tap 100 ms',{fps,kmh:speed*3.6,offset,heading:session.state.heading});
+    assert.ok(offset<-.02 && offset>-4);
+    for(let i=0;i<fps;i++) clock.advance(1/fps,{brake:1,axis:0});
+    assert.ok(session.state.speed<speed-10 && !session.state.drs);
+    return session.state.x;
+  }
+  assert.ok(Math.abs(run(30)-run(120))<1e-6);
+});
+
+test('分轮路肩高度、护墙碰撞、复位和反向过线',()=>{
+  const game=new DrivingSession('standard');
+  drive(game,{throttle:1},3);
+  const q=game.track.at(game.track.bends[0].start+30,7.85);
+  Object.assign(game.state,{x:q.x,y:q.y,heading:q.heading});
+  game.pose=game.track.project(q.x,q.y);
+  const road=game.sample();
+  assert.deepEqual(road.material,['kerb','asphalt','kerb','asphalt']);
+  assert.ok(road.height[0]>.01 && road.height[1]===0);
+  game.restart();
+  drive(game,{throttle:1,axis:1},5);
+  assert.ok(game.hits>0 && game.invalid);
+  const d=game.pose.d;
+  game.recover();
+  assert.equal(game.state.speed,0);
+  assert.ok(Math.abs(game.pose.d-d)<.001 && Math.abs(game.pose.offset)<1e-6);
+  assert.equal(game.lap,1);
+  game.restart();
+  game.state.heading=Math.PI;
+  drive(game,{throttle:1},1);
+  assert.ok(game.distance<0 && game.lap===1);
+  game.recover();
+  drive(game,{throttle:1},2);
+  assert.ok(game.distance>0 && game.lap===1 && game.last===null);
+});
+
+test('入门键盘整圈，只按方向和油门，检查每个弯道和计时',()=>{
+  const game=new DrivingSession();
+  const track=game.track;
+  let maxOffset=0,top=0,min=400,braking=0,turn=0;
+  const throttle={throttle:1,axis:0};
+  const rows=[];
+  for(let frame=0;frame<60*260 && game.lap===1;frame++) {
+    const d=game.pose.d, b=track.next(d);
+    const gap=track.gap(d,b);
+    throttle.axis=gap<game.state.speed*.19?b.side:0;
+    for(let i=0;i<4;i++) game.step(throttle);
+    const speed=game.state.speed*3.6;
+    if(throttle.axis && turn!==b.id) {
+      turn=b.id;
+      rows.push([turn,Math.round(speed),game.pose.offset.toFixed(2)]);
+    }
+    if(turn) min=Math.min(min,speed);
+    maxOffset=Math.max(maxOffset,Math.abs(game.pose.offset));
+    top=Math.max(top,speed);
+    if(game.state.aids.autoBrake>.01) braking++;
+    if(game.invalid || !Number.isFinite(speed)) {
+      console.log('Loss of line',frame,d,game.pose,game.state.heading,game.state.yawRate,speed);
+      break;
+    }
+  }
+  console.log('Lap report',JSON.stringify({rows,top,min,maxOffset,braking,lap:game.last}));
+  assert.equal(game.lap,2);
+  assert.ok(game.last.valid && game.best>65 && game.best<260 && top>250 && braking>60);
+});

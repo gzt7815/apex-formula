@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="revision" content="REVISION">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:,">
+<title>APEX Formula · 云岭试车场</title>
+<style>/*STYLE*//*DRIVE*/</style>
+</head>
+<body>
+<main id="road" aria-label="云岭试车场"></main>
+<div id="hud" hidden>
+  <header>
+    <section id="timing">
+      <div class="bar"><canvas id="logo" width="470" height="100" aria-label="APEX"></canvas><span id="track">云岭试车场</span></div>
+      <div class="time"><em id="lap">LAP 01</em><strong id="time">0:00.000</strong></div>
+      <div class="record"><span id="valid">最佳圈速</span><b id="best">—:——.———</b></div>
+      <div class="sectors"><i></i><i></i><i></i></div>
+    </section>
+    <div class="tools">
+      <button id="sound" title="声音 M" aria-label="引擎声音" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9q3 3 0 6M19 6q6 6 0 12"/><path class="slash" d="M3 3L21 21"/></svg></button>
+      <button id="camera" title="切换视角 C" aria-label="切换视角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button id="recover" title="回到赛道 R" aria-label="回到赛道"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg></button>
+      <button id="pause" title="暂停与设置 Esc" aria-label="暂停与设置"><svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M8 6v12M16 6v12"/></svg></button>
+    </div>
+  </header>
+  <div id="call" hidden><b id="arrow"></b><span><strong id="bend"></strong><small id="advice"></small></span></div>
+  <div id="message" role="status"></div>
+  <aside id="chart">
+    <svg id="map" viewBox="-780 -1225 1760 1310" aria-label="赛道位置">
+      <path id="outline"/><path id="route"/><path id="progress"/><circle id="start" r="25"/><circle id="dot" r="50"/>
+    </svg>
+    <div><strong id="section">S1</strong><span id="meters"></span></div>
+  </aside>
+  <div id="prompt">
+    <div class="desktop"><kbd>W</kbd> 加速 <kbd>S</kbd> 制动 <kbd>A</kbd><kbd>D</kbd> 转向 <kbd>C</kbd> 视角</div>
+    <div class="mobile">按住油门起步</div>
+    <small id="assist"></small>
+  </div>
+  <section id="dash">
+    <div id="rev"></div>
+    <div class="numbers"><em id="gear">1</em><strong id="speed">0</strong><small>KM/H</small></div>
+    <div class="energy"><b id="drs">DRS</b><div id="power"><i></i></div><span id="charge">100%</span></div>
+    <div class="pedals"><i><b id="brake"></b></i><i><b id="gas"></b></i></div>
+  </section>
+  <div id="touch"><div><button data-input="KeyA" aria-label="左转">‹</button><button data-input="KeyD" aria-label="右转">›</button></div><div><button data-input="KeyS">制动</button><button data-input="KeyW">油门</button></div></div>
+  <div id="menu" hidden>
+    <section>
+      <div class="kicker">APEX &nbsp; / &nbsp; TEST SESSION</div>
+      <h1>已暂停</h1>
+      <p id="details"></p>
+      <div id="modes"><button data-mode="beginner">入门辅助</button><button data-mode="standard">标准驾驶</button></div>
+      <p id="help"></p>
+      <p class="desktop">W / S 加速与制动 · A / D 转向 · 方向键亦可<br>C 视角 · R 回到赛道 · X 开翼 · Shift 超车<br>手柄左摇杆转向，RT 加速，LT 制动</p>
+      <div class="options"><button id="restart">重新起跑</button><button id="showroom">赛车展厅</button><button id="full">全屏</button></div>
+      <button id="resume">继续驾驶</button>
+    </section>
+  </div>
+</div>
+<div id="loading" role="status">正在载入云岭试车场…</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

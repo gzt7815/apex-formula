@@ -1,0 +1,42 @@
+import { chromium } from 'playwright';
+import { openSite } from './live.mjs';
+import assert from 'node:assert/strict';
+
+const browser=await chromium.launch({headless:true,channel:'chrome',args:['--enable-unsafe-swiftshader']});
+try {
+  const page=await browser.newPage({viewport:{width:1280,height:780},hasTouch:true});
+  const errors=[];
+  page.on('pageerror',e=>{console.log(e);errors.push(e.message);});
+  page.on('console',m=>{if(m.type()==='error'){console.log(m.text());errors.push(m.text());}});
+  await openSite(page);
+  await page.waitForSelector('#hud',{timeout:60000});
+  await page.waitForSelector('#road canvas');
+  assert.equal(await page.textContent('#speed'),'0');
+  await page.keyboard.down('w');
+  await page.waitForFunction(()=>+document.querySelector('#speed').textContent>=30,null,{timeout:60000});
+  await page.keyboard.up('w');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#menu');
+  const paused=await page.textContent('#time');
+  await page.click('[data-mode="standard"]');
+  assert.equal(await page.textContent('#time'),paused);
+  await page.click('#resume');
+  await page.keyboard.press('c');
+  await page.keyboard.down('s');
+  await page.waitForFunction(()=>+document.querySelector('#speed').textContent<5);
+  await page.keyboard.up('s');
+  await page.keyboard.press('r');
+  await page.waitForFunction(()=>+document.querySelector('#speed').textContent===0);
+  await page.click('#pause');
+  await page.click('#restart');
+  await page.setViewportSize({width:390,height:844});
+  const rect=await page.locator('[data-input=KeyW]').boundingBox();
+  assert.ok(rect && rect.x+rect.width<=390 && rect.y+rect.height<=844);
+  const cdp=await page.context().newCDPSession(page);
+  const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  await touch('touchStart',[{x:rect.x+12,y:rect.y+12}]);
+  await page.waitForFunction(()=>+document.querySelector('#speed').textContent>=10);
+  await touch('touchEnd',[]);
+  console.log('线上驾驶、刹车、暂停、设置、复位及触屏油门通过',paused);
+  assert.deepEqual(errors,[]);
+} finally { await browser.close(); }

@@ -2,6 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { apex } from './parts/studio.js';
+import { contacts } from './contacts.js';
 import { createCar } from './car.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
@@ -10,40 +11,6 @@ function drawLogo(dark) {
   const g=$('wordmark').getContext('2d');
   g.clearRect(0,0,564,120);
   apex(g,282,60,564,120,dark?'#fff':'#141518');
-}
-
-function contacts() {
-  const canvas=document.createElement('canvas');
-  canvas.width=1536;
-  canvas.height=1024;
-  const g=canvas.getContext('2d');
-  g.translate(768,512);
-  g.scale(170,170);
-  function patch(x,z,a,b,alpha) {
-    g.save();g.translate(x,z);g.scale(a,b);
-    const grad=g.createRadialGradient(0,0,0,0,0,1);
-    for(const [p,v] of [[0,1],[.34,.8],[.63,.36],[.9,.035],[1,0]])
-      grad.addColorStop(p,'rgba(13,13,16,'+alpha*v+')');
-    g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore();
-  }
-  patch(-.08,0,3.95,1.9,.24);
-  patch(-.25,0,2.8,1.28,.63);
-  patch(-.44,0,2.2,1.05,.85);
-  patch(2.44,0,.65,1.38,.32);
-  patch(2.54,0,.36,1.15,.29);
-  for (const sign of [-1,1]) {
-    for(const [x,z,r] of [[1.49,.82,.18],[-2.09,.775,.225]]) {
-      patch(x,sign*z,.56,.54,.38);
-      patch(x,sign*z,.29,r*1.6,.75);
-      patch(x,sign*z,.13,r*1.29,.98);
-    }
-  }
-  const p=new T.Mesh(new T.PlaneGeometry(1536/170,1024/170),new T.MeshBasicMaterial({
-    map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false,toneMapped:false
-  }));
-  p.rotation.x=-Math.PI/2;
-  p.position.y=-.001;
-  return p;
 }
 
 async function start(){

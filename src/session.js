@@ -1,0 +1,147 @@
+import { FormulaCar } from './vehicle.js';
+import { CAR, DT, clamp, unit, approach } from './spec.js';
+import { Circuit, angle, wrap, HALF, KERB } from './circuit.js';
+import { TrackSurface } from './track.js';
+
+// A key is an on/off switch. Limit the rack rate for taps, and give a
+// sustained press progressively more lock. Analogue input bypasses this.
+export function keySteer(session,axis) {
+  const {state:s, pose:p, track, mode} = session;
+  const speed=s.speed;
+  const rack=.083+.375/(1+(speed/13)**2);
+  const lock=clamp((3.58*16/(speed*speed+128)+.024)/rack,.19,1);
+  const beginner=mode==='beginner';
+  let demand=axis*lock;
+  const heading=angle(s.heading-p.heading);
+  if(beginner && speed>5 && Math.abs(heading)<.53 && Math.abs(p.offset)<HALF+2) {
+    const look=clamp(speed*.42,6,31);
+    const ahead=track.at(p.d+look);
+    const turn=angle(ahead.heading-p.heading);
+    const k=turn/look;
+    // Driver must select and hold the bend. A matching key requests a
+    // radius, with feedback for line error and tyre slip, through the rack.
+    // No steering into a bend from neutral, no edits to position or velocity.
+    if(axis && (axis*turn>.003 || axis*p.k>0)) {
+      const curve=.38*p.k+.62*k;
+      const error=heading+clamp(s.sideslip,-.12,.12);
+      const span=Math.max(12,speed*.63);
+      const correction=-1.9*error/span-1.6*p.offset/(span*span);
+      const desired=curve+clamp(correction,-.013,.013);
+      demand=clamp((CAR.wheelbase*desired + .023*(speed*desired-s.yawRate))/rack,-1,1);
+    } else if(!axis && !p.k && Math.abs(heading)<.21) {
+      const span=Math.max(16,speed*.72);
+      demand=clamp(-CAR.wheelbase*(2.1*(heading+s.sideslip)/span+1.65*p.offset/span**2)/rack,-.31,.31);
+    }
+  }
+  const rate=(!axis || demand*session.rack<0) ? 6 : (1.15+1.6*lock);
+  session.rack=approach(session.rack,demand,DT*rate);
+  return session.rack;
+}
+
+export class DrivingSession {
+  constructor(mode='beginner',track=new Circuit()) {
+    this.track=track;
+    this.mode=mode;
+    this.best=null;
+    this.restart();
+  }
+  get state() { return this.car.state; }
+  restart() {
+    this.car=new FormulaCar({assists:this.mode, fuel:24});
+    this.surface=new TrackSurface({length:this.track.length,width:2*HALF,rubber:.18});
+    this.road={surface:this.surface,session:'qualifying',height:[],material:[],corners:[]};
+    this.distance=this.lapStart=this.rack=this.elapsed=0;
+    this.lap=1;
+    this.last=null;
+    this.invalid=false;
+    this.started=false;
+    this.hits=0;
+    this.pose=this.track.at(0);
+  }
+  setMode(mode) {
+    this.car.setAssists(mode);
+    this.mode=mode;
+    this.rack=0;
+  }
+  recover() {
+    const q=this.pose;
+    this.car.reset();
+    Object.assign(this.state,{x:q.x,y:q.y,heading:q.heading,lap:this.lap});
+    this.rack=0;
+    this.pose=this.track.at(q.d);
+    this.invalid ||= this.started;
+  }
+  sample() {
+    const {track,road,pose:p,state:s}=this;
+    const a=s.heading-p.heading, c=Math.cos(a), sn=Math.sin(a);
+    road.distance=p.d;
+    road.offset=p.offset;
+    road.drsZone=track.inDRS(p.d);
+    road.lap=this.lap;
+    road.grade=Math.atan(p.slope*c);
+    road.bank=Math.atan(p.slope*sn);
+    road.roughness=p.d>track.sectors[2]+100 && p.d<track.sectors[2]+290 ? .78 : .065;
+    for(const [i,w] of s.wheels.entries()) {
+      const x=w.x*c-w.y*sn, y=p.offset+w.x*sn+w.y*c;
+      const d=p.d+x/(1-p.k*y);
+      const mat=road.material[i]=track.material(d,y);
+      road.height[i]=mat==='kerb' ? .029*(.83-.17*Math.cos(d*Math.PI))
+        *unit(Math.min(Math.abs(y)-HALF,KERB-Math.abs(y))/.25) : 0;
+    }
+    road.corners.length=0;
+    if(c>.5 && this.car.assists.braking!=='off') {
+      for(const bend of track.turns) {
+        const distance=track.gap(p.d,bend);
+        if(distance<460) road.corners.push({distance,radius:bend.radius*.81});
+      }
+    }
+    return road;
+  }
+  collide() {
+    const {pose:p,state:s}=this;
+    const a=s.heading-p.heading, sn=Math.sin(a), c=Math.cos(a);
+    const side=Math.sign(p.offset);
+    const limit=this.track.wall(p.d)-1.02*Math.abs(c)-3.28*Math.abs(sn)-.12;
+    if(Math.abs(p.offset)<=limit) return;
+    p.offset=side*limit;
+    s.x=p.x-p.s*p.offset;
+    s.y=p.y+p.c*p.offset;
+    const normal=(sn*s.u+c*s.v)*side;
+    if(normal<=0) return;
+    if(normal>1) {
+      this.hits++;
+      this.car.impact(sn*side>0?'frontWing':'rearWing',normal);
+    }
+    const tangent=(c*s.u-sn*s.v)*.985;
+    s.u=tangent*c-.15*side*normal*sn;
+    s.v=-tangent*sn-.15*side*normal*c;
+    s.speed=Math.hypot(s.u,s.v);
+    s.yawRate*=.55;
+    this.invalid=true;
+  }
+  step(input={}) {
+    if(!this.started && !(input.throttle>0)) return;
+    this.started=true;
+    const state=this.state, track=this.track;
+    const steer=input.axis!=null ? keySteer(this,input.axis) : input.steer;
+    const old=this.pose.d;
+    this.surface.advance();
+    this.car.step({...input,steer},this.sample());
+    this.elapsed+=DT;
+    this.pose=track.project(state.x,state.y,old);
+    this.collide();
+    const d=this.pose.d;
+    const delta=wrap(d-old+track.length/2,track.length)-track.length/2;
+    this.distance+=delta;
+    if(Math.abs(this.pose.offset)>KERB) this.invalid=true;
+    // Unwrapped signed travel prevents reverse crossings or repeated resets
+    // near the timing line from granting a lap or refreshing energy quotas.
+    if(this.distance>=this.lap*track.length-1e-7 && delta>0) {
+      this.last={time:this.elapsed-this.lapStart,valid:!this.invalid};
+      if(!this.invalid) this.best=Math.min(this.best ?? Infinity,this.last.time);
+      this.lapStart=this.elapsed;
+      this.invalid=false;
+      this.lap++;
+    }
+  }
+}

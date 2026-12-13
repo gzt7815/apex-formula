@@ -160,17 +160,21 @@ export function rearWing(car,m) {
     const [a,b]=crown(k);
     return [mix(-2.274+.029*k,-2.506-.049*k,t),mix(a,b,t*t)-.005*Math.sin(Math.PI*t),z];
   },.021,84);
-  const flap=foil(o,m.black,(u,t)=>{
+  const pivot=group(o,'DRS hinge');
+  pivot.position.set(-2.65,.92,0);
+  const wing=group(pivot,'Movable upper flap');
+  wing.position.copy(pivot.position).negate();
+  const flap=foil(wing,m.black,(u,t)=>{
     const z=(u-.5)*.93;
     const start=crown(Math.abs(z))[1]+.018;
     const notch=.009*Math.max(0,1-Math.abs(z)/.014);
     return [mix(-2.485-.049*Math.abs(z),-2.683+notch,t),mix(start,.949-notch,.79*t+.21*t*t),z];
   },.012,78);
-  patch(o,m.orange,70,2,(u,v)=>flap(u,.933+.067*v,1,.0018));
-  patch(o,sponsor,48,12,(u,v)=>flap(.048+u*.904,.119+.746*v,-1,.0016));
+  patch(wing,m.orange,70,2,(u,v)=>flap(u,.933+.067*v,1,.0018));
+  patch(wing,sponsor,48,12,(u,v)=>flap(.048+u*.904,.119+.746*v,-1,.0016));
 
   for(const s of S) {
-    patch(o,sponsor,28,10,(u,v)=>flap(.5+.264*s+(.5-u)*.312,.15+.578*v,1,.0019));
+    patch(wing,sponsor,28,10,(u,v)=>flap(.5+.264*s+(.5-u)*.312,.15+.578*v,1,.0019));
     const edge=(u,v,offset=0)=>{
       const x=mix(-2.399+.142*v,-2.723-.05*v,u);
       const y=mix(.417+.028*u,.802+.007*u,v);

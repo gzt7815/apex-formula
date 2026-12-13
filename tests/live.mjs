@@ -47,9 +47,9 @@ registerHooks({
   }
 });
 
-export async function openSite(page) {
-  const response = await page.goto(site + revision);
+export async function openSite(page, hash='') {
+  const response = await page.goto(site + revision + hash);
   assert.equal(response.status(), 200);
-  assert.equal(page.url(), site + revision);
+  assert.equal(page.url(), site + revision + hash);
   assert.equal(await page.locator('meta[name="revision"]').getAttribute('content'), sha);
 }

@@ -1,9 +1,32 @@
+import { build } from 'esbuild';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 
-const sha = process.env.GITHUB_SHA;
+const sha=process.env.GITHUB_SHA;
 if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Missing GitHub revision');
-const viewer = await readFile('outputs/APEX-SF25.html', 'utf8');
-await mkdir('dist', { recursive: true });
-await writeFile('dist/index.html', viewer.replace('<head>',
-  '<head><meta name="revision" content="' + sha + '"><link rel="icon" href="data:,">'));
-await cp('src', 'dist/src', { recursive: true });
+const read=file=>readFile(file,'utf8');
+const font=async (name,style)=>(await readFile('node_modules/@fontsource/'+name+'/files/'+name+'-latin-'+style+'.woff2')).toString('base64');
+const credits=await Promise.all(['three','@fontsource/rajdhani','@fontsource/barlow-condensed']
+  .map(name=>read('node_modules/'+name+'/LICENSE')));
+const studio=(await read('model/index.html')).split('<body>')[1].split('<script>')[0];
+const css=await read('model/style.css');
+const fonts=css.slice(0,css.indexOf(':root'))
+  .replace('BARLOW',await font('barlow-condensed','800-italic'))
+  .replace('RAJ',await font('rajdhani','600-normal'));
+// Both modes use the same car and renderer library in one revision-stamped page.
+// Only the selected mode creates a canvas and registers event handlers.
+const {outputFiles}=await build({stdin:{resolveDir:process.cwd(),contents:`
+  addEventListener('hashchange',()=>location.reload());
+  if(location.hash==='#showroom'){
+    document.title='APEX × SF-25 · 27 号赛车展厅';
+    document.querySelector('style').textContent=${JSON.stringify(fonts+css.slice(css.indexOf(':root')))};
+    document.body.innerHTML=${JSON.stringify(studio)};
+    import('./model/viewer.js');
+  } else import('./drive/main.js');`},
+  bundle:true,write:false,minify:true,format:'iife',legalComments:'none',target:'es2022'});
+const html=(await read('drive/index.html')).replace('REVISION',sha)
+  .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',await read('drive/style.css'))
+  .replace('/*BUNDLE*/',()=>outputFiles[0].text)
+  .replace('</body>',()=>'<script type="text/plain" id="licenses">'+credits.join('\n')+'</script></body>');
+await mkdir('dist',{recursive:true});
+await writeFile('dist/index.html',html);
+await cp('src','dist/src',{recursive:true});
