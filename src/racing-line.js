@@ -29,13 +29,25 @@ function solveOffsets(track) {
     if(before>30) anchor(b.start-Math.min(before*.35,42),-b.side,40,.012);
     if(after>30) anchor(b.end+Math.min(after*.33,40),-b.side,38,.011);
   });
+  // Join the outgoing and incoming sides across each straight. Start in
+  // fractions of usable width so a narrowing never places a knot off-road.
+  const seeds=nodes.flatMap((p,i)=>p.weight>0?[i]:[]);
+  seeds.forEach((start,i)=>{
+    const end=seeds[(i+1)%seeds.length],count=(end-start+n)%n||n;
+    const a=nodes[start],b=nodes[end];
+    const left=a.goal/a.weight/a.room,right=b.goal/b.weight/b.room;
+    for(let j=0;j<count;j++){
+      const p=nodes[(start+j)%n],t=j/count;
+      p.value=p.trial=p.room*(left+(right-left)*t*t*(3-2*t));
+    }
+  });
   // Minimise integrated squared curvature. Each chord's gradient includes
   // both heading change and length, so shrinking a hairpin isn't rewarded.
   // Accelerated projected descent on the cyclic chain, no fixed first knot.
-  for(let pass=0;pass<165;pass++){
+  for(let pass=0;pass<370;pass++){
     for(const p of nodes) {
       p.px=p.x-p.s*p.trial;p.py=p.y+p.c*p.trial;
-      p.g=p.weight*p.trial-p.goal;
+      p.g=(p.weight*p.trial-p.goal)*(pass<55?.2:pass<105?.012:.0003);
     }
     for(let i=0;i<n;i++){
       const a=nodes[i],b=nodes[(i+1)%n];
@@ -55,7 +67,7 @@ function solveOffsets(track) {
       b.g+=b.c*(uy-vy)-b.s*(ux-vx);
       c.g+=c.c*vy-c.s*vx;
     }
-    const momentum=pass<130?pass/(pass+4):0;
+    const momentum=pass<340?Math.min(.975,pass/(pass+4)):0;
     for(const p of nodes) {
       const x=clamp(p.trial-step*step*.026*p.g,-p.room,p.room);
       p.trial=clamp(x+momentum*(x-p.value),-p.room,p.room);

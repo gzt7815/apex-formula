@@ -39,7 +39,8 @@ export function keySteer(session,axis) {
       p.d>=b.end && p.d-b.end<speed*RELEASE_SECONDS);
     if(axis && (axis*turn>.003 || axis*p.k>0 || early || releasing)) {
       const target=session.line.at(p.d),future=session.line.at(p.d+look);
-      const fraction=session.guide==='off'?0:real?.66:.72;
+      const margin=track.halfWidth(p.d)-Math.abs(p.offset);
+      const fraction=session.guide==='off'?0:(real?.66:.38)*clamp(margin/3.7,0,1);
       const curvature=angle(future.direction-target.direction)/look;
       const centre=.38*p.k+.62*(k*axis>0?k:0);
       const curve=centre+fraction*(.38*target.curvature+.62*curvature-centre);
