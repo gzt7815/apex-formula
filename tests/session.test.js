@@ -107,16 +107,30 @@ test('入门键盘整圈，检查每个弯道和计时 · '+name,()=>{
 test('入门模式仍需玩家转向，标准模式不在弯前自动刹车',()=>{
   for(const mode of ['beginner','standard']){
     const game=new DrivingSession(mode);
-    let braking=false;
+    let braking=false, drift=0;
     while(game.pose.d<810 && game.elapsed<25) {
       game.step({throttle:1,axis:0});
       braking ||= game.state.aids.autoBrake>0;
+      if(game.pose.d<=game.track.turns[0].start) drift=Math.max(drift,Math.abs(game.pose.offset));
     }
+    console.log('Straight reference',JSON.stringify({mode,drift,heading:game.state.heading,kmh:game.state.speed*3.6}));
+    assert.ok(drift<.2 && game.pose.d>=810,mode+' uncommanded drift '+drift+' m');
     assert.equal(braking,mode==='beginner');
     assert.ok(Math.abs(game.state.heading)<.02);
     drive(game,{throttle:1,axis:0},1.5);
     assert.ok(game.invalid);
   }
+});
+
+test('主直道接地分区对称，第三段粗糙路面保留独立起伏',()=>{
+  const session=new DrivingSession('standard');
+  const {surface,track}=session;
+  assert.notEqual(surface.index(0,.795),surface.index(0,-.795));
+  const straight=session.sample();
+  assert.equal(straight.height[0],straight.height[1]);
+  assert.equal(straight.height[2],straight.height[3]);
+  session.pose=track.at(track.sectors[2]+160);
+  assert.ok(session.sample().roughness>.7);
 });
 
 test('连续两圈按屏幕时机操作，跨线后保留车况并刷新圈速',()=>{

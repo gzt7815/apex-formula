@@ -84,6 +84,7 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
  :root{--mobile:84px}
  .desktop{display:none!important}
  .mobile,#touch{display:flex!important}
+ #prompt .mobile{justify-content:center}
  #touch{position:absolute;left:max(var(--edge),env(safe-area-inset-left));bottom:var(--low);right:max(var(--edge),env(safe-area-inset-right));justify-content:space-between}
  #touch div{gap:10px}
  #touch button{height:65px;width:clamp(51px,17vw,89px);background:#111b2eca;border:1px solid #fffa;font-size:15px;border-radius:12px}

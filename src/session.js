@@ -52,7 +52,9 @@ export class DrivingSession {
   get state() { return this.car.state; }
   restart() {
     this.car=new FormulaCar({assists:this.mode, fuel:24});
-    this.surface=new TrackSurface({length:this.track.length,width:2*HALF,rubber:.18});
+    // Separate the two tyre paths. In a wide central strip, the second
+    // tyre would see the rubber deposited by the first in this same tick.
+    this.surface=new TrackSurface({length:this.track.length,width:2*HALF,strips:12,rubber:.18});
     this.road={surface:this.surface,session:'qualifying',height:[],material:[],corners:[]};
     this.distance=this.lapStart=this.rack=this.elapsed=0;
     this.lap=1;
@@ -84,13 +86,19 @@ export class DrivingSession {
     road.lap=this.lap;
     road.grade=Math.atan(p.slope*c);
     road.bank=Math.atan(p.slope*sn);
-    road.roughness=p.d>track.sectors[2]+100 && p.d<track.sectors[2]+290 ? .78 : .065;
+    // A neutral acceleration reference on the main straight: bumps span
+    // the full lane. Fade back into independent left/right roughness around
+    // the first and last corners. No special forces or heading correction.
+    const ends=Math.min(p.d-track.turns[0].start,track.turns.at(-1).end-p.d);
+    const smooth=1-unit(ends/50);
+    road.roughness=p.d>track.sectors[2]+100 && p.d<track.sectors[2]+290 ? .78 : .065*(1-smooth);
     for(const [i,w] of s.wheels.entries()) {
       const x=w.x*c-w.y*sn, y=p.offset+w.x*sn+w.y*c;
       const d=p.d+x/(1-p.k*y);
       const mat=road.material[i]=track.material(d,y);
-      road.height[i]=mat==='kerb' ? .029*(.83-.17*Math.cos(d*Math.PI))
-        *unit(Math.min(Math.abs(y)-HALF,KERB-Math.abs(y))/.25) : 0;
+      const crown=smooth*.00014*Math.sin(d*2*Math.PI*480/track.length);
+      road.height[i]=crown+(mat==='kerb' ? .029*(.83-.17*Math.cos(d*Math.PI))
+        *unit(Math.min(Math.abs(y)-HALF,KERB-Math.abs(y))/.25) : 0);
     }
     road.corners.length=0;
     if(c>.5 && this.car.assists.braking!=='off') {
