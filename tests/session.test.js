@@ -85,7 +85,7 @@ test('入门键盘整圈，检查每个弯道和计时 · '+name,()=>{
       (d>=b.start && d>=b.start-lead*game.state.speed && d<b.end)?b.side:0);
     for(let i=0;i<4;i++) game.step(throttle);
     const speed=game.state.speed*3.6;
-    if(throttle.axis && turn!==b.id) {
+    if(!exiting && throttle.axis && turn!==b.id) {
       turn=b.id;
       rows.push([turn,Math.round(speed),game.pose.offset.toFixed(2)]);
     }
@@ -103,3 +103,34 @@ test('入门键盘整圈，检查每个弯道和计时 · '+name,()=>{
   assert.ok(game.last.valid && game.best>65 && game.best<260 && top>250 && braking>60);
 });
 }
+
+test('入门模式仍需玩家转向，标准模式不在弯前自动刹车',()=>{
+  for(const mode of ['beginner','standard']){
+    const game=new DrivingSession(mode);
+    let braking=false;
+    while(game.pose.d<810 && game.elapsed<25) {
+      game.step({throttle:1,axis:0});
+      braking ||= game.state.aids.autoBrake>0;
+    }
+    assert.equal(braking,mode==='beginner');
+    assert.ok(Math.abs(game.state.heading)<.02);
+    drive(game,{throttle:1,axis:0},1.5);
+    assert.ok(game.invalid);
+  }
+});
+
+test('连续两圈按屏幕时机操作，跨线后保留车况并刷新圈速',()=>{
+  const game=new DrivingSession();
+  const laps=[];
+  for(let i=0;i<60*290 && game.lap<=2;i++){
+    const before=game.lap,d=game.pose.d,track=game.track;
+    const bend=track.next(d);
+    const axis=track.gap(d,bend)<game.state.speed*.55?bend.side:0;
+    for(let j=0;j<4;j++) game.step({throttle:1,axis});
+    if(game.lap>before) laps.push({lap:before,...game.last,fuel:game.state.fuel});
+  }
+  console.log('Continuous laps',JSON.stringify(laps));
+  assert.equal(laps.length,2);
+  assert.ok(laps.every(l=>l.valid) && laps[1].fuel<laps[0].fuel);
+  assert.equal(game.best,Math.min(...laps.map(l=>l.time)));
+});

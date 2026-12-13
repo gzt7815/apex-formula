@@ -84,10 +84,16 @@ function instruments(session) {
     const b=track.next(p.d), gap=track.gap(p.d,b);
     const target=Math.round(entrySpeed(b.radius*.81)*3.6);
     const slow=gap<Math.max(0,(s.speed**2-(target/3.6)**2)/26+s.speed*.28);
-    $('call').hidden=gap>370;
-    write('arrow',b.side>0?'↰':'↱');
-    write('bend','T'+b.label+'   '+(gap?Math.ceil(gap/5)*5+' M':(b.side>0?'左弯':'右弯')));
-    write('advice',(s.aids.autoBrake>.01?'辅助制动':slow?'减速':'建议')+'  '+target+' km/h');
+    const release=session.mode==='beginner' && !p.k && s.speed>5 &&
+      track.turns.some(t=>p.d>=t.end && p.d-t.end<s.speed*.49);
+    const steering=session.mode==='beginner' && s.speed>5 && gap<s.speed*.76;
+    $('cue').hidden=!release && !steering;
+    $('cue').classList.toggle('release',release);
+    write('cue',release?'松开方向':b.side>0?'按住左转':'按住右转');
+    $('call').hidden=!release && gap>370;
+    write('arrow',release?'↑':b.side>0?'↰':'↱');
+    write('bend',release?'出弯':'T'+b.label+'   '+(gap?Math.ceil(gap/5)*5+' M':(b.side>0?'左弯':'右弯')));
+    write('advice',release?'回正方向':(s.aids.autoBrake>.01?'辅助制动':slow?'减速':'建议')+'  '+target+' km/h');
     $('advice').style.color=slow?'#ff975d':'';
     const off=Math.abs(p.offset)>9.35, wrong=Math.abs(angle(s.heading-p.heading))>1.67;
     write('message',elapsed<until?notice:!s.fuel?'燃油耗尽 · 请重新起跑':
@@ -206,9 +212,10 @@ function start(){
   }
   setInterval(advance,12);
   function frame(now) {
-    const dt=previous?Math.max(0,(now-previous)*.001):0;previous=now;
     advance();
-    if(dirty || (!paused && session.started)) {
+    if(dirty || (!paused && session.started && view.ready())) {
+      const dt=previous?Math.max(0,(now-previous)*.001):0;
+      previous=now;
       view.draw(session,mode,dt,dirty);
       hud.update();dirty=false;
       $('loading')?.remove();$('hud').hidden=false;

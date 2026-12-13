@@ -48,6 +48,8 @@ kbd+kbd{margin-left:-4px!important}
 #call{top:var(--edge);border-radius:6px;padding:6px 19px 6px 13px;gap:10px;text-align:left}
 #arrow{font:700 33px system-ui;color:#ff833e}
 #bend,#advice{display:block}
+#cue{padding:3px 9px;border:0;background:#ff681c;color:#101722;font:700 14px system-ui}
+#cue.release{background:#9fefda}
 #advice{font:600 12px system-ui;color:#d5dce4}
 #message{top:23%;border-radius:4px;font-size:14px}
 #message:not(:empty){padding:9px 18px;border-left:4px solid var(--accent)}
@@ -100,9 +102,16 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
  #call{top:60px;transform:translateX(-50%) scale(.85)}
 }
 @media(max-width:700px){
- #prompt{bottom:calc(var(--low) + 206px)}
+ #prompt{bottom:auto;top:18%}
  #call{top:110px}
  #message{top:29%}
+}
+@media(max-width:370px){
+ #timing{transform:scale(.64)}
+ .tools button{width:31px;height:31px}
+ #chart{width:112px}
+ #dash{transform:scale(.7)}
+ #cue{padding:3px 6px;font-size:12px}
 }
 @media(max-height:550px){
  #chart{width:112px}

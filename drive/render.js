@@ -1,10 +1,36 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCar } from '../model/car.js';
 import { contacts } from '../model/contacts.js';
 import { oval } from '../model/parts/studio.js';
 import { buildScenery } from './scenery.js';
 import { angle } from '../src/circuit.js';
 import { clamp, CAR } from '../src/spec.js';
+
+// Merge fixed meshes across assemblies, never across a moving pivot.
+function batchFixed(root,pivots) {
+  root.updateMatrixWorld(true);
+  const inverse=root.matrixWorld.clone().invert();
+  const groups=new Map();
+  function collect(parent) {
+    for(const child of parent.children) {
+      if(pivots.has(child)) continue;
+      if(child.isMesh) {
+        const key=child.material.uuid+(child.geometry.index?'i':'f');
+        if(!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push(child);
+      } else collect(child);
+    }
+  }
+  collect(root);
+  for(const meshes of groups.values()) {
+    if(meshes.length<2) continue;
+    const g=mergeGeometries(meshes.map(m=>m.geometry.applyMatrix4(
+      new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld))));
+    root.add(new T.Mesh(g,meshes[0].material));
+    for(const mesh of meshes) {mesh.removeFromParent();mesh.geometry.dispose();}
+  }
+}
 
 function mountCar(scene) {
   const base=new T.Group(), body=createCar({driving:true}), shade=contacts();
@@ -26,6 +52,7 @@ function mountCar(scene) {
   const flap=body.getObjectByName('DRS hinge');
   const controls=body.getObjectByName('Display and controls');
   const helmet=new T.Group();
+  helmet.userData.driving=true;
   body.add(helmet);
   const enamel=color=>new T.MeshStandardMaterial({color,roughness:.31,metalness:.14});
   oval(helmet,enamel(0xfff1d6),[-.03,.703,0],[.147,.157,.129]);
@@ -47,6 +74,7 @@ function mountCar(scene) {
     }
     obj.material=converted.get(m);
   });
+  batchFixed(body,new Set([flap,controls,helmet]));
   return (s,p)=>{
     base.position.set(s.x,p.z+.003,-s.y);
     base.rotation.set(Math.atan(p.slope*Math.sin(p.heading-s.heading)),s.heading,
@@ -72,6 +100,17 @@ export function createView(container,track) {
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
   const sky=buildScenery(scene,track),pose=mountCar(scene);
+  const gl=renderer.getContext();
+  let fence=null;
+  // Avoid accumulating several stale views on a busy or software GPU. Never
+  // block physics/input waiting for a frame. Camera changes force a redraw.
+  function ready() {
+    if(!fence) return true;
+    if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED) return false;
+    gl.deleteSync(fence);
+    fence=null;
+    return true;
+  }
   const key=new T.DirectionalLight(0xfff2d8,2.2);
   key.position.set(-6,9,-4);
   scene.add(key,new T.HemisphereLight(0xe5f4ff,0xc4b6b3,1.96));
@@ -100,6 +139,7 @@ export function createView(container,track) {
     zoom+=(speed-zoom)*lag;
     const pitch=Math.atan(p.slope*Math.cos(s.heading-p.heading));
     const onboard=mode===1,high=mode===2;
+    camera.near=onboard?.075:.45;
     const yaw=onboard?s.heading:bearing;
     const narrow=clamp((.93-camera.aspect)*1.6,0,1);
     const back=onboard?-.24:(high?10.9:8.02)+zoom*.39+1.7*narrow;
@@ -114,6 +154,9 @@ export function createView(container,track) {
     camera.updateProjectionMatrix();
     sky.position.copy(camera.position);
     renderer.render(scene,camera);
+    if(fence) gl.deleteSync(fence);
+    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    gl.flush();
   }
-  return {draw,resize};
+  return {draw,resize,ready};
 }

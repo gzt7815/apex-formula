@@ -148,6 +148,14 @@ function tyre(o,{half:w,tread:t,bead:b},tread,wall) {
 // recess and a separate centrelock. All distances are relative to the wheel.
 function cover(o,m,{bead:b}) {
   const z=b+.002;
+  if(o.userData.driving) {
+    // The back of each disc is hidden by its drum at driving distance.
+    rod(o,m.dark,[0,0,-b],[0,0,z-.01],.244,.244,56);
+    rod(o,m.orange,[0,0,z-.01],[0,0,z],.219,.219,56);
+    rod(o,m.satin,[0,0,z],[0,0,z+.003],.092,.092,36);
+    rod(o,m.gold,[0,0,z+.003],[0,0,z+.007],.037,.037,16);
+    return;
+  }
   rod(o,m.dark,[0,0,-b],[0,0,b-.050],.233,.233,80);
   for(const s of S) {
     revolved(o,m.satin,[[.223,b-.017],[.232,b+.003],[.24,b+.005],
@@ -194,6 +202,7 @@ function cover(o,m,{bead:b}) {
 function brakes(o,m,at,front) {
   const scale=front?1:.84;
   rod(o,m.carbon,at(0,R,-.023),at(0,R,.033),.221,.205,60);
+  if(o.userData.driving) return;
   rod(o,m.dark,at(0,R,.033),at(0,R,.042),.195,.176,60);
   rod(o,m.satin,at(0,R,.04),at(0,R,.057),.105,.075,32);
   const scoop=(a,size,x)=>{

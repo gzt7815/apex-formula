@@ -40,5 +40,25 @@ try {
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent>=10);
   await touch('touchEnd',[]);
   console.log('线上驾驶、刹车、暂停、设置、复位及触屏油门通过',paused);
+  await page.setViewportSize({width:1100,height:650});
+  await page.click('#pause');
+  await page.click('[data-mode="beginner"]');
+  await page.click('#restart');
+  await page.keyboard.press('c');
+  // A real-time pass through T1. Read only the same timing cues as the
+  // player and send ordinary key presses, including overlapping inputs.
+  const run=Date.now();
+  await page.keyboard.down('w');
+  await page.getByText('按住左转',{exact:true}).waitFor({state:'visible',timeout:45000});
+  await page.keyboard.down('a');
+  await page.getByText('松开方向',{exact:true}).waitFor({state:'visible',timeout:12000});
+  await page.keyboard.up('a');
+  await page.keyboard.up('w');
+  await page.keyboard.press('Escape');
+  const result=await page.evaluate(()=>Object.fromEntries(['time','valid','meters','speed'].map(id=>
+    [id,document.getElementById(id).textContent])));
+  console.log('Live T1, overlapping W+A, wall ms',Date.now()-run,JSON.stringify(result));
+  assert.equal(result.valid,'最佳圈速');
+  assert.ok(parseFloat(result.meters)>=.95);
   assert.deepEqual(errors,[]);
 } finally { await browser.close(); }

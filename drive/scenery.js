@@ -196,6 +196,8 @@ function paddock(scene,solid,ads,rng) {
   }
   box(bridge,0,5.7,1.6,26,3.15,ink);
   box(bridge,0,8.86,1.7,26,.17,orange);
+  // Sun shadow across the straight, slightly oblique to the bridge.
+  b.quad(grid(32,12,.026),grid(30,-12,.026),grid(34,-12,.026),grid(36,12,.026),'#3b424b');
   ad.quad(grid(bridge-.82,12.9,5.8),grid(bridge-.82,-12.9,5.8),
     grid(bridge-.82,-12.9,8.86),grid(bridge-.82,12.9,8.86));
   box(bridge,0,5.18,.45,4.65,.56,'#363e48');
@@ -250,8 +252,7 @@ export function buildScenery(scene,track) {
       const q=track.at(b.start-n);
       if(q.k) continue;
       const y=-b.side*10.6;
-      const face=(w,a,h,col,where=batch)=>where.quad(loc(q,y+w,a),loc(q,y-w,a),loc(q,y-w,a+h),loc(q,y+w,a+h),col);
-      face(1.05,.3,1.18,white);
+      batch.quad(loc(q,y+1.05,.04),loc(q,y-1.05,.04),loc(q,y-1.05,1.22),loc(q,y+1.05,1.22),white);
     }
     batch.mesh(scene,material);
   }
@@ -289,7 +290,10 @@ export function buildScenery(scene,track) {
         outer(paintwork,1.35,1.43,ink);
         if(gridZone || q.k) outer(wire,1.43,3.72,white,2);
         if(!gridZone) {
-          terrain.quad(loc(q,side*w,-.1),loc(r,side*v,-.1),loc(r,side*45,6),loc(q,side*45,6),'#85a34e',3,(i+1)/4,0,i/4);
+          const bankHeight=d=>6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
+          const near=bankHeight(d),far=bankHeight(d+scale);
+          terrain.quad(loc(q,side*w,-.1),loc(r,side*v,-.1),loc(r,side*45,far),loc(q,side*45,near),'#85a34e',3,(i+1)/4,0,i/4);
+          terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
           if(rng()<.56) pine(trees,q,side,rng);
         }
       }
