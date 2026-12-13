@@ -1,20 +1,29 @@
 import { CAR as C, G, DT, clamp } from './spec.js';
+import { applySuspension } from './chassis.js';
+import { contactGrip } from './thermal.js';
 
 // Quasi-static pitch/roll with filtered ground forces. Positive ay loads the right.
 // Preserve axle totals even when the inside wheel unloads completely.
 export function loadWheels(s, grip = 1) {
-  const total = C.mass * G + s.downforce;
-  const front = clamp(C.mass * (G * C.frontFraction - s.transferX * C.height / C.wheelbase)
-    + s.downforce * C.aeroFront, 0, total);
+  const mass = s.mass ?? C.mass;
+  const total = mass * G + s.downforce;
+  const rollFront = s.setup?.rollFront ?? C.rollFront;
+  const front = clamp(mass * (G * C.frontFraction - s.transferX * C.height / C.wheelbase)
+    + s.downforce * (s.aeroFront ?? C.aeroFront), 0, total);
   for (let i = 0; i < 4; i++) {
     const w = s.wheels[i];
     const axle = w.front ? front : total - front;
-    const share = w.front ? C.rollFront : 1 - C.rollFront;
-    const transfer = C.mass * C.height * s.transferY * share / (2 * w.y);
+    const share = w.front ? rollFront : 1 - rollFront;
+    const transfer = mass * C.height * s.transferY * share / (2 * w.y);
     w.load = clamp(axle * .5 - transfer, 0, axle);
     const surface = typeof grip === 'number' ? grip : grip?.[i];
     w.grip = Number.isFinite(surface) ? clamp(surface, 0, 1.5) : 1;
-    w.capacity = peakForce(w.load, w.grip) * (w.front ? .99 : 1.012);
+  }
+  if (s.suspension) applySuspension(s);
+  for (let i = 0; i < 4; i++) {
+    const w = s.wheels[i];
+    const tireGrip = s.compound ? contactGrip(s, w) : 1;
+    w.capacity = peakForce(w.load, w.grip * tireGrip) * (w.front ? .99 : 1.012);
   }
 }
 
@@ -50,7 +59,7 @@ export function integrateWheel(w, vx, vy, drive, brake, abs) {
   const absEnabled = abs && brake > 0 && Math.abs(vx) > 2;
   const cornerCost = Math.min(.86, Math.abs(lateral) * 6);
   const target = .099 * (1 - .55 * cornerCost);
-  let sumX = 0, sumY = 0, sumTorque = 0;
+  let sumX = 0, sumY = 0, sumTorque = 0, slipPower = 0, brakePower = 0;
   for (let j = 0; j < n; j++) {
     const slip = (r * w.omega - vx) / base;
     tireForces(w, slip, lateral);
@@ -63,11 +72,17 @@ export function integrateWheel(w, vx, vy, drive, brake, abs) {
       const dragTorque = Math.max(0, -drive * Math.sign(vx));
       applied = Math.min(brake, Math.max(0, limit - dragTorque));
     }
-    const free = w.omega + (drive - w.fx * r) * h;
+    // Contact-patch dissipation is distinct from work done on a rotating disc.
+    // A locked tyre scrubs the road while its stationary disc no longer heats.
+    slipPower += Math.max(0, w.fx * slip * base - w.fy * vy);
+    const omega = w.omega;
+    const free = omega + (drive - w.fx * r) * h;
     w.omega = Math.sign(free) * Math.max(0, Math.abs(free) - applied * h);
     sumX += w.fx;
     sumY += w.fy;
-    sumTorque += Math.min(applied, Math.abs(free) / h);
+    const actual = Math.min(applied, Math.abs(free) / h);
+    sumTorque += actual;
+    brakePower += actual * .5 * (Math.abs(omega) + Math.abs(w.omega));
   }
   w.fx = sumX / n;
   w.fy = sumY / n;
@@ -79,5 +94,7 @@ export function integrateWheel(w, vx, vy, drive, brake, abs) {
   w.spinning = !w.front && w.slip > .15 && w.omega * r > 2;
   w.driveTorque = drive;
   w.brakeTorque = sumTorque / n;
+  w.slipPower = slipPower / n;
+  w.brakePower = brakePower / n;
   w.absActive = absEnabled && w.brakeTorque < brake * .995;
 }

@@ -1,5 +1,6 @@
 // W3C standard mapping. The chassis uses +left, the browser stick uses +right.
 const LB = 4, RB = 5, LT = 6, RT = 7;
+const DRS = 0, OVERTAKE = 1;
 
 function usable(pad) {
   return pad != null && pad.connected !== false && pad.mapping === 'standard'
@@ -33,6 +34,10 @@ export class GamepadDriver {
   #down = false;
   #index;
   #id;
+  #drs = false;
+  #blocked = false;
+  #device;
+  #lastEffect = -Infinity;
 
   constructor({
     steerDeadzone = 0.05, triggerDeadzone = 0.01,
@@ -47,8 +52,11 @@ export class GamepadDriver {
   read(pad) {
     if (!usable(pad)) {
       this.#index = this.#id = undefined;
-      this.#up = this.#down = false;
-      return { steer: 0, throttle: 0, brake: 0, upshift: false, downshift: false, connected: false };
+      this.#up = this.#down = this.#drs = this.#blocked = false;
+      this.stopFeedback();
+      this.#device = undefined;
+      return { steer: 0, throttle: 0, brake: 0, upshift: false, downshift: false,
+        drs:false, overtake:false, connected: false };
     }
 
     const same = this.#index === pad.index && this.#id === pad.id;
@@ -57,6 +65,16 @@ export class GamepadDriver {
     const down = strength(pad.buttons[LB]) >= (same && this.#down ? 0.35 : 0.55);
     const upshift = same && up && !this.#up && !down;
     const downshift = same && down && !this.#down && !up;
+    const drsButton = strength(pad.buttons[DRS])>.5;
+    const boost = strength(pad.buttons[OVERTAKE])>.5;
+    const drs = same && drsButton && !this.#drs;
+    if (!same) {
+      this.stopFeedback();
+      this.#blocked = boost;
+    }
+    if (!boost) this.#blocked=false;
+    this.#drs=drsButton;
+    this.#device=pad.vibrationActuator;
     this.#index = pad.index;
     this.#id = pad.id;
     this.#up = up;
@@ -66,8 +84,33 @@ export class GamepadDriver {
       steer: this.#steer(-pad.axes[0]),
       throttle: this.#throttle(strength(pad.buttons[RT])),
       brake: this.#brake(strength(pad.buttons[LT])),
-      upshift, downshift, connected: true,
+      upshift, downshift, drs, overtake:boost && !this.#blocked, connected: true,
     };
+  }
+
+  // Call once per display frame. Unsupported devices and denied requests are silent.
+  feedback(state, gain=1, now=performance.now()) {
+    if (!this.#device?.playEffect) return false;
+    if (!Number.isFinite(gain) || gain<=0 || globalThis.document?.hidden) {
+      this.stopFeedback();
+      return false;
+    }
+    if (now-this.#lastEffect<32 || !state?.haptics) return false;
+    const weakMagnitude = Math.min(1,state.haptics.weak*gain);
+    const strongMagnitude = Math.min(1,state.haptics.strong*gain);
+    if (Math.max(weakMagnitude,strongMagnitude)<.025) return false;
+    this.#lastEffect=now;
+    try {
+      this.#device.playEffect('dual-rumble',{duration:54,weakMagnitude,strongMagnitude})
+        ?.catch(()=>{});
+      return true;
+    } catch { return false; }
+  }
+
+  stopFeedback() {
+    if (this.#lastEffect===-Infinity) return;
+    this.#lastEffect=-Infinity;
+    try { this.#device?.reset?.()?.catch(()=>{}); } catch { /* Device disconnected */ }
   }
 
   /** Keep the active slot while driving. An explicit index selects one controller. */

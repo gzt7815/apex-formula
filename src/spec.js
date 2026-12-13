@@ -17,10 +17,10 @@ export const CAR = Object.freeze({
 });
 
 export const PRESETS = Object.freeze({
-  beginner: Object.freeze({ braking: 'full', abs: true, traction: 'full', gearbox: 'auto' }),
-  standard: Object.freeze({ braking: 'off', abs: true, traction: 'medium', gearbox: 'auto' }),
-  advanced: Object.freeze({ braking: 'off', abs: false, traction: 'medium', gearbox: 'manual' }),
-  manual: Object.freeze({ braking: 'off', abs: false, traction: 'off', gearbox: 'manual' }),
+  beginner: Object.freeze({ braking: 'full', abs: true, traction: 'full', gearbox: 'auto', drs:true, ers:true }),
+  standard: Object.freeze({ braking: 'off', abs: true, traction: 'medium', gearbox: 'auto', drs:false, ers:true }),
+  advanced: Object.freeze({ braking: 'off', abs: false, traction: 'medium', gearbox: 'manual', drs:false, ers:false }),
+  manual: Object.freeze({ braking: 'off', abs: false, traction: 'off', gearbox: 'manual', drs:false, ers:false }),
 });
 
 export function settings(patch = {}, base = PRESETS.standard) {
@@ -32,9 +32,30 @@ export function settings(patch = {}, base = PRESETS.standard) {
   if (Object.keys(next).some(k => !Object.hasOwn(base, k)) ||
       !['off','medium','full'].includes(next.braking) ||
       !['off','medium','full'].includes(next.traction) ||
-      !['manual','auto'].includes(next.gearbox) || typeof next.abs !== 'boolean')
+      !['manual','auto'].includes(next.gearbox) ||
+      ['abs','drs','ers'].some(key => typeof next[key] !== 'boolean'))
     throw RangeError('Invalid driving aid');
   return Object.freeze(next);
+}
+
+// Angles in degrees. Positive toe = toe-in, camber is magnitude of negative camber.
+const setupRanges = {
+  rideFront:[.035,.015,.08], rideRear:[.055,.025,.12], spring:[1,.5,2], damping:[1,.5,2],
+  rollFront:[CAR.rollFront,.30,.7], frontWing:[1,.5,1.6], rearWing:[1,.5,1.6],
+  camberFront:[3,0,5], camberRear:[1.8,0,5], toeFront:[0,-.4,.4], toeRear:[0,-.4,.4],
+  diffPower:[1,0,2], diffCoast:[1,0,2], engineBrake:[1,0,2], radiator:[1,.2,1.6],
+  brakePressure:[1,.5,1.15],
+};
+export function setupFor(values = {}) {
+  for (const key of Object.keys(values))
+    if (!Object.hasOwn(setupRanges,key)) throw RangeError('Unknown setup: '+key);
+  const setup = {};
+  for (const [key,[base,min,max]] of Object.entries(setupRanges)) {
+    const value = values[key] ?? base;
+    if (!Number.isFinite(value) || value<min || value>max) throw RangeError('Invalid setup: '+key);
+    setup[key] = value;
+  }
+  return Object.freeze(setup);
 }
 
 export function createWheel(i, speed) {

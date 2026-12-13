@@ -1,6 +1,65 @@
 import { CAR as C, DT, unit, clamp } from './spec.js';
 import { limitDrive } from './assists.js';
 
+// 2025 FIA Technical Regulations 5.2 / 5.3. The counters measure energy at
+// the store. Exhaust recovery is separate from the per-lap MGU-K allowance.
+const STORE = 4e6, OUT_PER_LAP = 4e6, IN_PER_LAP = 2e6;
+const K_WATTS = 120000, K_NM = 200, RAD_PER_RPM = Math.PI / 30;
+const K_EFF = .95, FUEL_J_PER_KG = 43e6, ICE_EFF = .47;
+
+function checked(value, lo, hi, name) {
+  if (!Number.isFinite(value) || value < lo || value > hi)
+    throw RangeError(name + ' must be in ' + lo + '..' + hi);
+  return value;
+}
+
+export function initPower(s, { fuel=10, charge=1, engineTemp=92 } = {}) {
+  s.fuel = checked(fuel, 0, 110, 'fuel (kg)');
+  s.mass = s.loadMass = 800 + s.fuel;
+  s.engineTemp = checked(engineTemp, -40, 200, 'engineTemp (C)');
+  s.engineDerate = 1;
+  s.fuelFlow = s.enginePower = 0;
+  s.charge = checked(charge, 0, 1, 'charge');
+  s.ersMode = 'off';
+  s.ersLap = s.lap;
+  s.ersIn = s.ersOut = s.ersExhaustLap = 0;
+  s.ersPower = s.exhaustRecovery = 0;
+  s.ersUnlocked = s.speed > 0;
+  s.engineBrakeTorque = s.diffTorque = 0;
+  for (const w of s.wheels) {
+    w.frictionTorque = w.regenTorque = 0;
+  }
+}
+
+// Manual commands override the automatic strategy. At low charge the
+// automatic map leaves a reserve available for a deliberate pass.
+function deployment(s, controls, automatic) {
+  s.ersMode = 'off';
+  if (s.speed >= 100 / 3.6) s.ersUnlocked = true;
+  if (!s.ersUnlocked || s.throttle < .32 || s.brake > .02 || !s.fuel ||
+      s.damage.engine >= 1 || s.damage.gearbox >= 1) return 0;
+  const mode = controls.overtake ? 'overtake' : controls.ers;
+  if (mode === 'overtake' || mode === 'hotlap' || mode === 'medium') {
+    s.ersMode = mode;
+    return mode === 'overtake' ? 1 : mode === 'hotlap' ? .88 : .56;
+  }
+  if (!automatic || mode === 'off' || s.charge <= .15) return 0;
+  s.ersMode = 'medium';
+  return .66 * unit((s.charge - .15) / .22) * unit((s.throttle - .32) / .52);
+}
+
+// Calibrated lumped coolant model. Air starvation in traffic and the
+// radiator setting change heat rejection. Cooling restores thermal power
+// headroom, but cannot repair wear sustained above the damage threshold.
+function thermal(s) {
+  const thermostat = .12 + .88 * unit((s.engineTemp - 76) / 19);
+  const air = (.007 + .034 * unit(s.speed / 80) * s.cooling) * s.setup.radiator;
+  const rejection = air * thermostat * (s.engineTemp - s.airTemp);
+  const waste = s.fuelFlow * FUEL_J_PER_KG - s.enginePower - s.exhaustRecovery;
+  s.engineTemp += DT * (Math.max(0, waste) / 210000 - rejection);
+  s.damage.engine = unit(s.damage.engine + DT * .048 * unit((s.engineTemp - 130) / 22));
+}
+
 export const roadRPM = (gear, speed) => C.shiftRPM * speed * 3.6 / C.gearKph[gear - 1];
 export function initialGear(speed) {
   let gear = 1;
@@ -9,6 +68,11 @@ export function initialGear(speed) {
 }
 
 export function powertrain(s, controls, aids) {
+  s.loadMass = s.mass;
+  if (s.lap > s.ersLap) {
+    s.ersLap = s.lap;
+    s.ersIn = s.ersOut = s.ersExhaustLap = 0;
+  }
   const rolling = Math.max(0, s.u);
   const left = s.wheels[2], right = s.wheels[3];
   const drivenSpeed = Math.max(0, .5 * C.radius * (left.omega + right.omega));
@@ -16,7 +80,7 @@ export function powertrain(s, controls, aids) {
   const shiftSpeed = Math.min(drivenSpeed, rolling * 1.045);
   s.shiftRemaining = Math.max(0, s.shiftRemaining - DT);
   s.shiftRejected = false;
-  if (!s.shiftRemaining) {
+  if (!s.shiftRemaining && s.damage.gearbox < 1) {
     const auto = aids.gearbox === 'auto';
     const up = auto ? roadRPM(s.gear, shiftSpeed) >= C.shiftRPM : controls.upshift;
     const down = auto ? s.gear > 1 && roadRPM(s.gear - 1, rolling) < 10500 : controls.downshift;
@@ -24,31 +88,97 @@ export function powertrain(s, controls, aids) {
       const to = s.gear + (up ? 1 : -1);
       if (to >= 1 && to <= 8 && (up || roadRPM(to, Math.max(drivenSpeed, rolling)) < C.cutRPM)) {
         s.gear = to;
-        s.shiftRemaining = .082;
+        s.shiftRemaining = .082 * (1 + .85 * s.damage.gearbox);
       } else s.shiftRejected = true;
     }
   }
-  // Clutch slip at launch; bounded torque map with a power plateau and soft limiter.
+  // The crank can outrun the rear axle during launch. Fuel pays for clutch
+  // slip as well as useful work. Limit both to what is left in the tank.
   const rpm = roadRPM(s.gear, drivenSpeed);
   s.rpm = Math.max(3500 + 3300 * s.throttle, rpm);
   const ratio = C.shiftRPM / C.gearKph[s.gear - 1] * 3.6;
-  const vmax = C.gearKph[s.gear - 1] / 3.6;
-  const force = Math.min(18500 * C.gearKph[0] / C.gearKph[s.gear - 1],
-    C.power / Math.max(drivenSpeed, vmax * .5));
+  const reduction = ratio * RAD_PER_RPM * C.radius;
+  const crank = s.rpm * RAD_PER_RPM;
+  const axle = drivenSpeed / C.radius;
   const cut = unit((C.cutRPM - rpm) / 420);
-  const request = force * C.radius * s.throttle * cut * (s.shiftRemaining > .04 ? .18 : 1);
+  const throttle = s.throttle * cut * (s.shiftRemaining > .04 ? .18 : 1);
+  const transmission = 1 - s.damage.gearbox;
+  const supply = Math.min(s.fuel / DT, Math.min(100, .009 * s.rpm + 5.5) / 3600);
+  const idle = s.damage.engine < 1 && (rpm < 3500 || s.throttle > 0)
+    ? Math.min(.00045, supply) : 0;
+  s.engineDerate = (1 - .55 * unit((s.engineTemp - 115) / 29)) * (1 - s.damage.engine);
+  const available = Math.min(C.power - K_WATTS, (supply - idle) * FUEL_J_PER_KG * ICE_EFF);
+  const ice = Math.min(410, available / crank) * throttle * s.engineDerate * reduction;
+  const map = deployment(s, controls, aids.ers);
+  const energy = s.charge * STORE;
+  const allowance = Math.min(energy, OUT_PER_LAP - s.ersOut);
+  const electric = Math.min(
+    K_NM * reduction * throttle * map,
+    K_WATTS * throttle * map / Math.max(1, axle),
+    allowance * K_EFF / (DT * Math.max(1, axle))
+  ) * unit((drivenSpeed - 4) / 8);
+  const request = (ice + electric) * transmission;
   const drive = limitDrive(s, request, aids.traction);
   s.aids.tcActive = drive < request - 1;
+  // Charge only the torque actually delivered after TC and the gear cut.
+  const delivered = request > 0 ? drive / request * transmission : 0;
+  s.enginePower = ice * delivered * crank / reduction;
+  s.fuelFlow = Math.min(supply, idle + s.enginePower / (FUEL_J_PER_KG * ICE_EFF));
+  s.fuel = s.fuel <= s.fuelFlow * DT + 1e-14 ? 0 : s.fuel - s.fuelFlow * DT;
+  s.mass = 800 + s.fuel;
+  const spent = Math.min(allowance, electric * delivered * axle * DT / K_EFF);
+  s.ersPower = spent * K_EFF / DT;
+  s.ersOut = Math.min(OUT_PER_LAP, s.ersOut + spent);
+  // MGU-H converts a fraction of the exhaust losses under load. No charging
+  // at idle or from the mere passage of time, and no credit above full.
+  const exhaust = Math.min(STORE - energy + spent,
+    .065 * s.enginePower * unit((rpm - 5500) / 4000) * DT);
+  s.exhaustRecovery = exhaust / DT;
+  s.ersExhaustLap += exhaust;
+  s.charge = unit((energy - spent + exhaust) / STORE);
+  thermal(s);
+
   // Disengage at low driven-wheel speed. Engine braking cannot drive a locked
   // wheel backwards; ABS can request a further reduction on a slippery surface.
   const clutch = Math.min(1, rolling / 6, drivenSpeed / 6);
   const relief = aids.abs && s.brake > 0
     ? unit((Math.min(left.slip, right.slip) + .18) / .08) : 1;
-  const coast = (1 - s.throttle) * clutch * ratio * 2.1 * relief;
-  const torque = drive - coast;
+  s.engineBrakeTorque = (1 - s.throttle) * clutch * ratio * 2.1 * relief *
+    s.setup.engineBrake * transmission;
+  const torque = drive - s.engineBrakeTorque;
   // Viscous limited-slip coupling transfers torque from the faster wheel.
-  const coupling = clamp((left.omega - right.omega) * (9 + drive * .0025),
+  const lock = torque > 0 ? s.setup.diffPower : s.setup.diffCoast;
+  s.diffTorque = lock * clamp((left.omega - right.omega) * (9 + drive * .0025),
     -100 - drive * .27, 100 + drive * .27);
-  left.driveTorque = torque * .5 - coupling;
-  right.driveTorque = torque * .5 + coupling;
+  left.driveTorque = torque * .5 - s.diffTorque;
+  right.driveTorque = torque * .5 + s.diffTorque;
+}
+
+// Brake-by-wire: settle only after both rear wheels have integrated ABS and
+// the lock constraint. The common generator torque displaces, never augments,
+// hydraulic torque. Only the remaining friction work heats the brake discs.
+export function settleRegen(s) {
+  const left = s.wheels[2], right = s.wheels[3];
+  let regen = 0;
+  if (s.brake > 0 && s.ersPower === 0 && s.charge < 1 && s.ersIn < IN_PER_LAP &&
+      left.brakeTorque > 0 && right.brakeTorque > 0 &&
+      left.omega > 0 && right.omega > 0 && !left.locked && !right.locked) {
+    // Torque-weighted angular velocities use precisely the same substep
+    // work as brake heating, including partial pressure release under ABS.
+    const omega = left.brakePower / left.brakeTorque + right.brakePower / right.brakeTorque;
+    if (omega > 20) {
+      const room = Math.min(STORE * (1 - s.charge), IN_PER_LAP - s.ersIn);
+      const reduction = roadRPM(s.gear, C.radius) * RAD_PER_RPM;
+      regen = Math.min(left.brakeTorque, right.brakeTorque, K_NM * reduction / 2,
+        K_WATTS / omega, room / (K_EFF * omega * DT)) * (1 - s.damage.gearbox);
+      const gained = Math.min(room, regen * omega * K_EFF * DT);
+      s.ersPower = -gained / (DT * K_EFF);
+      s.ersIn = Math.min(IN_PER_LAP, s.ersIn + gained);
+      s.charge = unit(s.charge + gained / STORE);
+    }
+  }
+  for (const w of s.wheels) {
+    w.regenTorque = w.front ? 0 : regen;
+    w.frictionTorque = w.brakeTorque - w.regenTorque;
+  }
 }

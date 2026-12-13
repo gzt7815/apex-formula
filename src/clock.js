@@ -9,13 +9,14 @@ export class PhysicsClock {
   }
   reset() {
     this.remainder = this.dropped = 0;
-    this.pendingUp = this.pendingDown = false;
+    this.pendingUp = this.pendingDown = this.pendingDrs = false;
   }
   advance(seconds, controls = {}, road = {}) {
     if (!Number.isFinite(seconds) || seconds < 0) throw RangeError('Invalid frame duration');
     const replay = typeof controls === 'function';
-    if (replay || controls.connected === false) this.pendingUp = this.pendingDown = false;
+    if (replay || controls.connected === false) this.pendingUp = this.pendingDown = this.pendingDrs = false;
     else {
+      this.pendingDrs ||= !!controls.drs;
       this.pendingUp ||= !!controls.upshift;
       this.pendingDown ||= !!controls.downshift;
     }
@@ -25,13 +26,13 @@ export class PhysicsClock {
     this.remainder += dt;
     const ticks = Math.floor((this.remainder + 1e-12) / DT);
     this.remainder = Math.max(0, this.remainder - ticks * DT);
-    const sample = replay ? null : { ...controls, upshift: this.pendingUp, downshift: this.pendingDown };
+    const sample = replay ? null : { ...controls, upshift: this.pendingUp, downshift: this.pendingDown, drs:this.pendingDrs };
     for (let i = 0; i < ticks; i++) {
       const s = this.car.state;
       const input = replay ? controls(s.tick) : sample;
       this.car.step(input, typeof road === 'function' ? road(s) : road);
-      this.pendingUp = this.pendingDown = false;
-      if (sample) sample.upshift = sample.downshift = false;
+      this.pendingUp = this.pendingDown = this.pendingDrs = false;
+      if (sample) sample.upshift = sample.downshift = sample.drs = false;
     }
     return ticks;
   }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { GamepadDriver } from '../src/gamepad.js';
 
 const neutral = {
+  drs:false, overtake:false,
   steer: 0, throttle: 0, brake: 0, upshift: false, downshift: false, connected: false,
 };
 

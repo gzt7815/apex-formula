@@ -31,9 +31,11 @@ test('下压力随速度平方增长，纵横向载荷转移保持四轮总载�
   const [fl,fr,rl,rr] = s.wheels.map(w => w.load);
   assert.ok(fr > fl && rr > rl);
   assert.ok(fr + fl > rr + rl);
-  assert.ok(Math.abs(fl+fr+rl+rr-CAR.mass*9.81-s.downforce)<1e-8);
+  assert.ok(Math.abs(fl+fr+rl+rr-s.loadMass*9.81-s.downforce)<1e-8);
   const [f,,r] = run(a,.3,{throttle:1}).wheels;
-  assert.ok(r.load > f.load);
+  const driven=a.state;
+  const rearStatic=driven.loadMass*9.81*(1-CAR.frontFraction)+driven.downforce*(1-driven.aeroFront);
+  assert.ok(r.load*2 > rearStatic+100 && r.load>f.load);
 });
 
 test('刹车平衡改变先锁的车轴，松刹后车轮继续转动', () => {
@@ -116,7 +118,7 @@ test('随机踏板、转向和分离路面压力测试，载荷守恒且状态�
       const s=run(c,.15,{steer:rand()*2-1,throttle:rand(),brake:rand()>.67?rand():0},
         {grip:[rand(),.95,rand(),1.2]});
       assert.ok(s.speed < 112 && Number.isFinite(s.heading) && Math.abs(s.yawRate)<15);
-      assert.ok(Math.abs(s.wheels.reduce((sum,w)=>sum+w.load,0) - (s.downforce + CAR.mass*9.81)) < 1e-7);
+      assert.ok(Math.abs(s.wheels.reduce((sum,w)=>sum+w.load,0) - (s.downforce + s.loadMass*9.81)) < 1e-7);
       for(const w of s.wheels) assert.ok(w.load>=0 && Number.isFinite(w.omega) && w.usage<=1.000001);
     }
   }
