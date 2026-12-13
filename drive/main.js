@@ -52,7 +52,8 @@ function instruments(session,input) {
       el.dataset.key=input.active?k[action]:'';
     }
     write('assist',levels[session.mode][0]+' · '+(session.mode==='beginner'?
-      input.active?'左摇杆控制转向，入弯轻推，出弯回中':'入弯按住方向，出弯松开':'绿线加速，黄线收油，红线制动'));
+      input.active?'左摇杆控制转向，入弯轻推，出弯回中':'入弯按住方向，出弯松开':
+      session.guide==='off'?'直线制动，入弯逐渐松刹车':'绿线加速，黄线收油，红线制动'));
   }
   function loadBest(){
     saved=null;
@@ -225,6 +226,7 @@ function start(input,config){
   $('backHome').onclick=()=>location.reload();
   $('lineAid').onclick=()=>{
     session.guide=cycle(guides,session.guide);
+    input.change();
     dirty=true;
     if(!paused) hud.message('赛车线 · '+guides[session.guide],1.25);
     hud.update();

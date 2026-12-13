@@ -1,12 +1,13 @@
 import { angle, HALF, KERB, GRAVEL } from '../src/circuit.js';
 import { clamp } from '../src/spec.js';
 import { lineColor } from '../src/racing-line.js';
+import { barriers,protection } from '../src/barriers.js';
 
 // The same survey and wheel pose as the 3D view, drawn in metres. No secondary
 // track geometry, collision rules, timing or input logic in the fallback.
 function circuitDrawing(track) {
-  const distances = Array.from({length: Math.ceil(track.length/4)+1},
-    (_,i) => Math.min(i*4,track.length));
+  const count=Math.ceil(track.length/2);
+  const distances=Array.from({length:count+1},(_,i)=>i*track.length/count);
   function path(offset) {
     const p=new Path2D();
     distances.forEach((d,i)=>{
@@ -23,8 +24,16 @@ function circuitDrawing(track) {
   }
   const tarmac=ribbon(d=>track.apron(d),d=>-track.apron(d));
   const shoulder=ribbon(d=>Math.min(GRAVEL,track.wall(d)),d=>-Math.min(GRAVEL,track.wall(d)));
-  const runoff=ribbon(d=>track.wall(d),d=>-track.wall(d));
-  const boundaries=[path(d=>track.wall(d)),path(d=>-track.wall(d))];
+  const runoff=ribbon(d=>protection(track,d,1).width,d=>-protection(track,d,-1).width);
+  const boundaries=Object.fromEntries(Object.keys(barriers).map(id=>[id,new Path2D()]));
+  for(const side of [-1,1]){
+    let a=track.at(0,side*protection(track,0,side).width);
+    for(const d of distances.slice(1)){
+      const b=track.at(d,side*protection(track,d,side).width);
+      const path=boundaries[protection(track,d-track.length/count/2,side).type];
+      path.moveTo(a.x,a.y);path.lineTo(b.x,b.y);a=b;
+    }
+  }
   const edges=[path(()=>HALF-.29),path(()=>-HALF+.29)];
   const kerbs=[new Path2D(),new Path2D()];
   const stripe=track.length/Math.ceil(track.length/2);
@@ -121,8 +130,11 @@ export function createPlanView(container,track) {
     ctx.fillStyle='#857866';ctx.fill(paths.runoff,'evenodd');
     ctx.fillStyle='#345146';ctx.fill(paths.shoulder,'evenodd');
     ctx.fillStyle='#2a303b';ctx.fill(paths.tarmac,'evenodd');
-    ctx.lineJoin='round';ctx.lineWidth=.27;ctx.strokeStyle='#a49986';
-    for(const p of paths.boundaries) ctx.stroke(p);
+    ctx.lineJoin='round';ctx.lineCap='round';
+    for(const [id,path] of Object.entries(paths.boundaries)){
+      ctx.strokeStyle=barriers[id].color;ctx.lineWidth=barriers[id].stroke+.29;
+      ctx.stroke(path);
+    }
     ctx.fillStyle='#ad483a';ctx.fill(paths.kerbs[0]);
     ctx.fillStyle='#dbc5a9';ctx.fill(paths.kerbs[1]);
     ctx.strokeStyle='#bec5bc';ctx.lineWidth=.17;

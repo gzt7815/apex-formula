@@ -6,6 +6,7 @@ import { DrivingSession } from '../src/session.js';
 import { venue,venues } from '../src/venues.js';
 import { angle } from '../src/circuit.js';
 import { racingLine,lineColor } from '../src/racing-line.js';
+import { protection,contact,barriers,rebound } from '../src/barriers.js';
 
 for(const config of venues) test(config.name+' · 封闭线路、轮距投影、弯道和跨线速度建议',()=>{
   const track=venue(config.id), guide=racingLine(track);
@@ -62,6 +63,59 @@ test('白线、起步区涂装、路肩外铺装与草砂分界，轮胎都越�
   game.state.y=9.23;
   game.step({throttle:1});
   assert.ok(game.invalid);
+});
+
+test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持切向速度',()=>{
+  for(const v of venues){
+    const track=venue(v.id), types=new Set();
+    for(const side of [-1,1]){
+      let last=protection(track,0,side).width;
+      for(let d=0;d<track.length;d+=1.75){
+        const wall=contact(track,track.at(d),side);
+        assert.ok(wall.width>=11.99 && wall.width<=39.01 && Math.abs(wall.width-last)<.92);
+        types.add(wall.type);last=wall.width;
+      }
+    }
+    assert.equal(types.size,4);
+    const b=track.turns[0],d=(b.start+b.end)/2;
+    assert.ok(protection(track,d,-b.side).width>protection(track,d,b.side).width);
+  }
+  for(const spec of Object.values(barriers)){
+    const graze=rebound(spec,1,65),hit=rebound(spec,12,-5);
+    assert.ok(graze.tangent>64 && graze.tangent<=65);
+    assert.ok(hit.tangent<=0 && hit.normal<=0 && Math.hypot(hit.normal,hit.tangent)<13);
+  }
+});
+
+test('相同法向速度撞击四种护墙，回弹、压缩量、损伤和反馈对应实际材质',()=>{
+  const session=new DrivingSession('standard');
+  const track=session.track;
+  const impact=type=>{
+    session.restart();
+    const s=session.state;
+    let d=0;
+    while(d<track.length && contact(track,track.at(d),1).type!==type) d+=2;
+    assert.ok(d<track.length);
+    session.pose=track.at(d);
+    const hit=contact(track,session.pose,1);
+    session.pose.offset=hit.width;
+    Object.assign(s,{heading:session.pose.heading+hit.angle+Math.PI/2,u:8,v:0,speed:8});
+    session.collide();
+    assert.equal(session.hits,1);
+    assert.equal(session.impact.type,type);
+    assert.ok(session.invalid && s.damage.frontWing>0 && s.u<=0);
+    session.feedback.step(s,session.pose,{},false,true,session.impact);
+    assert.ok(session.feedback.current.includes(hit.spec.name));
+    const result={speed:s.speed,damage:s.damage.frontWing,stroke:session.impact.stroke};
+    session.recover();
+    assert.equal(session.impact,null);
+    return result;
+  };
+  const hits=Object.keys(barriers).map(impact);
+  console.log('Barrier comparison',JSON.stringify(hits));
+  for(let i=1;i<hits.length;i++){
+    assert.ok(hits[i].speed<hits[i-1].speed && hits[i].damage<hits[i-1].damage && hits[i].stroke>hits[i-1].stroke);
+  }
 });
 
 test('同初速、同刹车，两次连续降挡的转速与后轴反拖对照',()=>{

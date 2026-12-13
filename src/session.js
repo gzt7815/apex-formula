@@ -8,6 +8,7 @@ import { ChaseRig } from './chase.js';
 import { Spray } from './spray.js';
 import { DriverFeedback } from './feedback.js';
 import { selectGear } from './powertrain.js';
+import { contact, rebound } from './barriers.js';
 
 // Allow enough time to read the exit cue even at low frame rates. A new
 // approaching turn takes priority on short links between bends.
@@ -86,6 +87,7 @@ export class DrivingSession {
   }
   resetPresentation() {
     this.nearWall=false;
+    this.impact=null;
     this.rig=new ChaseRig(this.state,this.pose);
     this.spray=new Spray();
     this.feedback=new DriverFeedback();
@@ -167,9 +169,11 @@ export class DrivingSession {
   }
   collide() {
     const {pose:p,state:s}=this;
-    const a=s.heading-p.heading, sn=Math.sin(a), c=Math.cos(a);
+    if(Math.abs(p.offset)<7) {this.nearWall=false;return;}
     const side=Math.sign(p.offset);
-    const limit=this.track.wall(p.d)-1.02*Math.abs(c)-3.28*Math.abs(sn)-.12;
+    const wall=contact(this.track,p,side);
+    const a=s.heading-p.heading-wall.angle, sn=Math.sin(a), c=Math.cos(a);
+    const limit=wall.width-(1.02*Math.abs(c)+3.28*Math.abs(sn)+.12)/Math.cos(wall.angle);
     this.nearWall=limit-Math.abs(p.offset)<.55;
     if(Math.abs(p.offset)<=limit) return;
     p.offset=side*limit;
@@ -177,15 +181,16 @@ export class DrivingSession {
     s.y=p.y+p.c*p.offset;
     const normal=(sn*s.u+c*s.v)*side;
     if(normal<=0) return;
+    const hit=rebound(wall.spec,normal,c*s.u-sn*s.v);
     if(normal>1) {
       this.hits++;
-      this.car.impact(sn*side>0?'frontWing':'rearWing',normal);
+      this.car.impact(sn*side>=0?'frontWing':'rearWing',hit.severity);
+      this.impact={d:p.d,side,type:wall.type,time:s.time,stroke:hit.stroke};
     }
-    const tangent=(c*s.u-sn*s.v)*.985;
-    s.u=tangent*c-.15*side*normal*sn;
-    s.v=-tangent*sn-.15*side*normal*c;
+    s.u=hit.tangent*c+side*hit.normal*sn;
+    s.v=-hit.tangent*sn+side*hit.normal*c;
     s.speed=Math.hypot(s.u,s.v);
-    s.yawRate*=.55;
+    s.yawRate*=1-.45*unit(normal/4);
     this.invalid=true;
   }
   step(input={}) {
@@ -211,7 +216,7 @@ export class DrivingSession {
     this.collide();
     this.rig.step(state,this.pose);
     this.spray.step(state,this.pose);
-    this.feedback.step(state,this.pose,input,this.gearbox==='manual',this.nearWall);
+    this.feedback.step(state,this.pose,input,this.gearbox==='manual',this.nearWall,this.impact);
     const d=this.pose.d;
     const delta=wrap(d-old+track.length/2,track.length)-track.length/2;
     this.distance+=delta;

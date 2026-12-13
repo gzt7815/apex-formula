@@ -1,5 +1,6 @@
 import { angle } from './circuit.js';
 import { CAR, DT } from './spec.js';
+import { barriers } from './barriers.js';
 
 // Detect persistent loss of grip. A transient over a kerb or a brief TC cut
 // should not cancel a more important instruction.
@@ -35,7 +36,7 @@ export class DriverFeedback {
     this.priority=priority;
     this.until=s.time+hold;
   }
-  step(s,p,input,manual,nearWall=false) {
+  step(s,p,input,manual,nearWall=false,impact=null) {
     if(s.time>=this.until) this.current='';
     if(nearWall && s.speed<1.8) return this.alert(s,'贴墙受困 · 按 R 或点右上角复位',9,.6);
     if(!s.fuel) return this.alert(s,'燃油耗尽 · 重新起跑',10);
@@ -44,7 +45,8 @@ export class DriverFeedback {
     if(s.shiftBusy) this.alert(s,'上次换挡尚未完成 · 请再拨一次',3,.75);
     if(s.impactPulse>.12) {
       const part=s.damage.frontWing>=s.damage.rearWing?'前翼受损，转向抓地下降':'尾翼受损，车尾稳定性下降';
-      this.alert(s,'撞击护墙 · '+part,7,2.3);
+      const object=barriers[impact?.type]?.name??'护墙';
+      this.alert(s,'撞击'+object+' · '+part,7,2.3);
     }
     if(Math.abs(angle(s.heading-p.heading))>1.67) this.alert(s,'逆向行驶 · 按 R 回到赛道',6,.65);
     let grass=0,gravel=0;

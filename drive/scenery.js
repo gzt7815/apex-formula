@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { apex, texture, title } from '../model/parts/studio.js';
 import { HALF, KERB, GRAVEL } from '../src/circuit.js';
+import { protection } from '../src/barriers.js';
 
 const tau=Math.PI*2;
 const ink='#15202d',orange='#ff641b',white='#f4f5ef';
@@ -36,6 +37,7 @@ class Batch {
     g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2));
     g.setIndex(this.index);
     scene.add(new T.Mesh(g,material));
+    return g.getAttribute('position');
   }
 }
 
@@ -158,6 +160,96 @@ function panorama(scene,rng,track) {
 
 const loc=(q,y,h=0,x=0)=>[q.x-y*q.s+x*q.c,q.z+h,-q.y-y*q.c-x*q.s];
 const grid=(x,y,z)=>[x,z,-y];
+
+// Four panels in one atlas. The top of a tyre bundle shows the open cores,
+// while the front is belted, so the driver sees a continuous contact face.
+function barrierAtlas() {
+  return texture(512,1280,g=>{
+    const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+    const shade=(x,y,w,h,colors)=>{
+      const f=g.createLinearGradient(x,y,x,y+h);
+      colors.forEach((c,i)=>f.addColorStop(i/(colors.length-1),c));
+      rect(x,y,w,h,f);
+    };
+    const dot=(x,y,r,c)=>{
+      g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle=c;g.fill();
+    };
+    rect(0,0,512,320,'#35404a');
+    for(const y of [7,105,203]){
+      shade(0,y,512,94,['#f7fafb','#738596','#dfe7e9','#97a8b3','#647582','#cedce1','#516172']);
+      for(const x of [12,43,465,497]) {
+        dot(x,y+45,6,'#495164');dot(x-1,y+43,4,'#e1e3dc');
+      }
+    }
+    rect(0,320,512,320,'#2e2525');
+    for(const x of [0,256]){
+      shade(x+4,325,248,310,['#ffffff','#dad6d9','#dbdada','#b9b9bf','#73767b']);
+      for(const y of [359,578]){
+        rect(x+18,y,219,19,'#b1b2b3');rect(x+18,y,219,6,'#828387');
+        rect(x+18,y+19,219,4,'#efeff0');
+      }
+      for(const z of [32,222]) dot(x+z,480,10,'#44464d');
+      rect(x+105,331,48,10,'#686876');
+    }
+    rect(0,640,512,320,'#151a1d');
+    for(let j=0;j<5;j++) for(let i=0;i<3;i++)
+      shade(i*171+2,643+j*63,166,60,['#595e64','#373a40','#232631','#121519']);
+    shade(0,714,512,148,['#636c71','#42484e','#33393b','#202224']);
+    for(const x of [27,484]) for(const y of [733,844]) dot(x,y,5,'#afb3b3');
+    rect(0,960,512,320,'#131519');
+    for(const y of [1040,1200]) for(const x of [85,256,427]){
+      dot(x,y,80,'#696969');dot(x,y+3,76,'#393c40');dot(x,y,47,'#14151a');
+    }
+  });
+}
+
+function fencePanel(batch,q,r,side,w,v,type,i) {
+  const row=type==='rail'?0:type==='blocks'?1:2;
+  const h=[1.04,1.16,1.28][row], depth=[.18,1.14,1.32][row];
+  const face=type==='blocks'?(i%6<3?'#f33b21':'#fefefe'):white;
+  const a=loc(q,side*w,h), b=loc(r,side*v,h);
+  const ta=loc(q,side*(w+depth),h),tb=loc(r,side*(v+depth),h);
+  batch.quad(loc(q,side*w,-.04),loc(r,side*v,-.04),b,a,face,1,1-row/4-.004,0,.754-row/4);
+  if(row===2) batch.quad(a,b,tb,ta,white,1,.246,0,.004);
+  else batch.quad(a,b,tb,ta,face,1,.492,0,.446);
+  batch.quad(ta,tb,loc(r,side*(v+depth),-.1),loc(q,side*(w+depth),-.1),'#747981',1,.996,0,.754);
+  return h;
+}
+
+// Reposition just the panels close to the last impact. Blend adjacent
+// edges by distance, and return the buffers to rest even after a reset.
+function deflect(chunks,track) {
+  let active=[];
+  return session=>{
+    const hit=session.impact;
+    if(!hit && !active.length) return;
+    for(const chunk of active){
+      chunk.pos.array.set(chunk.base);
+      chunk.pos.needsUpdate=true;
+    }
+    active=[];
+    if(!hit?.stroke) return;
+    const t=session.state.time-hit.time;
+    if(t<0 || t>=.72) return;
+    const displacement=hit.stroke*Math.min(1,t/.055)*Math.exp(-5*Math.max(0,t-.055));
+    const q=track.at(hit.d);
+    for(const chunk of chunks) {
+      if(hit.d<chunk.from-6 || hit.d>chunk.to+6) continue;
+      active.push(chunk);
+      const {base,pos,panels}=chunk;
+      for(const {side,start,end,d} of panels) {
+        if(side!==hit.side || Math.abs(d-hit.d)>6) continue;
+        for(let j=start;j<end;j+=3) {
+          const distance=(base[j]-q.x)*q.c-(base[j+2]+q.y)*q.s;
+          const move=side*displacement*Math.exp(-.27*distance*distance);
+          pos.array[j]=base[j]-move*q.s;
+          pos.array[j+2]=base[j+2]-move*q.c;
+        }
+      }
+      pos.needsUpdate=true;
+    }
+  };
+}
 function block(batch,x,y,z,l,w,h,color) {
   const a=x-l/2,b=x+l/2,c=y-w/2,d=y+w/2;
   const wall=(x0,y0,x1,y1,tint)=>batch.quad(grid(x0,y0,z),grid(x1,y1,z),
@@ -246,12 +338,12 @@ function paddock(scene,solid,ads,rng,track) {
   b.mesh(scene,solid);ad.mesh(scene,ads);
 }
 
-function pine(b,q,side,rng,track) {
+function pine(b,q,side,rng,track,w) {
   const height=6+13*rng(), width=height*(.11+rng()*.09);
-  const y=side*(26+17*rng());
+  const y=side*(w+5+Math.min(17,39-w)*rng());
   if(track.line) {
     const p=track.project(q.x-y*q.s,q.y+y*q.c);
-    if(Math.abs(p.offset)<track.wall(p.d)+width+1) return;
+    if(Math.abs(p.offset)<protection(track,p.d,Math.sign(p.offset)).width+width+1) return;
   }
   const base=2+rng()*2;
   const pt=(a,r,h)=>loc(q,y+Math.cos(a)*r,base+h,Math.sin(a)*r);
@@ -271,6 +363,7 @@ export function buildScenery(scene,track) {
   scene.background=new T.Color('#93c2eb');
   scene.fog=new T.FogExp2('#c0d4df',.0038);
   const sky=panorama(scene,rng,track);
+  const walls=mat(barrierAtlas()),chunks=[];
   const apron=track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
   const solid=mat(null),road=mat(asphalt(rng),{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),grass=mat(verge(rng));
   const ads=mat(billboard()),stones=mat(gravelBed(randomSource(718)));
@@ -292,6 +385,7 @@ export function buildScenery(scene,track) {
   }
   const steps=Math.ceil(track.length/2), scale=track.length/steps;
   for(let k=0;k<steps;k+=110) {
+    const barrier=new Batch(),panels=[];
     const surface=new Batch(),terrain=new Batch(),bed=new Batch(),paintwork=new Batch(),trees=new Batch(),wire=new Batch(),ad=new Batch();
     for(let i=k;i<Math.min(steps,k+110);i++){
       const d=i*scale,q=track.at(d),r=track.at(d+scale);
@@ -299,9 +393,10 @@ export function buildScenery(scene,track) {
       const strip=(batch,a,b,h,col,u=1,v=1,x=0,y=0)=>
         batch.quad(loc(q,a,h),loc(q,b,h),loc(r,b,h),loc(r,a,h),col,u,v,x,y);
       strip(surface,HALF,-HALF,0,0xffffff,1,(i+1)/10,0,i/10);
-      const w=track.wall(d),v=track.wall(d+scale);
-      const gridZone=Math.min(d,track.length-d)<210;
+      const gridZone=Math.min(midpoint,track.length-midpoint)<210;
       for(const side of [-1,1]){
+        const {width:w}=protection(track,d,side),{width:v}=protection(track,d+scale,side);
+        const {type}=protection(track,midpoint,side);
         const band=(batch,a,b,h,col,rep=1)=>strip(batch,side*a,side*b,h,col,1,(i+1)/rep,0,i/rep);
         band(paintwork,7.79,8,.012,white);
         const kerb=track.kerb(midpoint);
@@ -310,7 +405,10 @@ export function buildScenery(scene,track) {
           band(paintwork,KERB,KERB+.77,.012,apron);
         }
         band(terrain,8,GRAVEL,-.008,(i%16<8)?'#9abb52':'#a0bf5c',4);
-        strip(bed,side*GRAVEL,side*22,-.01,'#f4dcb6',2,(i+1)/2,0,i/2);
+        if(w>GRAVEL || v>GRAVEL)
+          bed.quad(loc(q,side*GRAVEL,-.01),loc(q,side*Math.max(GRAVEL,w),-.01),
+            loc(r,side*Math.max(GRAVEL,v),-.01),loc(r,side*GRAVEL,-.01),
+            '#f4dcb6',Math.max(.1,(w+v-2*GRAVEL)/8),(i+1)/2,0,i/2);
         if(gridZone && !kerb) {
           band(paintwork,8,8.78,.012,apron);
           if(i%4===0) band(paintwork,8,8.16,.014,'#f2f6f7');
@@ -318,24 +416,37 @@ export function buildScenery(scene,track) {
         const outer=(batch,h0,h1,col,span=1,y=0)=>batch.quad(
           loc(q,side*w,h0),loc(r,side*v,h0),loc(r,side*v,h1),loc(q,side*w,h1),col,
           (i+1)/span,1,i/span,y);
-        outer(paintwork,-.2,.25,'#4b535d');
-        if(gridZone && side===1) outer(ad,.25,1.35,white,5);
-        else outer(paintwork,.25,1.35,gridZone?'#e8ecef':i%12<4?'#e96021':'#d1d9d9');
-        outer(paintwork,1.35,1.43,ink);
-        if(gridZone || Math.abs(q.k)>.002) outer(wire,1.43,3.72,white,2);
+        if(type==='concrete') {
+          outer(paintwork,-.2,.25,'#4b535d');
+          if(side===1) outer(ad,.25,1.35,white,5);
+          else outer(paintwork,.25,1.35,'#e8ecef');
+          outer(paintwork,1.35,1.43,ink);
+          outer(wire,1.43,3.72,white,2);
+        } else {
+          const start=barrier.xyz.length;
+          const h=fencePanel(barrier,q,r,side,w,v,type,i);
+          panels.push({start,end:barrier.xyz.length,side,d:midpoint});
+          if(Math.abs(q.k)>.002 || type!=='rail') {
+            const depth=type==='rail'?.18:1.3;
+            wire.quad(loc(q,side*(w+depth),h),loc(r,side*(v+depth),h),
+              loc(r,side*(v+depth),3.5),loc(q,side*(w+depth),3.5),white,(i+1)/2,1,i/2,0);
+          }
+        }
         if(!gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
           // Do not extrude tall skirts through a neighbouring hairpin.
           const bankHeight=d=>track.line?-2:6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
           const near=bankHeight(d),far=bankHeight(d+scale);
           terrain.quad(loc(q,side*w,-.1),loc(r,side*v,-.1),loc(r,side*45,far),loc(q,side*45,near),'#85a34e',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
-          if(rng()<(track.id==='shanghai'?.095:track.id==='monza'?.83:.48)) pine(trees,q,side,rng,track);
+          if(rng()<(track.id==='shanghai'?.095:track.id==='monza'?.83:.48)) pine(trees,q,side,rng,track,w);
         }
       }
     }
     surface.mesh(scene,road);terrain.mesh(scene,grass);bed.mesh(scene,stones);paintwork.mesh(scene,solid);
     trees.mesh(scene,solid);wire.mesh(scene,fence);ad.mesh(scene,ads);
+    const pos=barrier.mesh(scene,walls);
+    if(pos) chunks.push({pos,base:pos.array.slice(),panels,from:k*scale,to:(k+110)*scale});
   }
   paddock(scene,solid,ads,rng,track);
-  return sky;
+  return {sky,updateWalls:deflect(chunks,track)};
 }

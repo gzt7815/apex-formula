@@ -63,6 +63,32 @@ function sampleRoute(config) {
   return {line,step,measure:d=>arc[Math.round((d+config.shift)/step)]*scale};
 }
 
+// Stay on this stretch's side of the perpendicular bisector of the
+// neighbouring track. Propagate tight clearances gradually up each approach.
+function clearances(line,step){
+  const n=line.length;
+  const left=new Float32Array(n).fill(45),right=new Float32Array(n).fill(45);
+  for(let i=0;i<n;i++){
+    const a=line[i],c=Math.cos(a.heading),s=Math.sin(a.heading);
+    for(let j=0;j<n;j+=4){
+      const x=line[j].x-a.x,y=line[j].y-a.y;
+      const r2=x*x+y*y;
+      if(r2>90*90 || r2<16*16) continue;
+      const yLocal=y*c-x*s;
+      const edge=yLocal>0?left:right;
+      edge[i]=Math.min(edge[i],Math.max(12,r2/(2*Math.abs(yLocal))-1.5));
+    }
+  }
+  for(const edge of [left,right]){
+    for(let j=0;j<2*n;j++){
+      const i=j%n;
+      edge[i]=Math.min(edge[i],edge[(i+n-1)%n]+step*.31);
+      edge[n-1-i]=Math.min(edge[n-1-i],edge[(n-i)%n]+step*.31);
+    }
+  }
+  return {left,right};
+}
+
 class GrandPrix extends Circuit {
   constructor(config) {
     super();
@@ -70,6 +96,7 @@ class GrandPrix extends Circuit {
     const {line,step,measure}=sampleRoute(config);
     this.line=line;
     this.step=step;
+    this.clearance=clearances(line,step);
     this.bends=this.turns=config.turns.map(([a,b,side,label],i)=>{
       const start=measure(a),end=measure(b);
       let peak=.001,apex=start;
@@ -108,7 +135,7 @@ class GrandPrix extends Circuit {
       const cost=(x-a.x-u*f)**2+(y-a.y-v*f)**2;
       if(cost<best){best=cost;d=(i+f)*this.step;}
     }
-    if(best>32**2 && hint!=null) return this.project(x,y);
+    if(best>44**2 && hint!=null) return this.project(x,y);
     const p=this.at(d);
     p.offset=(y-p.y)*p.c-(x-p.x)*p.s;
     return p;

@@ -147,7 +147,7 @@ export function createView(container,track,onLost,vehicle) {
   renderer.domElement.setAttribute('aria-label',vehicle.name+' · '+track.name);
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
-  const sky=buildScenery(scene,track),pose=mountCar(scene,vehicle);
+  const {sky,updateWalls}=buildScenery(scene,track),pose=mountCar(scene,vehicle);
   const spray=mountSpray(scene);
   const line=mountLine(scene);
   const gl=renderer.getContext();
@@ -176,6 +176,7 @@ export function createView(container,track,onLost,vehicle) {
   function draw(session,mode) {
     const {state:s,pose:p,rig}=session;
     pose(s,p);
+    updateWalls(session);
     spray(session,canvas.height);
     line(session);
     const {speed:zoom,pitch}=rig;
