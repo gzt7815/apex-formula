@@ -1,4 +1,4 @@
-import { CAR as C, G, unit, clamp } from './spec.js';
+import { CAR as C, G, unit, clamp, rackTravel } from './spec.js';
 import { peakForce } from './tires.js';
 
 // Driver aid for combined braking and steering. Use the velocity of the
@@ -10,11 +10,11 @@ export function stabilize(s,request,level,driverBrake) {
   a.stabilizing=false;
   if(level==='off' || s.u<5) return request;
   const full=level==='full';
-  const gain=full?1:.78;
+  const gain=full?1:level==='medium'?.56:level==='light'?.24:.075;
   const [,,rl,rr]=s.wheels;
   const slip=.5*(rl.angle+rr.angle);
   const lateral=Math.abs(slip);
-  const rack=.083+.375/(1+(s.speed/13)**2);
+  const rack=rackTravel(s);
   const brake=unit(Math.max(s.brake,driverBrake)*3);
   const speed=unit((s.u-5)/9);
   const overlap=brake*unit(Math.max(Math.abs(request)*rack,Math.abs(s.steerAngle))/.04)*speed;
@@ -96,10 +96,11 @@ export function limitDrive(s, requested, level) {
   const full = level === 'full';
   const slip = Math.max(a.slip, b.slip);
   const lateral = Math.max(Math.abs(a.angle), Math.abs(b.angle));
-  const reserve = Math.sqrt(1 - Math.min(.96, (lateral * (full ? 11 : 8)) ** 2));
-  const surplus = full ? .035 : .13;
-  const error = slip - (full ? .084 : .149);
+  const gain=full?1:level==='medium'?.65:level==='light'?.35:.13;
+  const reserve = Math.sqrt(1 - Math.min(.96, (lateral * (5+6*gain)) ** 2));
+  const surplus = .32-.285*gain;
+  const error = slip - (.27-.186*gain);
   const limit = (a.capacity + b.capacity) * C.radius * Math.max(0,
-    (reserve + surplus) - Math.max(0, error) * (full ? 6.0 : 4.1));
+    (reserve + surplus) - Math.max(0, error) * (2+4*gain));
   return Math.min(requested, limit);
 }

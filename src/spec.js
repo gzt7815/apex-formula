@@ -4,6 +4,8 @@ export const G = 9.81;
 export const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 export const unit = x => clamp(x, 0, 1);
 export const approach = (x, target, delta) => x + clamp(target - x, -delta, delta);
+export const rackTravel=s=>(.083+.375/(1+(s.speed/13)**2))*(s.rackScale??1);
+export const aidLevels={off:'关',trace:'微',light:'弱',medium:'中',full:'强'};
 
 export const CAR = Object.freeze({
   mass: 810, wheelbase: 3.58, frontFraction: .455,
@@ -32,8 +34,8 @@ export function settings(patch = {}, base = PRESETS.standard) {
   const next = { ...base, ...patch };
   if (Object.keys(next).some(k => !Object.hasOwn(base, k)) ||
       !['off','medium','full'].includes(next.braking) ||
-      !['off','medium','full'].includes(next.traction) ||
-      !['off','medium','full'].includes(next.stability) ||
+      !Object.hasOwn(aidLevels,next.traction) ||
+      !Object.hasOwn(aidLevels,next.stability) ||
       !['manual','auto'].includes(next.gearbox) ||
       ['abs','drs','ers'].some(key => typeof next[key] !== 'boolean'))
     throw RangeError('Invalid driving aid');

@@ -28,6 +28,7 @@ export function initPower(s, { fuel=10, charge=1, engineTemp=92 } = {}) {
   s.engineBrakeTorque = s.diffTorque = 0;
   s.downshiftAge=10;
   s.shiftBusy=false;
+  s.downQueue=[];
   for (const w of s.wheels) {
     w.frictionTorque = w.regenTorque = 0;
   }
@@ -79,7 +80,7 @@ export function selectGear(s,up,down,speed,stationary=false) {
   }
   s.gear=to;
   if(down && !stationary) s.downshiftAge=0;
-  if(!stationary) s.shiftRemaining=.082*(1+.85*s.damage.gearbox);
+  if(!stationary) s.shiftRemaining=(down?.047:.082)*(1+.85*s.damage.gearbox);
 }
 
 export function powertrain(s, controls, aids) {
@@ -95,13 +96,28 @@ export function powertrain(s, controls, aids) {
   const shiftSpeed = Math.min(drivenSpeed, rolling * 1.045);
   s.shiftRemaining = Math.max(0, s.shiftRemaining - DT);
   s.downshiftAge=Math.min(10,s.downshiftAge+DT);
-  s.shiftBusy=!!s.shiftRemaining && !!(controls.downshift||controls.upshift);
+  const auto=aids.gearbox==='auto',queue=s.downQueue;
+  if(auto || controls.upshift || s.damage.gearbox>=1)queue.length=0;
+  while(queue.length && queue[0]<s.time)queue.shift();
+  // Preserve individual taps across the short clutch cut. Each request
+  // expires independently. Never hold an unsafe shift for later throttle.
+  if(!auto && controls.downshift && !controls.upshift && s.damage.gearbox<1 &&
+      queue.length<Math.max(1,s.gear-1))queue.push(s.time+.34);
+  s.shiftBusy=!!s.shiftRemaining && !!controls.upshift;
   s.shiftRejected = false;
   if (!s.shiftRemaining && s.damage.gearbox < 1) {
-    const auto = aids.gearbox === 'auto';
-    const up = auto ? roadRPM(s.gear, shiftSpeed) >= C.shiftRPM : controls.upshift;
-    const down = auto ? s.gear > 1 && roadRPM(s.gear - 1, rolling) < 10500 : controls.downshift;
-    selectGear(s,up,down,Math.max(drivenSpeed,rolling));
+    const up = auto ? roadRPM(s.gear, shiftSpeed) >= C.shiftRPM : controls.upshift && !controls.downshift;
+    const down = auto ? s.gear > 1 && roadRPM(s.gear - 1, rolling) < 10500 : queue.length>0;
+    const reference=Math.max(drivenSpeed,rolling);
+    const wait=!auto && down && s.gear>1 && roadRPM(s.gear-1,reference)>=C.cutRPM &&
+      (controls.brake>.04 || s.aids.autoBrake>.04) && queue[0]-s.time>DT;
+    if(!wait) {
+      selectGear(s,up,down,reference);
+      if(!auto && down){
+        queue.shift();
+        if(s.shiftRejected || s.gear===1)queue.length=0;
+      }
+    }
   }
   // The crank can outrun the rear axle during launch. Fuel pays for clutch
   // slip as well as useful work. Limit both to what is left in the tank.

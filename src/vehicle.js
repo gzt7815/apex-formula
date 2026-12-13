@@ -1,4 +1,4 @@
-import { CAR as C, G, DT, approach, clamp, unit, settings, createWheel, setupFor } from './spec.js';
+import { CAR as C, G, DT, approach, clamp, unit, settings, createWheel, setupFor, rackTravel } from './spec.js';
 import { loadWheels, integrateWheel } from './tires.js';
 import { initialGear, roadRPM, powertrain, initPower, settleRegen } from './powertrain.js';
 import { planBraking, stabilize } from './assists.js';
@@ -21,7 +21,7 @@ function pedalsAndSteering(s, input, assists, road) {
 // The same rack and uprights also move while stationary on the grid.
 export function steerRack(s,steer) {
   // Speed-sensitive rack travel still permits exceeding front tire peak slip.
-  const range = .083 + .375 / (1 + (s.speed / 13) ** 2);
+  const range = rackTravel(s);
   const target = range * clamp(finite(steer), -1, 1);
   s.steerAngle = approach(s.steerAngle, target, DT * (range * 5.8 + .4));
   const tangent=Math.tan(s.steerAngle);

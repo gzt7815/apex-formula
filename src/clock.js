@@ -9,16 +9,22 @@ export class PhysicsClock {
   }
   reset() {
     this.remainder = this.dropped = 0;
+    this.downEdges=0;
     this.pendingUp = this.pendingDown = this.pendingDrs = false;
   }
   advance(seconds, controls = {}, road = {}) {
     if (!Number.isFinite(seconds) || seconds < 0) throw RangeError('Invalid frame duration');
     const replay = typeof controls === 'function';
-    if (replay || controls.connected === false) this.pendingUp = this.pendingDown = this.pendingDrs = false;
+    if (replay || controls.connected === false) {
+      this.pendingUp = this.pendingDown = this.pendingDrs = false;
+      this.downEdges=0;
+    }
     else {
       this.pendingDrs ||= !!controls.drs;
       this.pendingUp ||= !!controls.upshift;
-      this.pendingDown ||= !!controls.downshift;
+      if(controls.upshift)this.downEdges=0;
+      if(controls.downshift && !controls.upshift)this.downEdges=Math.min(7,this.downEdges+1);
+      this.pendingDown=this.downEdges>0;
     }
     // Do not simulate a long background-tab interruption with stale pedal positions.
     const dt = Math.min(.1, seconds);
@@ -31,8 +37,13 @@ export class PhysicsClock {
       const s = this.car.state;
       const input = replay ? controls(s.tick) : sample;
       this.car.step(input, typeof road === 'function' ? road(s) : road);
-      this.pendingUp = this.pendingDown = this.pendingDrs = false;
-      if (sample) sample.upshift = sample.downshift = sample.drs = false;
+      this.pendingUp = this.pendingDrs = false;
+      if(this.downEdges)this.downEdges--;
+      this.pendingDown=this.downEdges>0;
+      if(sample){
+        sample.upshift=sample.drs=false;
+        sample.downshift=this.pendingDown;
+      }
     }
     return ticks;
   }

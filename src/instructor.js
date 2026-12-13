@@ -1,4 +1,4 @@
-import {CAR,clamp,unit} from './spec.js';
+import {CAR,clamp,unit,rackTravel} from './spec.js';
 import {angle,wrap} from './circuit.js';
 import {entrySpeed} from './assists.js';
 import {roadRPM} from './powertrain.js';
@@ -84,7 +84,7 @@ export function instructor(session,input){
   const err=angle(s.heading-heading)+clamp(s.sideslip,-.14,.14);
   const desired=k+clamp(-2.1*err/span-1.7*(p.offset-offset)/(span*span),-.038,.038);
   const delta=Math.atan(CAR.wheelbase*desired)+.032*(speed*desired-s.yawRate);
-  const range=.083+.375/(1+(speed/13)**2);
+  const range=rackTravel(s);
   const steer=clamp(delta/range,-1,1);
   if(session.lesson==='follow')return {...input,axis:null,steer};
   const v=plan.demand(p.d),next=plan.demand(p.d+Math.max(3,speed*.16));

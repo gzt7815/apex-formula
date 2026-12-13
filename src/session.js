@@ -1,5 +1,5 @@
 import { FormulaCar, steerRack } from './vehicle.js';
-import { CAR, DT, clamp, unit, approach, PRESETS } from './spec.js';
+import { CAR, DT, clamp, unit, approach, PRESETS, rackTravel } from './spec.js';
 import { garage } from './garage.js';
 import { racingLine } from './racing-line.js';
 import { Circuit, angle, wrap, HALF } from './circuit.js';
@@ -59,10 +59,10 @@ export function keySteer(session,axis) {
       const correction=-1.9*error/span-1.6*(p.offset-fraction*target.offset)/(span*span);
       const desired=curve+clamp(correction,-.013,.013);
       const geometric=CAR.wheelbase*desired;
-      demand=clamp(((real?Math.atan(geometric):geometric)+.023*(speed*desired-s.yawRate))/rack,-1,1);
+      demand=clamp(((real?Math.atan(geometric):geometric)+.023*(speed*desired-s.yawRate))/rackTravel(s),-1,1);
     } else if(!axis && !track.inBend(p.d) && Math.abs(heading)<.21) {
       const span=Math.max(16,speed*.72);
-      demand=clamp(-CAR.wheelbase*(2.1*(heading+s.sideslip)/span+1.65*p.offset/span**2)/rack,-.31,.31);
+      demand=clamp(-CAR.wheelbase*(2.1*(heading+s.sideslip)/span+1.65*p.offset/span**2)/rackTravel(s),-.31,.31);
     }
   }
   const rate=(!axis || demand*session.rack<0) ? 6 : (1.15+1.6*lock);
@@ -75,6 +75,7 @@ export class DrivingSession {
     this.track=track;
     this.line=racingLine(track,vehicle);
     this.lesson='free';
+    this.rackScale=1.1;
     this.guide='full';
     this.vehicle=vehicle;
     this.mode=mode;
@@ -84,6 +85,10 @@ export class DrivingSession {
     this.restart();
   }
   get state() { return this.car.state; }
+  setSteering(value) {
+    if(![1,1.1,1.2].includes(value))throw RangeError('Steering range');
+    this.rackScale=this.state.rackScale=value;
+  }
   get assisted(){return this.lesson==='demo' || this.lesson==='follow';}
   setLesson(lesson) {
     if(!Object.hasOwn(lessons,lesson))throw RangeError('Unknown lesson');
@@ -101,6 +106,7 @@ export class DrivingSession {
   restart() {
     this.car=new FormulaCar({assists:this.mode, fuel:24,setup:this.vehicle.setup,brakeBias:this.vehicle.bias});
     this.car.setAssists(this.overrides);
+    this.state.rackScale=this.rackScale;
     this.setGearbox(this.gearbox);
     // Separate the two tyre paths. In a wide central strip, the second
     // tyre would see the rubber deposited by the first in this same tick.
@@ -125,6 +131,7 @@ export class DrivingSession {
     this.feedback=new DriverFeedback();
   }
   setGearbox(gearbox) {
+    this.state.downQueue.length=0;
     this.car.setAssists({gearbox});
     this.gearbox=gearbox;
   }
@@ -145,6 +152,7 @@ export class DrivingSession {
   recover() {
     const q=this.pose;
     this.car.reset();
+    this.state.rackScale=this.rackScale;
     Object.assign(this.state,{x:q.x,y:q.y,heading:q.heading,lap:this.lap});
     this.rack=0;
     this.pose=this.track.at(q.d);

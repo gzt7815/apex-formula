@@ -3,7 +3,7 @@ import { PhysicsClock } from '../src/index.js';
 import { devices } from './input.js';
 import { lobby, mapPath, cycle, guides } from './home.js';
 import { levels } from '../src/garage.js';
-import { CAR } from '../src/spec.js';
+import { CAR, aidLevels } from '../src/spec.js';
 import { entrySpeed } from '../src/assists.js';
 import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
@@ -83,7 +83,7 @@ function instruments(session,input) {
   for(const [id,name] of [['brakeAid','braking'],['tractionAid','traction'],['absAid','abs'],['stabilityAid','stability']]){
     $(id).onclick=()=>{
       const v=session.car.assists[name];
-      session.setAid(name,name==='abs'?!v:cycle(strengths,v));
+      session.setAid(name,name==='abs'?!v:cycle(name==='braking'?strengths:aidLevels,v));
       loadBest();update();
     };
   }
@@ -120,8 +120,9 @@ function instruments(session,input) {
     if(session.feedback.last) write('incident','最近提示　'+explain(session.feedback.last));
     const assists=session.car.assists;
     write('brakeAid','辅助制动 · '+strengths[assists.braking]);
-    write('tractionAid','牵引力控制 · '+strengths[assists.traction]);
-    write('stabilityAid','防甩尾 · '+strengths[assists.stability]);
+    write('tractionAid','牵引力控制 · '+aidLevels[assists.traction]);
+    write('stabilityAid','防甩尾 · '+aidLevels[assists.stability]);
+    write('steeringAid','转向幅度 · '+Math.round(session.rackScale*100)+'%');
     $('stability').hidden=!s.aids.stabilizing;
     write('absAid','防抱死 · '+(assists.abs?'开':'关'));
     write('lineAid','赛车线 · '+guides[session.guide]);
@@ -194,6 +195,7 @@ function start(input,config){
   const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c));
   function clear(){
     keys.clear();touches.clear();drs=upshift=downshift=false;
+    session.state.downQueue.length=0;
     for(const el of document.querySelectorAll('.held')) el.classList.remove('held');
     driver.stopFeedback();clock.reset();
     audio.mix(session.state,false);
@@ -212,6 +214,10 @@ function start(input,config){
     hud.update();
   }
   $('pause').onclick=()=>pause(true);
+  $('steeringAid').onclick=()=>{
+    session.setSteering(session.rackScale===1.2?1:session.rackScale===1?1.1:1.2);
+    hud.update();
+  };
   $('gearbox').onclick=()=>{
     session.gearChosen=true;
     session.setGearbox(session.gearbox==='auto'?'manual':'auto');
