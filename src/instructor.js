@@ -3,7 +3,7 @@ import {angle,wrap} from './circuit.js';
 import {entrySpeed} from './assists.js';
 import {roadRPM} from './powertrain.js';
 import {lineColor} from './racing-line.js';
-import {paceSettings,paceCurve,demandAt,pacePedals} from './pace.js';
+import {paceSettings,paceCurve,demandAt,pacePedals,reachable} from './pace.js';
 
 export const lessons={free:'自由驾驶',demo:'教练示范',follow:'循线辅助',coach:'自主练习'};
 export const lessonNotes={
@@ -38,7 +38,8 @@ export function lessonPlan(line,track,car=null) {
     const zones=[];
     // A launch from rest cannot reach the flying-lap approach speed.
     // Use the intersection of the launch and braking curves on lap one.
-    const ref=standing?speed.map((v,i)=>Math.min(v,Math.sqrt(2*10.4*i*step))):speed;
+    const ref=pace?reachable(line,track,speed,car,standing):
+      standing?speed.map((v,i)=>Math.min(v,Math.sqrt(2*10.4*i*step))):speed;
     for(let i=0;i<n;i++){
       if(ref[i]<ref[ix(i-1)] || ref[i]<=ref[ix(i+1)])continue;
       let end=i+1;
@@ -51,7 +52,8 @@ export function lessonPlan(line,track,car=null) {
         const gear=gearFor(ref[ix(j)]);
         if(!gears.length || gear<gears.at(-1).gear)gears.push({d:points[ix(j)].d,gear});
       }
-      zones.push({start:start.d,end:min.d,turn:turn.label,side:turn.side,speed:ref[ix(end)],gears});
+      zones.push({start:start.d,end:min.d,turn:turn.label,side:turn.side,speed:ref[ix(end)],gears,
+        approach:ref[i]});
       i=end-1;
     }
     return zones;
@@ -80,7 +82,8 @@ export function guideColor(game,p,distance) {
   if(zone){
     // A slow learner needs a lift/balance cue, not a demand for more brake.
     const arrival=Math.sqrt(s.speed*s.speed+10*Math.max(0,distance));
-    return arrival<game.plan.demand(p.d)-4 || arrival<=zone.speed+3?'#ffbd23':'#ff382c';
+    const approach=Math.min(zone.approach??Infinity,game.plan.demand(p.d));
+    return arrival<approach-4 || arrival<=zone.speed+3?'#ffbd23':'#ff382c';
   }
   // Keep overspeed warnings outside the reference zones, even if the
   // player reached the straight faster than the demonstration car.
@@ -107,7 +110,8 @@ export function lessonAt(session){
   const wanted=gearFor(s.speed),gear=gearFor(z.speed);
   const ready=s.gear>gear && s.gear>wanted && s.shiftRemaining<=0;
   const turn=track.next(d);
-  const phase=braking?(s.speed<plan.demand(d)-4?'balance':s.speed<=z.speed+3 || Math.abs(p.k)>.006?'release':'brake'):
+  const lag=s.speed<Math.min(z.approach??Infinity,plan.demand(d))-4;
+  const phase=braking?(lag && !(plan.pace&&s.brake>.1)?'balance':s.speed<=z.speed+3 || Math.abs(p.k)>.006?'release':'brake'):
     gap<Math.max(55,s.speed*2.7)?'prepare':
     track.inBend(d)?'turn':'exit';
   return {z,phase,gap,gear,wanted,ready,turn};

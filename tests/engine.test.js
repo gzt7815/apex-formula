@@ -63,12 +63,12 @@ test('直线全油门自动连续升至 8 挡，刹停降至 1 挡，静止不�
 });
 
 test('手动挡保留挡位，允许升挡，拒绝超转降挡', () => {
-  const c = new FormulaCar({ assists:'manual', speed:39 });
+  const c = new FormulaCar({ assists:'manual', speed:CAR.gearKph[1]*.94/3.6 });
   assert.equal(c.state.gear, 2);
   assert.ok(c.step({ downshift:true }).shiftRejected);
   assert.equal(c.step({ upshift:true }).gear, 3);
   assert.equal(run(c,4,{ throttle:1 }).gear,3);
-  assert.ok(c.state.speed < 56);
+  assert.ok(c.state.speed < CAR.gearKph[2]*CAR.cutRPM/CAR.shiftRPM/3.6+1);
 });
 
 test('难度可分项切换，无辅助介入时各预设车身响应相同', () => {

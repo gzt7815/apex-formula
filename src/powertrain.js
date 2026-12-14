@@ -47,8 +47,12 @@ function deployment(s, controls, automatic) {
     return mode === 'overtake' ? 1 : mode === 'hotlap' ? .88 : .56;
   }
   if (!automatic || mode === 'off' || s.charge <= .15) return 0;
-  s.ersMode = 'medium';
-  return .66 * unit((s.charge - .15) / .22) * unit((s.throttle - .32) / .52);
+  // Spend the limited per-lap allowance earlier on each acceleration.
+  // At the top of a long straight it buys less time. Manual overtake
+  // remains available at any speed allowed by the electrical system.
+  const taper = unit((86 - s.speed) / 14);
+  if (taper > 0) s.ersMode = 'medium';
+  return .83 * taper * unit((s.charge - .15) / .22) * unit((s.throttle - .32) / .52);
 }
 
 // Calibrated lumped coolant model. Air starvation in traffic and the
@@ -135,10 +139,11 @@ export function powertrain(s, controls, aids) {
     ? Math.min(.00045, supply) : 0;
   s.engineDerate = (1 - .55 * unit((s.engineTemp - 115) / 29)) * (1 - s.damage.engine);
   const available = Math.min(C.power - K_WATTS, (supply - idle) * FUEL_J_PER_KG * ICE_EFF);
-  // Keep the launch torque. Above 7600 rpm allow the turbo engine to
+  // Progressive launch torque. Above 7600 rpm allow the turbo engine to
   // reach its fuel-flow ceiling (~552 kW) before the normal upshift.
   // Previously a flat 410 Nm capped it near 524 kW even at 12200 rpm.
-  const torqueLimit = 410 + 67 * unit((s.rpm - 7600) / 2800);
+  const torqueLimit = 310 + 100 * unit((s.rpm - 6400) / 1800)
+    + 67 * unit((s.rpm - 7600) / 2800);
   const ice = Math.min(torqueLimit, available / crank) * throttle * s.engineDerate * reduction;
   const map = deployment(s, controls, aids.ers);
   const energy = s.charge * STORE;

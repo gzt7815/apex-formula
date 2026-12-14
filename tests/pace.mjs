@@ -109,7 +109,8 @@ function stint(name,options=null,vehicle=garage[0],laps=2,track=venue('spa')){
       report('pedals'+lap,game.lastData?.brakes.map(q=>[round(q.at),round(q.speed*3.6),q.gear]));
       report('shifts'+lap,game.lastData?.down.map(q=>[round(q.at),round(q.speed*3.6),q.gear]));
     }
-    if(name==='instructor'&&lap===2)report('markers',game.plan.zones.map(z=>[z.turn,round(z.start),round(z.speed*3.6)]));
+    if(name==='instructor'&&lap<=2)report('markers'+lap,(lap===1?game.plan.launch:game.plan.zones).map(z=>
+      [z.turn,round(z.start),round(z.approach*3.6),round(z.speed*3.6)]));
     if(!options)assert.ok(complete&&out===0&&!game.hits&&!game.last.valid);
     if(!complete||game.hits||out)break;
   }
@@ -125,9 +126,10 @@ for(const compound of ['medium','hard'])stint(compound,null,{...garage[0],compou
 for(const name of ['speed','grip','stable','kerbs'])
   stint(name,null,prepareCar(garage[0],planFor(garage[0],name)),2,track);
 for(const [lateral,braking,understeer,span] of [
-  [1.01,1.27,.026,.35],[1.02,1.32,.028,.33],[1.02,1.35,.032,.34],
-  [1.025,1.3,.026,.36],[1.035,1.3,.031,.35],[1.045,1.28,.032,.32],
-  [1.035,1.36,.035,.34],[1.04,1.4,.035,.31]
+  [1.01,1.27,.026,.35],[1.02,1.3,.028,.33],[1.02,1.35,.032,.34],
+  [1.025,1.29,.029,.36],[1.035,1.3,.031,.35],[1.045,1.28,.032,.32],
 ])for(const car of [garage[0],qualifying])
   stint([car.compound??'medium',lateral,braking,understeer,span].join('/'),
     {...base,lateral,braking,understeer,span},car,2,track);
+for(const id of ['monza','shanghai','yunling','interlagos','spielberg','silverstone'])
+  stint(id,base,qualifying,2,venue(id));

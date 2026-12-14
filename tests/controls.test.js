@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FormulaCar, DT, PhysicsClock } from '../src/index.js';
+import { FormulaCar, DT, PhysicsClock, CAR } from '../src/index.js';
 import { DrivingSession } from '../src/session.js';
 import { limitDrive } from '../src/assists.js';
 import { aidLevels } from '../src/spec.js';
@@ -23,7 +23,9 @@ test('同帧快速连拨三次，逐个落挡，不重复执行，也不跳过�
   for(let i=0;i<130;i++)car.step({brake:.1,downshift:i===0});
   assert.equal(car.state.gear,5);
   assert.equal(car.state.downQueue.length,0);
-  car.reset(44);car.state.gear=3;
+  // Request second just above its cut-off so a brake application can
+  // bring the request back into the allowed rpm band during the queue.
+  car.reset(CAR.gearKph[1]*CAR.cutRPM/CAR.shiftRPM/3.6+1.2);car.state.gear=3;
   car.step({brake:.65,downshift:true});
   assert.equal(car.state.gear,3);
   assert.equal(car.state.downQueue.length,1);

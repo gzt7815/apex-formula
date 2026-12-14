@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FormulaCar, PhysicsClock, DT } from '../src/index.js';
+import { FormulaCar, PhysicsClock, DT, CAR } from '../src/index.js';
 import { DrivingSession } from '../src/session.js';
 import { angle } from '../src/circuit.js';
 import { ChaseRig, renderScale } from '../src/chase.js';
@@ -41,7 +41,7 @@ test('手动换挡接管与复位保留设置，过高转速拒绝降挡并提�
   game.setMode('standard');
   game.restart();
   assert.equal(game.car.assists.gearbox,'manual');
-  game.car.reset(40);
+  game.car.reset(CAR.gearKph[1]*.97/3.6);
   assert.equal(game.state.gear,2);
   clock.advance(.1,{throttle:1,downshift:true});
   assert.equal(game.state.gear,2);
