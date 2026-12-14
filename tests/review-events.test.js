@@ -98,6 +98,12 @@ test('计时线分开保存上一整圈和当前圈，参考车的油门、制�
   const m=g.lastData;
   assert.ok(m?.finished && !m.valid && m.tracedAssists);
   assert.equal(m.lapNumber,1);
+  assert.equal(m.splits.length,3);
+  assert.ok(m.splits.every((p,i)=>p.from===g.track.sectors[i]&&p.time>1));
+  assert.ok(Math.abs(m.splits.reduce((sum,p)=>sum+p.time,0)-g.last.time)<1e-8);
+  assert.equal(g.lapData.splits.length,0);
+  assert.equal(m.brakes[0].sample.v,m.brakes[0].speed*3.6);
+  assert.equal(m.down[0].sample.t,m.down[0].t);
   assert.ok(m.brakes.length>2&&m.down.length>3);
   assert.ok(m.bends.some(b=>b.apexSpeed>0));
   assert.ok(m.samples.length<=Math.ceil(g.track.length/2)+1);

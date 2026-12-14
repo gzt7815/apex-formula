@@ -50,9 +50,9 @@ function deployment(s, controls, automatic) {
   // Spend the limited per-lap allowance earlier on each acceleration.
   // At the top of a long straight it buys less time. Manual overtake
   // remains available at any speed allowed by the electrical system.
-  const taper = unit((86 - s.speed) / 14);
+  const taper = unit((88.5 - s.speed) / 16);
   if (taper > 0) s.ersMode = 'medium';
-  return .83 * taper * unit((s.charge - .15) / .22) * unit((s.throttle - .32) / .52);
+  return .90 * taper * unit((s.charge - .15) / .22) * unit((s.throttle - .32) / .52);
 }
 
 // Calibrated lumped coolant model. Air starvation in traffic and the
@@ -68,6 +68,10 @@ function thermal(s) {
 }
 
 export const roadRPM = (gear, speed) => C.shiftRPM * speed * 3.6 / C.gearKph[gear - 1];
+// Hold second in slow corners instead of dropping to first at the apex.
+// A manual paddle still uses the true rev limit as its only rpm guard.
+export const autoDownRPM=lowerGear=>lowerGear===1?7350:10500;
+
 export function initialGear(speed) {
   let gear = 1;
   while (gear < 8 && roadRPM(gear, speed) >= C.shiftRPM) gear++;
@@ -111,7 +115,7 @@ export function powertrain(s, controls, aids) {
   s.shiftRejected = false;
   if (!s.shiftRemaining && s.damage.gearbox < 1) {
     const up = auto ? roadRPM(s.gear, shiftSpeed) >= C.shiftRPM : controls.upshift && !controls.downshift;
-    const down = auto ? s.gear > 1 && roadRPM(s.gear - 1, rolling) < 10500 : queue.length>0;
+    const down = auto ? s.gear > 1 && roadRPM(s.gear - 1, rolling) < autoDownRPM(s.gear-1) : queue.length>0;
     const reference=Math.max(drivenSpeed,rolling);
     const wait=!auto && down && s.gear>1 && roadRPM(s.gear-1,reference)>=C.cutRPM &&
       (controls.brake>.04 || s.aids.autoBrake>.04) && queue[0]-s.time>DT;

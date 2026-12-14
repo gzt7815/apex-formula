@@ -43,6 +43,11 @@
 #review-focus strong{flex-shrink:0;color:#ffa976}
 #review-tabs,#review-switch,#event-nav,#event-jumps,#trace-playback{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #review-switch{margin-bottom:8px}
+#review-splits{display:grid;clear:both;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:6px;margin:0 0 12px}
+#academy-result #review-splits button{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;text-align:left;padding:7px 10px;gap:2px 6px;font:600 14px Raj,system-ui;font-variant-numeric:tabular-nums}
+#review-splits small{font:500 11px system-ui;color:#b0c0ce}
+#review-splits [data-delta=loss]{color:#ffab82}
+#review-splits [data-delta=gain]{color:#67e2ba}
 #review-tabs{margin-bottom:10px}
 #review-mode{margin-left:auto}
 #review-overview,#review-detail{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,.84fr)}
@@ -93,7 +98,7 @@
  #review-data{padding-top:6px}
  #review-tabs,#event-card{margin-bottom:6px}
  #review-tabs:has(#review-ops[hidden]){float:right}
- #review-tabs:has(#review-ops[hidden])+#review-overview+#review-detail{clear:both}
+ #review-detail{clear:both}
  #event-card{padding:7px 12px}
  #event-current{padding:5px 0}
  #trace-plot{height:clamp(58px,10.7vh,90px)}

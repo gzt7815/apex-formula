@@ -1,7 +1,7 @@
 import {CAR,clamp,unit,rackTravel} from './spec.js';
 import {angle,wrap} from './circuit.js';
 import {entrySpeed} from './assists.js';
-import {roadRPM} from './powertrain.js';
+import {roadRPM,autoDownRPM} from './powertrain.js';
 import {lineColor} from './racing-line.js';
 import {paceSettings,paceCurve,demandAt,pacePedals,reachable} from './pace.js';
 
@@ -94,7 +94,7 @@ export function guideColor(game,p,distance) {
 // Use the automatic gearbox's lower-gear rpm threshold for the lesson.
 export function gearFor(speed) {
   let gear=1;
-  while(gear<8 && roadRPM(gear,speed)>=10500)gear++;
+  while(gear<8 && roadRPM(gear,speed)>=autoDownRPM(gear))gear++;
   return gear;
 }
 
@@ -146,16 +146,21 @@ export function lineSteering(session,tune){
 export function instructor(session,input){
   const {state:s,pose:p,plan}=session;
   const speed=s.speed,steer=lineSteering(session,plan.pace?paceSettings(session.vehicle):null);
-  if(plan.pace&&session.lesson==='demo')return pacePedals(session,steer);
   const follow=session.lesson==='follow';
   if(follow && session.car.assists.braking!=='full')return {...input,axis:null,steer};
+  if(plan.pace){
+    const pedals=pacePedals(session,steer);
+    if(!follow)return pedals;
+    // The learner always owns throttle and can add brake, even when
+    // asking to follow the same line and brake schedule as the coach.
+    return {...input,axis:null,steer,throttle:Math.min(input.throttle||0,pedals.throttle),
+      brake:Math.max(input.brake||0,pedals.brake)};
+  }
   const v=plan.demand(p.d),next=plan.demand(p.d+Math.max(3,speed*.16));
   const distance=Math.max(3,speed*.16);
   const slope=(next*next-v*v)/(2*distance);
   const demand=clamp(slope,-13,7)+3.6*(v-speed)+s.dragX/s.mass+9.81*p.slope+.45;
   const throttle=unit((demand+1.55)/Math.max(6,Math.min(16,740/speed)));
   const brake=unit((-demand-1.55)*s.mass/CAR.maxBrakeForce);
-  if(follow)return {...input,axis:null,steer,throttle:Math.min(input.throttle||0,speed<2?1:throttle),
-    brake:Math.max(input.brake||0,brake)};
   return {steer,throttle:speed<2?1:throttle,brake};
 }

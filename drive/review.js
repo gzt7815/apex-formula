@@ -261,13 +261,34 @@ export function showReview(session,ref,previous,pad,m=session.telemetry) {
   const score=training?trainingScore(session,m,ref,previous,open):null;
   const first=all.find(e=>!e.auto && (e.kind==='b'||e.key==='LB'));
   const focus=score?.focus??first?.at??all[0].at;
-  const assisted=m.autoTime>.1?'辅助制动 '+m.autoTime.toFixed(1)+' s':m.tracedAssists?'循线介入':'自主制动';
+  const assisted=m.sources.coach>0?'含教练示范':m.autoTime>.1?'辅助制动 '+m.autoTime.toFixed(1)+' s':m.tracedAssists?'循线介入':'自主制动';
   const gear=m.endGearbox==='manual'?'手动挡':'自动挡';
   put('review-mode',assisted+' · '+gear);
   if(!training){
     put('review-course',track.name+'  /  '+session.vehicle.name);
     put('review-stars','');
     $('review-stars').removeAttribute('aria-label');
+  }
+  const times=$('review-splits');
+  times.replaceChildren();
+  times.hidden=!!training||!m.splits.length;
+  if(!times.hidden)for(const [i,part] of m.splits.entries()){
+    const comparison=ref?.splits[i];
+    const clean=!m.resets.some(d=>d<part.to);
+    const delta=comparison&&clean?part.time-comparison.time:null;
+    const label=delta==null?'仅本次':Math.abs(delta)<.0005?'与教练相同':
+      '比教练'+(delta>0?'慢 ':'快 ')+Math.abs(delta).toFixed(3)+' s';
+    const btn=document.createElement('button');
+    const caption=document.createElement('b'),hint=document.createElement('small');
+    caption.textContent='S'+(i+1)+'　'+part.time.toFixed(3)+' s';
+    hint.textContent=label;
+    if(delta!=null&&Math.abs(delta)>=.0005)hint.dataset.delta=delta>0?'loss':'gain';
+    btn.append(caption,hint);
+    btn.onclick=()=>{
+      const action=all.find(e=>e.at>=part.from&&e.at<part.to&&(e.kind==='b'||e.key==='LB'));
+      open(action?.at??part.from);
+    };
+    times.append(btn);
   }
   const filters=Object.keys(categories).filter(k=>k==='all'||all.some(e=>e.kind===k));
   $('event-filter').hidden=filters.length<3;

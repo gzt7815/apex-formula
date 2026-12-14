@@ -57,7 +57,7 @@ function stint(name,options=null,vehicle=garage[0],laps=2,track=venue('spa')){
     let grip=1,heat=0,core=0,wear=0,slip=0,firstSlide,brakes=0,prev=false;
     const tyre=[],grades=[],exit=[],vmax=[],split=[],sectorSpeed=[],mins=track.turns.map(()=>Infinity);
     let out=0,peak=0,max=0,error=0,first=0,worst=0,gas=0,brake=0,lat=0,long=0,drs=0;
-    const gates=[...track.sectors.slice(1),track.length],s=game.state;
+    const gates=[...track.sectors.slice(1,3),track.length],s=game.state;
     for(let i=0;i<210/DT && game.lap===lap && !game.hits;i++){
       game.step(drive());
       const p=game.pose,v=s.speed*3.6,e=Math.abs(p.offset-line.at(p.d).offset);
@@ -126,8 +126,7 @@ for(const compound of ['medium','hard'])stint(compound,null,{...garage[0],compou
 for(const name of ['speed','grip','stable','kerbs'])
   stint(name,null,prepareCar(garage[0],planFor(garage[0],name)),2,track);
 for(const [lateral,braking,understeer,span] of [
-  [1.01,1.27,.026,.35],[1.02,1.3,.028,.33],[1.02,1.35,.032,.34],
-  [1.025,1.29,.029,.36],[1.035,1.3,.031,.35],[1.045,1.28,.032,.32],
+  [1.02,1.3,.028,.33],[1.03,1.3,.031,.33],[1.04,1.28,.032,.32],
 ])for(const car of [garage[0],qualifying])
   stint([car.compound??'medium',lateral,braking,understeer,span].join('/'),
     {...base,lateral,braking,understeer,span},car,2,track);

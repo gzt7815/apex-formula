@@ -81,9 +81,9 @@ export class DrivingSession {
   get assisted(){return this.lesson==='demo' || this.lesson==='follow';}
   setLesson(lesson) {
     if(!Object.hasOwn(lessons,lesson))throw RangeError('Unknown lesson');
-    const pace=lesson==='demo'&&!this.challenge;
-    if(lesson!=='free' && this.plan?.pace!==pace)
-      this.plan=lessonPlan(this.line,this.track,pace?this.vehicle:null);
+    // Full-lap instruction, marker boards and debrief share one reference.
+    // Short academy exercises still keep their own learning targets.
+    if(lesson!=='free')this.plan??=lessonPlan(this.line,this.track,this.challenge?null:this.vehicle);
     if(this.started && lesson!==this.lesson)this.invalid=true;
     this.exitHold=null;
     this.rack=0;

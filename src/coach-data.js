@@ -41,6 +41,8 @@ export class DrivingData {
     this.spacing=lap?2:1;
     this.drills=!!c;
     this.lapNumber=c?1:game.lap;
+    this.splits=[];
+    this.gates=c?[]:[...track.sectors.slice(1,3),track.length];
     this.clockStart=c?0:game.lapStart;
     this.origin=c?0:(game.lap-1)*track.length;
     this.presses=[];this.pending=[];this.brakes=[];this.autoStops=[];
@@ -64,6 +66,12 @@ export class DrivingData {
     const {state:s,pose,training:run,rivals}=game;
     const t=game.elapsed-this.clockStart,d=game.distance-this.origin;
     const station=this.start+d;
+    const sector=this.splits.length;
+    if(sector<this.gates.length && d>=this.gates[sector]-1e-7){
+      const previous=this.splits.at(-1);
+      this.splits.push({from:previous?.to??0,to:this.gates[sector],
+        elapsed:t,time:t-(previous?.elapsed??0)});
+    }
     const hand=game.lastCommand;
     this.sources[hand.source]+=dt;
     this.endGearbox=game.gearbox;

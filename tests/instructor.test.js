@@ -48,7 +48,7 @@ test('示范在关闭牵引力辅助的手动档案里仍能起步，重开后�
     assert.ok(g.state.speed>45&&!g.hits);
     g.step({brake:.3});
     assert.equal(g.lesson,'coach');
-    assert.equal(g.plan.pace,false);
+    assert.equal(g.plan.pace,true,'接管后仍展示同一套赛车线参考刹车点');
     assert.equal(g.gearbox,'manual');
     assert.deepEqual(g.car.assists,student);
     assert.equal(g.best,null);

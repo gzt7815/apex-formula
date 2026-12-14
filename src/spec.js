@@ -16,7 +16,7 @@ export const CAR = Object.freeze({
   maxBrakeForce: 36500, brakeBias: .565, power: 710000,
   // Road speeds at 12200 rpm. Gears 2–8 are rounded from the public
   // 2025 Spa pole-lap speed/rpm samples. First gear is an estimate.
-  gearKph: Object.freeze([83, 130, 162, 194, 228, 265, 304, 346]),
+  gearKph: Object.freeze([108, 130, 162, 194, 228, 265, 304, 346]),
   shiftRPM: 12200, cutRPM: 12800,
 });
 

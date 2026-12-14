@@ -1,9 +1,14 @@
 import {entrySpeed} from './assists.js';
 import {CAR,clamp,unit} from './spec.js';
 
-const attack=Object.freeze({lateral:1.01,braking:1.27,smoothing:19,preview:.26,blend:.55,span:.43,understeer:.03});
+const attack=Object.freeze({lateral:1.01,braking:1.27,smoothing:19,preview:.26,blend:.55,span:.35,understeer:.026});
 const reserve=Object.freeze({...attack,lateral:.88,braking:1.12,understeer:.021});
-export const paceSettings=vehicle=>vehicle.modifiedChassis||vehicle.fuel>40?reserve:attack;
+export function paceSettings(vehicle){
+  const s=vehicle.setup;
+  const extreme=vehicle.modifiedChassis&&(Math.abs(s.frontWing-s.rearWing)>.22||
+    s.rearWing<.76||s.rollFront>.53||vehicle.bias<.54||s.spring>1.21);
+  return extreme||vehicle.fuel>40?reserve:attack;
+}
 
 // Build a closed-loop velocity envelope from the drivable line, in metres.
 // The centre-line fallback for a novice who misses an apex is inappropriate
@@ -57,7 +62,7 @@ export function reachable(line,track,speed,vehicle,standing){
   if(standing)ref[0]=0;
   for(let i=1;i<(standing?n:2*n);i++){
     const j=(i-1)%n,p=line.points[j],v=ref[j];
-    const power=534000+92000*unit((86-v)/14);
+    const power=542000+97000*unit((88.5-v)/16);
     const friction=(track.inDRS(p.d)?.84:1)*drag*v*v+320;
     const accel=Math.min(11.8,(power/Math.max(v,1)-friction)/mass)-9.81*p.slope;
     ref[i%n]=Math.min(speed[i%n],Math.sqrt(Math.max(0,v*v+2*p.ds*accel)));
