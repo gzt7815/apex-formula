@@ -72,6 +72,7 @@
 }
 
 /* Two lines of live timing. No tower over the horizon while driving. */
+#race-overlay{position:absolute;inset:0;pointer-events:none}
 #hud:not([data-race]) #race-rank{display:none}
 #race-rank{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 12px 5px;font-weight:600;font-size:12px;background:#8ca6bc13;color:#cddbe9;white-space:nowrap}
 #race-position{font:700 17px Raj,system-ui;color:#fff}
@@ -139,7 +140,7 @@
 #hud[data-touch][data-race] #lap{display:block}
 #hud[data-touch][data-race] #race-rank{padding:1px 8px}
 #hud[data-touch][data-race] #race-pits{
-  bottom:var(--base);right:calc(var(--right) + clamp(70px,21vw,111px) + var(--gap));
+  bottom:var(--base);right:calc(var(--right) + max(111px,2*var(--key) + var(--gap)) + var(--gap));
   min-width:0;font-size:11px;padding:4px;gap:4px
 }
 #hud[data-touch][data-race] #pit-fuel{font-size:12px}

@@ -52,7 +52,7 @@ function sprint(id){
   assert.ok(game.state.fuel>0);
   assert.equal(game.race.order.length,8);
 }
-for(const id of ['monza','spielberg','spa'])sprint(id);
+for(const id of ['monza','spielberg','spa','silverstone','shanghai','interlagos','yunling'])sprint(id);
 
 // Stress a full field with a stationary player. The pack must be able to
 // pass, lap a slower entry and finish after multiple independent strategies.
