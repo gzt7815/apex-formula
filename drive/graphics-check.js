@@ -1,0 +1,159 @@
+import { FrameTimes,recommendQuality } from '../src/frame-times.js';
+import { cameraNames,qualityNames,saveProfile } from '../src/preferences.js';
+import { createView } from './render.js';
+import { liveController } from './controller.js';
+
+const $=id=>document.getElementById(id);
+const modeNames=['chase','roof','cockpit'];
+const trials=['fast','native','fine'].flatMap(quality=>[0,2].map(camera=>({quality,camera})));
+const warm=1800,windowMs=8200;
+const pace={throttle:1};
+
+export function checkGraphics(session,clock,hud,input,profile,scope){
+  document.title='APEX Formula · 性能检测';
+  document.body.classList.add('measuring');
+  const road=$('road'),inCar=$('hud'),full=scope==='screen';
+  const dialog=document.createElement('section');
+  dialog.id='measure';
+  dialog.innerHTML='<article><div class="measure-id">APEX　 /　 SPA　 ·　 APEX 27</div>'+
+    '<h1 id="measure-title">性能检测</h1><p id="measure-info"></p>'+
+    '<progress id="measure-progress" aria-label="检测进度" max="1" value="0"></progress>'+
+    '<div id="measure-pairs"></div><p id="measure-device"></p><p id="measure-detail"></p>'+
+    '<div class="measure-actions"><button id="measure-back">返回设置</button>'+
+    '<button id="measure-again" hidden>重新检测</button><button id="measure-use" hidden></button></div></article>';
+  dialog.setAttribute('aria-labelledby','measure-title');
+  document.body.append(dialog);
+  const title=$('measure-title'),info=$('measure-info'),progress=$('measure-progress');
+  const back=$('measure-back'),retry=$('measure-again'),apply=$('measure-use');
+  const target=()=>[full?screen.width:innerWidth,full?screen.height:innerHeight];
+  const exit=()=>{
+    const url=new URL(location.href);
+    url.searchParams.delete('benchmark');url.searchParams.delete('drive');
+    url.searchParams.set('settings','display');
+    location.replace(url);
+  };
+  back.onclick=exit;retry.onclick=()=>location.reload();
+  const results=[];
+  let index=0,running=true,begin=null,report,submitted=false,timer,previous=0,drawTime=0,update=0;
+  function stop(){
+    running=false;
+    clearInterval(timer);
+    inCar.hidden=true;
+    $('loading').hidden=true;
+    dialog.classList.add('done');
+    progress.hidden=true;
+    retry.hidden=false;
+    back.focus();
+  }
+  function unavailable(){
+    stop();
+    title.textContent='无法完成三维检测';
+    info.textContent='当前浏览器未能保持 WebGL 2 画面。请检查硬件加速，或返回设置使用轻量俯视。';
+  }
+  addEventListener('keydown',e=>{
+    if(e.code==='Escape'&&!e.repeat)exit();
+    else input.arrow(e,dialog,back);
+  });
+  const poll=()=>{
+    if(document.hidden)return;
+    input.poll();
+    if(input.active)input.navigate(dialog,back,exit);
+  };
+  setInterval(poll,20);
+  const view=createView(road,session.track,unavailable,session.vehicle);
+  if(!view.graphicsInfo)return unavailable();
+  if(full)road.querySelector('canvas').style.objectFit='contain';
+  inCar.inert=true;
+  const pad=liveController(input,session,profile);
+  const showReport=()=>{
+    stop();
+    const choice=recommendQuality(results);
+    title.textContent=choice?'建议使用「'+qualityNames[choice.quality]+'」':'建议降低窗口分辨率';
+    info.textContent=choice?'两种视角都达到约 '+choice.target+' 帧的目标。':'两种视角未能同时稳定达到 30 帧。建议先用流畅档，缩小窗口后重测。';
+    const table=document.createElement('table');
+    table.innerHTML='<thead><tr><th>画质与分辨率</th><th>追尾</th><th>座舱</th></tr></thead>';
+    const tbody=table.createTBody();
+    for(let i=0;i<results.length;i+=2){
+      const a=results[i],row=tbody.insertRow();
+      if(choice?.quality===a.quality)row.className='pick';
+      const cell=(big,small)=>{
+        const td=row.insertCell();
+        td.textContent=big;
+        const sub=document.createElement('small');sub.textContent=small;
+        td.append(sub);
+      };
+      cell(qualityNames[a.quality],a.width+' × '+a.height);
+      for(const item of [a,results[i+1]]){
+        cell(item.fps.toFixed(1)+' FPS',item.n?'P95 '+item.p95.toFixed(1)+' ms':'样本不足');
+      }
+    }
+    $('measure-pairs').replaceChildren(table);
+    const {gpu,samples}=results[0];
+    $('measure-device').textContent=gpu+'　·　'+(samples>1?samples+'× MSAA':'未启用多重采样');
+    $('measure-detail').textContent='斯帕起步至 1 号弯 · '+(full?'按屏幕像素渲染，窗口显示':'按当前窗口渲染')+
+      ' · 每项预热 1.8 秒，采样约 8 秒。统计 GPU 完成的主画面，95% 的帧间隔不超过 P95。结果仅在本页显示。';
+    if(choice&&choice.quality!==profile.quality){
+      apply.hidden=false;apply.textContent='应用'+qualityNames[choice.quality]+'画质';
+      apply.onclick=()=>{
+        if(saveProfile({...profile,quality:choice.quality}))exit();
+        else info.textContent='浏览器未允许保存，画质未更改。';
+      };
+    }
+  };
+  function stage(){
+    if(!running)return;
+    if(index===trials.length){showReport();return;}
+    const {quality,camera}=trials[index];
+    view.setQuality(quality,...target());
+    session.restart();clock.reset();pad.reset();
+    drawTime=previous=update=0;begin=null;
+    report=new FrameTimes();submitted=false;
+    road.dataset.camera=inCar.dataset.camera=modeNames[camera];
+    const {width,height}=view.graphicsInfo();
+    title.textContent=(index+1)+' / '+trials.length+'　'+qualityNames[quality]+' · '+cameraNames[camera];
+    info.textContent=width+' × '+height+'　正在预热';
+    progress.value=index/trials.length;
+  }
+  const advance=()=>{
+    if(!running||document.hidden)return;
+    const time=performance.now();
+    let delta=previous?Math.min(500,time-previous):0;
+    previous=time;
+    while(delta>0){
+      const step=Math.min(100,delta);
+      clock.advance(step*.001,pace);
+      delta-=step;
+    }
+  };
+  const frame=now=>{
+    if(!running)return;
+    requestAnimationFrame(frame);
+    if(document.hidden)return;
+    advance();pad.live();hud.update();
+    if(!view.ready())return;
+    if(begin===null)begin=now;
+    const elapsed=now-begin;
+    if(submitted&&elapsed>=warm)report.complete(now);
+    if(elapsed>=windowMs+warm&&submitted){
+      results.push({...trials[index],...view.graphicsInfo(),...report.result()});
+      index++;stage();return;
+    }
+    view.draw(session,trials[index].camera,drawTime?(now-drawTime)*.001:0,!drawTime);
+    $('loading').hidden=true;inCar.hidden=false;
+    drawTime=now;submitted=true;
+    if(now-update>230){
+      const hz=report.times.length*1000/(report.last-report.first);
+      info.textContent=road.firstElementChild.width+' × '+road.firstElementChild.height+'　'+
+        (Number.isFinite(hz)?hz.toFixed(1)+' FPS':'正在预热');
+      progress.value=(index+Math.min(1,elapsed/(warm+windowMs)))/trials.length;
+      update=now;
+    }
+  };
+  // A hidden tab cannot supply comparable frame times. Repeat that pair
+  // from the line. A new pixel count invalidates all the completed pairs.
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)stage();});
+  addEventListener('resize',()=>{if(running){index=0;results.length=0;stage();}});
+  timer=setInterval(advance,12);
+  stage();
+  requestAnimationFrame(frame);
+}

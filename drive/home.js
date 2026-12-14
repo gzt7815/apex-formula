@@ -122,6 +122,13 @@ export function lobby(input,start) {
     start({car:desk.configured(car,course),track:course,freeTrack:track.id,mode:profile.mode,profile,challenge,
       lesson:challenge?'coach':lesson,activity:lesson,handoff});
   }
+  const check=params.get('benchmark');
+  if(check==='screen'||check==='1'){
+    home.remove();loading.hidden=false;
+    loading.textContent='正在准备斯帕性能检测…';
+    start({car:garage[0],track:venue('spa'),mode:'beginner',profile,check,lesson:'demo'});
+    return;
+  }
   if(requested&&ride){
     depart(requested,venue(requested.venue??track.id),true);
     return;
@@ -280,8 +287,20 @@ export function lobby(input,start) {
     settings.keys();
     if(page==='school')selectChallenge(selection);
   };
+  $('graphics-check').onclick=()=>{
+    const url=new URL(location.href);
+    url.searchParams.set('car',car.id);url.searchParams.set('track',track.id);
+    url.searchParams.set('activity',lesson);url.searchParams.set('benchmark','1');
+    location.assign(url);
+  };
   event();
   show(requested||params.has('academy')?'school':'drive');
+  if(params.get('settings')==='display'){
+    show('settings');document.querySelector('[data-pref="display"]').click();
+    $('graphics-check').focus();
+    const url=new URL(location.href);url.searchParams.delete('settings');
+    history.replaceState(null,'',url);
+  }
   loading.hidden=true;
   const timer=setInterval(()=>{
     if(document.hidden)return;

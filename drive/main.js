@@ -10,6 +10,7 @@ import { CAR } from '../src/spec.js';
 import { entrySpeed } from '../src/assists.js';
 import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
+import { checkGraphics } from './graphics-check.js';
 import { createPlanView } from './plan-view.js';
 import { soundEngine } from './sound.js';
 import { nextChallenge } from '../src/academy.js';
@@ -162,6 +163,10 @@ function start(input,config){
   document.title='APEX Formula · '+config.track.name;
   const session=new DrivingSession(config.mode,config.track,config.car,config.challenge),clock=new PhysicsClock(session);
   const {profile}=config;
+  if(config.check){
+    session.setLesson('demo');
+    return checkGraphics(session,clock,instruments(session,input),input,profile,config.check);
+  }
   setDriver(session,profile);
   write('pause-profile','个人设置 · '+levels[profile.mode][0]+(Object.keys(profile.overrides).length?'（自定义）':'')+'　/　在首页设置中调整');
   if(!config.challenge && config.lesson) session.setLesson(config.lesson);

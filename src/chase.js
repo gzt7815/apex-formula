@@ -29,5 +29,5 @@ export class ChaseRig {
 export function renderScale(width,height,dpr,quality='native') {
   const scale=quality==='fine'?1.35:quality==='fast'?.75:1;
   const budget=quality==='fine'?10800000:quality==='fast'?2600000:8400000;
-  return Math.min(Math.max(1,dpr)*scale,quality==='fast'?1:2,Math.sqrt(budget/(width*height)));
+  return Math.min(Math.max(1,dpr)*scale,quality==='fast'?1:quality==='fine'?2.7:2,Math.sqrt(budget/(width*height)));
 }

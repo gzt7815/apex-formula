@@ -248,11 +248,10 @@ export function createView(container,track,onLost,vehicle) {
   scene.add(key,new T.HemisphereLight(0xe5f4ff,0xc4b6b3,1.96));
   let traffic;
   let quality='native';
-  function resize(){
-    camera.aspect=innerWidth/innerHeight;
-    const density=renderScale(innerWidth,innerHeight,devicePixelRatio,quality);
-    renderer.setPixelRatio(density);
-    renderer.setSize(innerWidth,innerHeight,false);
+  function resize(width=innerWidth,height=innerHeight){
+    camera.aspect=width/height;
+    const density=renderScale(width,height,devicePixelRatio,quality);
+    renderer.setDrawingBufferSize(width,height,density);
     container.dataset.quality=quality;
   }
   resize();
@@ -299,5 +298,12 @@ export function createView(container,track,onLost,vehicle) {
     renderer.dispose();
   },{once:true});
   return {draw,resize,ready,lost:()=>gl.isContextLost(),
-    setQuality(value){quality=value;resize();}};
+    setQuality(value,width,height){quality=value;resize(width,height);},
+    // Only queried on explicit request, never during a normal drive.
+    graphicsInfo(){
+      const ext=gl.getExtension('WEBGL_debug_renderer_info');
+      return {gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),
+        width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,samples:gl.getParameter(gl.SAMPLES),
+        calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+    }};
 }
