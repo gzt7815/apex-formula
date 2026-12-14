@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { CAR,clamp } from '../src/spec.js';
-import { group,oval,rod } from '../model/parts/studio.js';
+import { group,texture } from '../model/parts/studio.js';
 
 // The cockpit is mounted on the very same column, mirrors and chassis as
 // the exterior. Local X goes forward, Y is up and positive Z is right.
@@ -70,37 +70,43 @@ function instruments(controls,vehicle){
   };
 }
 
-function gloves(controls,paint){
-  const ink=new T.MeshPhongMaterial({color:0x1d2733,specular:0x222936});
-  const seam=new T.MeshPhongMaterial({color:0xf0f7fa});
-  const glove=new T.MeshPhongMaterial({color:paint});
-  const buttons=new T.MeshPhongMaterial({color:0xb8cad8});
-  for(const side of [-1,1]){
-    const palm=group(controls,'Stitched racing glove');
-    palm.position.z=.137*side;
-    oval(palm,ink,[-.027,-.006,.003*side],[.039,.059,.038]);
-    oval(palm,glove,[-.039,-.007,.004*side],[.03,.055,.034]);
-    oval(palm,seam,[-.043,.029,-.018*side],[.023,.018,.028]);
-    oval(palm,ink,[-.045,.027,-.032*side],[.02,.013,.019]);
-    for(let k=0;k<4;k++){
-      const y=.039-.025*k;
-      oval(palm,glove,[-.017,y,.024*side],[.031,.015,.018]);
-      rod(palm,seam,[-.065,y-.005,-.004*side],[-.061,y+.004,.014*side],.0016);
+// One transparent print for six caps and three encoder scales. The cap
+// faces, scales and mask rotate with the same column as the driver's hands.
+function legends(controls) {
+  const face=texture(1024,640,g=>{
+    const print=(label,x,y,size,col='#f2f6fb')=>{
+      g.font='900 '+size+'px Arial';g.textAlign='center';g.textBaseline='middle';
+      g.fillStyle=col;g.fillText(label,x,y);
+    };
+    const at=(x,y)=>[512+x*4480,320-y*4480];
+    for(const s of [-1,1]){
+      const captions=s<0?['N','P','−']:['DRS','OT','+'];
+      for(let i=0;i<3;i++){
+        const [x,y]=at(s*(.088+(i===1?.003:0)),.045-.029*i);
+        print(captions[i],x,y,captions[i].length>1?17:30);
+      }
     }
-    for(let i=0;i<3;i++){
-      rod(controls,ink,[-.031,.046-.029*i,.09*side],[-.032,.046-.029*i,.09*side],.007);
-      rod(controls,buttons,[-.032,.046-.029*i,.09*side],[-.034,.046-.029*i,.09*side],.0033);
+    for(let k=-1;k<=1;k++){
+      const [x,y]=at(.05*k,-.046);
+      for(let i=0;i<13;i++){
+        const a=(i-6)*.383;
+        const mark=i%3===0;
+        const point=r=>[x+r*Math.sin(a),y-r*Math.cos(a)];
+        g.beginPath();g.moveTo(...point(78));g.lineTo(...point(mark?99:90));
+        g.strokeStyle=mark?'#f8fafa':'#b0c3d5';g.lineWidth=mark?7:4;g.stroke();
+      }
+      print(['BB','MODE','DIFF'][k+1],x,y+84,22);
     }
-  }
-  for(let k=-1;k<=1;k++){
-    const z=k*.05;
-    for(let i=0;i<10;i++){
-      const a=(i-4.5)*.49;
-      const point=r=>[-.025,-.047+r*Math.cos(a),z+r*Math.sin(a)];
-      rod(controls,seam,point(.019),point(.022),.0011);
+    for(const y of [.052,-.015])for(const s of [-1,1]){
+      const [x,h]=at(s*.068,y);
+      g.beginPath();g.arc(x,h,6,0,Math.PI*2);g.strokeStyle='#101828';g.lineWidth=3;g.stroke();
     }
-    rod(controls,seam,[-.041,-.047,z],[-.041,-.034,z+k*.005],.0021);
-  }
+  });
+  const print=panel(controls,face,1024/4480,640/4480,-.032);
+  print.name='Control legends';
+  print.material.transparent=true;
+  print.material.depthWrite=false;
+  print.material.alphaTest=.18;
 }
 
 function rearView(mirrors,base){
@@ -133,7 +139,7 @@ function rearView(mirrors,base){
 
 export function cockpitSeat(base,body,controls,vehicle){
   const hardware=group(controls,'Driver controls');
-  gloves(hardware,vehicle.paint);
+  legends(hardware);
   const display=instruments(hardware,vehicle);
   const mirrors=[];
   body.traverse(node=>{if(node.name==='Mirror with lower aero slat')mirrors.push(node);});

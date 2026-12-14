@@ -101,7 +101,7 @@ export function mountCar(scene,vehicle) {
   });
   const flap=body.getObjectByName('DRS hinge');
   const controls=body.getObjectByName('Display and controls');
-  const pilot=fitDriver(body,controls,vehicle.paint);
+  const pilot=fitDriver(body,controls,vehicle.paint,vehicle.number);
   // Static studio PBR materials share a lighter shader on track.
   const converted=new Map();
   base.traverse(obj=>{
@@ -109,7 +109,7 @@ export function mountCar(scene,vehicle) {
     if(!m?.isMeshStandardMaterial) return;
     if(!converted.has(m)) {
       const fast=new T.MeshPhongMaterial({color:m.color,map:m.map,side:m.side,
-        specular:new T.Color().setScalar(m.roughness>.6?.017:.052+.26*(1-m.roughness)),
+        specular:new T.Color().setScalar(m.roughness>.79?.006:m.roughness>.6?.017:.052+.26*(1-m.roughness)),
         shininess:Math.max(4,96*(1-m.roughness)),transparent:m.transparent,
         depthWrite:m.depthWrite,alphaTest:m.alphaTest,emissive:m.emissive,
         forceSinglePass:m.transparent,

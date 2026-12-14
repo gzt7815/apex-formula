@@ -89,16 +89,18 @@ try {
   await page.keyboard.press('r');
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent===0);
   await page.evaluate(()=>{
-    window.cockpitLCD=[];
+    window.cockpitLCD=[];window.switches=[];
     const fill=CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText=function(value,...args){
       if(this.canvas.width===512&&this.canvas.height===288)window.cockpitLCD.push(value);
+      if(this.canvas.width===1024&&this.canvas.height===640)window.switches.push(value);
       return fill.call(this,value,...args);
     };
   });
   await page.keyboard.press('c');
   await page.waitForSelector('#road[data-camera="cockpit"]');
   await page.waitForFunction(()=>window.cockpitLCD.includes('ERS')&&window.cockpitLCD.includes('KM/H'));
+  assert.ok(await page.evaluate(()=>['BB','MODE','DIFF','DRS','OT'].every(k=>window.switches.includes(k))));
   await page.keyboard.down('w');
   await page.waitForFunction(()=>window.cockpitLCD.some(v=>typeof v==='number'&&v>=12&&v<100));
   await page.keyboard.up('w');
