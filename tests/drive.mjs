@@ -14,6 +14,25 @@ try {
   assert.deepEqual(trackIds,['yunling','shanghai','monza','spielberg','silverstone','spa','interlagos']);
   assert.equal(await page.locator('#cars button').count(),3);
   assert.ok(await page.locator('#launch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+  const orange=async selector=>{
+    const target=page.locator(selector);
+    const check=async()=>{
+      const values=await target.evaluate(b=>{
+        const s=getComputedStyle(b);
+        return [s.backgroundColor,s.backgroundImage.includes('linear-gradient'),s.color];
+      });
+      assert.deepEqual(values,['rgb(255, 121, 47)',true,'rgb(30, 14, 7)'],selector+' contrast');
+    };
+    await page.mouse.move(2,2);await check();
+    await target.hover();await check();
+    await page.keyboard.press('Tab');await target.focus();
+    await page.mouse.move(2,2);
+    await page.waitForFunction(sel=>document.querySelector(sel).getAnimations().length===0,selector);
+    await check();
+  };
+  await orange('#launch');
+  await page.click('#academy-open');await orange('#academy-launch');
+  await page.click('#drive-open');console.log('CONTROL orange CTA at rest, hover and keyboard focus');
   await page.click('#settings-open');
   await page.click('[data-mode="standard"]');
   assert.equal(await page.textContent('#levelName'),'标准驾驶');
@@ -57,6 +76,7 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForSelector('#menu');
   const paused=await page.textContent('#time');
+  await orange('#resume');
   assert.equal(await page.locator('#menu #modes,#menu #aids,#menu #quality').count(),0);
   await page.click('#controls-open');
   assert.equal(await page.textContent('#time'),paused);

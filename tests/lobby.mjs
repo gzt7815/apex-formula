@@ -50,6 +50,8 @@ try {
       await page.waitForSelector('#academy-portal');
       await press(1);
       await page.waitForSelector('#entry');
+      await page.locator('#launch').focus();
+      assert.ok(await page.locator('#launch').evaluate(b=>getComputedStyle(b).backgroundImage.includes('linear-gradient')));
       console.log('CONTROL stick, shoulders, A and B navigate drive, modes, academy and garage without pointer');
     }
     await page.click('#choose-car');

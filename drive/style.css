@@ -88,7 +88,7 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
 #menu button:hover{background:#ffffff25}
 #menu button[aria-pressed=true]{border-color:var(--accent);color:#ff945a}
 #incident{color:#ffba84;line-height:1.45}
-#menu #resume{background:#ff681c;margin-top:10px;color:#101317;font-weight:800}
+
 @media(min-width:1800px) and (min-height:1000px){
  #dash{transform:translateX(-50%) scale(1.24);bottom:4.4vh}
  #call,#message,#prompt{transform:translateX(-50%) scale(1.2);transform-origin:top center}
