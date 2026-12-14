@@ -71,7 +71,10 @@ while(race.cars.some(c=>c.finished==null)&&sims<8100/DT){
       assert.ok(Number.isFinite(c.distance)&&Number.isFinite(c.offset)&&Number.isFinite(c.speed));
       if(c.finished==null && c.speed>fast)fast=c.speed;
     }
-    if(stale>25&&!race.winner)break;
+    if(stale>25&&!race.winner) {
+      console.log('Traffic stopped',race.cars.map(c=>[c.name,c.line,c.velocity,c.speed,c.evading]));
+      break;
+    }
   }
 }
 race.sort();

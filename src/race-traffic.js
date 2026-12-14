@@ -184,11 +184,17 @@ export class RaceTraffic {
     const onGrid=1-smoothStep(d-c.start,13,93);
     goal=lerp(goal,c.initial,onGrid);
     let front=null,headway=135,min=-room,max=room;
-    let leftClear=true,rightClear=true;
+    let leftClear=true,rightClear=true,avoid=null,nearest=Infinity;
     for(const o of this.entries){
       if(o===c || o.finished!=null || o.pit && Math.abs(o.offset)>room+3 ||
           o.player&&this.elapsed<this.ghostUntil)continue;
       const gap=station(o.distance-d,this.length),across=o.offset-c.offset;
+      // Read an obstruction before entering its stopping envelope. Choose
+      // the wider side and keep that corridor until the rear clears it.
+      if(o.speed<5 && this.elapsed>.85 && gap> -8 && gap<Math.max(45,v*1.56) &&
+         gap<nearest && (o.player || gap>0&&Math.abs(across)<2.7)){
+        avoid=o;nearest=gap;
+      }
       if(gap>0 && gap<headway && Math.abs(across)<2.62){
         front=o;headway=gap;
       }
@@ -227,6 +233,17 @@ export class RaceTraffic {
         target*=1.012;
       }
     }
+    if(avoid) {
+      const side=leftOf(avoid);
+      const corridor=clamp(avoid.offset+side*3.65,-room,room);
+      if(side*(goal-corridor)<0 || nearest>0)goal=corridor;
+      if(nearest>0&&nearest<12&&Math.abs(c.offset-avoid.offset)<2.56){
+        // A staggered grid can fill both mirrors. A following car must
+        // yield, rather than veto the lead car's escape to an open lane.
+        if(side<0)min=-room;
+        else max=room;
+      }
+    }
     if(min>max){goal=c.offset;target*=.87;}
     else goal=clamp(goal,min,max);
     c.tow=front?unit(1-headway/135)*unit(1-Math.abs(front.offset-c.offset)/2.6):0;
@@ -234,7 +251,7 @@ export class RaceTraffic {
       const desired=10.3+.12*v;
       const margin=headway-desired;
       const safe=margin>=0?Math.sqrt(front.speed**2+30*margin):Math.max(0,front.speed+margin*1.64);
-      const escape=c.focus===front && Math.abs(goal-c.offset)>1.5 && headway>6.2 && front.speed<3;
+      const escape=front.speed<5 && Math.abs(goal-front.offset)>2.65;
       target=Math.min(target*(1+.032*c.tow),escape?Math.max(3.6,safe):safe);
     }
     if(c.requested) {
@@ -244,6 +261,7 @@ export class RaceTraffic {
         target=Math.min(target,Math.sqrt(41**2+22*Math.max(0,gap)));
       }
     }
+    c.evading=avoid&&nearest>0&&nearest<14&&Math.abs(avoid.offset-c.offset)<2.66;
     c.line=clamp(goal,-room,room);
     c.curve=point.curvature;
     c.velocity=target;
@@ -263,7 +281,7 @@ export class RaceTraffic {
       const accel=clamp(610/Math.max(2,v)-.0008*v*v,1.28,13.4)*(1-.00073*c.fuel);
       const rate=c.velocity>v?accel*(.97+.095*c.tow+.055*c.attack):18.6+.0027*v*v;
       c.speed=approach(v,c.velocity,dt*rate);
-      const limit=Math.min(5.65,c.speed*.29);
+      const limit=Math.min(5.65,c.evading?Math.max(1.3,c.speed*.61):c.speed*.29);
       c.lateral=approach(c.lateral,clamp((c.line-c.offset)*4.35,-limit,limit),dt*14.2);
       c.offset+=c.lateral*dt;
       const ds=Math.sqrt(Math.max(0,c.speed**2-c.lateral**2))*dt;
