@@ -6,6 +6,8 @@ import { protection } from '../src/barriers.js';
 import { foliage, ground, spectators } from './landscape.js';
 import { panorama } from './horizon.js';
 import { paddock } from './paddock.js';
+import { drawPitLane } from './pit-road.js';
+import { openPit } from '../src/pit-lane.js';
 import { landscapeFloor, shoulderLimit } from '../src/terrain.js';
 import { landmarks, livery } from './landmarks.js';
 import { occupied } from '../src/trackside.js';
@@ -342,7 +344,8 @@ export function buildScenery(scene,track,route) {
         const band=(batch,a,b,h,col,rep=1,h1=h,b1=b)=>batch.quad(loc(q,side*(edge+a),h),
           loc(q,side*(edge+b),h1),loc(r,side*(next+b1),h1),loc(r,side*(next+a),h),col,1,(i+1)/rep,0,i/rep);
         band(paintwork,-.19,0,.012,white);
-        const kerb=track.kerbSpec(midpoint,side);
+        const branch=openPit(track,midpoint,side);
+        const kerb=branch&&!branch.fast?null:track.kerbSpec(midpoint,side);
         if(kerb) {
           const width=kerb.width,top=kerb.rise*(1-kerb.rib);
           const col=track.id==='monza'?['#dd2926',white,'#008357'][i%3]:
@@ -387,6 +390,10 @@ export function buildScenery(scene,track,route) {
         const outer=(batch,h0,h1,col,span=1,y=0)=>batch.quad(
           loc(q,side*w,h0),loc(r,side*v,h0),loc(r,side*v,h1),loc(q,side*w,h1),col,
           (i+1)/span,1,i/span,y);
+        // Do not join an outer guardrail to the pit divider across a live lane.
+        const opening=track.pitLane && side===pitSide &&
+          !!openPit(track,d,side)?.fast!==!!openPit(track,d+scale,side)?.fast;
+        if(opening)continue;
         if(type==='concrete') {
           outer(paintwork,-.2,.25,'#4b535d');
           if(side!==pitSide)outer(ad,.25,1.35,white,5);
@@ -418,7 +425,7 @@ export function buildScenery(scene,track,route) {
           const qa=loc(q,side*w,-.06),ra=loc(r,side*v,-.06);
           terrain.quad(qa,ra,[ra[0],floor-.15,ra[2]],[qa[0],floor-.15,qa[2]],'#597540',1,3);
         }
-        if(!gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
+        if(!branch && !gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
           // Do not extrude tall skirts through a neighbouring hairpin.
           const bankHeight=d=>track.line?-2:6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
           const near=bankHeight(d),far=bankHeight(d+scale);
@@ -444,6 +451,7 @@ export function buildScenery(scene,track,route) {
     if(pos) chunks.push({pos,base:pos.array.slice(),panels,from:k*scale,to:(k+110)*scale});
   }
   const fans=new Batch();
+  drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,road);
   paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc);
   const crowd=mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true});
   fans.mesh(scene,crowd);

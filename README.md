@@ -22,7 +22,7 @@
 | 云岭试车场 | 6.746 km | 17 | 复合弯、坡顶和颠簸路面 |
 | 上海国际赛车场 | 5.451 km | 16 | 弯中继续减速和长直道末端重刹 |
 | 蒙扎国家赛车场 | 5.793 km | 11 | 重刹后连续变向 |
-| 红牛环 | 4.318 km | 10 | 上坡制动与下坡弯 |
+| 红牛环 | 4.326 km | 10 | 上坡制动与下坡弯 |
 | 银石 | 5.891 km | 18 | 高速扫弯与连续变向 |
 | 斯帕 | 7.004 km | 19 | 坡顶、长直道与组合弯 |
 | 英特拉格斯 | 4.309 km | 15 | 脚刹入弯、下坡 S 弯与爬坡出弯 |
@@ -89,10 +89,23 @@
 | --- | --- | --- |
 | 上海 | [赛道宽度](https://auto.sina.com.cn/news/2003-06-06/38463.shtml)、[FIA 纵坡](https://www.fia.com/sites/default/files/media_kit_-_chinese_gp.pdf#page=14)、[组合路肩](https://www.fia.com/system/files/decision-document/2025_chinese_grand_prix_-_race_directors_event_notes_v2.pdf#page=7) | 高差约 7.4 米，T2 坡顶、T12–13 逐渐变化的倾斜弯道、跨线廊桥、[灯笼式主看台与荷叶顶侧看台](https://english.jiading.gov.cn/2013-07/12/c_709347.htm) |
 | 蒙扎 | [赛道宽度](https://www.monzanet.it/en/circuit/)、[赛道官方弯道介绍](https://www.monzanet.it/tracciato-pista-monza/) | 高差约 12.8 米，Lesmo 到 Ascari 之间的低点、旧高速环线下穿段、公园阔叶林、[悬挑领奖台和玻璃包厢](https://www.monzanet.it/en/evento/monza-circuit-experience-5-2/2025-12-13/)、[看台分布](https://www.monzanet.it/wp-content/uploads/2025/05/GP_F1_2025_LISTINO_PREZZI_05_12-1.pdf) |
-| 红牛环 | [赛道官方坡度](https://www.redbullring.com/en/events-tickets/formula-1/formula-1-circuit/)、[FIA 赛道资料](https://api.fia.com/sites/default/files/spg2024_0060_f1_mediakit_2024_eng_a4_300dpi_240625_view_tisc_0.pdf#page=3) | 沿用 4.318 公里布局，高差约 65 米，T3 前爬坡、T4 反向横坡、山坡针叶林、[钢牛和翼形屋顶](https://www.redbullring.com/en/history/) |
+| 红牛环 | [赛道官方坡度](https://www.redbullring.com/en/events-tickets/formula-1/formula-1-circuit/)、[FIA 赛道资料](https://api.fia.com/sites/default/files/spg2024_0060_f1_mediakit_2024_eng_a4_300dpi_240625_view_tisc_0.pdf#page=3) | 按 2025 年 4.326 公里标定，高差约 65 米，T3 前爬坡、T4 反向横坡、山坡针叶林、[钢牛和翼形屋顶](https://www.redbullring.com/en/history/) |
 | 斯帕 | [耐力赛看台和山顶看台](https://www.spa-francorchamps.be/en/news/325_the-endurance-grandstand-and-terraces-are-open-to-the-public)、[三号弯铺装区](https://www.spa-francorchamps.be/en/news/248_workingprogress)、[比赛照片](https://www.raceteq.com/articles/2025/07/2025-belgian-f1-gp-gallery) | La Source 下坡段看台与维修区、Raidillon 山顶看台、红黄路肩和左侧沥青缓冲区。铺装区越线同样影响有效圈 |
 | 银石 | [分站图](https://www.silverstone.co.uk/sites/default/files/pdf/British%20Grand%20Prix%202025%20Map.pdf)、[Wing 大楼](https://www.silverstone.co.uk/news/silverstones-75-year-journey-f1-1950-vs-2025)、[酒店连桥](https://www.silverstone.co.uk/news/silverstone-bridges-gap-connect-trackside-hotel-international-conference-and-exhibition-centre) | 主直道多折屋顶、80 米跨线廊桥和酒店、平缓的远景 |
 | 英特拉格斯 | [赛事看台分区](https://f1saopaulo.com.br/en/stands/)、[旗帜](https://f1saopaulo.com.br/en/noticias/for-the-world-to-see-interlagos-raises-the-flags-of-sao-paulo-and-brazil-in-f1/) | 左侧车库、塞纳 S 弯和上坡段看台、城市轮廓 |
+
+### 正赛里程和维修区
+
+发车格、计时线、维修区限速线与停车位各自独立。赛道名称链接给出 2025 年公布的圈数与里程。以标称圈长乘圈数，再减去公布的比赛里程，估算发车线到计时线的间隔。各车从自己的格位起步。维修区方向参考各站 FIA 图纸及赛事说明，分流点、弯道内外的连接、通道宽度、车位和建筑退距按游戏坐标估算，未取得施工图。云岭是原创场地。
+
+| 分站 | 圈数 | 公布里程 | 估算间隔 | 维修区参照 |
+| --- | ---: | ---: | ---: | --- |
+| [上海](https://www.formula1.com/en/racing/2025/china) | 56 | 305.066 km | 190 m | [右侧](https://www.fia.com/system/files/decision-document/2025_chinese_grand_prix_-_race_directors_event_notes_v3.pdf) |
+| [蒙扎](https://www.formula1.com/en/racing/2025/italy) | 53 | 306.720 km | 309 m | [右侧](https://www.fia.com/system/files/decision-document/2025_italian_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exit_map_quarantine_zone_and_red_zones.pdf) |
+| [红牛环](https://www.formula1.com/en/racing/2025/austria) | 71 | 307.018 km | 128 m | [右侧](https://www.fia.com/system/files/decision-document/2025_spielberg_event_-_circuit_map_-_spielberg_2025_0.pdf) |
+| [斯帕](https://www.formula1.com/en/racing/2025/belgium) | 44 | 308.052 km | 124 m | [右侧](https://www.fia.com/system/files/decision-document/2025_belgian_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_quarantine_zone_and_red_zones.pdf) |
+| [银石](https://www.formula1.com/en/racing/2025/great-britain) | 52 | 306.198 km | 134 m | [右侧](https://www.fia.com/system/files/decision-document/2025_british_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_quarantine_zone_and_red_zones_.pdf) |
+| [英特拉格斯](https://www.formula1.com/en/racing/2025/brazil) | 71 | 305.879 km | 60 m | [左侧](https://www.fia.com/system/files/decision-document/2025_sao_paulo_grand_prix_-_race_directors_event_notes_.pdf) |
 
 发车格、车库和看台沿赛道分段落地。天空、山脊、城市剪影、建筑和观众均为游戏内生成。路面保留沿参考走线绘制的旧胎迹和固定日照产生的阴影。旧胎迹只作视觉提示，当圈抓地力由物理系统另行计算。
 

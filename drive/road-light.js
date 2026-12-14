@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {cast,lightRibbon,starter,sun} from '../src/lighting.js';
+import {cast,lightRibbon,sun} from '../src/lighting.js';
+import {starterPosition} from '../src/pit-lane.js';
 import {clamp,unit} from '../src/spec.js';
 
 // Build one shared light map when the track is loaded. No shadow camera,
@@ -70,11 +71,12 @@ export function roadLight(track,line){
       g.fillStyle=color;g.fillRect(d-z*length,from+z*depth,span,to-from);
     };
     // Pit roof, mesh-fence posts and two tiers of starter gantry.
+    const starter=starterPosition(track);
     if(track.id!=='interlagos') {
-      shade(-102,10.6,284,-36,-14.4,'#677990');
-      shade(-102,10.6,284,-14.4,-14.15,'#90a0b6');
-      for(let x=-101;x<181;x+=8)shade(x,10.6,.28,-14.4,-13.5,'#889aae');
-    }else shade(-95,13.6,218,-32,-13,'#6d8097');
+      shade(-102,10.6,284,-43,-23.2,'#677990');
+      shade(-102,10.6,284,-23.2,-22.95,'#90a0b6');
+      for(let x=-101;x<181;x+=8)shade(x,10.6,.28,-23.2,-22.3,'#889aae');
+    }else shade(-95,10.6,272,23.2,43,'#6d8097');
     shade(starter-1.15,8.57,3.76,-25,16,'#68778a');
     shade(starter-1.6,8.57,.18,-25,16,'#8598af');
     shade(starter-2,5,1.8,-2.6,2.6,'#79899e');

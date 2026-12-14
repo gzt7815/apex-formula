@@ -2,7 +2,7 @@ import * as T from 'three';
 import {texture,title,apex} from '../model/parts/studio.js';
 import {gantry,livery} from './landmarks.js';
 import {seated} from './landscape.js';
-import {starter} from '../src/lighting.js';
+import {starterPosition,gridSlot} from '../src/pit-lane.js';
 
 const ink='#182332',white='#f4f5ef',metal='#afbcc7';
 
@@ -101,7 +101,9 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
     if(!q){q=track.at(x);stations.set(x,q);}
     return q;
   };
-  const grid=(x,y,z)=>loc(road(x),flip*y,z);
+  const starter=starterPosition(track);
+  let setback=0;
+  const grid=(x,y,z)=>loc(road(x),flip*(y-setback),z);
   const box=(...args)=>block(b,grid,...args);
   const sheet=(a,c,d,e,u,v,w,h)=>tiles.quad(a,c,d,e,white,
     (u+w-2)/2048,1-(v+2)/1024,(u+2)/2048,1-(v+h-2)/1024);
@@ -113,6 +115,7 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
   // Interlagos has its garages on the left when racing anti-clockwise.
   for(let i=0;i<34;i++){
     const x=-96+8*i;
+    setback=8.8;
     box(x,-22.9,-1,8,11.3,10.72,'#838e99');
     box(x,-14.9,-.08,8,5.76,.078,'#696f76');
     box(x,-22,4.48,8,14.5,.4,white);
@@ -136,6 +139,7 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
       ad.quad(grid(x+r,-14.65,4.5),grid(x-r,-14.65,4.5),
         grid(x-r,-14.65,5.28),grid(x+r,-14.65,5.28));
     }
+    setback=0;
     // Trackside timing consoles. Leave a gap for the podium walkway.
     if(i%3===0 && i!==21){
       box(x,-12.99,0,4.26,1.25,2.18,'#26313e');
@@ -200,11 +204,12 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
     const q=track.at(x-l*.5),r=track.at(x+l*.5),a=y-w*.5,c=y+w*.5;
     gridPaint.quad(loc(q,a,.017),loc(q,c,.017),loc(r,c,.017),loc(r,a,.017),color);
   }
-  for(let x=-152;x<90;x+=9){
-    const y=((x+152)%18===0?1:-1)*3.35;
+  for(let i=0;i<20;i++){
+    const {mark:x,offset:y}=gridSlot(track,i);
     stripe(x,y,.12,2.7);stripe(x-.73,y+1.34,1.48,.10);stripe(x-.73,y-1.34,1.48,.10);
     stripe(x+.47,y,.12,.84,'#f2c939');
   }
+  stripe(starter-21.2,0,.22,2*track.halfWidth(starter-21.2));
   const tileWidth=track.halfWidth(0)/20;
   for(let i=0;i<40;i++)for(let j=0;j<2;j++)
     stripe(tileWidth*j,(i-19.5)*tileWidth,tileWidth,tileWidth,(i+j)%2?ink:white);

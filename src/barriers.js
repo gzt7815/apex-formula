@@ -1,4 +1,5 @@
 import { clamp } from './spec.js';
+import {openPit} from './pit-lane.js';
 
 // Game calibration, not data from a homologation test. Normal restitution,
 // friction per unit normal impulse, effective damage speed and visual stroke.
@@ -22,6 +23,8 @@ const heavy={
 
 export function protection(track,d,side) {
   d=((d%track.length)+track.length)%track.length;
+  const lane=openPit(track,d,side);
+  if(lane)return {type:'concrete',width:lane.fast?lane.boundary:Math.max(12,lane.apron+.2)};
   const base=track.wall(d);
   const grid=Math.min(d,track.length-d);
   if(grid<=210) return {type:'concrete',width:base};

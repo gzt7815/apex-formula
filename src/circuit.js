@@ -1,4 +1,5 @@
 import { clamp, unit } from './spec.js';
+import { openPit } from './pit-lane.js';
 
 // Survey coordinates in metres. X is the launch direction, Y is left.
 // Each vertex gives the intersection of the tangents and the fillet radius.
@@ -231,7 +232,9 @@ export class Circuit {
     const a=Math.abs(offset);
     const edge=this.halfWidth(distance);
     if(a<=edge) return 'asphalt';
-    const side=Math.sign(offset),kerb=this.kerbSpec(distance,side);
+    const side=Math.sign(offset),lane=openPit(this,distance,side);
+    if(lane && a<=lane.apron && (!lane.fast || a>=lane.boundary))return 'asphalt';
+    const kerb=this.kerbSpec(distance,side);
     if(kerb && a<edge+kerb.width) return 'kerb';
     if(kerb && a<edge+kerb.width+this.gravelStrip(distance,side)) return 'gravel';
     if(a<this.apron(distance,side)) return 'asphalt';

@@ -126,7 +126,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial) {
     // Glazed galleries connecting the pit and the lantern roof.
     for(const x of [-70,145]) {
       for(const s of [-1,1]) {
-        tube([x,s*18,0],[x,s*18,14],1.8,2.9,'#b32b36',16);
+        tube([x,s>0?18:-28,0],[x,s>0?18:-28,14],1.8,2.9,'#b32b36',16);
         box(x,s*22,12,17,11,7,red);
       }
       for(let i=0;i<32;i++){
@@ -176,7 +176,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial) {
     }
     for(const side of [-1,1])box(1,side*22,-4,15,1.55,8.2,'#858681');
     const grid=frame(0);
-    for(const y of [-16,16])grid.box(87,y,0,1.1,1.4,10,steel);
+    for(const y of [-13,16])grid.box(87,y,0,1.1,1.4,10,steel);
     grid.box(87,0,7.6,3.5,34,.6,'#9ba2a8');
     for(let i=0;i<3;i++)grid.box(85.1,11-i*11,8.1,.4,11,1.51,site.flag[i]);
     for(let i=0;i<11;i++)grid.tube([87,-16+i*3,8.2],[87,-13+i*3,10.3],.17,.17,white,5);
@@ -277,7 +277,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial) {
       box(-2.26,y+1.2,12,.17,2.35,3.64,y%5?'#496b83':'#4c718c');
       tube([-2.46,y,12],[-2.46,y+2.5,15.8],.095,.095,'#839aad',5);
     }
-    for(const y of [-17,17])box(0,y,0,1.2,1.2,11.5,steel);
+    for(const y of [-29,17])box(0,y,0,1.2,1.2,11.5,steel);
     box(0,37,-2,84,14,21,'#838a90');
     for(let k=0;k<5;k++){
       box(0,29.75,4+k*3,84,.6,2.6,'#374b59');
