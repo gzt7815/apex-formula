@@ -1,0 +1,46 @@
+import {CAR} from './spec.js';
+
+// Plan-view surfaces in metres about the centre of mass. The rear wing
+// is narrower than the exposed tyres. Do not fill the air around it with
+// a full-width bumper. The front wing and front wheels form one envelope.
+const front=CAR.wheelbase*(1-CAR.frontFraction),rear=front-CAR.wheelbase;
+const zone=(min,max,w)=>({x:(min+max)/2,h:(max-min)/2,w});
+const footprint=[
+  zone(-2.42,rear-CAR.radius,.647),
+  zone(rear-CAR.radius,rear+CAR.radius,CAR.rearTrack/2+.2025),
+  zone(rear+CAR.radius,front-CAR.radius,.84),
+  zone(front-CAR.radius,2.98,Math.max(.995,CAR.frontTrack/2+.1525))
+];
+
+// Separating-axis test in the local road frame. Check BOTH cars' yaw.
+// Return the actual translations to separate all intersecting sections
+// along or across the road, without inflating the car when turning.
+export function raceContact(a,b,road=a.heading) {
+  const dx=b.x-a.x,dy=b.y-a.y;
+  if(dx*dx+dy*dy>40 || Math.abs(b.z-a.z)>2)return null;
+  const sn=Math.sin(road),cs=Math.cos(road);
+  const x=cs*dx+sn*dy,y=cs*dy-sn*dx;
+  const ac=Math.cos(a.heading-road),as=Math.sin(a.heading-road);
+  const bc=Math.cos(b.heading-road),bs=Math.sin(b.heading-road);
+  const cx=Math.abs(ac*bc+as*bs),cy=Math.abs(ac*bs-as*bc);
+  const forward=x>=0,sign=y>0?-1:1;
+  const along=forward?1:-1;
+  let back=0,across=0,f=0,l=0;
+  function overlap(pos,r,nx,ny){
+    if(Math.abs(pos)>=r)return false;
+    if(Math.abs(nx)>1e-7)f=Math.min(f,(r-Math.sign(along*nx)*pos)/Math.abs(nx));
+    if(Math.abs(ny)>1e-7)l=Math.min(l,(r+Math.sign(sign*ny)*pos)/Math.abs(ny));
+    return true;
+  }
+  for(const p of footprint)for(const q of footprint){
+    const u=x+q.x*bc-p.x*ac,v=y+q.x*bs-p.x*as;
+    f=l=Infinity;
+    if(!overlap(ac*u+as*v,p.h+cx*q.h+cy*q.w,ac,as)||
+       !overlap(ac*v-as*u,p.w+cx*q.w+cy*q.h,-as,ac)||
+       !overlap(bc*u+bs*v,q.h+cx*p.h+cy*p.w,bc,bs)||
+       !overlap(bc*v-bs*u,q.w+cx*p.w+cy*p.h,-bs,bc))continue;
+    back=Math.max(back,f);
+    across=Math.max(across,l);
+  }
+  return back>0?{forward,sign,back,across,side:across<back}:null;
+}

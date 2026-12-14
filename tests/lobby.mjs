@@ -219,6 +219,22 @@ try {
       });
       assert.deepEqual(strip,{quiet:true,clock:true,oneLine:true,lesson:'demo'});
       console.log('Official focused HUD on a clear straight',strip);
+      // A clear straight keeps speed above the fold threshold while the
+      // software GPU waits for the next frame. A packed start can stop.
+      await page.waitForSelector('#hud[data-moving]');
+      const tools=()=>page.evaluate(()=>Array.from(document.querySelectorAll('.tools button'))
+        .filter(b=>b.offsetWidth&&getComputedStyle(b).opacity!=='0').map(b=>b.id));
+      const corner=await page.locator('#pause').boundingBox();
+      assert.deepEqual(await tools(),['pause']);
+      await page.locator('#pause').hover();
+      assert.deepEqual(await tools(),['sound','camera','recover','pause']);
+      assert.deepEqual(await page.locator('#pause').boundingBox(),corner);
+      await page.mouse.move(500,360);
+      await page.waitForFunction(()=>!document.querySelector('.tools').matches(':hover'));
+      assert.deepEqual(await tools(),['pause']);
+      await page.locator('#camera').focus();
+      assert.deepEqual(await tools(),['sound','camera','recover','pause']);
+      console.log('Monza: stable pause target, tools on hover and keyboard focus');
     }
     assert.deepEqual(errors,[]);
     console.log('Live venue and controller',name,number);

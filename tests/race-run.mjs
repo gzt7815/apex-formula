@@ -88,15 +88,15 @@ assert.equal(race.order.at(-1),race.player);
 // A full race with the actual player car, energy stores, thermal model,
 // a lap recorder, 11 opponents, and two calls issued through the same
 // controls as the HUD. Do not teleport, top up fuel or skip any physics.
-function fullRace(){
+function fullRace(id,distance,grid,level,calls){
   const start=performance.now();
-  const track=venue('spielberg');
+  const track=venue(id);
   const game=new RaceSession('standard',track,{...garage[0],compound:'medium'},
-    {distance:'100%',grid:'front',size:12,level:'sport'});
+    {distance,grid,size:12,level});
   const field=game.race,p=field.player;
   game.plan=lessonPlan(game.line,track,game.vehicle);
   game.car.setAssists({braking:'off',traction:'full',stability:'full',drs:true});
-  const laps=[],stints=[],calls=[24,49];
+  const laps=[],stints=[];
   let priorFuel=p.fuel,spent=0,high=0,lastLap=0,past=0,count=0,stall=0;
   let maxTemp=0,close=0,contacts=0,hits=0,waves=0;
   const incidents=[];
@@ -134,7 +134,8 @@ function fullRace(){
     assert.ok(Number.isFinite(p.distance+p.wear+p.fuel+game.state.speed)&&p.fuel<=priorFuel);
     priorFuel=p.fuel;
   }
-  console.log('RACE full-distance player',JSON.stringify({seconds:field.elapsed,rank:p.order,
+  console.log(distance==='100%'?'RACE full-distance player':'RACE mixed-grid player',
+    JSON.stringify({id,grid,level,seconds:field.elapsed,rank:p.order,
     metres:Math.round(game.distance-p.start),laps:p.completed,stints,finalWear:high,fuel:p.fuel,
     service:spent,first:laps[0],last:laps.at(-1),hits:game.hits,contacts:field.contacts,
     maxTemp,incidents,close,waves,damage:game.state.damage,offset:p.offset,d:p.d,
@@ -143,10 +144,15 @@ function fullRace(){
     opponentLaps:field.cars.map(c=>c.completed),opponentStops:field.cars.map(c=>c.stops),
     elapsedCPU:(performance.now()-start)/1000}));
   assert.ok(field.classified&&p.finished>0&&!field.retired);
-  assert.equal(p.completed,71);
-  assert.equal(p.stops,2);assert.ok(spent>=5.39);
-  assert.deepEqual(stints.map(stint=>stint[1]),['hard','medium']);
+  assert.equal(p.completed,game.config.laps);
+  assert.equal(p.stops,calls.length);
+  assert.ok(Math.abs(spent-2.7*calls.length)<.012);
+  assert.deepEqual(stints.map(stint=>stint[0]),calls);
+  assert.deepEqual(stints.map(stint=>stint[1]),calls.map((_,i)=>i%2?'medium':'hard'));
   assert.ok(p.fuel>0&&p.best>1&&field.order.length===12);
-  assert.ok(field.cars.every(c=>c.stops&&c.completed>42));
+  assert.ok(field.cars.every(c=>c.completed>=Math.floor(game.config.laps*.6)));
+  if(distance==='100%')assert.ok(field.cars.every(c=>c.stops&&c.completed>42));
+  if(grid==='mid')assert.ok(field.passes>0);
 }
-fullRace();
+fullRace('spielberg','100%','front','sport',[24,49]);
+fullRace('spa','25%','mid','sport',[5]);

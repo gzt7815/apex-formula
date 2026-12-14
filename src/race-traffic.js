@@ -1,4 +1,5 @@
 import {angle,wrap} from './circuit.js';
+import {raceContact} from './race-contact.js';
 import {CAR,clamp,approach,unit} from './spec.js';
 import {paceCurve,reachable,demandAt} from './pace.js';
 import {activeLane,gridSlot,MAX_GRID,station} from './pit-lane.js';
@@ -489,7 +490,9 @@ export class RaceTraffic {
 
   protect(c) {
     for(const other of this.entries){
-      if(other===c || other.finished!=null||other.pit||other.player&&this.elapsed<this.ghostUntil)continue;
+      // The player and active rivals share an oriented contact solver
+      // after the player's physics step. No pre-emptive position snaps.
+      if(other===c||other.player||other.finished!=null||other.pit)continue;
       const ahead=station(other.distance-c.distance,this.length);
       if(Math.abs(ahead)>13)continue;
       const across=c.offset-other.offset;
@@ -516,17 +519,18 @@ export class RaceTraffic {
       const across=p.offset-c.offset;
       const along=station(c.distance-p.d,L);
       const span=clamp(1-p.k*(p.offset+c.offset)*.5,.5,1.5);
-      const skew=Math.abs(Math.sin(s.heading-p.heading));
-      const half=2.042+1.5*skew;
-      if(Math.abs(along)*span>=5.33 || Math.abs(across)>half || Math.abs(c.z-p.z)>2){
-        // A separation impulse places the cars only millimetres apart.
-        // Rearm sound, penalties and alerts only after a real gap opens.
-        if(Math.abs(along)*span>5.96||Math.abs(across)>half+.32||Math.abs(c.z-p.z)>2.25)c.contact=false;
+      const close=Math.abs(along)*span<7.8&&Math.abs(across)<7.2;
+      // Only the broad phase uses track locations. Refresh candidate
+      // poses at 240 Hz even between two presentation updates.
+      if(close)placeBot(this.track,c);
+      const hit=close&&raceContact({x:s.x,y:s.y,z:p.z,heading:s.heading},c,p.heading);
+      if(!hit){
+        if(!close||Math.abs(along)*span>6.15||Math.abs(across)>2.72||Math.abs(c.z-p.z)>2.25)c.contact=false;
         continue;
       }
-      const forward=along>=0,closing=(s.speed-c.speed)*(forward?1:-1);
+      const {forward,sign,side}=hit;
+      const closing=(s.speed-c.speed)*(forward?1:-1);
       const first=!c.contact;
-      const side=Math.abs(across)>1.42||Math.abs(along)*span<2.2;
       if(first){
         c.contact=true;
         this.contacts++;
@@ -535,8 +539,7 @@ export class RaceTraffic {
         if(!side&&closing>2)game.car.impact(forward?'frontWing':'rearWing',Math.min(6,.31*closing));
       }
       if(side) {
-        const sign=across>0?1:-1;
-        const overlap=half-Math.abs(across)+.003;
+        const overlap=hit.across+.004;
         const dy=sign*Math.min(.7,overlap*.49);
         p.offset+=dy;
         s.x-=p.s*dy;s.y+=p.c*dy;
@@ -547,14 +550,14 @@ export class RaceTraffic {
       }else if(forward) {
         // Resolve distance before the timing gate, so contact never grants
         // a lap or a position by projecting the player through a stopped car.
-        const back=Math.min(1.25,5.345/span-along);
+        const back=Math.min(1.25,(hit.back+.008)/clamp(1-p.k*p.offset,.5,1.5));
         const next=this.track.at(p.d-back,p.offset);
         s.x=next.x;s.y=next.y;
         game.pose=this.track.project(next.x,next.y,next.d);
         s.u=Math.min(s.u,Math.max(0,c.speed-.23));
         if(first)c.speed+=clamp(.28*closing,0,3.5);
       }else{
-        c.distance-=5.35/span+along;
+        c.distance-=Math.min(1.25,(hit.back+.008)/clamp(1-c.k*c.offset,.5,1.5));
         c.speed=Math.min(c.speed,Math.max(0,s.speed-.62));
         if(first)s.u+=clamp(.25*closing,0,2.3);
       }
