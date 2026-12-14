@@ -132,7 +132,16 @@ try {
   await phone.close();
 
   const t=await trainingPage();
+  await t.evaluate(()=>{
+    const gl=WebGL2RenderingContext.prototype,draw=gl.drawElementsInstanced;
+    window.closeWheels=false;
+    gl.drawElementsInstanced=function(mode,count,type,offset,n){
+      if(mode===this.TRIANGLES && (n===4||n===8) && count>1800)window.closeWheels=true;
+      return draw.call(this,mode,count,type,offset,n);
+    };
+  });
   await choose(t,'draft','race');
+  await t.waitForFunction(()=>Number(document.querySelector('#road').dataset.nearby)>=1 && window.closeWheels);
   assert.equal(await t.getAttribute('#road','data-renderer'),'3d');
   assert.equal(await t.getAttribute('#road','data-rivals'),'2');
   await t.close();

@@ -13,7 +13,7 @@ import { mountBoards } from './marker.js';
 import { createPlanView } from './plan-view.js';
 import { displayPose, renderScale } from '../src/chase.js';
 import { clamp, CAR } from '../src/spec.js';
-import { RIVAL_LIMIT } from '../src/academy-rivals.js';
+import { mountRivals } from '../model/opponents.js';
 
 // Merge fixed meshes across assemblies, never across a moving pivot.
 function batchFixed(root,pivots) {
@@ -222,62 +222,6 @@ export function mountCar(scene,vehicle) {
   return place;
 }
 
-// Three shared draws for the field: painted panels, running gear and rear
-// lamps. Do not instantiate the detailed player model for every training car.
-function mountRivals(scene) {
-  const box=(x,h,z,w,y,d)=>new T.BoxGeometry(w,y,d).translate(x,h,z);
-  const axle=[CAR.wheelbase*(1-CAR.frontFraction),-CAR.wheelbase*CAR.frontFraction];
-  const tire=(x,z)=>new T.CylinderGeometry(.355,.355,.34,10).rotateX(Math.PI/2).translate(x,.355,z);
-  function batch(parts,material) {
-    const geometry=mergeGeometries(parts);
-    for(const part of parts)part.dispose();
-    const mesh=new T.InstancedMesh(geometry,material,RIVAL_LIMIT);
-    mesh.frustumCulled=false;
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    scene.add(mesh);
-    return mesh;
-  }
-  const paint=batch([
-    box(.94,.29,0,2.85,.22,.45),box(-.73,.37,0,2.5,.46,.69),
-    box(-.47,.28,0,1.46,.28,1.22),box(-1.06,.65,0,.67,.47,.38),
-    box(2.28,.23,0,.39,.13,1.98),box(-2.41,.83,0,.5,.13,1.67),
-  ],new T.MeshPhongMaterial({color:0xffffff,shininess:38}));
-  const hardware=batch([
-    box(-.15,.15,0,4.04,.14,1.18),box(-.15,.65,0,.77,.075,.5),
-    box(-2.36,.34,0,.55,.29,.37),box(-2.32,.59,0,.15,.43,.14),
-    box(-2.41,.72,-.79,.46,.34,.09),box(-2.41,.72,.79,.46,.34,.09),
-    ...axle.flatMap((x,i)=>[-1,1].map(side=>tire(x,side*(i ? .79 : .84)))),
-  ],new T.MeshPhongMaterial({color:0x222833,shininess:8}));
-  const lamps=batch([box(-2.632,.41,0,.04,.115,.24)],new T.MeshBasicMaterial({color:0xffffff}));
-  const meshes=[paint,hardware,lamps];
-  const matrix=new T.Object3D(), color=new T.Color();
-  matrix.rotation.order='YZX';
-  const previousPaint=[];
-  return cars=>{
-    for(const mesh of meshes) {
-      mesh.count=cars?.length??0;
-      mesh.visible=mesh.count>0;
-    }
-    if(!cars?.length)return;
-    for(let i=0;i<cars.length;i++) {
-      const car=cars[i], a=car.heading-car.roadHeading, c=Math.cos(a), s=Math.sin(a);
-      matrix.position.set(car.x,car.z+.006,-car.y);
-      matrix.rotation.set(Math.atan(car.cross*c-car.slope*s),car.heading,
-        Math.atan(car.slope*c+car.cross*s),'YZX');
-      matrix.updateMatrix();
-      for(const mesh of meshes)mesh.setMatrixAt(i,matrix.matrix);
-      if(previousPaint[i]!==car.color) {
-        paint.setColorAt(i,color.set(car.color));
-        paint.instanceColor.needsUpdate=true;
-        previousPaint[i]=car.color;
-      }
-      lamps.setColorAt(i,color.setHex(car.braking?0xff522d:0xae331f));
-    }
-    lamps.instanceColor.needsUpdate=true;
-    for(const mesh of meshes)mesh.instanceMatrix.needsUpdate=true;
-  };
-}
-
 export function createView(container,track,onLost,vehicle,chase='close',route) {
   const canvas=document.createElement('canvas');
   const attributes={antialias:true,powerPreference:'high-performance'};
@@ -323,8 +267,8 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     key.intensity=2.82*daylight;
     const seat=pose(s,p,cockpit,daylight,dt);
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
-    if(cars?.length)traffic??=mountRivals(scene);
-    traffic?.(cars);
+    if(cars?.length)traffic??=mountRivals(scene,cars.length,container);
+    traffic?.(cars,s);
     updateWalls(session);
     spray(session,canvas.height);
     line(session);
