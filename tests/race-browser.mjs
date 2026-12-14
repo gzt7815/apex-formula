@@ -93,6 +93,7 @@ try{
   await p.waitForSelector('#race-board');
   assert.equal(await p.locator('#race-list tr').count(),12);
   assert.equal(await p.locator('#race-list tr.my-rank').count(),1);
+  assert.equal(new Set(await p.locator('#race-list td b').allTextContents()).size,12);
   assert.equal(await p.isVisible('#coach-open'),false);
   await p.click('#review-open');await p.waitForSelector('#review-close');
   await p.click('#review-close');await p.waitForSelector('#race-board');

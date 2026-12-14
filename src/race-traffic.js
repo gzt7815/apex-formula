@@ -5,10 +5,10 @@ import {activeLane,gridSlot,MAX_GRID,station} from './pit-lane.js';
 import {compounds,PitStop,tyreWear} from './pit-service.js';
 
 const drivers=[
-  ['林澈','#0dbbaa','medium'],['COSTA','#d32956','soft'],['KLEIN','#5274ff','medium'],
-  ['ITO','#faf3db','hard'],['SILVA','#ffd02e','soft'],['PARK','#a26bfa','medium'],
-  ['WELLS','#ee6339','hard'],['卢昱','#40cced','soft'],['MÜLLER','#ace146','medium'],
-  ['MARTIN','#afbeca','hard'],['ROCHA','#fa79a3','medium']
+  ['林澈','#0dbbaa','medium','28'],['COSTA','#d32956','soft','67'],['KLEIN','#5274ff','medium','12'],
+  ['ITO','#faf3db','hard','05'],['SILVA','#ffd02e','soft','54'],['PARK','#a26bfa','medium','18'],
+  ['WELLS','#ee6339','hard','33'],['卢昱','#40cced','soft','47'],['MÜLLER','#ace146','medium','91'],
+  ['MARTIN','#afbeca','hard','24'],['ROCHA','#fa79a3','medium','06']
 ];
 export const raceLevels={club:'入门',sport:'进阶',pro:'专家'};
 export const raceLengths=['3','5','10','25%','50%','100%'];
@@ -56,9 +56,10 @@ function placeBot(track,c) {
 }
 
 function entry(track,slot,player,index,opts,vehicle) {
-  const [name,color,compound]=player?['你',vehicle.accent,vehicle.compound??'medium']:drivers[index];
+  const [name,color,compound,number]=player?
+    ['你',vehicle.accent,vehicle.compound??'medium',vehicle.number??'27']:drivers[index];
   const {distance,offset}=gridSlot(track,slot),id=player?'player':'bot'+index;
-  const car={id,grid:slot,name,color,compound,player,distance,offset,initial:offset,start:distance,
+  const car={id,grid:slot,name,color,number,compound,player,distance,offset,initial:offset,start:distance,
     completed:0,best:null,last:null,lapStart:0,order:slot+1,finished:null,stops:0,
     pit:null,lastStop:null,requested:0,next:compound==='medium'?'hard':'medium',
     speed:0,lateral:0,braking:false,wear:0,fuel:opts.fuel,tread:0,rotation:0,
@@ -183,6 +184,26 @@ export class RaceTraffic {
     }
   }
 
+  // Two cars taking the same line can have very different lateral offsets
+  // as the leading car turns in. Compare them at matching stations, keeping
+  // a passing lane open only while it remains wide enough up the road.
+  passingRoom(p,c,gap) {
+    const across=c.offset-p.offset;
+    if(gap<6.8||gap>124||Math.abs(across)<2.62)return across;
+    const playerLane=p.offset-this.lineAt(p.distance);
+    if(Math.abs(playerLane)>1.65)return across;
+    const side=Math.sign(across);
+    const laneAt=d=>this.lineAt(d)+playerLane;
+    const clear=side*(c.offset-laneAt(c.distance));
+    if(clear<3||side*(c.line-laneAt(c.distance+Math.max(2,c.speed*.2)))<2.8)return 0;
+    const preview=clamp((gap+9)*Math.max(c.speed,12)/Math.max(8,p.speed-c.speed),36,145);
+    for(let ds=0;ds<preview;ds+=16){
+      const d=c.distance+ds;
+      if(this.track.halfWidth(d)-1.33-side*laneAt(d)<3.15)return 0;
+    }
+    return across;
+  }
+
   plan(c) {
     if(c.finished!=null || c.pit)return;
     this.schedule(c);
@@ -203,7 +224,8 @@ export class RaceTraffic {
       if(o===c || o.finished!=null || o.pit && Math.abs(o.offset)>room+3 ||
           o.player&&this.elapsed<this.ghostUntil)continue;
       const gap=station(o.distance-d,this.length),across=o.offset-c.offset;
-      if(o.distance-d>this.length*.5&&gap<0&&-gap<blueGap&&o.speed>v+.9&&!o.pit){
+      if(o.distance-d>this.length*.5&&gap<0&&-gap<blueGap&&!o.pit&&
+          (o.speed>v+.9||gap> -33&&o.speed>Math.max(12,v-4.2))){
         lapping=o;blueGap=-gap;
       }
       // Read an obstruction before entering its stopping envelope. Choose
@@ -274,9 +296,17 @@ export class RaceTraffic {
     if(!c.yieldTo&&lapping&&!c.requested&&Math.abs(point.curvature)<.0027&&
         Math.abs(this.line.at(d+Math.max(20,v*.78)).curvature)<.0045){
       const desire=this.lineAt(d+Math.max(15,v*.47)),pref=desire>0?-1:1;
-      const can=s=>room-desire*s>3.5&&(s>0?leftClear:rightClear);
-      const dir=blueGap<24?Math.sign(c.offset-lapping.offset):can(pref)?pref:-pref;
-      if(dir&&can(dir)&&(blueGap>=24||Math.abs(c.offset-lapping.offset)>1.32)){
+      const can=s=>{
+        if(!(s>0?leftClear:rightClear))return false;
+        for(let t=0;t<=2;t+=.4){
+          const x=d+Math.max(14,v)*t;
+          if(this.track.halfWidth(x)-1.32-this.lineAt(x)*s<3.48)return false;
+        }
+        return true;
+      };
+      const tight=blueGap<Math.max(10,(lapping.speed-v)*.96+6);
+      const dir=tight?Math.sign(c.offset-lapping.offset):can(pref)?pref:-pref;
+      if(dir&&can(dir)&&(!tight||Math.abs(c.offset-lapping.offset)>1.4)){
         c.yieldTo=lapping;c.yieldSide=dir;
         c.side=0;c.focus=null;
       }
@@ -285,9 +315,15 @@ export class RaceTraffic {
       const side=c.yieldSide;
       const left=station(c.distance-c.yieldTo.distance,this.length);
       const targetLane=clamp(this.lineAt(d+look)+side*4.45,-room,room);
-      if(Math.abs(point.curvature)<.0048 || left<13){
-        goal=side*Math.max(1.35,side*targetLane);
-        if(left>0&&left<98)target*=.90;
+      const overlapping=left<13&&left> -11;
+      const enough=side*(targetLane-this.lineAt(d+look))>3.2;
+      if(enough||overlapping){
+        goal=targetLane;
+        if(overlapping){
+          const parallel=c.yieldTo.offset+side*3.1;
+          if(side*(parallel-goal)>0)goal=parallel;
+        }
+        if(left>0&&left<98&&Math.abs(point.curvature)<.0048)target*=.90;
       }
       c.attack=0;
     }
@@ -404,7 +440,7 @@ export class RaceTraffic {
       const ahead=station(c.distance-p.distance,this.length);
       if(!p.pit&&this.elapsed>=this.ghostUntil){
         const dx=ahead*clamp(1-p.k*(c.offset+p.offset)*.5,.5,1.5);
-        this.safeSpeed=Math.min(this.safeSpeed,followingSpeed(p.speed,c,dx,c.offset-p.offset));
+        this.safeSpeed=Math.min(this.safeSpeed,followingSpeed(p.speed,c,dx,this.passingRoom(p,c,dx)));
         if(c.distance-p.distance>this.length*.5&&ahead<0&&-ahead<blueGap&&c.speed>p.speed+.6){
           this.blue=c;blueGap=-ahead;
         }

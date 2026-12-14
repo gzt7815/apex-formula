@@ -17,6 +17,8 @@ test('人机发车 · 先点亮五盏灯，再启动计时、位移和能源消�
   assert.equal(r.player.order,7);
   assert.equal(g.config.laps,22);
   assert.equal(r.cars.length,11);
+  assert.equal(new Set(r.entries.map(c=>c.number)).size,12);
+  assert.equal(r.player.number,garage[0].number);
   assert.equal(r.phase,'grid');
   g.step({brake:1});assert.equal(r.phase,'grid');
   for(let i=0;i<810;i++)g.step({throttle:1});
@@ -159,6 +161,11 @@ test('被套圈车在直道让行，刹车辅助只对同一路径上的前车�
   assert.ok(Math.abs(c.line)>1.1);
   p.distance=r.length+223;r.plan(c);
   assert.equal(c.yieldTo,null);
+  const ref=r.lineAt.bind(r);
+  r.lineAt=d=>d>=300?3.4:-2.9;
+  assert.equal(r.passingRoom({distance:276,offset:-2.9,speed:53},
+    {distance:307,offset:3.4,line:3.4,speed:28},31),0);
+  r.lineAt=ref;
   const v=followingSpeed(65,c,19,1.4);
   assert.ok(v<57);
   assert.equal(followingSpeed(65,c,19,3.2),Infinity);

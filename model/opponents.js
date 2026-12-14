@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR, clamp } from '../src/spec.js';
 import { pitMotion } from '../src/pit-motion.js';
 import { compoundInk } from './parts/wheels.js';
+import { rivalMarkings } from './rival-markings.js';
 
 // Road coordinates match the player's wheel pivots. Build each shape once.
 // Near and distant cars share outlines but only close cars carry running gear,
@@ -236,9 +237,10 @@ function level(scene,near,capacity) {
 export function mountRivals(scene,capacity,container) {
   const close=level(scene,true,capacity),far=level(scene,false,capacity);
   const pose=new T.Object3D();
-  let visible=-1;
+  let visible=-1,signs;
   return (cars,player)=>{
-    close.clear();far.clear();
+    if(cars?.length)signs??=rivalMarkings(scene,cars);
+    signs?.clear();close.clear();far.clear();
     let nearby=0;
     for(const car of cars??[]) {
       const d2=(car.x-player.x)**2+(car.y-player.y)**2;
@@ -249,10 +251,14 @@ export function mountRivals(scene,capacity,container) {
       pose.rotation.set(Math.atan(car.cross*c-car.slope*s),car.heading,
         Math.atan(car.slope*c+car.cross*s),'YZX');
       pose.updateMatrix();
-      if(d2<63**2){close.add(car,pose.matrix,tools);nearby++;}
+      if(d2<63**2){
+        close.add(car,pose.matrix,tools);
+        signs.add(car,pose.matrix);
+        nearby++;
+      }
       else far.add(car,pose.matrix);
     }
-    close.send();far.send();
+    close.send();far.send();signs?.send();
     if(nearby!==visible)container.dataset.nearby=String(visible=nearby);
   };
 }

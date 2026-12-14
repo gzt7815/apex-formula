@@ -36,7 +36,9 @@ export function standings(session,stamp) {
       const cell=document.createElement('td');cell.textContent=t;row.append(cell);
     }
     const label=document.createElement('i');label.style.background=c.color;
-    row.children[1].prepend(label);
+    const number=document.createElement('b');
+    number.textContent=c.number;
+    row.children[1].prepend(label,number);
     if(c.pit)row.children[1].append(' · PIT');
     return row;
   });

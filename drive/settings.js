@@ -77,7 +77,7 @@ export function preferences(input,profile,onChange) {
     $('modes').append(b);
   }
   const bool=[false,true],strength={off:'关',medium:'中',full:'强'};
-  add('aids','brakeAid','braking','辅助制动',Object.keys(strength),labels(strength),'接近弯道时自动减速');
+  add('aids','brakeAid','braking','辅助制动',Object.keys(strength),labels(strength),'入弯或追近同一车道的前车时减速');
   add('aids','tractionAid','traction','牵引力控制',Object.keys(aidLevels),labels(aidLevels),'减少出弯给油时的空转');
   add('aids','stabilityAid','stability','防甩尾',Object.keys(aidLevels),labels(aidLevels),'帮助收住转动过快的车尾');
   add('aids','absAid','abs','防抱死 ABS',bool,onOff,'降低制动时的锁死风险');

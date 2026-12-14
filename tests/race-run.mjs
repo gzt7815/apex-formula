@@ -111,7 +111,9 @@ function fullRace(){
     if(field.safeSpeed<game.state.speed)close+=DT;
     if(i%240===0&&field.cars.some(c=>c.yieldTo))waves++;
     if(game.hits!==hits||field.contacts!==contacts){
-      if(incidents.length<6)incidents.push([p.completed,Math.round(p.d),p.speed.toFixed(2),p.offset.toFixed(2),
+      const other=field.cars.find(c=>c.contact);
+      if(incidents.length<8)incidents.push([p.completed,Math.round(p.d),p.speed.toFixed(2),p.offset.toFixed(2),
+        other?[Math.round(other.d),other.offset.toFixed(2),other.speed.toFixed(1),other.yieldSide,other.focus?.id]:null,
         p.wear.toFixed(2),game.hits,field.contacts,game.state.damage.frontWing.toFixed(2)]);
       hits=game.hits;contacts=field.contacts;
     }
@@ -136,7 +138,7 @@ function fullRace(){
     metres:Math.round(game.distance-p.start),laps:p.completed,stints,finalWear:high,fuel:p.fuel,
     service:spent,first:laps[0],last:laps.at(-1),hits:game.hits,contacts:field.contacts,
     maxTemp,incidents,close,waves,damage:game.state.damage,offset:p.offset,d:p.d,
-    speed:p.speed,yaw:p.heading-p.roadHeading,leader:field.leader,
+    speed:p.speed,yaw:Math.sin(p.heading-p.roadHeading),leader:field.leader,
     passes:field.passes,pace:laps.slice(1).reduce((v,l)=>Math.min(l[1],v),Infinity),
     opponentLaps:field.cars.map(c=>c.completed),opponentStops:field.cars.map(c=>c.stops),
     elapsedCPU:(performance.now()-start)/1000}));

@@ -208,6 +208,8 @@
 #race-board th{font:600 11px system-ui;color:#a6b8cb;background:#09121f85}
 #race-board :is(td,th):nth-child(2){text-align:left}
 #race-board td i{display:inline-block;width:4px;height:.85em;margin-right:7px;transform:skewX(-10deg)}
+#race-board td b{display:inline-block;min-width:2em;color:#bdcedb;font:italic 700 1em Raj,system-ui}
+@media(max-width:590px){#race-board td b{display:none}}
 #race-board .my-rank{background:#ff914015;color:#ffb486;box-shadow:inset 3px 0 #ff853e}
 #menu #race-caption{font-size:12px;margin-top:13px}
 #menu[data-results] :is(#coach-open,#controls-open,#session-keys,#pause-profile,#incident,.mobile.options){display:none!important}
