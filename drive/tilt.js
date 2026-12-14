@@ -47,7 +47,6 @@ export function tiltControl(input,redraw) {
     reading=screenRoll(event.beta,event.gamma,angle);
     if(reading==null){
       flatSince||=now;
-      wheel.sample(null);
       return;
     }
     flatSince=0;last=now;
@@ -104,8 +103,12 @@ export function tiltControl(input,redraw) {
       }
       if(state!=='active')return false;
       if(angle!==orientation()){calibrate();return false;}
-      // Some sensors only fire on change. A quiet centred phone is fine.
-      if((flatSince&&now-flatSince>950)||(now-last>1800&&Math.abs(wheel.target)>1.5)){
+      // Ignore an isolated null sample. If readings stay invalid or stop
+      // during a turn, smoothly level the view before restoring buttons.
+      // A quiet centred device may legitimately only report changes.
+      if(!flatSince&&now-last>1500&&Math.abs(wheel.target)>1.5)flatSince=last+1500;
+      if(flatSince&&now-flatSince>100)wheel.sample(null);
+      if(flatSince&&now-flatSince>500){
         stop('方向信号中断，已切回左右键');return false;
       }
       const old=wheel.roll;

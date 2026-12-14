@@ -281,13 +281,21 @@ try {
   await plan.tap('#tilt');
   await plan.waitForSelector('#hud[data-tilt=center]');
   await plan.evaluate(()=>{
-    window.rotatePhone=(beta,gamma)=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta,gamma}));
-    window.rotatePhone(60,0);
-    window.rotatePhone(60,-25);
+    window.rotatePhone=gamma=>{
+      clearInterval(window.phoneSignal);
+      const sample=()=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:60,gamma}));
+      window.phoneSignal=setInterval(sample,25);
+      sample();
+    };
+    window.rotatePhone(0);
   });
-  await plan.waitForFunction(()=>window.planRoll>.17);
-  await plan.evaluate(()=>window.rotatePhone(60,25));
-  await plan.waitForFunction(()=>window.planRoll<-.17);
+  await plan.waitForSelector('#hud[data-tilt=active]');
+  for(const direction of [1,-1]){
+    await plan.evaluate(d=>window.rotatePhone(-25*d),direction);
+    try{await plan.waitForFunction(d=>window.planRoll*d>.17,direction,{timeout:5000});}
+    finally{console.log('Plan tilt',direction,await plan.evaluate(()=>[window.planRoll,document.getElementById('hud').dataset.tilt]));}
+  }
+  await plan.evaluate(()=>clearInterval(window.phoneSignal));
   await plan.waitForSelector('#hud[data-tilt=buttons]',{timeout:6000});
   await plan.waitForFunction(()=>window.planRoll===0);
   assert.ok(await plan.isVisible('#touch-steer'));
