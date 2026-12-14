@@ -49,7 +49,7 @@ export function seated(batch,point,rng) {
 // Hand-built foliage, four different silhouettes per biome. Multiple crossed
 // planes keep the canopy in place when passing the trees or looking back.
 export function foliage(id,random) {
-  const alpine=id==='spielberg' || id==='yunling';
+  const forest=['spielberg','spa','yunling'].includes(id);
   return texture(2048,512,g=>{
     const dot=(x,y,r,color)=>{
       g.beginPath();g.ellipse(x,y,r*1.08,r*.82,0,0,Math.PI*2);
@@ -60,7 +60,7 @@ export function foliage(id,random) {
       g.strokeStyle='#483d2d';g.stroke();
     }
     for(let t=0;t<4;t++) {
-      const x=t*512+256;
+      const x=t*512+256,alpine=forest && t!==2;
       limb(x,512,x,205,alpine?10:16);
       const clusters=[];
       if(alpine){
@@ -80,7 +80,7 @@ export function foliage(id,random) {
       }
       clusters.sort((a,b)=>b[1]-a[1]);
       for(const [u,v,r,tint] of clusters) {
-        const hue=(alpine?139:89)+t*4;
+        const hue=(alpine?132:87)+t*6;
         const l=(alpine?15:20)+tint*21+(260-v)*.036;
         dot(u,v,r,'hsl('+hue+',34%,'+l+'%)');
         for(let j=0;j<55;j++){

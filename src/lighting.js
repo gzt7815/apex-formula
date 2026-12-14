@@ -2,6 +2,7 @@ import {wrap} from './circuit.js';
 import {clamp} from './spec.js';
 
 export const sun=[5.4,8,8.8];
+export const starter=45;
 
 // The same sunlight projects the player's silhouette, buildings and trees.
 // Return local road coordinates: metres along the route, metres to the left.

@@ -3,9 +3,11 @@ import {roadLight} from './road-light.js';
 import { apex, texture, title } from '../model/parts/studio.js';
 import { HALF } from '../src/circuit.js';
 import { protection } from '../src/barriers.js';
-import { foliage, ground, seated, spectators } from './landscape.js';
+import { foliage, ground, spectators } from './landscape.js';
+import { panorama } from './horizon.js';
+import { paddock } from './paddock.js';
 import { landscapeFloor, shoulderLimit } from '../src/terrain.js';
-import { gantry, landmarks, livery, occupied } from './landmarks.js';
+import { landmarks, livery, occupied } from './landmarks.js';
 
 const tau=Math.PI*2;
 const ink='#15202d',orange='#ff641b',white='#f4f5ef';
@@ -168,68 +170,11 @@ function billboard(){
     title(g,'FORMULA',763,66,355,67,ink);
   });
 }
-function panorama(scene,rng,track) {
-  const sky=texture(4096,1024,(g,w,h)=>{
-    const grad=g.createLinearGradient(0,0,0,h*.58);
-    grad.addColorStop(0,'#2e6dbf');grad.addColorStop(.43,'#6ca9e1');
-    grad.addColorStop(.77,'#c6e3f5');grad.addColorStop(1,'#fff4ce');
-    g.fillStyle=grad;g.fillRect(0,0,w,h);
-    for(let i=0;i<79;i++) {
-      const x=rng()*w,y=135+rng()*292,r=20+rng()*95;
-      for(let j=0;j<13;j++) {
-        const a=x+r*(rng()-.5)*2,b=y+r*.25*(rng()-.5);
-        if(a<r*.55 || a>w-r*.55) continue;
-        const cloud=g.createRadialGradient(a,b,0,a,b,r*.52);
-        cloud.addColorStop(0,'#fffefa33');cloud.addColorStop(1,'#ffffff00');
-        g.fillStyle=cloud;
-        g.save();g.translate(a,b);g.scale(1,.31);g.translate(-a,-b);
-        g.fillRect(a-r,b-r,2*r,2*r);g.restore();
-      }
-    }
-    for(let layer=0;layer<4;layer++){
-      const tops=[];
-      for(let x=0;x<=w;x++) {
-        const t=x*tau/w+layer*1.93;
-        const flat=track.id==='shanghai';
-        let y=flat?483+layer*12:398+layer*37+(track.id==='monza'?50:0);
-        for(const [freq,amp] of [[6,43],[11,18],[23,13],[47,5],[136,3],[290,1.5]])
-          y+=Math.sin(freq*t+freq)*amp*(1-layer*.14)*(flat?.15:1);
-        tops.push(y+rng()*3);
-      }
-      const haze=g.createLinearGradient(0,330,0,560);
-      haze.addColorStop(0,['#8ca9c8','#698aaa','#537584','#3b595e'][layer]);
-      haze.addColorStop(1,['#e4e8e6','#b2ccd7','#8faeb7','#779597'][layer]);
-      g.fillStyle=haze;
-      g.beginPath();g.moveTo(0,h);tops.forEach((v,x)=>g.lineTo(x,v));g.lineTo(w,h);g.fill();
-      for(let x=1;x<w;x++) {
-        if(layer===0 && tops[x]<366+4*Math.sin(x*.16)){
-          g.fillStyle='#f7f7f690';g.fillRect(x,tops[x],1,(369-tops[x])*(.52+.22*Math.sin(x*.22)+.09*rng()));
-        }
-        if(layer>=2){
-          g.fillStyle='#3e59663a';g.fillRect(x,tops[x]-rng()*6,1,12+rng()*11);
-        }
-      }
-    }
-  });
-  const dome=new T.Mesh(new T.CylinderGeometry(310,310,487,128,1,true),
-    new T.MeshBasicMaterial({map:sky,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));
-  // Fill only uncovered sky pixels, including through the openings in the
-  // halo. Put the cylinder at the far plane so it never masks distant hills.
-  dome.renderOrder=100;
-  dome.material.onBeforeCompile=shader=>{
-    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\ngl_Position.z=gl_Position.w;');
-  };
-  scene.add(dome);
-  return dome;
-}
-
 function loc(q,y,h=0,x=0) {
   const p=[q.x-y*q.s+x*q.c,q.z+h+(q.cross||0)*Math.sign(y)*Math.min(Math.abs(y),(q.edge??HALF)+2),-q.y-y*q.c-x*q.s];
   p.d=q.d+x;p.offset=y;
   return p;
 }
-const grid=(x,y,z)=>[x,z,-y];
 
 // Four panels in one atlas. The top of a tyre bundle shows the open cores,
 // while the front is belted, so the driver sees a continuous contact face.
@@ -320,89 +265,9 @@ function deflect(chunks,track) {
     }
   };
 }
-function block(batch,x,y,z,l,w,h,color) {
-  const a=x-l/2,b=x+l/2,c=y-w/2,d=y+w/2;
-  const wall=(x0,y0,x1,y1,tint)=>batch.quad(grid(x0,y0,z),grid(x1,y1,z),
-    grid(x1,y1,z+h),grid(x0,y0,z+h),new T.Color(color).multiplyScalar(tint));
-  wall(a,c,b,c,.85);wall(a,d,b,d,.69);wall(a,c,a,d,.59);wall(b,c,b,d,.74);
-  batch.quad(grid(a,c,z+h),grid(b,c,z+h),grid(b,d,z+h),grid(a,d,z+h),color);
-  batch.quad(grid(a,c,z),grid(b,c,z),grid(b,d,z),grid(a,d,z),new T.Color(color).multiplyScalar(.41));
-}
-function paddock(scene,solid,ads,rng,track,fans,light,marking) {
-  const b=new Batch(),ad=new Batch();
-  const accent=livery(track.id);
-  const box=(...args)=>block(b,...args);
-  // Pit garages on the right, with a glazed upper gallery and overhanging roof.
-  box(39,-23,0,284,12,10,'#a9b6c4');
-  for(const h of [4.6,8.7,10.2]) box(39,-22,h,286,15,.45,white);
-  box(39,-14.45,9.9,286,.24,.42,accent);
-  for(let i=-12;i<22;i++){
-    const x=i*8;
-    box(x,-16.75,.1,7.75,.5,4.4,'#333c45');
-    for(let j=0;j<6;j++) box(x,-16.43,.25+.57*j,7.5,.12,.065,'#768898');
-    for(let j=0;j<4;j++) box(x-3+2*j,-16,5.13,1.91,2,3.5,j%2?'#375069':'#3b546c');
-    box(x,-14.95,7.25,8,.12,.09,'#879caf');
-    box(x,-16.35,3.96,7.72,.26,.42,i%3?accent:white);
-    box(x,-14.5,5.1,7.91,.08,.8,'#46515f');
-    if(i%2===0) ad.quad(grid(x+4,-14.41,5.1),grid(x-4,-14.41,5.1),
-      grid(x-4,-14.41,5.94),grid(x+4,-14.41,5.94));
-  }
-  // Raked seating, aisle gaps, cantilever roof and crowd.
-  for(let j=0;j<16;j++){
-    const y=14+j*.82,h=1+j*.51;
-    box(30,y,0,210,.9,h,j%4?'#354361':'#596377');
-    for(let x=-73;x<=133;x+=.66) {
-      if(Math.abs(x%15)<.8 || rng()<.18) continue;
-      seated(fans,(u,z)=>grid(x+u,y,h+z),rng);
-    }
-  }
-  for(let x=-74;x<135;x+=13){
-    box(x,26,0,.52,.6,14,'#cad3da');
-    box(x,21,13,.28,16,.5,'#d6d7d8');
-    box(x,15,13.75,.095,.095,3,'#a9b6c2');
-    b.quad(grid(x,15,16.75),grid(x+2.8,14.7,16.48),grid(x+2.8,14.7,15.25),grid(x,15,15.43),
-      x%2?accent:white);
-  }
-  box(30,21,13.5,211,16,.26,'#e3e7ed');box(30,13,13.36,211,.15,.54,ink);
-  box(30,12.9,13.82,211,.08,.18,accent);
-  const sign=new Batch();
-  // Starter's bridge and light clusters.
-  const bridge=30;
-  for(const s of [-1,1]){
-    box(bridge,12.7*s,0,1.6,1,8,ink);
-    box(bridge-1,12.68*s,0,.43,.91,8,accent);
-  }
-  box(bridge,0,5.7,1.6,26,3.15,ink);
-  box(bridge,0,8.86,1.7,26,.17,accent);
-  sign.quad(grid(bridge-.82,12.9,5.8),grid(bridge-.82,-12.9,5.8),
-    grid(bridge-.82,-12.9,8.86),grid(bridge-.82,12.9,8.86));
-  box(bridge,0,5.18,.45,4.65,.56,'#363e48');
-  for(let j=-2;j<=2;j++){
-    box(bridge-.37,j*.85,4.32,.55,.76,1.36,'#111a20');
-    for(let k=0;k<3;k++) box(bridge-.67,j*.85,4.46+.4*k,.09,.35,.31,k===0?'#54fcad':'#492329');
-  }
-  // Lay each grid mark on the actual grade, including the last corner.
-  const gridPaint=new Batch(light);
-  function stripe(x,y,l,w,color=white){
-    const q=track.at(x-l*.5),r=track.at(x+l*.5),a=y-w*.5,c=y+w*.5;
-    gridPaint.quad(loc(q,a,.017),loc(q,c,.017),loc(r,c,.017),loc(r,a,.017),color);
-  }
-  for(let x=-152;x<90;x+=9){
-    const y=((x+152)%18===0?1:-1)*3.35;
-    stripe(x,y,.12,2.7);stripe(x-.73,y+1.34,1.48,.10);stripe(x-.73,y-1.34,1.48,.10);
-    stripe(x+.47,y,.12,.84,'#f2c939');
-  }
-  const tileWidth=track.halfWidth(0)/20;
-  for(let i=0;i<40;i++)for(let j=0;j<2;j++)
-    stripe(tileWidth*j,(i-19.5)*tileWidth,tileWidth,tileWidth,(i+j)%2?ink:white);
-  gridPaint.mesh(scene,marking);
-  b.mesh(scene,solid);ad.mesh(scene,ads);
-  sign.mesh(scene,track.line?mat(gantry(track.id)):ads);
-}
-
 function grove(b,q,side,rng,track,w,light,depth=0) {
   const park=track.id==='monza';
-  const height=(park?16:10)+10*rng(),width=height*.5;
+  const height=(park?14:track.id==='spa'?15:9)+(park?14:11)*rng(),width=height*(.4+.26*rng());
   const y=side*(w+8+depth+13*rng());
   if(track.line) {
     const p=track.project(q.x-y*q.s,q.y+y*q.c);
@@ -411,7 +276,7 @@ function grove(b,q,side,rng,track,w,light,depth=0) {
   const base=track.line?-3:2.3;
   light.tree(q,y,base+height,width);
   const t=Math.floor(rng()*4),start=rng()*tau;
-  const tint=new T.Color(1,1,1).multiplyScalar(.67+.47*rng());
+  const tint=new T.Color(1,.96+.07*rng(),.97+.12*rng()).multiplyScalar(.59+.61*rng());
   for(let i=0;i<3;i++){
     const a=start+i*Math.PI/3,dx=Math.cos(a)*width,dy=Math.sin(a)*width;
     const point=(s,h)=>loc(q,y+s*dy,base+h,s*dx);
@@ -423,8 +288,8 @@ export function buildScenery(scene,track,route) {
   const light=roadLight(track,route);
   const rng=randomSource(9231);
   scene.background=new T.Color('#93c2eb');
-  scene.fog=new T.FogExp2('#c0d4df',.0038);
-  const sky=panorama(scene,rng,track);
+  scene.fog=new T.FogExp2('#bdd4e4',track.id==='shanghai'?.0035:.00295);
+  const sky=panorama(scene,randomSource(431+track.id.length),track);
   const walls=mat(barrierAtlas()),chunks=[];
   const concrete=mat(pitWall(livery(track.id)),light.options);
   const pitSide=track.id==='interlagos'?1:-1;
@@ -556,7 +421,7 @@ export function buildScenery(scene,track,route) {
               shoulder>w+.02?loc(q,side*shoulder,near):a,'#758e55',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
           if(!occupied(track.id,d,side)){
-            if(rng()<(track.id==='shanghai'?.115:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w,light);
+            if(rng()<(track.id==='shanghai'?.115:track.id==='silverstone'?.14:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w,light);
             if(track.id==='monza' && rng()<.56) grove(trees,q,side,rng,track,w,light,13);
           }
         }
@@ -569,7 +434,7 @@ export function buildScenery(scene,track,route) {
     if(pos) chunks.push({pos,base:pos.array.slice(),panels,from:k*scale,to:(k+110)*scale});
   }
   const fans=new Batch();
-  paddock(scene,solid,ads,rng,track,fans,light,marking);
+  paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc);
   landmarks(scene,track,Batch,solid,loc,randomSource(3737),fans);
   fans.mesh(scene,mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true}));
   return {sky,updateWalls:deflect(chunks,track),sunlight:light.finish()};

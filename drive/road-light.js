@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {cast,lightRibbon,sun} from '../src/lighting.js';
+import {cast,lightRibbon,starter,sun} from '../src/lighting.js';
 import {clamp,unit} from '../src/spec.js';
 
 // Build one shared light map when the track is loaded. No shadow camera,
@@ -75,9 +75,9 @@ export function roadLight(track,line){
       shade(-102,10.6,284,-14.4,-14.15,'#90a0b6');
       for(let x=-101;x<181;x+=8)shade(x,10.6,.28,-14.4,-13.5,'#889aae');
     }else shade(-95,13.6,218,-32,-13,'#6d8097');
-    shade(28.85,8.8,3.76,-25,16,'#68778a');
-    shade(28.4,8.8,.18,-25,16,'#8598af');
-    shade(28,5,1.8,-2.6,2.6,'#79899e');
+    shade(starter-1.15,8.57,3.76,-25,16,'#68778a');
+    shade(starter-1.6,8.57,.18,-25,16,'#8598af');
+    shade(starter-2,5,1.8,-2.6,2.6,'#79899e');
     if(track.id==='monza'){
       shade(84,10,5.6,-30,16,'#707e90');
       shade(69,6,8.6,-17,-3,'#788798');
