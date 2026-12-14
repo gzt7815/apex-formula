@@ -57,18 +57,19 @@ export function entrySpeed(radius, grip = 1) {
 
 // The future track supplies distance to entry, then zero through the corner.
 // No preview means no autonomous pedal commands. No steering or velocity edits.
-export function planBraking(state, corners, level, roadGrip) {
+export function planBraking(state, corners, level, roadGrip, trafficSpeed=Infinity) {
   const out = state.aids;
   out.autoBrake = 0;
   out.targetSpeed = null;
   out.throttleLimit = 1;
-  if (level === 'off' || !corners?.length || state.u < 0) return;
+  out.traffic = false;
+  if (level === 'off' || state.u < 0) return;
   const sampled = Array.isArray(roadGrip) || ArrayBuffer.isView(roadGrip)
     ? Math.min(...roadGrip) : roadGrip;
   const surface = Number.isFinite(sampled) ? clamp(sampled, 0, 1.5) : 1;
   const decel = Math.max(.05, surface) * 12.5;
   let limit = Infinity, feedForward = 0;
-  for (const c of corners) {
+  for (const c of corners??[]) {
     if (!Number.isFinite(c.radius) || c.radius <= 0 ||
         !Number.isFinite(c.distance) || c.distance < 0) continue;
     const grip = Number.isFinite(c.grip) ? clamp(c.grip, 0, 1.5) : surface;
@@ -79,6 +80,11 @@ export function planBraking(state, corners, level, roadGrip) {
       limit = allowed;
       feedForward = remaining > 0 ? decel : 0;
     }
+  }
+  if (Number.isFinite(trafficSpeed) && trafficSpeed>=0 && trafficSpeed<limit) {
+    limit=trafficSpeed;
+    feedForward=0;
+    out.traffic=state.speed>limit+1.4;
   }
   if (!Number.isFinite(limit)) return;
   const error = state.speed - limit;

@@ -4,7 +4,8 @@ import {venue,venues} from '../src/venues.js';
 import {garage} from '../src/garage.js';
 import {DT} from '../src/spec.js';
 import {RaceSession} from '../src/race.js';
-import {RaceTraffic,raceOptions} from '../src/race-traffic.js';
+import {RaceTraffic,raceOptions,followingSpeed} from '../src/race-traffic.js';
+import {planBraking} from '../src/assists.js';
 import {PIT_LIMIT,activeLane} from '../src/pit-lane.js';
 import {changeSeconds,PitStop} from '../src/pit-service.js';
 import {pitMotion} from '../src/pit-motion.js';
@@ -145,6 +146,30 @@ test('进站走旁路的车不会在并回赛道时补记一次主路 DRS 检测
   p.previous=79.99;p.distance=80.01;
   r.step(DT);
   assert.equal(r.detection,true);
+});
+
+test('被套圈车在直道让行，刹车辅助只对同一路径上的前车响应',()=>{
+  const g=new RaceSession('standard',venue('monza'),garage[0],{size:4,grid:'front'});
+  const r=g.race,p=r.player,c=r.cars[0];
+  r.elapsed=60;
+  Object.assign(p,{distance:r.length+128,offset:0,speed:67});
+  Object.assign(c,{distance:199,offset:0,speed:49});
+  r.plan(c);
+  assert.equal(c.yieldTo,p);
+  assert.ok(Math.abs(c.line)>1.1);
+  p.distance=r.length+223;r.plan(c);
+  assert.equal(c.yieldTo,null);
+  const v=followingSpeed(65,c,19,1.4);
+  assert.ok(v<57);
+  assert.equal(followingSpeed(65,c,19,3.2),Infinity);
+  assert.equal(followingSpeed(65,c,-8,0),Infinity);
+  const s={speed:65,u:65,aids:{}};
+  planBraking(s,[],'off',1,v);
+  assert.equal(s.aids.autoBrake,0);
+  planBraking(s,[],'full',1,v);
+  assert.ok(s.aids.traffic&&s.aids.autoBrake>0&&s.speed===65);
+  planBraking(s,[],'full',1,Infinity);
+  assert.equal(s.aids.autoBrake,0);assert.equal(s.aids.traffic,false);
 });
 
 test('同点计时和碰撞 · 前车挡路时改线，两车并排不作追尾',()=>{

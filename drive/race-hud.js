@@ -117,6 +117,8 @@ export function raceHUD(session,input) {
         phase==='lane'?'限速 80 · 距车位 '+Math.max(0,Math.ceil(stop.box-stop.x))+' m':
         phase==='out'?'出站 · 限速 80':'准备接管 · '+Math.ceil(stop.cfg.exit-stop.x)+' m';
     }else if(r.alert?.until>r.elapsed)note=r.alert.text;
+    else if(r.blue&&!p.requested)note='蓝旗 · 后方快车接近';
+    else if(session.state.aids.traffic&&!p.requested)note='跟车辅助 · 前车减速';
     else if(p.requested){
       const gap=Math.ceil(p.requested+r.layout.entry-p.distance);
       note=(r.layout.side>0?'左侧':'右侧')+'进站 · '+Math.max(0,gap)+' m';

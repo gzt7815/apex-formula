@@ -87,7 +87,10 @@ export function pacePedals(game,steer,options={}){
   const factor=1-reserve*clamp((.974-grip)*.83,0,.32);
   const v=plan.demand(p.d)*factor,next=plan.demand(p.d+look)*factor;
   const target=(next*next-v*v)/(2*look);
-  const request=target+response*(v-speed)+s.dragX/s.mass+9.81*p.slope+.4;
+  // A demonstration driver still has to lift behind a slower car. Use
+  // ordinary brake and accelerator commands, with no steering or speed snap.
+  const request=Math.min(target+response*(v-speed),
+    response*((game.race?.safeSpeed??Infinity)-speed))+s.dragX/s.mass+9.81*p.slope+.4;
   const throttle=unit((request+1.7)/Math.max(6,Math.min(14,632/Math.max(1,speed))));
   const brake=unit((-request-1.7)*s.mass/CAR.maxBrakeForce);
   return {throttle:speed<2?1:throttle,brake,steer};

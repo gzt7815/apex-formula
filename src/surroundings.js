@@ -66,28 +66,33 @@ function corridor(track){
     const q=track.at(d),local=station(d,track.length);
     for(const side of [-1,1]){
       let r=protection(track,d,side).width+4;
+      // Water may sit below a terrace or beyond a gravel trap. It needs
+      // clearance from the drivable surfaces, not a stand's roof span.
+      let wet=track.halfWidth(d)+9;
       if(occupied(track.id,d,side))r+=18;
       if(local>=-215&&local<=Math.max(260,lane.start+45))r=Math.max(r,side===lane.side?47:46);
-      if(side===lane.side&&local>=lane.split&&local<=lane.merge)r=Math.max(r,36);
+      if(side===lane.side&&local>=lane.split&&local<=lane.merge){
+        r=Math.max(r,36);wet=Math.max(wet,32);
+      }
       const reach=r+17;
-      mask.add({q,side,r},q.x-reach,q.x+reach,q.y-reach,q.y+reach);
+      mask.add({q,side,r,wet},q.x-reach,q.x+reach,q.y-reach,q.y+reach);
     }
     sample.push(q);
   }
-  const blocked=(x,y,pad=0)=>mask.some(x,y,({q,side,r})=>{
+  const blocked=(x,y,pad=0,lake=false)=>mask.some(x,y,({q,side,r,wet})=>{
     const u=x-q.x,v=y-q.y;
-    return u*u+v*v<(r+pad)**2&&(v*q.c-u*q.s)*side>=-pad;
+    return u*u+v*v<((lake?wet:r)+pad)**2&&(v*q.c-u*q.s)*side>=-pad;
   });
   function clips(shape){
     const {pts}=shape;
     let a=pts.at(-1);
     for(const b of pts){
-      if(along(a,b,5,blockedPoint))return true;
+      if(along(a,b,5,shape.kind==='w'?roadPoint:blockedPoint))return true;
       a=b;
     }
     return shape.area>800&&sample.some(p=>within(p.x,p.y,shape));
   }
-  const blockedPoint=(x,y)=>blocked(x,y);
+  const blockedPoint=(x,y)=>blocked(x,y),roadPoint=(x,y)=>blocked(x,y,0,true);
   return {blocked,clips,sample};
 }
 

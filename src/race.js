@@ -53,7 +53,7 @@ export class RaceSession extends DrivingSession {
     if(this.guided) {
       const r=this.road;
       r.distance=this.pose.d;r.offset=this.pose.offset;r.lap=this.lap;
-      r.leader=null;r.drsZone=r.detection=false;r.gapSeconds=Infinity;
+      r.leader=null;r.drsZone=r.detection=false;r.gapSeconds=r.trafficSpeed=Infinity;
       r.grade=Math.atan(this.pose.slope);r.bank=0;
       r.corners.length=0;r.roughness=0;
       for(let i=0;i<4;i++) {
@@ -65,6 +65,7 @@ export class RaceSession extends DrivingSession {
     }
     const road=super.sample();
     road.detection=this.race.detection;road.gapSeconds=this.race.gapSeconds;
+    road.trafficSpeed=this.race.safeSpeed;
     return road;
   }
   collide(){

@@ -28,6 +28,17 @@ export function raceOptions(track,choice={}) {
   return {distance,laps,metres,grid,size,level,slot,fuel,wearScale};
 }
 
+// Closing speed and space, not position in the classification, determine
+// the pedal request. When the two cars have independent lanes, release it.
+export function followingSpeed(v,lead,gap,offset){
+  if(gap<=0||gap>155||Math.abs(offset)>2.62||gap<5.6&&Math.abs(offset)>1.62||lead.pit)return Infinity;
+  const closing=Math.max(0,v-lead.speed);
+  const space=gap-8.2-.16*v-.25*closing;
+  let delta=space<=0?Math.max(-17,space*1.4):Math.min(space*.94,Math.sqrt(18*space));
+  if(lead.braking&&space>0)delta=Math.min(delta,Math.sqrt(lead.speed**2+32*space)-lead.speed);
+  return Math.max(0,lead.speed+delta);
+}
+
 const wearRates={soft:1.43,medium:1,hard:.72};
 const leftOf=p=>p.offset<0?1:-1;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -83,6 +94,7 @@ export class RaceTraffic {
     this.phase='grid';this.lights=0;this.countdown=0;
     this.winner=null;this.classified=false;
     this.detection=false;this.gapSeconds=Infinity;
+    this.safeSpeed=Infinity;this.blue=null;
     this.gates=track.zones.map(([a])=>wrap(a-95,this.length));
     this.alert=null;
   }
@@ -185,11 +197,15 @@ export class RaceTraffic {
     const onGrid=1-smoothStep(d-c.start,13,93);
     goal=lerp(goal,c.initial,onGrid);
     let front=null,headway=135,min=-room,max=room;
+    let lapping=null,blueGap=135;
     let leftClear=true,rightClear=true,avoid=null,nearest=Infinity;
     for(const o of this.entries){
       if(o===c || o.finished!=null || o.pit && Math.abs(o.offset)>room+3 ||
           o.player&&this.elapsed<this.ghostUntil)continue;
       const gap=station(o.distance-d,this.length),across=o.offset-c.offset;
+      if(o.distance-d>this.length*.5&&gap<0&&-gap<blueGap&&o.speed>v+.9&&!o.pit){
+        lapping=o;blueGap=-gap;
+      }
       // Read an obstruction before entering its stopping envelope. Choose
       // the wider side and keep that corridor until the rear clears it.
       if(o.speed<5 && this.elapsed>.85 && gap> -8 && gap<Math.max(45,v*1.56) &&
@@ -210,7 +226,7 @@ export class RaceTraffic {
       }
     }
     const inReach=front&&headway<following && (v>front.speed-.28||front.speed<target-2.6);
-    if(inReach && c.hold<this.elapsed && (Math.abs(point.curvature)<.009 || front.speed<13)) {
+    if(!c.yieldTo && inReach && c.hold<this.elapsed && (Math.abs(point.curvature)<.009 || front.speed<13)) {
       const left=room-front.offset>=3.04&&leftClear;
       const right=room+front.offset>=3.04&&rightClear;
       if(left||right) {
@@ -244,6 +260,36 @@ export class RaceTraffic {
         if(side<0)min=-room;
         else max=room;
       }
+    }
+    // A car about to be lapped leaves the reference line on a clear
+    // straight. Hold the chosen side until both axles are clear. Never
+    // dive across a braking zone, the pit split or an overlapping car.
+    const wave=c.yieldTo;
+    if(wave){
+      const rel=station(wave.distance-d,this.length);
+      if(rel>17||rel< -176||wave.finished!=null||wave.pit||c.requested){
+        c.yieldTo=null;c.yieldSide=0;
+      }
+    }
+    if(!c.yieldTo&&lapping&&!c.requested&&Math.abs(point.curvature)<.0027&&
+        Math.abs(this.line.at(d+Math.max(20,v*.78)).curvature)<.0045){
+      const desire=this.lineAt(d+Math.max(15,v*.47)),pref=desire>0?-1:1;
+      const can=s=>room-desire*s>3.5&&(s>0?leftClear:rightClear);
+      const dir=blueGap<24?Math.sign(c.offset-lapping.offset):can(pref)?pref:-pref;
+      if(dir&&can(dir)&&(blueGap>=24||Math.abs(c.offset-lapping.offset)>1.32)){
+        c.yieldTo=lapping;c.yieldSide=dir;
+        c.side=0;c.focus=null;
+      }
+    }
+    if(c.yieldTo&&!avoid){
+      const side=c.yieldSide;
+      const left=station(c.distance-c.yieldTo.distance,this.length);
+      const targetLane=clamp(this.lineAt(d+look)+side*4.45,-room,room);
+      if(Math.abs(point.curvature)<.0048 || left<13){
+        goal=side*Math.max(1.35,side*targetLane);
+        if(left>0&&left<98)target*=.90;
+      }
+      c.attack=0;
     }
     if(min>max){goal=c.offset;target*=.87;}
     else goal=clamp(goal,min,max);
@@ -351,11 +397,18 @@ export class RaceTraffic {
       c.previous=c.distance;
     }
     for(const c of this.cars)this.move(c,dt);
-    this.leader=null;
-    let gap=180;
+    this.leader=null;this.blue=null;this.safeSpeed=Infinity;
+    let gap=180,blueGap=82;
     for(const c of this.cars) {
       if(c.finished!=null||c.pit)continue;
       const ahead=station(c.distance-p.distance,this.length);
+      if(!p.pit&&this.elapsed>=this.ghostUntil){
+        const dx=ahead*clamp(1-p.k*(c.offset+p.offset)*.5,.5,1.5);
+        this.safeSpeed=Math.min(this.safeSpeed,followingSpeed(p.speed,c,dx,c.offset-p.offset));
+        if(c.distance-p.distance>this.length*.5&&ahead<0&&-ahead<blueGap&&c.speed>p.speed+.6){
+          this.blue=c;blueGap=-ahead;
+        }
+      }
       if(ahead>0 && ahead<gap && Math.abs(c.offset-p.offset)<8){
         gap=ahead;
         this.leader={gap,offset:c.offset-p.offset,speed:c.speed,id:c.id};

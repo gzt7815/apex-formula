@@ -18,6 +18,7 @@ test('六站实际地图与高程共用坐标，建筑和水面不占用主赛�
     assert.equal(raw.size,places[source].length);
     assert.ok(plan.built.length>5,id+' has usable buildings');
     if(id==='shanghai')assert.ok(plan.water.length>2);
+    if(id==='interlagos')assert.ok(plan.water.some(s=>s.id===138417940));
     if(id==='spa'||id==='monza')assert.ok(plan.woods.length>=8);
     for(const shape of [...plan.woods,...plan.water,...plan.built,...plan.lines]){
       const p=shape.pts[0],g=toWGS84(track,p.x,p.y),r=raw.get(shape.id);

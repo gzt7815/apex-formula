@@ -18,7 +18,7 @@ function pedal(value,target,limit,hz) {
 }
 
 function pedalsAndSteering(s, input, assists, road) {
-  planBraking(s, road.corners, assists.braking, s.surfaceGrip);
+  planBraking(s, road.corners, assists.braking, s.surfaceGrip, road.trafficSpeed);
   const brake = Math.max(unit(finite(input.brake)), s.aids.autoBrake);
   const throttle = Math.min(unit(finite(input.throttle)), s.aids.throttleLimit);
   s.brake = input.smooth?pedal(s.brake,brake,14,brake>s.brake?112:72):approach(s.brake,brake,DT*14);

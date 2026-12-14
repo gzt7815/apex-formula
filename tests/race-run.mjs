@@ -98,6 +98,8 @@ function fullRace(){
   game.car.setAssists({braking:'off',traction:'full',stability:'full',drs:true});
   const laps=[],stints=[],calls=[24,49];
   let priorFuel=p.fuel,spent=0,high=0,lastLap=0,past=0,count=0,stall=0;
+  let maxTemp=0,close=0,contacts=0,hits=0,waves=0;
+  const incidents=[];
   for(let i=0;i<8500/DT&&field.phase!=='finished';i++){
     if(!p.pit&&!p.requested&&p.completed+1===calls[count]&&game.pose.d>track.length*.5){
       assert.ok(field.request());
@@ -105,6 +107,14 @@ function fullRace(){
     }
     game.step(field.phase==='running'&&!p.pit?instructor(game,{}):{throttle:1});
     if(p.pit?.inBox)spent+=DT;
+    maxTemp=Math.max(maxTemp,game.state.engineTemp);
+    if(field.safeSpeed<game.state.speed)close+=DT;
+    if(i%240===0&&field.cars.some(c=>c.yieldTo))waves++;
+    if(game.hits!==hits||field.contacts!==contacts){
+      if(incidents.length<6)incidents.push([p.completed,Math.round(p.d),p.speed.toFixed(2),p.offset.toFixed(2),
+        p.wear.toFixed(2),game.hits,field.contacts,game.state.damage.frontWing.toFixed(2)]);
+      hits=game.hits;contacts=field.contacts;
+    }
     if(p.stops!==past){
       stints.push([p.completed+1,p.compound,high.toFixed(3),p.fuel.toFixed(1)]);
       assert.ok(p.wear<.002&&p.pit.inBox);
@@ -125,6 +135,8 @@ function fullRace(){
   console.log('RACE full-distance player',JSON.stringify({seconds:field.elapsed,rank:p.order,
     metres:Math.round(game.distance-p.start),laps:p.completed,stints,finalWear:high,fuel:p.fuel,
     service:spent,first:laps[0],last:laps.at(-1),hits:game.hits,contacts:field.contacts,
+    maxTemp,incidents,close,waves,damage:game.state.damage,offset:p.offset,d:p.d,
+    speed:p.speed,yaw:p.heading-p.roadHeading,leader:field.leader,
     passes:field.passes,pace:laps.slice(1).reduce((v,l)=>Math.min(l[1],v),Infinity),
     opponentLaps:field.cars.map(c=>c.completed),opponentStops:field.cars.map(c=>c.stops),
     elapsedCPU:(performance.now()-start)/1000}));
