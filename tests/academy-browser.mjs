@@ -219,6 +219,10 @@ try {
     await brake.setViewportSize({width,height});
     const overlaps=await brake.locator('#projection').evaluate(box=>{
       const rect=box.getBoundingClientRect();
+      if(!document.querySelector('#hud').hasAttribute('data-focus')||rect.height>49||
+        rect.bottom>Math.max(93,innerHeight*.13)||rect.left<0||rect.right>innerWidth||
+        getComputedStyle(document.querySelector('#brake-link')).display!=='none')
+        return ['focus strip',rect.top,rect.bottom,rect.height];
       const other=[...document.querySelectorAll('#driver-pad,#timing,.tools,#academy-coach,#dash')];
       if(innerWidth<innerHeight){
         const side=['#driver-pad','#academy-coach','#dash'].map(sel=>document.querySelector(sel).getBoundingClientRect());

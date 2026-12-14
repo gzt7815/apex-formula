@@ -110,3 +110,99 @@
 @media(max-width:360px) and (min-height:551px){
   #hud[data-camera]{--signal-top:86px}
 }
+
+/* Keep the road clear between the top strip and the instruments. All layouts
+   use the same cue, controls and timing data, including in the cockpit. */
+#hud[data-focus]{
+  --safe-top:max(12px,env(safe-area-inset-top));
+  --signal-top:var(--safe-top);--signal-size:clamp(14px,1.12vw,19px);
+  --glass:rgba(8,17,27,.77);
+}
+#hud[data-focus]>header{top:var(--safe-top)}
+#hud[data-focus] #timing{
+  width:clamp(162px,12vw,204px);transform:none;border:0;border-left:3px solid var(--accent);
+  border-radius:2px 6px 6px 2px;box-shadow:0 2px 8px #040d1540
+}
+#hud[data-focus] #timing :is(.bar,.record),#hud[data-focus] #brake-turn,
+#hud[data-focus] #brake-link{display:none}
+#hud[data-focus] .time{padding:5px 11px;gap:10px;height:39px}
+#hud[data-focus] .time strong{font-size:23px}
+#hud[data-focus] .time em{font-size:17px;white-space:nowrap}
+#hud[data-focus] .sectors i{height:2px}
+#hud[data-focus] .tools{gap:0;background:#0915239e;border:1px solid #ffffff24;border-radius:7px}
+#hud[data-focus] .tools button{width:41px;height:39px;background:none;box-shadow:none;border:none}
+#hud[data-focus] .tools button:is(:hover,:focus-visible){background:#263849}
+#hud[data-focus] .tools svg{width:19px;height:19px}
+#hud[data-focus] #projection{height:3.03em;width:max-content;--cut:.54em}
+#hud[data-focus] .signal-glass{padding:.24em .9em .41em 1em;gap:.81em}
+#hud[data-focus] #projection:before,#hud[data-focus] #projection:after{top:.6em;bottom:.6em;width:.16em}
+#hud[data-focus] .signal-copy{flex:none;flex-direction:row;align-items:center}
+#hud[data-focus] .signal-meta{display:none}
+#hud[data-focus] #projection:is(.can-shift,[data-hold]) .signal-meta{display:flex;font-size:1.16em}
+#hud[data-focus] #projection:is(.can-shift,[data-hold]) .signal-command{display:none}
+#hud[data-focus] #brake-detail{padding:.13em .32em;border:none}
+#hud[data-focus] #brake-action{font-size:1.33em}
+#hud[data-focus] #brake-key{font-size:1.03em;line-height:1.35}
+#hud[data-focus] #brake-gap{font-size:1.79em;letter-spacing:.01em}
+#hud[data-focus] #brake-target{min-width:0;padding-left:.82em;column-gap:.35em}
+#hud[data-focus] #brake-target span{font-size:.7em;line-height:1.15}
+#hud[data-focus] #brake-target span:last-child{font-size:.81em;margin-top:.07em}
+#hud[data-focus] #brake-gear{font-size:2.41em}
+#hud[data-focus] .signal-scale{left:.8em;right:.8em;bottom:.13em;height:.15em}
+#hud[data-focus] #call,#hud[data-focus] #coach{
+  top:var(--signal-top);width:max-content;max-width:min(43vw,435px);
+  transform:translateX(-50%);box-shadow:0 2px 6px #09111b30
+}
+#hud[data-focus] #call{padding:5px 12px;gap:9px;background:#081323d1}
+#hud[data-focus] #arrow{font-size:19px}
+#hud[data-focus] #bend{font-size:16px}
+#hud[data-focus] #advice{display:inline;margin-left:10px}
+#hud[data-focus] #call:has(#cue:not([hidden]))>:not(#cue){display:none}
+#hud[data-focus] #call:has(#cue:not([hidden])){background:none;box-shadow:none;padding:0;border:none}
+#hud[data-focus][data-projecting] #call{top:calc(var(--signal-top) + var(--signal-size)*3.03 + 4px)}
+#hud[data-focus] #coach>div:first-child{padding:7px 14px;gap:12px}
+#hud[data-focus] #coach:not([data-phase=grid]) #course{display:none}
+#hud[data-focus] #coach:not([data-phase=grid]) #lessonHint{display:none}
+#hud[data-focus][data-lesson=coach] #coach:not([data-phase=straight]) #lessonHint{display:block}
+#hud[data-focus] #stage{font-size:15px}
+#hud[data-focus] #approach{height:2px}
+#hud[data-focus] #message:not(:empty){
+  top:calc(var(--safe-top) + 49px);left:max(var(--edge),env(safe-area-inset-left));
+  transform:none;max-width:min(27vw,300px);padding:6px 9px;
+  white-space:normal;font-size:13px;text-align:left;line-height:1.38;text-wrap:pretty
+}
+#hud[data-focus] #chart{width:clamp(116px,12vw,172px)}
+@media(max-width:880px),(max-height:550px){
+  #hud[data-focus]{--safe-top:max(8px,env(safe-area-inset-top));--signal-size:12px}
+  #hud[data-focus] #timing{width:142px}
+  #hud[data-focus] .time{padding:3px 9px;height:33px;gap:4px}
+  #hud[data-focus] .time strong{font-size:21px}
+  #hud[data-focus] .time em{font-size:15px}
+  #hud[data-focus] .tools button{height:34px;width:36px}
+  #hud[data-focus] .tools svg{width:18px;height:18px}
+  #hud[data-focus] #message:not(:empty){font-size:11px;top:calc(var(--safe-top) + 40px);max-width:24vw}
+  #hud[data-focus] #coach>div:first-child{gap:7px;padding:6px 9px;flex-wrap:wrap;justify-content:center}
+  #hud[data-focus] #stage{font-size:13px}
+  #hud[data-focus] #chart{width:84px}
+}
+@media(max-width:630px){
+  #hud[data-focus]{--signal-top:calc(var(--safe-top) + 44px);--signal-size:11.8px}
+  #hud[data-focus] #coach,#hud[data-focus] #call{max-width:94vw}
+  #hud[data-focus] #message:not(:empty){
+    top:calc(var(--signal-top) + 44px);max-width:calc(100% - 2*var(--edge));font-size:11px
+  }
+  #hud[data-focus]:has(#cue:not([hidden]))[data-projecting] #message:not(:empty){top:calc(var(--signal-top) + 68px)}
+  #hud[data-focus] #chart{display:none}
+  #hud[data-focus] #coach:not([data-phase=grid]) #lessonHint{display:none}
+}
+@media(max-width:360px){
+  #hud[data-focus] #timing{width:128px}
+  #hud[data-focus] .time{padding:3px 7px}
+  #hud[data-focus] .time strong{font-size:19px}
+  #hud[data-focus] .time em{font-size:14px}
+  #hud[data-focus] .tools button{width:33px}
+}
+@media(max-height:550px){
+  #hud[data-focus] #coach:not([data-phase=grid]) #lessonHint{display:none}
+  #hud[data-focus] #chart{display:none}
+}

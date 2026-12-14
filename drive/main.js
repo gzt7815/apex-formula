@@ -146,7 +146,9 @@ function instruments(session,input) {
     $('cue').classList.toggle('release',release);
     write('cue',input.active?(release?'摇杆回中':b.side>0?'左摇杆 ←':'左摇杆 →'):
       release?'松开方向':b.side>0?'按住左转':'按住右转');
-    $('call').hidden=!!recovering || (!release && gap>370);
+    const focus=$('hud').hasAttribute('data-focus');
+    const early=focus && session.projection && !steering && !slow && gap>Math.max(48,s.speed*1.75);
+    $('call').hidden=!!recovering || (!release && (gap>370 || early));
     write('arrow',release?'↑':b.side>0?'↰':'↱');
     write('bend',release?'出弯':'T'+b.label+'   '+(gap?Math.ceil(gap/5)*5+' M':(b.side>0?'左弯':'右弯')));
     write('advice',release?'回正方向':(s.aids.autoBrake>.01?'辅助制动':slow?(input.active?input.keys.brake+' 制动':'减速'):'建议')+'  '+target+' km/h');
@@ -165,6 +167,7 @@ function start(input,config){
   document.title='APEX Formula · '+config.track.name;
   const session=new DrivingSession(config.mode,config.track,config.car,config.challenge),clock=new PhysicsClock(session);
   const {profile}=config;
+  $('hud').toggleAttribute('data-focus',profile.instruments==='focus');
   if(config.check){
     session.projection=profile.projection;
     session.setLesson('demo');

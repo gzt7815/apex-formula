@@ -95,6 +95,8 @@ export function preferences(input,profile,onChange) {
   add('graphics-settings','quality','quality','画面采样',Object.keys(qualityNames),labels(qualityNames));
   add('graphics-settings','camera-pref','camera','默认视角',[0,1,2,3],labels(cameraNames),'驾驶时可切换，轻量模式仅支持俯视');
   add('graphics-settings','chase-pref','chase','追尾距离',['close','wide'],labels({close:'近景',wide:'远景'}),'仅影响追尾视角，远景保留原来的距离');
+  add('graphics-settings','hud-pref','instruments','赛道信息',['focus','full'],
+    labels({focus:'精简',full:'完整'}),'精简只显示圈数、计时与当前动作。完整保留分段、最佳圈、投影引线和讲解');
   add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff);
   function keys(){
     const k=input.keys;

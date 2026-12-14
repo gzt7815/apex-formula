@@ -25,6 +25,7 @@ export function driverProfile(raw={}) {
     response:r.response==='direct'?'direct':'smooth',
     steering:[1,1.1,1.2].includes(r.steering)?r.steering:1.1,
     chase:r.chase==='wide'?'wide':'close',
+    instruments:r.instruments==='full'?'full':'focus',
     quality:member(qualityNames,r.quality,'native'),sound:r.sound!==false,
     pad:member(padNames,r.pad,'auto'),camera:[0,1,2,3].includes(r.camera)?r.camera:0,
     steeringCurve:typeof r.steeringCurve==='number'&&Object.hasOwn(stickCurves,r.steeringCurve)?

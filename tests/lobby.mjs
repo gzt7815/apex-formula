@@ -101,6 +101,8 @@ try {
     await page.click('#absAid');
     assert.match(await page.textContent('#absAid b'),/关/);
     await page.click('[data-pref=display]');
+    assert.equal(await page.textContent('#hud-pref b'),'精简');
+    if(i===1)await page.click('#hud-pref');
     for(let j=1;j<=i%3;j++)await page.click('#quality');
     await page.click('#preferences-back');
     await sample(-1);
@@ -108,6 +110,7 @@ try {
     await page.waitForSelector('#hud',{timeout:60000});
     assert.equal(await page.getAttribute('#road','data-renderer'),'3d',name+' 三维场景');
     assert.equal(await page.textContent('#track'),name);
+    assert.equal(await page.getAttribute('#hud','data-focus'),i===1?null:'');
     assert.match(await page.getAttribute('#road canvas','aria-label'),new RegExp(number));
     assert.equal(await page.getAttribute('#road','data-quality'),['native','fine','fast'][i%3]);
     assert.match(await page.textContent('#bindings'),/RT/);

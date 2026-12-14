@@ -13,6 +13,9 @@ test('驾驶偏好 · 局部损坏的存档独立回退，不能覆盖整套设�
   assert.equal(profile.vibration,.72);
   assert.equal(profile.pad,'auto');
   assert.equal(profile.projection,true);
+  assert.equal(profile.instruments,'focus');
+  assert.equal(driverProfile({instruments:'full'}).instruments,'full');
+  assert.equal(driverProfile({instruments:'typo'}).instruments,'focus');
   for(const pad of ['review','off'])assert.equal(driverProfile({pad}).pad,pad);
   assert.equal(driverProfile({response:1}).response,'smooth');
   assert.equal(profile.response,'direct');

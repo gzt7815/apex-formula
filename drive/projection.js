@@ -41,6 +41,7 @@ export function updateProjection(game,input){
   }
   if(box.dataset.phase!==phase)box.dataset.phase=phase;
   box.classList.toggle('can-shift',!!shift);
+  box.toggleAttribute('data-hold',press && manual && braking && dropping && !shift);
   put('brake-turn',turn);
   put('brake-detail',detail);
   put('brake-action',action);
@@ -61,7 +62,7 @@ const invalidate=()=>{origin=null;};
 addEventListener('resize',invalidate);
 export function pointAtMarker(point,camera){
   const link=$('brake-link'),box=$('projection');
-  if(!point||box.hidden||box.dataset.phase!=='prepare'){
+  if(!point||box.hidden||box.dataset.phase!=='prepare'||$('hud').hasAttribute('data-focus')){
     if(link.style.visibility!=='hidden')link.style.visibility='hidden';
     origin=null;return;
   }
