@@ -43,12 +43,18 @@ export function paceCurve(line,vehicle,{lateral=.76,braking=1.02,smoothing=0,rel
   return speed;
 }
 
+export function demandAt(line,speed,d){
+  const t=d/line.step,n=speed.length,i=Math.floor(t),j=((i%n)+n)%n;
+  return speed[j]+(t-i)*(speed[(j+1)%n]-speed[j]);
+}
+
 export function pacePedals(game,steer,options={}){
   const {pose:p,state:s,plan}=game;
   const {response=5.2,lead=.105,reserve=1}=options;
   const speed=s.speed;
   const look=Math.max(2,speed*lead);
-  const grip=Math.min(...s.wheels.map(w=>w.tireGrip));
+  let grip=1;
+  for(const w of s.wheels)grip=Math.min(grip,w.tireGrip);
   const factor=1-reserve*clamp((.974-grip)*.83,0,.32);
   const v=plan.demand(p.d)*factor,next=plan.demand(p.d+look)*factor;
   const target=(next*next-v*v)/(2*look);

@@ -71,8 +71,13 @@ export class DrivingData {
     this.tracedAssists||=!!(game.assisted || game.demonstrating);
     this.invalid||=game.invalid||game.hits>0&&!!run;
     const manual=game.gearbox==='manual';
+    const automatic=Math.max(s.aids.autoBrake,game.lesson==='follow'?input.brake??0:0);
+    const assisted=automatic>.12 && automatic>hand.lt+.03;
+    const snapshot=()=>({d:Math.max(0,d),t,v:s.speed*3.6,g:s.throttle,b:s.brake,a:s.steerAngle*radians,gear:s.gear,
+        offset:pose.offset,auto:assisted,hand:{...game.lastCommand},rpm:s.rpm,
+        tc:!!s.aids.tcActive,follow:game.lesson==='follow',manual});
     const discrete=(reason,extra={})=>({at:station,t,gear:priorGear,rpm:priorRPM,
-      speed:s.speed,hand:{...hand},reason,...extra});
+      speed:s.speed,hand:{...hand},sample:snapshot(),reason,...extra});
     const recording=d>=this.path-.1 && d>=0;
     // Timestamp the driver's brake application separately from pedal build-up.
     if(recording&&hand.lt>=.12 && this.lastRawBrake<.12 && this.brakes.length<320){
@@ -80,8 +85,7 @@ export class DrivingData {
         this.brakes.push(discrete('pedal'));
     }
     this.lastRawBrake=hand.lt;
-    const automatic=Math.max(s.aids.autoBrake,game.lesson==='follow'?input.brake??0:0);
-    const assisted=automatic>.12 && automatic>hand.lt+.03;
+
     if(recording && assisted && !this.autoStart && this.autoStops.length<320 &&
        (!this.autoStops.length||t-this.autoStops.at(-1).t>.5))this.autoStops.push(discrete('auto'));
     this.autoStart=assisted;
@@ -109,7 +113,7 @@ export class DrivingData {
     if((input.brake??0)>.25 && (input.throttle??0)>.5)this.pedalOverlap+=dt;
     if(s.gear!==priorGear) {
       const array=s.gear>priorGear?this.up:this.down;
-      if(array.length<320 && recording)array.push({at:station,t,rpm:priorRPM,gear:s.gear,gas,brake,speed,manual,hand:{...hand}});
+      if(array.length<320 && recording)array.push(discrete(s.gear>priorGear?'up':'down',{gear:s.gear,gas,brake,manual}));
       if(s.gear<priorGear && this.pending.length){
         const press=this.pending.shift();
         Object.assign(press,{status:'engaged',engaged:station,delay:t-press.t,target:s.gear});
@@ -175,10 +179,7 @@ export class DrivingData {
     // stationary or overwrite an earlier part of the run by reversing.
     const index=Math.floor(Math.max(0,d)/this.spacing);
     if((this.samples.length===0 || advanced && index>=this.samples.length) && d<=this.length+2){
-      const row={d:Math.max(0,d),t,v:speed*3.6,g:gas,b:brake,a:steer,gear:s.gear,
-        offset:pose.offset,auto:assisted,hand:{...game.lastCommand},rpm:s.rpm,
-        tc:!!s.aids.tcActive,follow:game.lesson==='follow',manual};
-      this.samples.push(row);
+      this.samples.push(snapshot());
     }
     this.path=Math.min(this.length,Math.max(this.path,d));
     this.elapsed=t;

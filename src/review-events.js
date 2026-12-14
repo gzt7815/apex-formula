@@ -30,7 +30,7 @@ function timing(q,goal){
     '时机接近示范':(delta<0?'早了 ':'晚了 ')+metres(Math.abs(delta))};
 }
 function mark(m,q,kind,title,body,options={}){
-  return {at:q.at,hand:q.hand,label:turnAt(m,q.at),t:q.t,kind,title,body,...options};
+  return {at:q.at,hand:q.hand,sample:q.sample,label:turnAt(m,q.at),t:q.t,kind,title,body,...options};
 }
 function brakeAdvice(m,r,q,target,auto=false){
   const title=auto?'辅助制动':'开始制动';

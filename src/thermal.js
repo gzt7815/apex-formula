@@ -111,10 +111,14 @@ export function updateTires(s) {
     const lateral = w.capacity > 0 ? w.fy * Math.sign(w.y) / w.capacity : 0;
     const bias = clamp(.049 * camber + .38 * lateral, -.48, .48);
     const crown = clamp((w.pressure - 24) * .05, -.4, .4);
-    const treadHeat = .32 * slip + .26 * flex;
+    // Mild slip at racing loads dissipates part of its work in the road.
+    // A sliding contact patch (lock-up or wheelspin) puts a larger share
+    // into the tread and tears rubber away faster than ordinary cornering.
+    const sliding = unit((Math.abs(w.slip) - .12) / .4);
+    const treadHeat = (.19 + .14 * sliding) * slip + .24 * flex;
     const contact = unit(w.load / 1200);
-    const toAir = 3 + v * .184 + water * (12 + .78 * v);
-    const toRoad = contact * (4 + v * .056);
+    const toAir = 3 + v * .24 + water * (12 + .78 * v);
+    const toRoad = contact * (4 + v * .075);
     const ambient = toAir * air + toRoad * road;
     const coreFlux = 84 * (w.tireTemp - w.coreTemp);
     // The three strip weights average one. Overpressure loads the middle,
@@ -127,7 +131,7 @@ export function updateTires(s) {
     w.tempMiddle = clamp(w.tempMiddle + k * (input + treadHeat * (1 + crown) - loss * w.tempMiddle), -50, 320);
     w.tempOuter = clamp(w.tempOuter + k * (input + treadHeat * (shoulder - bias) - loss * w.tempOuter), -50, 320);
     w.tireTemp = (w.tempInner + w.tempMiddle + w.tempOuter) / 3;
-    w.coreTemp = clamp(w.coreTemp + DT * (coreFlux + rimHeat + .74 * flex
+    w.coreTemp = clamp(w.coreTemp + DT * (coreFlux + rimHeat + .70 * flex
       - (2 + .035 * v) * (w.coreTemp - air)) / (w.front ? 8100 : 9500), -50, 260);
     w.pressure = Math.max(0, w.fill * (w.coreTemp + K) - ATM);
 
@@ -136,9 +140,9 @@ export function updateTires(s) {
     w.dirt = unit(w.dirt + contact * distance * (dirty ? (1 - w.dirt) * pickup : -.013 * w.dirt));
     const over = unit((w.tireTemp - c.target - 11) / 42);
     const rainOnDry = c.drain > 40 ? 1 + 2.8 * unit(1 - water / .35) : 1;
-    const work = contact * distance / 238000 + DT * slip / 16300000;
+    const work = contact * distance / 420000 + DT * slip * (1 + 4 * sliding) / 98000000;
     w.wear = unit(w.wear + work * c.wear * abrasion * (1 + 2.6 * over) * rainOnDry);
-    const coreHot = unit((w.coreTemp - c.target - 14) / 34);
+    const coreHot = unit((w.coreTemp - c.target - 21) / 34);
     const gradient = unit((w.coreTemp - w.tireTemp) / 24);
     w.blister = unit(w.blister + coreHot * (over + gradient) * (DT * slip / 550000 + distance / 6200));
     if (w.locked && slip > 0) {

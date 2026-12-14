@@ -4,7 +4,7 @@ import {venue} from '../src/venues.js';
 import {FormulaCar} from '../src/vehicle.js';
 import {garage} from '../src/garage.js';
 import {lineSteering} from '../src/instructor.js';
-import {paceCurve,pacePedals} from '../src/pace.js';
+import {paceCurve,pacePedals,demandAt} from '../src/pace.js';
 import {DT} from '../src/spec.js';
 
 // Published physics, normal human inputs only. Separate driver policy from
@@ -34,17 +34,18 @@ function straight(){
 }
 
 function stint(name,options=null,vehicle=garage[0],laps=2){
-  const game=new DrivingSession('beginner',track,vehicle);
+  const game=new DrivingSession(options?.mode??'beginner',track,vehicle);
   const {line}=game;
   const drive=options?()=>pacePedals(game,lineSteering(game),options):()=>({throttle:1});
   if(options){
     game.setAid('braking','off');
+    game.setGearbox('auto');
     const speed=paceCurve(line,vehicle,options);
-    game.plan={demand:d=>speed[Math.round(d/line.step)%speed.length]};
+    game.plan={demand:d=>demandAt(line,speed,d)};
   }else game.setLesson('demo');
   let previous=0;
   for(let lap=1;lap<=laps;lap++){
-    let grip=1,heat=0,wear=0,slip=0,firstSlide,brakes=0,prev=false;
+    let grip=1,heat=0,core=0,wear=0,slip=0,firstSlide,brakes=0,prev=false;
     const tyre=[],grades=[],exit=[],vmax=[],split=[],sectorSpeed=[],mins=track.turns.map(()=>Infinity);
     let out=0,peak=0,max=0,error=0,first=0,worst=0,gas=0,brake=0,lat=0,long=0,drs=0;
     const gates=[...track.sectors.slice(1),track.length],s=game.state;
@@ -55,7 +56,7 @@ function stint(name,options=null,vehicle=garage[0],laps=2){
       if(i%4===0){
         for(const w of s.wheels){
           grip=Math.min(grip,w.tireGrip);heat=Math.max(heat,w.tireTemp);
-          wear=Math.max(wear,w.wear);
+          wear=Math.max(wear,w.wear);core=Math.max(core,w.coreTemp);
         }
         slip=Math.max(slip,Math.abs(s.sideslip)*57.3);
         if(s.brake>.12&&!prev)brakes++;
@@ -91,7 +92,7 @@ function stint(name,options=null,vehicle=garage[0],laps=2){
     const complete=game.lap===lap+1;
     const time=complete?game.last.time:null;
     const result={lap,time,split,sectorSpeed,vmax,mins,peak,worst,mean:time?error*DT/time:null,
-      out,first,hits:game.hits,stop:complete?0:round(game.pose.d),lat:lat/9.81,long:long/9.81,gas,brake,drs,brakes,grip,heat,wear,slip,firstSlide};
+      out,first,hits:game.hits,stop:complete?0:round(game.pose.d),lat:lat/9.81,long:long/9.81,gas,brake,drs,brakes,grip,heat,core,wear,slip,firstSlide};
     report(name,result);
     if(!options&&lap===2)report('turns [apex,road R,line R,line kmh,plan kmh]',grades);
     if(options?.detail)report('tyres '+name,tyre);
@@ -102,10 +103,11 @@ function stint(name,options=null,vehicle=garage[0],laps=2){
 report('sectors',track.sectors);
 straight();
 stint('instructor');
-stint('repeat',{lateral:.76,braking:1.02,detail:true},garage[0],4);
+const trial={lateral:.91,braking:1.16,smoothing:39};
+stint('pace',trial,garage[0],7);
 for(const [lateral,braking,smoothing] of [
-  [.8,1.06,0],[.84,1.12,0],[.88,1.16,0],[.92,1.16,0],
-  [.79,1.08,14],[.83,1.12,21],[.87,1.14,28],[.91,1.16,39],
-  [.81,1.18,40],[.85,1.15,60]
-])stint([lateral,braking,smoothing].join('/'),{lateral,braking,smoothing,detail:lateral===.84});
-for(const car of garage.slice(1))stint(car.id,{lateral:.76},car,2);
+  [.76,1.02,0],[.85,1.15,60],[.92,1.21,50],[.93,1.24,28],[.95,1.20,36],
+  [.97,1.23,33],[.99,1.25,24],[1.02,1.28,21],[.94,1.32,22]
+])stint([lateral,braking,smoothing].join('/'),{lateral,braking,smoothing,detail:lateral===.95});
+for(const car of garage.slice(1))stint(car.id,trial,car,2);
+for(const mode of ['standard','manual'])stint(mode,{...trial,mode});

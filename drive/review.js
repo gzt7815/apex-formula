@@ -74,7 +74,7 @@ export function coachRun(session) {
 
 const channels={
   v:{title:'车速',format:v=>round(v)+' km/h',min:0,max:0,color:'#7fe5ff'},
-  b:{title:'制动',format:v=>round(100*v)+'%',min:0,max:1,color:'#ff7752'},
+  b:{title:'制动压力',format:v=>round(100*v)+'%',min:0,max:1,color:'#ff7752'},
   g:{title:'油门',format:v=>round(100*v)+'%',min:0,max:1,color:'#54e4b1'},
   a:{title:'前轮转角',format:v=>Math.abs(v)<.05?'回正':(v<0?'右 ':'左 ')+Math.abs(v).toFixed(1)+'°',color:'#fad57c'},
   gear:{title:'挡位',format:v=>v+' 挡',min:0,max:8,color:'#c7b5ff'}
@@ -144,11 +144,11 @@ function chart(data,ref,move) {
   cursor.max=far;cursor.value=0;
   put('trace-origin',!ref?'仅本次记录':reset<Infinity?'复位或倒车后停止比较':ref.path<far-8?'虚线为开场示范':'虚线为教练示范');
   put('trace-length',far+' m');
-  function position(d){
+  function position(d,exact,goal){
     const selected=clamp(d,0,data.path);
     cursor.value=round(selected);
-    const {format}=channels[active],own=atDistance(data,selected);
-    const r=selected<limit||reset===Infinity?atDistance(ref,selected):null;
+    const {format}=channels[active],own=exact??atDistance(data,selected);
+    const r=selected<limit||reset===Infinity?(goal??atDistance(ref,selected)):null;
     $('trace-reader').style.left=100*selected/far+'%';
     put('trace-place',round(selected)+' m');
     put('trace-own',own?format(own[active]):'—');
@@ -290,7 +290,11 @@ export function showReview(session,ref,previous,pad,m=session.telemetry) {
   }
   function render(){
     const now=m.start+cursor;
-    const {own,r}=graph.position(cursor);
+    const e=events[index];
+    const exact=Math.abs(e.at-now)<.001?e.sample:null;
+    const goal=ref&&Math.abs(e.target-now)<.001?
+      (e.kind==='b'?ref.brakes:ref.presses.concat(ref.down)).find(q=>q.at===e.target)?.sample:null;
+    const {own,r}=graph.position(cursor,exact,goal);
     const row=source?r:own;
     location(now,events[index]?.target);
     const hand=replayHand(source?ref:m,row,selected,playing);
