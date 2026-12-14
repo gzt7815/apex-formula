@@ -1,4 +1,4 @@
-/* Single synchronized controller for live driving, instruction and playback. */
+/* One shared instructor / replay model. Settings keep their own preview. */
 #driver-pad{position:absolute;z-index:2;top:47%;transform:translateY(-50%);right:var(--edge);width:clamp(180px,19.4vw,320px);pointer-events:none}
 .controller{--mint:#71f4ca;--salmon:#ff816b;pointer-events:none;background:linear-gradient(145deg,#091321aa,#0c192794);color:#f5f9ff;border:1px solid #ecf5ff38;border-radius:11px;padding:10px 13px;box-shadow:0 4px 14px #0b192722;text-shadow:0 1px 3px #0c1219;line-height:1.3;font:650 12px system-ui;overflow:hidden;font-variant-numeric:tabular-nums}
 .ctrl-title,.triggers,.shoulders,.sticks,.triggers div{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}

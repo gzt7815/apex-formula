@@ -16,6 +16,7 @@ import { soundEngine } from './sound.js';
 import { nextChallenge } from '../src/academy.js';
 import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { mountLessonUI } from './coach.js';
+import { updateProjection } from './projection.js';
 import { liveTip } from '../src/coach-data.js';
 import { coachRun,showReview } from './review.js';
 
@@ -60,7 +61,7 @@ function instruments(session,input) {
     $('bindings').innerHTML=pairs.map(([a,t])=>'<kbd>'+a+'</kbd>'+t).join(' ');
     write('keyHelp',pairs.map(([a,t])=>a+' '+t).join('　')+'\n'+
       k.reset+' 复位　'+k.gear+' 换挡模式　'+k.drs+' 开翼　'+k.boost+' 超车\n'+
-      k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(input.active?'十字键 ↑':'H')+' 手柄模型'+(input.active?'\n左摇杆 / 十字键 选择　'+k.go+' 确认　'+k.back+' 返回':''));
+      k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(input.active?'十字键 ↑':'H')+' 示范时切换手柄模型'+(input.active?'\n左摇杆 / 十字键 选择　'+k.go+' 确认　'+k.back+' 返回':''));
     for(const [id,action] of Object.entries({sound:'audio',camera:'camera',recover:'reset',pause:'pause'})){
       const el=$(id);
       el.title=el.getAttribute('aria-label')+' '+k[action];
@@ -153,7 +154,8 @@ function instruments(session,input) {
     write('message',explain(session.feedback.current) || (elapsed<until?notice:''));
     $('prompt').hidden=session.started || !!session.feedback.current || session.lesson!=='free';
     coach();
-    if(session.challenge)$('call').hidden=true;
+    const projecting=updateProjection(session,input);
+    if(session.challenge||projecting&&!steering&&!release)$('call').hidden=true;
     write('details',session.vehicle.name+(session.vehicle.custom?' · 自定义调校':'')+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+tyreName[s.compound]+' · '+s.fuel.toFixed(1)+' kg');
   }
   return {update,message};
@@ -164,6 +166,7 @@ function start(input,config){
   const session=new DrivingSession(config.mode,config.track,config.car,config.challenge),clock=new PhysicsClock(session);
   const {profile}=config;
   if(config.check){
+    session.projection=profile.projection;
     session.setLesson('demo');
     return checkGraphics(session,clock,instruments(session,input),input,profile,config.check);
   }
@@ -199,8 +202,11 @@ function start(input,config){
   let padNeedsNeutral=!!config.handoff;
   let academyDemo=null;
   const benchmark=coachRun(session);
-  const panel=liveController(input,session,profile);
-  function flipPad(){hud.message(panel.toggle()?'手柄模型已显示':'手柄模型已隐藏',1.3);}
+  const panel=liveController(session,profile,()=>paused||academyDemo?.finished);
+  function flipPad(){
+    const show=panel.toggle();
+    if(show!=null)hud.message(show?'手柄模型已显示':'手柄模型已隐藏',1.3);
+  }
   let lastReview=null,replay=null,demoRate=1;
   function cycleSpeed(){
     demoRate=demoRate===1?.5:demoRate===.5?.25:1;
@@ -234,7 +240,7 @@ function start(input,config){
   }
   function pause(on,sample=true) {
     if(on && sample) advance();
-    clear();paused=on;
+    clear();paused=on;panel.live(true);
     $('menu').hidden=!on;
     $('review-open').hidden=!!session.training||!session.lastData&&session.lapData.path<2;
     if(!on) {
@@ -288,6 +294,7 @@ function start(input,config){
     else {replay?.stop();replay=null;benchmark.cancel();panel.resume();}
     const overlay=$('academy-result');
     overlay.hidden=!open;
+    updateProjection(session,input);
     for(const el of $('hud').children)if(el!==overlay)el.inert=open;
   }
   function openStint(m){
@@ -409,10 +416,11 @@ function start(input,config){
       write('academy-cue',mark.cue);
       $('academy-distance').value=mark.progress;
       if(mark.done && !academyDemo.finished){
-        academyDemo.finished=true;
+        academyDemo.finished=true;panel.live();
         if(mark.ok)benchmark.remember();
         $('demo-speed').hidden=true;
         $('academy-demo').dataset.state='done';
+        updateProjection(session,input);
         $('academy-demo-replay').hidden=false;
         write('academy-demo-try','自己开一遍');
         if(mark.ok!==false)try{localStorage.setItem(watchedKey,'1');}catch{}
@@ -463,7 +471,7 @@ function start(input,config){
     if(academyDemo){replayAcademyDemo();return;}
     if(config.challenge){resetTraining();return;}
     if(session.lesson!=='demo')setDriver(session,profile);
-    session.restart();hud.message('',0);
+    session.restart();panel.reset();hud.message('',0);
     pause(false);
   };
   $('sound').onclick=()=>{
@@ -571,7 +579,7 @@ function start(input,config){
       if(input.active) input.navigate($('menu'),$('resume'),()=>pause(false,false));
       return;
     }
-    if(input.press(12))flipPad();
+    if(input.press(12)&&!academyDemo?.finished)flipPad();
     if(academyDemo){
       if(input.active){
         const demo=academyDemo;
@@ -624,10 +632,8 @@ function start(input,config){
       upshift:upshift||(usePad&&pad.upshift),
       downshift:downshift||(usePad&&pad.downshift),
     };
-    if(session.lesson!=='demo')panel.remember((usePad?driver.edges:0)|(controls.upshift?32:0)|
-      (controls.downshift?16:0)|(controls.drs?1:0));
     lastSteer=controls.axis??controls.steer??0;
-    const onGrid=!session.started;
+    const onGrid=!session.started,watching=session.lesson==='demo';
     launchDemo=onGrid && session.lesson==='demo' && (launchDemo || controls.throttle>.05);
     if(launchDemo)controls.throttle=1;
     const priorAngle=session.state.steerAngle;
@@ -643,6 +649,7 @@ function start(input,config){
       controls.upshift=controls.downshift=upshift=downshift=false;
       seconds-=step;
     } while(seconds>1e-8);
+    if(watching && session.lesson!=='demo')panel.reset();
     if(onGrid && !session.started) {
       gridRedraw ||= session.state.steerAngle!==priorAngle;
       hud.update();

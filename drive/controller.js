@@ -1,5 +1,5 @@
 import {gameSirModel} from '../model/controller.js';
-import {activeButtons,stickText,ButtonTrail,emptyPad,showController,controlFrame} from '../src/control-trace.js';
+import {activeButtons,stickText,ButtonTrail,emptyPad,showingDemo,showController,controlFrame} from '../src/control-trace.js';
 
 const $=id=>document.getElementById(id);
 const put=(el,text)=>{if(el.textContent!==text)el.textContent=text;};
@@ -39,45 +39,47 @@ function make(parent){
   return {el,show,destroy(){model.destroy();el.remove();}};
 }
 
-export function liveController(input,session,profile) {
-  const dock=$('driver-pad'),trail=new ButtonTrail();
-  let widget=null,last=0,override=null,review=false;
-  const active=()=>override??showController(profile.pad,!!session.training||session.lesson!=='free',input.active);
+export function liveController(session,profile,blocked) {
+  const dock=$('driver-pad'),report=$('review-pad'),trail=new ButtonTrail();
+  let widget=null,last=0,demoOverride=null,review=false,reviewVisible=profile.pad!=='off';
   const where=target=>{
     if(!widget)widget=make(target);
     else if(widget.el.parentNode!==target)target.append(widget.el);
   };
   function live(force=false){
-    if(review)return;
-    const show=active();dock.hidden=!show;
+    const show=!review&&!blocked()&&showController(profile.pad,session,demoOverride);
+    if(dock.hidden===show)dock.hidden=!show;
     if(!show)return;
     const now=performance.now();
     if(!force && now-last<30)return;
     last=now;
     where(dock);
-    const coach=session.demonstrating||session.lesson==='demo';
-    const v=coach?{...session.lastCommand,source:'coach'}:input.active&&input.driver.visual?
-      controlFrame({hardware:input.driver.visual}):{...session.lastCommand};
+    // A paused mode switch can leave one frame of player inputs in the
+    // recorder. Wait for the first coach sample before animating the pad.
+    const sample=session.lastCommand;
+    const v={...(sample.source==='coach'?sample:emptyPad),source:'coach'};
     v.buttons|=trail.visible(now);
-    // A coach may use the automatic gearbox. Indicate its on-track
-    // shifts separately from any physical paddle press made by the player.
-    if(coach && session.elapsed-session.autoShiftTime<.17)
+    if(sample.source==='coach' && session.elapsed-session.autoShiftTime<.17)
       v.buttons|=session.autoShiftUp?32:16;
     widget.show(v);
   }
   return {
     live,
     remember(bits){if(bits)trail.remember(bits,performance.now());},
-    reset(){trail.reset();last=0;},
-    toggle(){override=!active();live(true);return active();},
+    reset(){trail.reset();last=0;dock.hidden=true;},
+    toggle(){
+      if(review)return reviewVisible=!reviewVisible;
+      if(blocked()||!showingDemo(session))return null;
+      demoOverride=!showController(profile.pad,session,demoOverride);
+      live(true);return demoOverride;
+    },
     hideForReport(){review=true;dock.hidden=true;},
-    resume(){review=false;live(true);},
-    get reviewVisible(){return override??profile.pad!=='off';},
+    resume(){review=false;report.hidden=true;live(true);},
+    get reviewVisible(){return reviewVisible;},
     replay(v,label){
-      const parent=$('review-pad');
-      parent.hidden=override===false || (override==null && profile.pad==='off') || !v;
-      if(parent.hidden)return;
-      where(parent);widget.show(v,label);
+      report.hidden=!reviewVisible||!v;
+      if(report.hidden)return;
+      where(report);widget.show(v,label);
     }
   };
 }

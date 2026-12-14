@@ -6,14 +6,20 @@ try{
   const p=await browser.newPage({viewport:{width:1280,height:720}});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{
-    let data={};
+    // Existing users may still have the retired "always" preference.
+    if(!localStorage.getItem('apex.driver'))localStorage.setItem('apex.driver',JSON.stringify({pad:'on'}));
+    let data={},polls=0;
+    window.padSamples=()=>polls;
     window.pilot=v=>{data=v;};
-    Object.defineProperty(navigator,'getGamepads',{value:()=>[{
+    Object.defineProperty(navigator,'getGamepads',{value:()=>{polls++;return [{
       index:0,id:'GameSir (XInput)',connected:true,mapping:'standard',axes:data.axes??[0,0,0,0],
       buttons:Array.from({length:17},(_,i)=>({value:data[i]??0,pressed:(data[i]??0)>.5}))
-    }]});
+    }];}});
   });
-  const send=values=>p.evaluate(v=>window.pilot(v),values);
+  const send=async values=>{
+    const before=await p.evaluate(v=>{window.pilot(v);return window.padSamples();},values);
+    await p.waitForFunction(n=>window.padSamples()>=n+2,before);
+  };
   await openSite(p);
   await p.click('#settings-open');await p.click('[data-pref=controls]');
   assert.equal(await p.textContent('#control-response b'),'顺滑');
@@ -27,31 +33,36 @@ try{
   assert.match(await p.textContent('#pad-preview .sticks'),/←38% ↓17%.*→29% ↑24%/);
   assert.match(await p.textContent('#pad-preview .ctrl-title'),/X \+ LS/);
   await send({});
-  await p.click('#show-controller');
-  assert.equal(await p.textContent('#show-controller b'),'始终显示');
+  assert.equal(await p.textContent('#show-controller b'),'示范与复盘');
   await p.click('#preferences-back');await p.click('#launch');
-  await p.waitForSelector('#driver-pad [data-view="3d"] canvas',{timeout:55000});
+  await p.waitForSelector('#hud',{timeout:55000});
+  const noLivePad=async()=>{
+    assert.equal(await p.isVisible('#driver-pad'),false);
+    assert.equal(await p.locator('#driver-pad canvas').count(),0);
+  };
+  await noLivePad();
   assert.equal(await p.getAttribute('#road','data-response'),'smooth');
-  const [a,b]=await Promise.all([p.locator('#timing').boundingBox(),p.locator('#driver-pad').boundingBox()]);
-  assert.ok(a.x<300&&b.x>820&&b.x+b.width<=1280&&b.y+b.height<=720);
   await send({7:.67,axes:[-.24,.07,0,0]});
-  await p.waitForFunction(()=>document.querySelector('#driver-pad .ctrl-rt span').textContent==='67%');
   await p.waitForFunction(()=>Number(document.getElementById('speed').textContent)>36);
+  assert.match(await p.textContent('#keyHelp'),/RT.*LT/);
+  await noLivePad();
   await send({6:.32,5:1});
-  await p.waitForSelector('#driver-pad .shoulders .lit');
-  assert.match(await p.textContent('#driver-pad .ctrl-lt'),/32%/);
-  await send({});await p.waitForFunction(()=>document.querySelector('#driver-pad .ctrl-lt span').textContent==='0%');
-  await send({6:.53,4:1});
-  await p.waitForFunction(()=>document.querySelector('#driver-pad .ctrl-lt span').textContent==='53%');
+  await p.waitForFunction(()=>document.querySelector('#gear').textContent==='2');
+  await send({});await send({6:.53,4:1});
+  await p.waitForFunction(()=>document.querySelector('#gear').textContent==='1');
   await send({});await p.keyboard.press('h');
-  await p.waitForSelector('#driver-pad',{state:'hidden'});
-  await send({12:1});await p.waitForSelector('#driver-pad');
+  await noLivePad();
+  await send({12:1});await noLivePad();
   await send({});await p.keyboard.press('Escape');
   await p.click('#review-open');
   await p.waitForSelector('#review-detail');
   const time=await p.textContent('#time');
   await p.waitForSelector('#review-pad [data-view="3d"] canvas');
   assert.match(await p.textContent('#event-title'),/制动|降挡|挡/);
+  assert.match(await p.textContent('#review-pad .ctrl-title'),/我的手柄/);
+  assert.match(await p.textContent('#review-pad .ctrl-lt'),/32%|53%/);
+  await p.keyboard.press('h');await p.waitForSelector('#review-pad',{state:'hidden'});
+  await p.click('#trace-pad');await p.waitForSelector('#review-pad canvas');
   const advance=async i=>{
     await send({[i]:1});await p.waitForTimeout(130);await send({});await p.waitForTimeout(130);
   };
@@ -84,12 +95,24 @@ try{
   console.log('CONTROL unassisted stint review in 3D, triggers, stick, LB/RB, X/Y, 320px to desktop, pause preserved');
   await p.click('#backHome');await p.click('#settings-open');await p.click('[data-pref=controls]');
   await p.click('#show-controller');
+  assert.equal(await p.textContent('#show-controller b'),'仅复盘');
+  await p.click('#show-controller');
   assert.equal(await p.textContent('#show-controller b'),'隐藏');
   await p.click('#academy-open');await p.click('#academy-launch');
   await p.waitForSelector('#academy-coach',{timeout:60000});
+  await p.waitForFunction(()=>document.querySelector('#time').textContent!=='0:00.000');
   assert.equal(await p.locator('#driver-pad').isVisible(),false);
   await p.keyboard.press('h');
-  await p.waitForSelector('#driver-pad [data-input=coach]');
+  await p.waitForSelector('#driver-pad [data-input=coach] [data-view="3d"] canvas');
+  const [a,b]=await Promise.all([p.locator('#timing').boundingBox(),p.locator('#driver-pad').boundingBox()]);
+  assert.ok(a.x<300&&b.x>820&&b.x+b.width<=1280&&b.y+b.height<=720);
+  await send({12:1});await p.waitForSelector('#driver-pad',{state:'hidden'});
+  await send({});await send({12:1});await p.waitForSelector('#driver-pad');
+  await send({});
+  await p.click('#academy-demo-try');
+  assert.equal(await p.isVisible('#driver-pad'),false);
+  await send({7:.4});await p.keyboard.press('h');
+  assert.equal(await p.isVisible('#driver-pad'),false);
   assert.deepEqual(errors,[]);
   console.log('CONTROL 3D GameSir preview, raw analog travel, RB, hidden mode, keyboard and D-pad toggles, replay source');
 }finally{await browser.close();}

@@ -162,6 +162,20 @@
     <div><span id="course"></span><strong id="stage"></strong><b id="lessonGear"></b></div>
     <div id="lessonHint"></div><i id="approach"></i>
   </aside>
+  <aside id="projection" hidden aria-label="弯前投影">
+    <div class="signal-glass">
+      <div class="signal-copy">
+        <div class="signal-meta"><b id="brake-turn"></b><span id="brake-detail"></span></div>
+        <div class="signal-command"><strong id="brake-action"></strong><span id="brake-distance"><b id="brake-gap"></b> m</span><kbd id="brake-key"></kbd></div>
+      </div>
+      <div id="brake-target"><span>目标</span><b id="brake-gear"></b><span>挡</span></div>
+      <div class="signal-scale" aria-hidden="true"><i id="brake-fill"></i></div>
+    </div>
+    <svg id="brake-link" width="1" height="1" aria-hidden="true">
+      <path id="brake-path"></path>
+      <g id="brake-pin"><path d="M-15 0h7m16 0h7M0 -6l6 6 -6 6 -6 -6Z"></path><circle r="2"/></g>
+    </svg>
+  </aside>
   <div id="message" role="status"></div>
   <div id="driver-pad" hidden></div>
   <aside id="academy-coach" aria-label="关卡提示" hidden>

@@ -75,6 +75,7 @@ export function preferences(input,profile,onChange) {
   add('aids','absAid','abs','防抱死 ABS',bool,onOff,'降低制动时的锁死风险');
   add('aids','gearChoice','gearbox','默认换挡',['auto','manual'],labels({auto:'自动',manual:'手动'}));
   add('aids','lineChoice','guide','动态赛车线',Object.keys(guides),labels(guides));
+  add('aids','projectionChoice','projection','弯前投影',bool,onOff,'在前方显示刹车点和目标挡位');
   add('aids','wingChoice','drs','自动开翼 DRS',bool,onOff);
   add('aids','energyChoice','ers','自动用电 ERS',bool,onOff);
   add('pad-settings','control-response','response','操控响应',['smooth','direct'],labels({smooth:'顺滑',direct:'直接'}),'手柄、键盘和触屏的转向与踏板响应');
@@ -82,7 +83,7 @@ export function preferences(input,profile,onChange) {
   add('pad-settings','pad-center','deadzone','左摇杆死区',[.02,.05,.08,.12,.16],percent);
   add('pad-settings','pad-curve','steeringCurve','中心响应',[1,1.25,1.4,1.65,1.85],labels({1:'线性',1.25:'灵敏',1.4:'均衡',1.65:'细腻',1.85:'柔和'}));
   add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent);
-  add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'驾驶时按 H 或十字键 ↑ 临时切换');
+  add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'教练示范时按 H 或十字键 ↑ 切换，自己开时隐藏');
   add('graphics-settings','quality','quality','画面采样',Object.keys(qualityNames),labels(qualityNames));
   add('graphics-settings','camera-pref','camera','默认视角',[0,1,2,3],labels(cameraNames),'驾驶时可切换，轻量模式仅支持俯视');
   add('graphics-settings','chase-pref','chase','追尾距离',['close','wide'],labels({close:'近景',wide:'远景'}),'仅影响追尾视角，远景保留原来的距离');

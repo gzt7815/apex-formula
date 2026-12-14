@@ -27,8 +27,13 @@ export function activeButtons(v) {
   return padButtons.filter((_,i)=>i!==6 && i!==7 && (v.buttons&1<<i)).join(' + ');
 }
 
-export function showController(setting,teaching,active) {
-  return setting==='on'||(setting==='auto'&&(teaching||active));
+// The live model illustrates the instructor. Never let a saved preference,
+// a connected pad or a temporary override put it in the player's view.
+export function showingDemo(session) {
+  return session.started && (session.lesson==='demo'||!!session.demonstrating);
+}
+export function showController(setting,session,override=null) {
+  return showingDemo(session) && (override??(setting==='auto'||setting==='on'));
 }
 
 // A held button is drawn until release. Very short paddle/DRS presses also

@@ -1,7 +1,6 @@
 import { FrameTimes,recommendQuality,insufficient } from '../src/frame-times.js';
 import { cameraNames,qualityNames,saveProfile } from '../src/preferences.js';
 import { createView } from './render.js';
-import { liveController } from './controller.js';
 
 const $=id=>document.getElementById(id);
 const modeNames=['chase','roof','cockpit'];
@@ -64,7 +63,6 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
   if(!view.graphicsInfo)return unavailable();
   if(full)road.querySelector('canvas').style.objectFit='contain';
   inCar.inert=true;
-  const pad=liveController(input,session,profile);
   const showReport=()=>{
     stop();
     const sparse=results.some(insufficient);
@@ -113,7 +111,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     if(index===trials.length){showReport();return;}
     const {quality,camera}=trials[index];
     view.setQuality(quality,...target());
-    session.restart();clock.reset();pad.reset();
+    session.restart();clock.reset();
     drawTime=previous=update=0;begin=null;
     report=new FrameTimes();submitted=false;
     road.dataset.camera=inCar.dataset.camera=modeNames[camera];
@@ -137,7 +135,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     if(!running)return;
     requestAnimationFrame(frame);
     if(document.hidden)return;
-    advance();pad.live();hud.update();
+    advance();hud.update();
     if(!view.ready())return;
     if(begin===null){begin=now;previous=performance.now();}
     const elapsed=now-begin;

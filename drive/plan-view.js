@@ -1,6 +1,7 @@
 import { angle } from '../src/circuit.js';
 import { clamp, CAR } from '../src/spec.js';
 import { guideColor,lessonZones } from '../src/instructor.js';
+import { brakeMarker } from '../src/brake-cue.js';
 import { barriers,protection } from '../src/barriers.js';
 
 // The same survey and wheel pose as the 3D view, drawn in metres. No secondary
@@ -176,7 +177,9 @@ export function createPlanView(container,track) {
       ctx.fillRect(x-size*.5,y-size*.5,size,size);
     });
     ctx.globalAlpha=1;
-    if(session.lesson!=='free')for(const z of lessonZones(session)){
+    const marker=brakeMarker(session);
+    const marks=marker?[marker]:session.projection===false&&session.lesson!=='free'?lessonZones(session):[];
+    for(const z of marks){
       const p=track.at(z.start);
       ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.heading);
       ctx.fillStyle='#ff483c';ctx.fillRect(-.55,-track.halfWidth(p.d),1.1,track.halfWidth(p.d)*2);

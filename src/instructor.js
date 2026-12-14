@@ -29,16 +29,29 @@ function practiceSpeeds(points,ix) {
 }
 
 export function lessonPlan(line,track,car=null) {
+  const speed=car?paceCurve(line,car,paceSettings(car)):practiceSpeeds(line.points,i=>wrap(i,line.points.length));
+  return markersFor(line,track,car,speed,!!car);
+}
+
+// Free driving uses the green / yellow / red line's own speeds. Do not
+// install a qualifying pace plan on the physics driver just to draw a HUD.
+const linePlans=new WeakMap();
+function referencePlan(game){
+  if(game.lesson!=='free')return game.plan;
+  const {line,track,vehicle}=game;
+  if(!linePlans.has(line))linePlans.set(line,markersFor(line,track,vehicle,line.points.map(p=>p.target),false));
+  return linePlans.get(line);
+}
+
+function markersFor(line,track,car,speed,pace){
   const {points,step}=line,n=points.length;
-  const ix=i=>(i%n+n)%n;
-  const pace=!!car;
-  const speed=pace?paceCurve(line,car,paceSettings(car)):practiceSpeeds(points,ix);
+  const ix=i=>wrap(i,n);
   const at=d=>ix(Math.round(wrap(d,track.length)/step));
   function markers(standing) {
     const zones=[];
     // A launch from rest cannot reach the flying-lap approach speed.
     // Use the intersection of the launch and braking curves on lap one.
-    const ref=pace?reachable(line,track,speed,car,standing):
+    const ref=car?reachable(line,track,speed,car,standing):
       standing?speed.map((v,i)=>Math.min(v,Math.sqrt(2*10.4*i*step))):speed;
     for(let i=0;i<n;i++){
       if(ref[i]<ref[ix(i-1)] || ref[i]<=ref[ix(i+1)])continue;
@@ -47,7 +60,7 @@ export function lessonPlan(line,track,car=null) {
       if(standing && end>=n || ref[i]-ref[ix(end)]<3.2)continue;
       // Account for pedal anticipation on heavy stops. A short balance
       // correction in a chicane should not inherit the straight-line lead.
-      const lead=pace?Math.round(ref[i]*.12*unit((ref[i]-ref[ix(end)]-10)/20)/step):0;
+      const lead=car?Math.round(ref[i]*(pace?.12:.20)*unit((ref[i]-ref[ix(end)]-10)/20)/step):0;
       const start=points[Math.max(0,i-lead)],min=points[ix(end)];
       const turn=track.next(Math.max(0,min.d-8));
       const gears=[];
@@ -61,7 +74,7 @@ export function lessonPlan(line,track,car=null) {
     }
     return zones;
   }
-  const demand=pace?d=>demandAt(line,speed,d):d=>speed[at(d)];
+  const demand=car?d=>demandAt(line,speed,d):d=>speed[at(d)];
   return {zones:markers(false),launch:markers(true),speed,at,demand,pace};
 }
 
@@ -72,9 +85,11 @@ export function lessonZones(game){
   }
   const control=game.challenge?.group==='controls'?game.training?.plan:null;
   if(control)return [{start:control.brakeAt,end:control.brakeAt+12,turn:'',side:1,speed:control.speed}];
+  if(['upshift','follow','draft','pass'].includes(game.challenge?.id))return [];
+  const plan=referencePlan(game);
   // Approaching the finish, the next board belongs to a flying lap.
   return game.lap===1 && !game.challenge && game.pose.d<game.track.length-300
-    ?game.plan.launch:game.plan.zones;
+    ?plan.launch:plan.zones;
 }
 
 export function guideColor(game,p,distance) {
@@ -102,11 +117,11 @@ export function gearFor(speed) {
 }
 
 export function lessonAt(session){
-  const {plan,track,pose:p,state:s}=session;
+  const {track,pose:p,state:s}=session,plan=referencePlan(session);
   const n=track.length,d=p.d;
   const zones=lessonZones(session);
   const z=zones.find(x=>wrap(d-x.start,n)<=wrap(x.end-x.start,n)) ??
-    zones.find(x=>x.start>d) ?? plan.zones[0];
+    zones.find(x=>x.start>d) ?? (session.challenge?null:plan.zones[0]);
   if(!z)return null;
   const braking=wrap(d-z.start,n)<=wrap(z.end-z.start,n);
   const gap=braking?0:wrap(z.start-d,n);

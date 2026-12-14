@@ -7,7 +7,7 @@ export const modes=['beginner','training','standard','advanced','manual'];
 export const guides={full:'全程',corners:'仅弯道',off:'关闭'};
 export const cameraNames=['追尾','车顶','座舱','高位追尾'];
 export const qualityNames={native:'原生',fine:'超采样',fast:'流畅'};
-export const padNames={auto:'教学及手柄驾驶',on:'始终显示',off:'隐藏'};
+export const padNames={auto:'示范与复盘',review:'仅复盘',off:'隐藏'};
 export function driverProfile(raw={}) {
   const r=raw&&typeof raw==='object'?raw:{};
   const mode=modes.includes(r.mode)?r.mode:'beginner';
@@ -20,7 +20,7 @@ export function driverProfile(raw={}) {
     try{settings({[key]:value},base);overrides[key]=value;}catch{}
   }
   const member=(obj,v,otherwise)=>typeof v==='string'&&Object.hasOwn(obj,v)?v:otherwise;
-  return {mode,overrides,guide:member(guides,r.guide,'full'),
+  return {mode,overrides,guide:member(guides,r.guide,'full'),projection:r.projection!==false,
     response:r.response==='direct'?'direct':'smooth',
     steering:[1,1.1,1.2].includes(r.steering)?r.steering:1.1,
     chase:r.chase==='wide'?'wide':'close',
@@ -44,6 +44,7 @@ export function setDriver(session,profile){
   session.setSteering(p.steering);
   session.response=p.response;
   session.guide=p.guide;
+  session.projection=p.projection;
   session.setGearbox(drivingAids(p).gearbox);
   for(const [key,v] of Object.entries(p.overrides))if(key!=='gearbox')session.setAid(key,v);
 }

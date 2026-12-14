@@ -1,7 +1,4 @@
-import * as T from 'three';
-import {texture} from '../model/parts/studio.js';
-import {lessonAt,lessonZones,lessons,lessonNotes} from '../src/instructor.js';
-import {wrap} from '../src/circuit.js';
+import {lessonAt,lessons,lessonNotes} from '../src/instructor.js';
 
 const $=id=>document.getElementById(id);
 function write(id,text){
@@ -63,10 +60,10 @@ export function mountLessonUI(session,input,change) {
     let head='',tip='',badge='目标 '+gear+' 挡';
     if(!started){
       head=demo?'轻点 '+gas+' 观看示范':'按 '+gas+' 起步';
-      tip=demo?'看红色刹车点和挡位变化，转向或制动接管':lessonNotes[lesson];
+      tip=demo?'看刹车点和挡位变化，转向或制动接管':lessonNotes[lesson];
     }else if(phase==='prepare'){
       head='距刹车点 '+Math.ceil(gap/5)*5+' m';
-      tip='对准红色横线，直线制动  ·  弯速约 '+kmh+' km/h';
+      tip=s.speed*s.speed+10*gap<=(z.speed+3)**2?'当前车速较低，留意弯心和出口':'对准红色横线，直线制动  ·  弯速约 '+kmh+' km/h';
     }else if(phase==='brake'){
       head=demo?'直线制动':'刹车 '+brake+'  ·  稳住方向';
       tip='车速降下来后逐挡降到 '+gear+' 挡，留意转速';
@@ -103,39 +100,4 @@ export function mountLessonUI(session,input,change) {
   };
 }
 
-// Only one upcoming braking board is shown at a time. The lateral stripe
-// shares the physical surface and width of the track at the marker.
-export function mountBoards(scene){
-  const atlas=texture(512,160,(g,w,h)=>{
-    g.fillStyle='#ed3b32';g.fillRect(0,0,w,h);
-    g.strokeStyle='#ffffff';g.lineWidth=8;g.strokeRect(6,6,w-12,h-12);
-    g.fillStyle='#fff';g.font='bold 85px system-ui';g.textAlign='center';g.textBaseline='middle';
-    g.fillText('刹车点',w/2,h/2-3);
-  });
-  const sign=new T.Sprite(new T.SpriteMaterial({map:atlas,toneMapped:false,depthWrite:false}));
-  sign.scale.set(4.5,1.41,1);
-  const group=new T.Group();
-  const stripes=['#ff3027','#fff6e7','#ff3027'].map((color,i)=>{
-    const mesh=new T.Mesh(new T.PlaneGeometry(1,i===1?.25:.58),
-      new T.MeshBasicMaterial({color,side:T.DoubleSide,toneMapped:false,transparent:true,opacity:.87,depthWrite:false}));
-    mesh.rotation.x=-Math.PI/2;mesh.rotation.z=Math.PI/2;
-    mesh.position.x=(i-1)*.44;
-    group.add(mesh);return mesh;
-  });
-  scene.add(group,sign);
-  return game=>{
-    group.visible=sign.visible=false;
-    if(game.lesson==='free')return;
-    const {track,pose}=game;
-    const zones=lessonZones(game);
-    const zone=zones.find(z=>wrap(z.start-pose.d+8,track.length)<245);
-    if(!zone)return;
-    const q=track.at(zone.start),edge=track.halfWidth(q.d);
-    const b=track.at(q.d,-zone.side*(edge+1.8));
-    group.position.set(q.x,q.z+.045,-q.y);
-    group.rotation.set(Math.atan(q.cross||0),q.heading,Math.atan(q.slope),'YZX');
-    for(const stripe of stripes)stripe.scale.x=2*edge-.4;
-    sign.position.set(b.x,b.z+2.4,-b.y);
-    group.visible=sign.visible=true;
-  };
-}
+

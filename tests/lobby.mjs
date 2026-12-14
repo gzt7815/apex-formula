@@ -93,6 +93,9 @@ try {
     await page.click('[data-mode=training]');
     assert.equal(await page.textContent('#levelName'),'练习');
     assert.match(await page.textContent('#stabilityAid b'),/强/);
+    assert.equal(await page.textContent('#projectionChoice b'),'开');
+    await page.click('#projectionChoice');assert.equal(await page.textContent('#projectionChoice b'),'关');
+    await page.click('#projectionChoice');assert.equal(await page.textContent('#projectionChoice b'),'开');
     await page.click('#stabilityAid');
     assert.doesNotMatch(await page.textContent('#stabilityAid b'),/强/);
     await page.click('#absAid');
@@ -150,8 +153,10 @@ try {
       await page.keyboard.press('w');
       await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>50);
       assert.match(await page.textContent('#course'),/示范/);
+      await page.waitForSelector('#driver-pad [data-input=coach]');
       await page.keyboard.down('s');
       await page.waitForFunction(()=>document.querySelector('#course').textContent.includes('练习'));
+      assert.equal(await page.isVisible('#driver-pad'),false);
       await page.keyboard.up('s');
       await page.keyboard.press('Escape');
       assert.match(await page.textContent('#lessonHelp'),/制动接管/);
@@ -164,9 +169,19 @@ try {
       await page.keyboard.up('w');
       assert.match(await page.textContent('#course'),/示范/);
       await sample(-1);
+      await page.waitForSelector('#projection[data-phase=prepare]',{timeout:25000});
+      await page.waitForFunction(()=>document.querySelector('#brake-path').getAttribute('d')?.includes('L'),null,{timeout:7000});
+      assert.match(await page.textContent('#brake-gear'),/^[1-8]$/);
+      assert.equal(await page.isVisible('#coach'),false);
+      await page.waitForSelector('#projection[data-phase=brake]',{timeout:10000});
+      assert.equal(await page.isVisible('#driver-pad'),true);
       await page.keyboard.press('Escape');
+      assert.equal(await page.isVisible('#projection'),false);
       await page.click('#lessonMenu [data-lesson=follow]');
       assert.match(await page.textContent('#course'),/循线/);
+      await page.click('#resume');await sample(7);
+      assert.equal(await page.isVisible('#driver-pad'),false);
+      await page.keyboard.press('Escape');
       assert.match(await page.textContent('#pause-profile'),/练习（自定义）/);
       console.log('Live lesson: automatic launch, brake takeover and line assist');
     }

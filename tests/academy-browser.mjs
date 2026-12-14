@@ -199,6 +199,43 @@ try {
   await touch.close();
   console.log('Official Academy controls: keyboard DRS refusal/open/brake closure and 390px two-finger Boost/regen');
 
+  const brake=await trainingPage({fallback:true});
+  await choose(brake,'brake','solo',true);
+  await brake.keyboard.press('v');await brake.keyboard.press('v');
+  await brake.waitForSelector('#projection[data-phase=prepare]');
+  const goal=await brake.textContent('#brake-gear');
+  assert.match(goal,/^[1-8]$/);
+  await brake.waitForSelector('#driver-pad [data-input=coach]');
+  for(const [width,height] of [[320,568],[390,844],[736,375],[1280,720]]){
+    await brake.setViewportSize({width,height});
+    const overlaps=await brake.locator('#projection').evaluate(box=>{
+      const rect=box.getBoundingClientRect();
+      const other=[...document.querySelectorAll('#driver-pad,#timing,.tools,#academy-coach,#dash')];
+      return other.filter(el=>{
+        const a=el.getBoundingClientRect();
+        return rect.left<a.right&&rect.right>a.left&&rect.top<a.bottom&&rect.bottom>a.top;
+      }).map(el=>el.id||el.className);
+    });
+    assert.deepEqual(overlaps,[],width+'×'+height);
+  }
+  await brake.waitForSelector('#projection[data-phase=brake]',{timeout:9000});
+  assert.equal(await brake.textContent('#brake-gear'),goal);
+  assert.match(await brake.textContent('#brake-action'),/制动|刹车/);
+  await skipDemo(brake);
+  assert.equal(await brake.isVisible('#driver-pad'),false);
+  assert.equal(await brake.isVisible('#projection'),false);
+  await brake.evaluate(()=>window.trainingGas(.41));
+  await brake.waitForSelector('#projection[data-phase=prepare]');
+  assert.equal(await brake.isVisible('#driver-pad'),false);
+  await brake.waitForSelector('#projection[data-phase=brake]',{timeout:6000});
+  assert.equal(await brake.textContent('#brake-gear'),goal);
+  assert.equal(await brake.textContent('#brake-key'),'LT');
+  assert.equal(await brake.isVisible('#driver-pad'),false);
+  await brake.keyboard.press('Escape');
+  assert.equal(await brake.isVisible('#projection'),false);
+  await brake.close();
+  console.log('Official Academy brake projection: target',goal,'controller handoff, LT, pause and 320px to desktop');
+
   const demo=await trainingPage({fallback:true});
   await choose(demo,'classic-drs','controls',true);
   await demo.waitForSelector('#academy-demo[data-state="playing"]');
@@ -216,6 +253,8 @@ try {
   await demo.waitForFunction(()=>document.querySelector('#academy-distance').value>.05,{},{timeout:9000});
   assert.match(await demo.textContent('#academy-demo-state'),/不计成绩/);
   await demo.waitForSelector('#academy-demo[data-state="done"]',{timeout:22000});
+  assert.equal(await demo.isVisible('#driver-pad'),false);
+  assert.equal(await demo.isVisible('#projection'),false);
   assert.match(await demo.textContent('#academy-demo-state'),/示范结束/);
   assert.equal(await demo.locator('#academy-result').isVisible(),false);
   assert.deepEqual(await demo.evaluate(()=>[
@@ -224,6 +263,7 @@ try {
   await demo.locator('#academy-demo-replay').click();
   await demo.waitForSelector('#academy-demo[data-state="playing"]');
   await skipDemo(demo);
+  assert.equal(await demo.isVisible('#driver-pad'),false);
   await demo.waitForFunction(()=>document.querySelector('#time').textContent==='0:00.000');
   assert.equal(await demo.locator('#drs.open').count(),0);
   await demo.keyboard.press('Escape');await demo.locator('#backHome').click();

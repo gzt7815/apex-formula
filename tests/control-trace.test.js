@@ -28,9 +28,22 @@ test('手柄 · 教练输入、实时输入、视觉短按余辉和显示偏好�
   const c=controlFrame({axis:null,steer:.2,throttle:.8,upshift:true,hardware:{rt:.2}},true);
   assert.equal(c.rt,.8);assert.equal(c.x,-.2);assert.equal(activeButtons(c),'RB');
   assert.equal(c.source,'coach');
-  for(const lesson of [false,true])for(const using of [false,true]){
-    assert.equal(showController('off',lesson,using),false);
-    assert.equal(showController('auto',lesson,using),lesson||using);
-    assert.equal(showController('on',lesson,using),true);
+});
+
+test('手柄 · 旧偏好、手动切换与已连接的设备都不能覆盖驾驶权',()=>{
+  for(const lesson of ['free','follow','coach','demo'])for(const demonstrating of [false,true]){
+    const g={lesson,demonstrating,started:true};
+    const watching=demonstrating||lesson==='demo';
+    for(const mode of ['off','review','on','auto']){
+      assert.equal(showController(mode,g),watching&&['on','auto'].includes(mode));
+      assert.equal(showController(mode,g,true),watching);
+      assert.equal(showController(mode,g,false),false);
+      assert.equal(showController(mode,{...g,started:false},true),false);
+    }
   }
+  const g=new DrivingSession();
+  g.setLesson('demo');
+  g.step({throttle:1});assert.equal(showController('auto',g),true);
+  g.step({brake:.4});assert.equal(showController('auto',g,true),false);
+  assert.equal(g.lastCommand.lt,.4);
 });

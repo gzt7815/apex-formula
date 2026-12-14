@@ -9,7 +9,7 @@ import { fitDriver } from '../model/parts/driver.js';
 import { buildScenery } from './scenery.js';
 import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
-import { mountBoards } from './coach.js';
+import { mountBoards } from './marker.js';
 import { createPlanView } from './plan-view.js';
 import { displayPose, renderScale } from '../src/chase.js';
 import { clamp, CAR } from '../src/spec.js';
@@ -328,7 +328,6 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     updateWalls(session);
     spray(session,canvas.height);
     line(session);
-    boards(session);
     const {speed:zoom,pitch}=rig;
     const onboard=mode===1,high=mode===3;
     if(cockpit){
@@ -352,6 +351,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
       camera.fov=(onboard?68:high?54:close?49.8+fit*6:47)+2.3*zoom+9*narrow;
     }
     camera.updateProjectionMatrix();
+    boards(session,camera);
     sky.position.copy(camera.position);
     renderer.render(scene,camera);
     if(fence) gl.deleteSync(fence);
