@@ -132,6 +132,21 @@ test('实时差距在相邻计时点之间插值，出站圈不计对手最佳�
   assert.equal(a.best,110);
 });
 
+test('进站走旁路的车不会在并回赛道时补记一次主路 DRS 检测',()=>{
+  const g=new RaceSession('standard',venue('monza'),garage[0],{size:4});
+  const r=g.race,p=r.player;
+  r.gates=[80];
+  Object.assign(p,{previous:76,distance:83,pit:{}});
+  r.step(DT);
+  assert.equal(r.detection,false);
+  p.pit=null;p.distance=84;
+  r.step(DT);
+  assert.equal(r.detection,false);
+  p.previous=79.99;p.distance=80.01;
+  r.step(DT);
+  assert.equal(r.detection,true);
+});
+
 test('同点计时和碰撞 · 前车挡路时改线，两车并排不作追尾',()=>{
   const g=new RaceSession('standard',venue('monza'),garage[0],{size:4,grid:'front'});
   const r=g.race,p=r.player,c=r.cars[0];

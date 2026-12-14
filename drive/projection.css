@@ -163,7 +163,7 @@
 #hud[data-focus] #coach>div:first-child{padding:7px 14px;gap:12px}
 #hud[data-focus] #coach:not([data-phase=grid]) #course{display:none}
 #hud[data-focus] #coach:not([data-phase=grid]) #lessonHint{display:none}
-#hud[data-focus][data-lesson=coach] #coach:not([data-phase=straight]) #lessonHint{display:block}
+#hud[data-focus][data-lesson=coach] #coach:not([data-phase=exit]) #lessonHint{display:block}
 #hud[data-focus] #stage{font-size:15px}
 #hud[data-focus] #approach{height:2px}
 #hud[data-focus] #message:not(:empty){
@@ -171,7 +171,10 @@
   transform:none;max-width:min(27vw,300px);padding:6px 9px;
   white-space:normal;font-size:13px;text-align:left;line-height:1.38;text-wrap:pretty
 }
-#hud[data-focus] #chart{width:clamp(116px,12vw,172px)}
+#hud[data-focus] #coach[data-quiet]{display:none}
+#hud[data-focus] #chart{width:clamp(124px,12vw,172px)}
+#hud[data-focus] #chart div{gap:6px;letter-spacing:.01em;white-space:nowrap}
+#hud[data-focus] #meters{font-size:14px}
 @media(max-width:880px),(max-height:550px){
   #hud[data-focus]{--safe-top:max(8px,env(safe-area-inset-top));--signal-size:12px}
   #hud[data-focus] #timing{width:142px}

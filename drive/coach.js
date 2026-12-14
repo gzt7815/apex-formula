@@ -6,7 +6,7 @@ function write(id,text){
   if(node.textContent!==text)node.textContent=text;
 }
 export function mountLessonUI(session,input,change) {
-  let previous='',lastGear=1,gearTime=-1,gearFrom=1,hold=0;
+  let previous='',lastGear=1,gearTime=-1,gearFrom=1,hold=0,straightSince=null;
   $('lessonMenu').hidden=$('lessonHelp').hidden=!!session.challenge;
   const buttons=Object.entries(lessons).map(([id,label])=>{
     const b=document.createElement('button');
@@ -22,7 +22,7 @@ export function mountLessonUI(session,input,change) {
       for(const b of buttons)b.setAttribute('aria-pressed',lesson===b.dataset.lesson);
       $('gearbox').disabled=demo;
       $('hud').dataset.lesson=lesson;
-      previous=lesson;
+      previous=lesson;straightSince=null;
     }
     const handover=session.lastHandover;
     write('lessonHelp',handover?handover.reason+'接管 · 已切换至自主练习。'+lessonNotes[lesson]:lessonNotes[lesson]);
@@ -90,7 +90,11 @@ export function mountLessonUI(session,input,change) {
     }
     if(started && inZone && s.downQueue.length)tip='等待转速降低，再接合下一挡';
     if(started && inZone && !manual && elapsed<gearTime)badge=gearFrom+' → '+s.gear+' 挡';
-    if(handover&&elapsed-handover.time<1.8){
+    const takeover=handover&&elapsed-handover.time<1.8;
+    if(!started||phase!=='exit'||takeover)straightSince=null;
+    else if(straightSince===null||elapsed<straightSince)straightSince=elapsed;
+    $('coach').toggleAttribute('data-quiet',straightSince!==null&&elapsed-straightSince>1.15);
+    if(takeover){
       head=handover.reason+'接管';
       tip='现在由你控制转向、油门和刹车。赛车不复位。';
     }

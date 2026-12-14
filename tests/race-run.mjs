@@ -84,3 +84,55 @@ console.log('RACE endurance',JSON.stringify({id:track.id,seconds:race.elapsed,pe
 assert.equal(race.winner?.completed,71);
 assert.ok(race.cars.every(c=>c.finished!=null&&c.stops>=1&&c.completed>50));
 assert.equal(race.order.at(-1),race.player);
+
+// A full race with the actual player car, energy stores, thermal model,
+// a lap recorder, 11 opponents, and two calls issued through the same
+// controls as the HUD. Do not teleport, top up fuel or skip any physics.
+function fullRace(){
+  const start=performance.now();
+  const track=venue('spielberg');
+  const game=new RaceSession('standard',track,{...garage[0],compound:'medium'},
+    {distance:'100%',grid:'front',size:12,level:'sport'});
+  const field=game.race,p=field.player;
+  game.plan=lessonPlan(game.line,track,game.vehicle);
+  game.car.setAssists({braking:'off',traction:'full',stability:'full',drs:true});
+  const laps=[],stints=[],calls=[24,49];
+  let priorFuel=p.fuel,spent=0,high=0,lastLap=0,past=0,count=0,stall=0;
+  for(let i=0;i<8500/DT&&field.phase!=='finished';i++){
+    if(!p.pit&&!p.requested&&p.completed+1===calls[count]&&game.pose.d>track.length*.5){
+      assert.ok(field.request());
+      count++;
+    }
+    game.step(field.phase==='running'&&!p.pit?instructor(game,{}):{throttle:1});
+    if(p.pit?.inBox)spent+=DT;
+    if(p.stops!==past){
+      stints.push([p.completed+1,p.compound,high.toFixed(3),p.fuel.toFixed(1)]);
+      assert.ok(p.wear<.002&&p.pit.inBox);
+      past=p.stops;high=0;
+    }
+    high=Math.max(high,p.wear);
+    if(lastLap!==p.completed){
+      assert.equal(p.completed,lastLap+1);
+      assert.ok(p.fuel<game.config.fuel&&game.lastData?.finished);
+      lastLap=p.completed;
+      laps.push([p.completed,Math.round(p.last*100)/100,p.order]);
+    }
+    stall=!p.pit&&field.phase==='running'&&game.state.speed<.8?stall+DT:0;
+    if(stall>10)break;
+    assert.ok(Number.isFinite(p.distance+p.wear+p.fuel+game.state.speed)&&p.fuel<=priorFuel);
+    priorFuel=p.fuel;
+  }
+  console.log('RACE full-distance player',JSON.stringify({seconds:field.elapsed,rank:p.order,
+    metres:Math.round(game.distance-p.start),laps:p.completed,stints,finalWear:high,fuel:p.fuel,
+    service:spent,first:laps[0],last:laps.at(-1),hits:game.hits,contacts:field.contacts,
+    passes:field.passes,pace:laps.slice(1).reduce((v,l)=>Math.min(l[1],v),Infinity),
+    opponentLaps:field.cars.map(c=>c.completed),opponentStops:field.cars.map(c=>c.stops),
+    elapsedCPU:(performance.now()-start)/1000}));
+  assert.ok(field.classified&&p.finished>0&&!field.retired);
+  assert.equal(p.completed,71);
+  assert.equal(p.stops,2);assert.ok(spent>=5.39);
+  assert.deepEqual(stints.map(stint=>stint[1]),['hard','medium']);
+  assert.ok(p.fuel>0&&p.best>1&&field.order.length===12);
+  assert.ok(field.cars.every(c=>c.stops&&c.completed>42));
+}
+fullRace();

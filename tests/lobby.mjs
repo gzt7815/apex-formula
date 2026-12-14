@@ -204,6 +204,22 @@ try {
       assert.match(await page.textContent('#pause-profile'),/练习（自定义）/);
       console.log('Live lesson: automatic launch, brake takeover and line assist');
     }
+    if(i===2){
+      // The learning signal should clear the racing view on long exits.
+      await page.click('#lesson-open');
+      await page.click('#lessons [data-lesson=demo]');
+      await page.click('#launch');
+      await page.waitForSelector('#coach',{timeout:60000});
+      await page.keyboard.press('w');
+      await page.waitForFunction(()=>document.querySelector('#coach').hasAttribute('data-quiet'),null,{polling:45,timeout:35000});
+      const strip=await page.evaluate(()=>{
+        const q=id=>document.getElementById(id);
+        return {quiet:q('coach').offsetHeight===0,clock:q('time').offsetWidth>0,
+          oneLine:q('meters').offsetHeight<24,lesson:q('hud').dataset.lesson};
+      });
+      assert.deepEqual(strip,{quiet:true,clock:true,oneLine:true,lesson:'demo'});
+      console.log('Official focused HUD on a clear straight',strip);
+    }
     assert.deepEqual(errors,[]);
     console.log('Live venue and controller',name,number);
     await page.close();

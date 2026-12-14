@@ -165,6 +165,7 @@ export class RaceTraffic {
     }
     if(stop.done){
       c.lastStop=stop.elapsed;
+      c.previous=c.distance;
       c.pit=null;c.lateral=0;
       if(c.player)this.tell('已出站 · 由你控制',1.7);
     }
@@ -330,7 +331,9 @@ export class RaceTraffic {
     this.detection=false;
     this.gapSeconds=Infinity;
     for(const c of this.entries){
-      if(c.pit||c.finished!=null)continue;
+      if(c.finished!=null)continue;
+      // The pit bypass must not synthesize a detection crossing on exit.
+      if(c.pit){c.previous=c.distance;continue;}
       const old=c.previous??c.distance;
       if(c.distance>old)for(let j=0;j<this.gates.length;j++){
         const dx=wrap(c.distance-this.gates[j],this.length);
