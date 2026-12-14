@@ -60,7 +60,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     if(input.active)input.navigate(dialog,back,exit);
   };
   setInterval(poll,20);
-  const view=createView(road,session.track,unavailable,session.vehicle);
+  const view=createView(road,session.track,unavailable,session.vehicle,profile.chase);
   if(!view.graphicsInfo)return unavailable();
   if(full)road.querySelector('canvas').style.objectFit='contain';
   inCar.inert=true;

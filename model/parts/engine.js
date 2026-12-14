@@ -1,4 +1,4 @@
-import {tau,mix,S,power,spline,group,plate,patch,path,box,rod,oval,label,title} from './studio.js';
+import {tau,mix,S,power,spline,group,plate,patch,joined,path,box,rod,oval,label,title} from './studio.js';
 
 // SF-25 launch profile: the spine is part of the cover, not a separate fin.
 // From the centre ridge outward each section rolls onto a broad shoulder,
@@ -85,21 +85,16 @@ export function powerUnit(car,m) {
   const no=label((g,w,h)=>title(g,m.number,w/2,h/2,w*.829,h*.84,'#ffffff'),512,368);
   const brand=label((g,w,h)=>title(g,'S T R A T A',w/2,h/2,w*.977,h*.724,'#16181c'));
   for(const s of S) {
-    patch(o,m.orange,112,54,(u,v)=>panel(mix(-2.069,-.224,u),v*8,s));
-    patch(o,m.carbon,96,16,(u,v)=>{
-      const x=mix(-2.069,-.235,u);
-      return panel(x,mix(5.17,8,v),s,.0016);
-    });
-    // Contrast panel wraps over the spine without a flat graphic fin.
-    patch(o,m.black,68,18,(u,v)=>{
-      const t=v*4.766;
-      const x=mix(-1.987,-1.153-.289*v,u);
-      return panel(x,t,s,.0021);
-    });
-    patch(o,m.pearl,19,29,(u,v)=>{
-      const x=-1.108-.279*v+.041*u;
-      return panel(x,v*4.606,s,.0027);
-    });
+    // Split the cover along the colour breaks. All stations sample the
+    // same sweep across the ridge including the return to the undercut.
+    for(const [start,stop,n] of [[0,5.17,49],[5.17,8,22]]){
+      const lower=start>0;
+      const bands=[[m.orange,9],[m.black,60],[m.orange,4],[m.pearl,3],[m.orange,103]];
+      joined(o,n,u=>{
+        const edge=-1.153-.289*mix(start,stop,u)/4.766;
+        return [-2.069,-1.987,edge,edge+.048,edge+.085,-.224];
+      },lower?bands.map(([,k])=>[m.carbon,k]):bands,(u,x)=>panel(x,mix(start,stop,u),s));
+    }
     patch(o,no,22,20,(u,v)=>{
       const x=-1.602+s*(u-.5)*.309;
       return panel(x,mix(3.906,1.278,v),s,.0045);

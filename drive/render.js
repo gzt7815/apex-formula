@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCar } from '../model/car.js';
-import { contacts } from '../model/contacts.js';
+import { groundShadow, sun } from './shadow.js';
 import { cockpitSeat } from './cockpit.js';
 import { fitDriver } from '../model/parts/driver.js';
 import { buildScenery } from './scenery.js';
@@ -74,15 +74,29 @@ function treadShader(mesh) {
   };
 }
 
+// The single-sample clear coat is analytic: horizon, sky and a broad band
+// of paintRay light. It follows the world normal, without another scene pass.
+function lacquer(shader){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 eyeDir=normalize(vViewPosition);
+    vec3 paintRay=reflect(-eyeDir,normal)*mat3(viewMatrix);
+    float slope=paintRay.y;
+    vec3 lightSky=mix(vec3(.61,.71,.83),vec3(.12,.29,.56),smoothstep(.02,.91,slope));
+    vec3 coat=mix(vec3(.044,.049,.054),lightSky,smoothstep(-.07,.12,slope));
+    float skyStripe=smoothstep(.22,.30,slope)*(1.-smoothstep(.30,.47,slope));
+    coat+=vec3(1.,.97,.94)*skyStripe*(.75+.32*paintRay.z);
+    float cosine=clamp(dot(eyeDir,normal),0.,1.);
+    float fresnel=.044+.55*pow(1.-cosine,5.);
+    outgoingLight=mix(outgoingLight*.89,coat,fresnel);
+    #include <opaque_fragment>
+  `);
+}
+
 export function mountCar(scene,vehicle) {
-  const base=new T.Group(), body=createCar({driving:true,vehicle}), shade=contacts();
+  const base=new T.Group(), body=createCar({driving:true,vehicle});
+  const shadow=groundShadow(),shade=shadow.mesh;
   scene.add(base);
   base.add(body,shade);
-  shade.position.y=.029;
-  // The shadow map has contact points in chassis metres. Scaling it
-  // slides the rear contact patches backwards and out from under the tyres.
-  shade.material.opacity=1.52;
-  shade.renderOrder=1;
   // Align the CG to the physics wheelbase. Keep independent rolling hubs
   // in the road frame so that sprung heave and pitch don't lift the tyres.
   const shift=CAR.wheelbase*(1-CAR.frontFraction)-1.49;
@@ -115,6 +129,7 @@ export function mountCar(scene,vehicle) {
         forceSinglePass:m.transparent,
         emissiveIntensity:m.emissiveIntensity,polygonOffset:m.polygonOffset,
         polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits});
+      if(m.isMeshPhysicalMaterial)fast.onBeforeCompile=lacquer;
       converted.set(m,fast);
     }
     obj.material=converted.get(m);
@@ -154,6 +169,7 @@ export function mountCar(scene,vehicle) {
       seat?.visibility(inside);
       for(const p of cover)p.node.material=inside?p.soft:p.original;
     }
+    shadow.update(s.heading);
     base.position.set(s.x,p.z+.003,-s.y);
     const a=s.heading-p.heading,c=Math.cos(a),sn=Math.sin(a),cross=p.cross??0;
     base.rotation.set(Math.atan(cross*c-p.slope*sn),s.heading,
@@ -233,7 +249,7 @@ function mountRivals(scene) {
   };
 }
 
-export function createView(container,track,onLost,vehicle) {
+export function createView(container,track,onLost,vehicle,chase='close') {
   const canvas=document.createElement('canvas');
   const attributes={antialias:true,powerPreference:'high-performance'};
   let context;
@@ -241,6 +257,7 @@ export function createView(container,track,onLost,vehicle) {
   if(!context || context.isContextLost()) return createPlanView(container,track);
   const renderer=new T.WebGLRenderer({canvas,context,...attributes});
   container.dataset.renderer='3d';
+  container.dataset.chase=chase;
   renderer.domElement.setAttribute('aria-label',vehicle.name+' · '+track.name);
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
@@ -258,9 +275,9 @@ export function createView(container,track,onLost,vehicle) {
     fence=null;
     return true;
   }
-  const key=new T.DirectionalLight(0xfff2d8,2.2);
-  key.position.set(-6,9,-4);
-  scene.add(key,new T.HemisphereLight(0xe5f4ff,0xc4b6b3,1.96));
+  const key=new T.DirectionalLight(0xfff1df,2.82);
+  key.position.set(...sun);
+  scene.add(key,new T.HemisphereLight(0xe3efff,0x998b83,1.37));
   let traffic;
   let quality='native';
   function resize(width=innerWidth,height=innerHeight){
@@ -290,14 +307,18 @@ export function createView(container,track,onLost,vehicle) {
       camera.near=onboard?.075:.45;
       const yaw=onboard?s.heading:rig.yaw;
       const narrow=clamp((.93-camera.aspect)*1.6,0,1);
-      const back=onboard?-.24:(high?10.9:8.28)+zoom*.16+1.7*narrow;
-      const up=onboard?1.16:(high?4.14:2.68)+narrow*.36;
+      const close=!onboard&&!high&&chase==='close';
+      // Keep the rear contact patches above the dashboard, including
+      // full-lock hairpins and the extra vertical crop on narrow screens.
+      const fit=clamp((1.32-camera.aspect)*1.2,0,1);
+      const back=onboard?-.24:close?4.98+.19*zoom+1.93*fit:(high?10.9:8.28)+zoom*.16+1.7*narrow;
+      const up=onboard?1.16:close?1.62+.52*fit:(high?4.14:2.68)+narrow*.36;
       const height=p.z+up-back*Math.tan(pitch);
       camera.position.set(s.x-back*Math.cos(yaw),height,-s.y+back*Math.sin(yaw));
-      const down=(onboard?.076:high?.266:.199)+.027*narrow-pitch;
+      const down=(onboard?.076:high?.266:close?.182:.199)+.027*narrow-pitch;
       camera.lookAt(camera.position.x+Math.cos(yaw),height-Math.tan(down),camera.position.z-Math.sin(yaw));
       camera.rotateZ(-rig.cross*(onboard?.88:high?.2:.46));
-      camera.fov=(onboard?68:high?54:47)+2.3*zoom+9*narrow;
+      camera.fov=(onboard?68:high?54:close?49.2+fit*6:47)+2.3*zoom+9*narrow;
     }
     camera.updateProjectionMatrix();
     sky.position.copy(camera.position);

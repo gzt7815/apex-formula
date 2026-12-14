@@ -38,6 +38,10 @@ try {
   assert.equal(await page.textContent('#levelName'),'标准驾驶');
   await page.click('[data-mode="beginner"]');
   await page.click('[data-pref="display"]');
+  assert.equal(await page.textContent('#chase-pref b'),'近景');
+  await page.click('#chase-pref');
+  assert.equal(await page.textContent('#chase-pref b'),'远景');
+  await page.click('#chase-pref');
   for(const text of ['超采样','流畅','原生']){
     await page.click('#quality');
     assert.equal(await page.textContent('#quality b'),text);
@@ -47,6 +51,7 @@ try {
   await page.waitForSelector('#hud',{timeout:60000});
   await page.waitForSelector('#road canvas');
   assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
+  assert.equal(await page.getAttribute('#road','data-chase'),'close');
   assert.equal(await page.textContent('#speed'),'0');
   await page.setViewportSize({width:3438,height:1304});
   await page.waitForFunction(()=>document.querySelector('#road canvas').width>=3438);

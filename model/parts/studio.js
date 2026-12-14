@@ -120,6 +120,30 @@ export function solid(o,geo,mat,p=[0,0,0]) {
   o.add(m); return m;
 }
 
+const longitudinal=(o,n)=>o.userData.driving&&!o.userData.tireProfile&&n>5?Math.max(4,Math.round(n*.32)):n;
+
+// Lay different finishes side by side on the very same cross-sections.
+// Share the seam normals without stacking nearly coplanar painted shells.
+export function joined(o,n,intervals,bands,point,closed=false) {
+  const surfaces=bands.map(([surface,density],j)=>patch(o,surface,n,density,(u,v)=>{
+    const edges=intervals(u);
+    return point(u,mix(edges[j],edges[j+1],v));
+  }));
+  const normal=new T.Vector3(),neighbour=new T.Vector3();
+  // patch() uses the same longitudinal resolution for the entire strip.
+  const stride=longitudinal(o,n)+1;
+  for(let i=1;i<surfaces.length+(closed?1:0);i++){
+    const a=surfaces[i-1].geometry.attributes.normal;
+    const b=surfaces[i%surfaces.length].geometry.attributes.normal;
+    for(let k=0;k<stride;k++){
+      const index=a.count-stride+k;
+      normal.fromBufferAttribute(a,index).add(neighbour.fromBufferAttribute(b,k)).normalize();
+      a.setXYZ(index,normal.x,normal.y,normal.z);b.setXYZ(k,normal.x,normal.y,normal.z);
+    }
+  }
+  return surfaces;
+}
+
 // Parameterized panels; keep independent UVs on both sides of periodic seams.
 export function patch(o,mat,nu,nv,fn,wrap=false) {
   // Sample the same parametric surfaces less densely for the moving car.
@@ -127,7 +151,7 @@ export function patch(o,mat,nu,nv,fn,wrap=false) {
   if(o.userData.driving && o.userData.tireProfile) {
     nv=64; // Keep every shoulder point and a round silhouette at chase distance.
   } else if(o.userData.driving) {
-    if(nu>5) nu=Math.max(4,Math.round(nu*.32));
+    nu=longitudinal(o,nu);
     if(nv>6) nv=2*Math.max(wrap?4:2,Math.round(nv*.16));
   }
   const pts=[],uv=[],idx=[],stride=nu+1;

@@ -23,6 +23,7 @@ export function driverProfile(raw={}) {
   return {mode,overrides,guide:member(guides,r.guide,'full'),
     response:r.response==='direct'?'direct':'smooth',
     steering:[1,1.1,1.2].includes(r.steering)?r.steering:1.1,
+    chase:r.chase==='wide'?'wide':'close',
     quality:member(qualityNames,r.quality,'native'),sound:r.sound!==false,
     pad:member(padNames,r.pad,'auto'),camera:[0,1,2,3].includes(r.camera)?r.camera:0,
     steeringCurve:[1,1.25,1.4,1.65,1.85].includes(r.steeringCurve)?r.steeringCurve:1.4,

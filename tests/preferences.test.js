@@ -8,11 +8,13 @@ import {venue} from '../src/venues.js';
 
 test('驾驶偏好 · 局部损坏的存档独立回退，不能覆盖整套设置',()=>{
   const profile=driverProfile({mode:'advanced',steering:1.2,overrides:{traction:'trace',braking:'fake',abs:true,unknown:2},
-    response:'direct',deadzone:.12,quality:'fine',guide:'corners',vibration:-1,pad:'on'});
+    chase:'wide',response:'direct',deadzone:.12,quality:'fine',guide:'corners',vibration:-1,pad:'on'});
   assert.deepEqual(profile.overrides,{abs:true,traction:'trace'});
   assert.equal(profile.vibration,.72);
   assert.equal(driverProfile({response:1}).response,'smooth');
   assert.equal(profile.response,'direct');
+  assert.equal(profile.chase,'wide');
+  assert.equal(driverProfile({chase:'unknown'}).chase,'close');
   const store={setItem(key,value){this[key]=value;},getItem(key){return this[key];}};
   assert.ok(saveProfile(profile,store));
   assert.deepEqual(readProfile(store),profile);

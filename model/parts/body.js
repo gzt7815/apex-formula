@@ -1,4 +1,4 @@
-import {tau,mix,S,power,spline,group,plate,patch,path,box,rod,oval,label,apex,title} from './studio.js';
+import {tau,mix,S,power,spline,group,plate,patch,joined,path,box,rod,oval,label,apex,title} from './studio.js';
 
 // Launch-car side and plan silhouettes, rescaled against the wheel centres.
 // X points toward the front wing. All sections are in metres, not CAD data.
@@ -40,31 +40,23 @@ function bonnet(x,z,e) {
 
 export function monocoque(car,m) {
   const o=group(car,'Tapered nose and survival cell');
-  for (const [a,b,n,finish] of [
-    [-2.278,-.433,64,m.carbon],[-.433,-.278,10,m.orange],
-    [-.278,.358,64,m.orange],[.358,1.359,56,m.orange],
-    [1.359,2.566,62,m.orange],[2.566,2.705,28,m.orange]
-  ]) {
-    patch(o,finish,n,64,(u,v)=>{
-      const x=mix(a,b,u), cut=lip(x);
-      return skin(x,mix(cut,tau-cut,v));
-    },a!==-.278);
+  patch(o,m.carbon,64,64,(u,v)=>skin(mix(-2.278,-.433,u),tau*v),true);
+  const key=spline([[-.36,1.63],[.11,1.27],[.46,1.106],[.911,1.074],
+    [1.346,1.45],[1.85,1.821],[2.184,2.268],[2.599,2.016],[2.683,1.936]]);
+  for(const [a,b,n] of [[-.433,-.278,12],[-.278,.358,72],[.358,1.359,64],
+    [1.359,2.566,68],[2.566,2.705,28]]){
+    joined(o,n,u=>{
+      const x=mix(a,b,u),cut=lip(x),edge=key(x)[0];
+      const stripe=.011+.034*Math.sin(Math.max(0,Math.min(1,(x-.224)/2.48))*Math.PI);
+      return [cut,edge-stripe,edge,tau-edge,tau-edge+stripe,tau-cut];
+    },[[m.orange,25],[m.pearl,2],[m.carbon,44],[m.pearl,2],[m.orange,25]],
+      (u,a0)=>skin(mix(a,b,u),a0),a!==-.278);
   }
   oval(o,m.orange,[2.704,.179,0],[.0016,.006,.015]);
   oval(o,m.dark,[-2.277,.291,0],[.008,.114,.091]);
   const mark=label((g,w,h)=>apex(g,w/2,h/2,w*.96,h*.86,'#181a1b'));
   const partners=label((g,w,h)=>title(g,'V O L T A',w/2,h/2,w*.921,h*.78,'#f3f4f7'));
-  const key=spline([[-.36,1.63],[.11,1.27],[.46,1.106],[.911,1.074],
-    [1.346,1.45],[1.85,1.821],[2.184,2.268],[2.599,2.016],[2.683,1.936]]);
   for (const s of S) {
-    patch(o,m.carbon,142,21,(u,v)=>{
-      const x=mix(-.396,2.681,u);
-      return skin(x,s*mix(key(x)[0],Math.PI,v),.0011);
-    });
-    patch(o,m.pearl,116,3,(u,v)=>{
-      const x=mix(.304,2.647,u);
-      return skin(x,s*(key(x)[0]-(.016+.068*v)*Math.sin(u*3.13)),.0018);
-    });
     patch(o,mark,30,7,(u,v)=>{
       const x=.804+s*(u-.5)*.472;
       return skin(x,s*mix(1.028,.492,v),.0026);
@@ -290,17 +282,12 @@ export function sidepods(car,m) {
   const mark=label((g,w,h)=>apex(g,w/2,h/2,w*.94,h*.856,'#101319'));
   const alt=label((g,w,h)=>title(g,'V O L T A',w/2,h/2,w*.923,h*.817,'#16181d'));
   for(const s of S) {
-    patch(o,m.orange,113,96,(u,v)=>flank(mix(-1.711,.181,u),v*12,s),true);
-    patch(o,m.carbon,112,32,(u,v)=>{
-      const x=mix(-1.71,.18,u);
+    joined(o,128,u=>{
+      const x=mix(-1.711,.181,u);
       const rise=4.62+1.39/(1+Math.exp(-(x+1.051)*7));
-      return flank(x,mix(rise,11.1,v),s,.002);
-    });
-    patch(o,m.pearl,92,4,(u,v)=>{
-      const x=mix(-1.51,.132,u);
-      const edge=4.57+1.39/(1+Math.exp(-(x+1.051)*7));
-      return flank(x,edge-.206*v*Math.sin(u*3.14),s,.0031);
-    });
+      return [0,rise-.024-.099*Math.sin(u*Math.PI),rise,12];
+    },[[m.orange,58],[m.pearl,2],[m.carbon,52]],
+      (u,t)=>flank(mix(-1.711,.181,u),t,s),true);
     // Carbon gutter on the descending shoulder. The channel narrows at
     // the gearbox, exposing the curved trailing edge of the undercut.
     patch(o,m.carbon,71,14,(u,v)=>{
