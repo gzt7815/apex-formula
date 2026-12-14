@@ -25,8 +25,9 @@ export function techniqueTargets(c) {
 
 export class DrivingData {
   constructor(game) {
-    const {training:{plan:p},track,challenge:c,line}=game;
-    const lap=c.id==='lap'||c.id==='race';
+    const {track,challenge:c,line}=game;
+    const p=game.training?.plan??{start:0,length:track.length};
+    const lap=!c||c.id==='lap'||c.id==='race';
     const bends=lap?track.turns:c.turns?track.turns.filter(t=>c.turns.includes(t.label)):[p.turn,p.second].filter(Boolean);
     this.bends=bends.map(turn=>{
       const apex=midpoint(turn),exit=Math.min(turn.end+12,p.start+p.length-1);
@@ -37,7 +38,14 @@ export class DrivingData {
     });
     this.start=p.start;
     this.length=p.length;
-    this.spacing=lap?3:1;
+    this.spacing=lap?2:1;
+    this.drills=!!c;
+    this.lapNumber=c?1:game.lap;
+    this.clockStart=c?0:game.lapStart;
+    this.origin=c?0:(game.lap-1)*track.length;
+    this.presses=[];this.pending=[];this.brakes=[];this.autoStops=[];
+    this.resets=[];this.usingPad=false;this.lastRawBrake=0;
+    this.autoStart=false;this.sources={pad:0,keys:0,coach:0};
     this.samples=[];
     this.up=[];this.down=[];
     this.rejects=0;this.overrev=0;this.jabs=0;
@@ -53,8 +61,39 @@ export class DrivingData {
     this.baseline=p.brakeAt;
   }
   capture(game,input,priorGear,priorRPM,dt) {
-    const {state:s,pose,elapsed:t,distance:d,training:run,rivals}=game;
+    const {state:s,pose,training:run,rivals}=game;
+    const t=game.elapsed-this.clockStart,d=game.distance-this.origin;
     const station=this.start+d;
+    const hand=game.lastCommand;
+    this.sources[hand.source]+=dt;
+    this.endGearbox=game.gearbox;
+    this.usingPad||=hand.source==='pad';
+    this.tracedAssists||=!!(game.assisted || game.demonstrating);
+    this.invalid||=game.invalid||game.hits>0&&!!run;
+    const manual=game.gearbox==='manual';
+    const discrete=(reason,extra={})=>({at:station,t,gear:priorGear,rpm:priorRPM,
+      speed:s.speed,hand:{...hand},reason,...extra});
+    const recording=d>=this.path-.1 && d>=0;
+    // Timestamp the driver's brake application separately from pedal build-up.
+    if(recording&&hand.lt>=.12 && this.lastRawBrake<.12 && this.brakes.length<320){
+      if(!this.brakes.length || t-this.brakes.at(-1).t>.22)
+        this.brakes.push(discrete('pedal'));
+    }
+    this.lastRawBrake=hand.lt;
+    const automatic=Math.max(s.aids.autoBrake,game.lesson==='follow'?input.brake??0:0);
+    const assisted=automatic>.12 && automatic>hand.lt+.03;
+    if(recording && assisted && !this.autoStart && this.autoStops.length<320 &&
+       (!this.autoStops.length||t-this.autoStops.at(-1).t>.5))this.autoStops.push(discrete('auto'));
+    this.autoStart=assisted;
+    if(d<this.path-3&&!this.reversed){this.reversed=true;this.resets.push(this.start+this.path);}
+    if(!manual||input.upshift)for(const q of this.pending.splice(0))q.status='cancelled';
+    while(this.pending.length&&t-this.pending[0].t>.34)this.pending.shift().status='expired';
+    if(recording && manual && input.downshift && !input.upshift && this.presses.length<320){
+      const target=Math.max(1,priorGear-1-this.pending.length);
+      const press=discrete('paddle',{target,status:'waiting',estimated:roadRPM(target,s.speed)});
+      this.presses.push(press);
+      this.pending.push(press);
+    }
     const speed=s.speed, gas=s.throttle, brake=s.brake;
     const slip=Math.abs(s.sideslip)*radians,steer=s.steerAngle*radians;
     if((input.brake??0)>.14 && brake>.10) {
@@ -66,13 +105,22 @@ export class DrivingData {
       this.lastBrake=t;
       this.prevBraking=true;
     } else if(brake<.05)this.prevBraking=false;
-    if(s.aids.autoBrake>.12 && s.aids.autoBrake>(input.brake??0)+.01)this.autoTime+=dt;
+    if(assisted)this.autoTime+=dt;
     if((input.brake??0)>.25 && (input.throttle??0)>.5)this.pedalOverlap+=dt;
     if(s.gear!==priorGear) {
       const array=s.gear>priorGear?this.up:this.down;
-      if(array.length<320)array.push({at:station,t,rpm:priorRPM,gear:s.gear,gas,brake,speed});
+      if(array.length<320 && recording)array.push({at:station,t,rpm:priorRPM,gear:s.gear,gas,brake,speed,manual,hand:{...hand}});
+      if(s.gear<priorGear && this.pending.length){
+        const press=this.pending.shift();
+        Object.assign(press,{status:'engaged',engaged:station,delay:t-press.t,target:s.gear});
+      }
     }
-    if(s.shiftRejected && input.downshift && priorGear>1)this.rejects++;
+    if(s.shiftRejected && this.pending.length){
+      const press=this.pending.shift();
+      press.status=priorGear<=1?'bottom':'rejected';
+      if(priorGear>1)this.rejects++;
+    }
+    while(this.pending.length>s.downQueue.length)this.pending.pop().status='cancelled';
     if(s.rpm>CAR.cutRPM-100 && gas>.68 && s.gear<8)this.overrev+=dt;
     if(gas<.4 && this.up.length<2)this.throttleCut+=dt;
     this.linePeak=Math.max(this.linePeak,Math.abs(pose.offset));
@@ -93,7 +141,7 @@ export class DrivingData {
       if(Math.abs(leader.offset)<1.3)this.aligned+=dt;
       if(s.tow>.2 && Math.abs(leader.offset)<1.3 && speed>28)this.inWake+=dt;
       this.nearest=Math.min(this.nearest,leader.gap);
-      this.peakGapError=Math.max(this.peakGapError,Math.abs(leader.gap-run.plan.leadGap));
+      this.peakGapError=Math.max(this.peakGapError,Math.abs(leader.gap-(run?.plan.leadGap??0)));
       this.maxClosing=Math.max(this.maxClosing,Math.abs(leader.speed-speed));
     }
     if(rivals && Math.abs(rivals.targetGap)<5.8)this.zipped=Math.min(this.zipped,Math.abs(rivals.targetOffset));
@@ -128,19 +176,22 @@ export class DrivingData {
     const index=Math.floor(Math.max(0,d)/this.spacing);
     if((this.samples.length===0 || advanced && index>=this.samples.length) && d<=this.length+2){
       const row={d:Math.max(0,d),t,v:speed*3.6,g:gas,b:brake,a:steer,gear:s.gear,
-        offset:pose.offset,auto:s.aids.autoBrake>.1,hand:{...game.lastCommand},rpm:s.rpm,
-        tc:!!s.aids.tcActive,follow:game.lesson==='follow',manual:game.gearbox==='manual'};
+        offset:pose.offset,auto:assisted,hand:{...game.lastCommand},rpm:s.rpm,
+        tc:!!s.aids.tcActive,follow:game.lesson==='follow',manual};
       this.samples.push(row);
     }
-    this.path=Math.max(this.path,d);
+    this.path=Math.min(this.length,Math.max(this.path,d));
+    this.elapsed=t;
   }
 }
 
 export function atDistance(data,d) {
   const rows=data?.samples;
   if(!rows?.length || d<0 || d>data.path+data.spacing*.55)return null;
-  const i=clamp(Math.round(d/data.spacing),0,rows.length-1);
-  return rows[i];
+  // Also works across a rolling start, the lap seam and stalled samples.
+  let lo=0,hi=rows.length-1;
+  while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].d<d)lo=mid+1;else hi=mid;}
+  return lo>0 && d-rows[lo-1].d<rows[lo].d-d?rows[lo-1]:rows[lo];
 }
 
 // Context-sensitive advice takes precedence over the generic lesson cue.

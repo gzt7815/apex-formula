@@ -120,6 +120,8 @@ export class DrivingSession {
     this.started=false;
     this.hits=0;
     this.pose=this.track.at(drill?.start??0);
+    this.lapData=drill?null:new DrivingData(this);
+    this.lastData=null;
     if(drill){
       Object.assign(this.state,{x:this.pose.x,y:this.pose.y,heading:this.pose.heading});
       if(this.challenge.id==='energy-deploy')this.state.charge=.65;
@@ -173,6 +175,10 @@ export class DrivingSession {
     this.pose=this.track.at(q.d);
     this.resetPresentation();
     this.invalid ||= this.started;
+    if(this.started&&this.lapData){
+      this.lapData.resets.push(this.pose.d);
+      this.lapData.invalid=true;
+    }
   }
   sample() {
     const {track,road,pose:p,state:s}=this;
@@ -302,7 +308,7 @@ export class DrivingSession {
     if(state.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+(w.front?.1525:.2025))) this.invalid=true;
     this.training?.step({pose:this.pose,state,input,elapsed:this.elapsed,distance:this.distance,
       dt:DT,priorGear,priorRPM,priorDrs,drsPressed,manual:this.gearbox==='manual',autoWing:this.car.assists.drs,invalid:this.invalid,hits:this.hits,field:this.rivals});
-    this.telemetry?.capture(this,input,priorGear,priorRPM,DT);
+    (this.telemetry??this.lapData).capture(this,input,priorGear,priorRPM,DT);
     // Unwrapped signed travel prevents reverse crossings or repeated resets
     // near the timing line from granting a lap or refreshing energy quotas.
     if(this.distance>=this.lap*track.length-1e-7 && delta>0) {
@@ -311,6 +317,12 @@ export class DrivingSession {
       this.lapStart=this.elapsed;
       this.invalid=this.assisted;
       this.lap++;
+      if(!this.training){
+        this.lastData=this.lapData;
+        this.lastData.finished=true;
+        this.lastData.valid=this.last.valid;
+        this.lapData=new DrivingData(this);
+      }
     }
   }
 }

@@ -188,7 +188,7 @@ function start(input,config){
   const benchmark=coachRun(session);
   const panel=liveController(input,session,profile);
   function flipPad(){hud.message(panel.toggle()?'手柄模型已显示':'手柄模型已隐藏',1.3);}
-  let lastReview=null,demoRate=1;
+  let lastReview=null,replay=null,demoRate=1;
   function cycleSpeed(){
     demoRate=demoRate===1?.5:demoRate===.5?.25:1;
     write('demo-speed',demoRate+'×');
@@ -223,6 +223,7 @@ function start(input,config){
     if(on && sample) advance();
     clear();paused=on;
     $('menu').hidden=!on;
+    $('review-open').hidden=!!session.training||!session.lastData&&session.lapData.path<2;
     if(!on) {
       contextNotice.hidden=true;
       if(sound)audio.unlock();
@@ -270,11 +271,44 @@ function start(input,config){
   $('academy-menu-demo').hidden=!config.challenge;
   $('academy-menu-demo').onclick=()=>replayAcademyDemo();
   function setResult(open){
-    if(open)panel.hideForReport();else panel.resume();
+    if(open)panel.hideForReport();
+    else {replay?.stop();replay=null;benchmark.cancel();panel.resume();}
     const overlay=$('academy-result');
     overlay.hidden=!open;
     for(const el of $('hud').children)if(el!==overlay)el.inert=open;
   }
+  function openStint(m){
+    if(!m?.samples.length||session.training||!paused)return;
+    replay?.stop();replay=null;
+    const report=trainingReport={m};
+    setResult(true);
+    $('review-loading').hidden=false;$('review-data').hidden=true;
+    $('review-switch').hidden=!session.lastData||session.lapData.path<2;
+    for(const id of ['academy-next','academy-retry','academy-return','academy-replay'])$(id).hidden=true;
+    $('review-current').setAttribute('aria-pressed',String(m===session.lapData));
+    $('review-last').setAttribute('aria-pressed',String(m===session.lastData));
+    $('review-close').hidden=false;
+    write('academy-result-title','跑后复盘');
+    write('academy-result-copy','第 '+m.lapNumber+' 圈　·　'+(m.finished?'完整圈':'已行驶 '+Math.round(m.path)+' m')+
+      '　·　'+stamp(m.elapsed)+(m.invalid?'　·　不计成绩':''));
+    $('academy-result').scrollTop=0;
+    $('review-close').focus({preventScroll:true});
+    benchmark.get(m).then(ref=>{
+      if(trainingReport!==report)return;
+      replay=showReview(session,ref,null,panel,m);
+      $('event-own').focus({preventScroll:true});
+    });
+  }
+  function exitReview(){
+    if(replay?.back())return;
+    if(session.training){home(config.challenge.id);return;}
+    trainingReport=null;setResult(false);
+    $('review-open').focus({preventScroll:true});
+  }
+  $('review-open').onclick=()=>openStint(session.lastData??session.lapData);
+  $('review-current').onclick=()=>openStint(session.lapData);
+  $('review-last').onclick=()=>openStint(session.lastData);
+  $('review-close').onclick=exitReview;
   function resetTraining(){
     trainingReport=null;lastSteer=0;
     // A skipped demo should only lock out inputs already held at handover.
@@ -386,7 +420,8 @@ function start(input,config){
     $('academy-result').scrollTop=0;
     benchmark.get().then(ref=>{
       if(trainingReport!==report)return;
-      lastReview=showReview(session,ref,lastReview,panel);
+      replay=showReview(session,ref,lastReview,panel);
+      lastReview=replay.score;
     });
     if(report.ok){
       try {
@@ -440,8 +475,13 @@ function start(input,config){
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey) return;
     if(trainingReport){
-      if(e.code==='Escape')home(config.challenge?.id);
-      else input.arrow(e,$('academy-result'),$('academy-retry'));
+      if(e.repeat && !e.code.startsWith('Arrow'))return;
+      if(e.code==='Escape')exitReview();
+      else if(e.code==='KeyV')replay?.playback();
+      else if(e.code==='KeyQ'||e.code==='KeyE')replay?.step(e.code==='KeyQ'?-1:1);
+      else if(e.code==='KeyX')replay?.swap();
+      else if(e.code==='KeyH')replay?.togglePad();
+      else input.arrow(e,$('academy-result'),$(session.training?'academy-retry':'review-close'));
       return;
     }
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
@@ -491,11 +531,10 @@ function start(input,config){
     const pad=input.poll();
     if(trainingReport){
       if(input.active){
-        if(input.press(4)||input.press(5)){
-          const c=$('trace-cursor');
-          c.value=Number(c.value)+(input.press(4)?-1:1)*Math.max(1,Math.round(c.max/60));
-          c.oninput?.();
-        }else input.navigate($('academy-result'),$('academy-retry'),()=>home(config.challenge?.id));
+        if(input.press(4)||input.press(5))replay?.step(input.press(4)?-1:1);
+        else if(input.press(2))replay?.swap();
+        else if(input.press(3))replay?.playback();
+        else input.navigate($('academy-result'),$(session.training?'academy-retry':'review-close'),exitReview);
       }
       return;
     }
@@ -596,22 +635,23 @@ function start(input,config){
     advance();
     // A busy multisample resolve can delay requestAnimationFrame. Keep
     // short-lived exit cues and paddle feedback on the input clock too.
-    if(!paused && session.started && !academyDemo?.finished && performance.now()-lastHud>=50) {
+    if(!trainingReport && !paused && session.started && !academyDemo?.finished && performance.now()-lastHud>=50) {
       hud.update();updateTraining();
       lastHud=performance.now();
     }
   },12);
   function frame(now) {
     advance();
-    if(!paused && !trainingReport)panel.live();
-    if(!view.lost?.() && (dirty || (!paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready()))) {
+    if(trainingReport)replay?.tick(input);
+    else if(!paused)panel.live();
+    if(!view.lost?.() && (dirty || (!trainingReport && !paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready()))) {
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
       view.draw(session,mode,dt,dirty,session.rivals);
       dirty=gridRedraw=false;
       $('loading')?.remove();$('hud').hidden=false;
       hud.update();updateTraining();lastHud=performance.now();
-    } else if(!paused && session.started && !academyDemo?.finished) {
+    } else if(!trainingReport && !paused && session.started && !academyDemo?.finished) {
       // Gear, rev lights and turn cues must never wait for the GPU fence.
       hud.update();updateTraining();lastHud=performance.now();
     }

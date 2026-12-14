@@ -72,6 +72,7 @@ export function liveController(input,session,profile) {
     toggle(){override=!active();live(true);return active();},
     hideForReport(){review=true;dock.hidden=true;},
     resume(){review=false;live(true);},
+    get reviewVisible(){return override??profile.pad!=='off';},
     replay(v,label){
       const parent=$('review-pad');
       parent.hidden=override===false || (override==null && profile.pad==='off') || !v;
