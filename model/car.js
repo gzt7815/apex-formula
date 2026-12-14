@@ -61,6 +61,9 @@ export function createCar({driving=false,vehicle}={}) {
   if(vehicle) {
     const rear=car.getObjectByName('Single-pylon rear wing & DRS');
     // Change chord around the pylon, keeping the wheelbase unchanged.
+    const front=car.getObjectByName('Swept front wing & adjusters');
+    front.scale.x=vehicle.nose??1;
+    front.position.x=2.38*(1-front.scale.x);
     rear.scale.x=vehicle.wing;
     rear.position.x=-2.52*(1-vehicle.wing);
     car.getObjectByName('Overbite sidepod intakes and downwash channels').scale.z=vehicle.pod;

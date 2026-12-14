@@ -146,7 +146,7 @@ function instruments(session,input) {
     $('prompt').hidden=session.started || !!session.feedback.current || session.lesson!=='free';
     coach();
     if(session.challenge)$('call').hidden=true;
-    write('details',session.vehicle.name+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+s.fuel.toFixed(1)+' kg');
+    write('details',session.vehicle.name+(session.vehicle.custom?' · 自定义调校':'')+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+s.fuel.toFixed(1)+' kg');
   }
   return {update,message};
 }

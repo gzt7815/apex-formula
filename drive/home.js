@@ -10,6 +10,7 @@ import {techniqueTargets} from '../src/coach-data.js';
 
 import {readProfile,drivingAids} from '../src/preferences.js';
 import {preferences} from './settings.js';
+import {setupDesk} from './tuning.js';
 export const cycle=(obj,key)=>{
   const list=Object.keys(obj);
   return list[(list.indexOf(key)+1)%list.length];
@@ -102,6 +103,12 @@ export function lobby(input,start) {
   let car=garage.find(v=>v.id===params.get('car'))??garage[0];
   let track=venue(venues.find(v=>v.id===params.get('track'))?.id??venues[0].id);
   let lesson=Object.hasOwn(lessons,params.get('activity'))?params.get('activity'):'free';
+  const desk=setupDesk((chosen,saved)=>{
+    car=chosen;
+    show('garage',$('car-apply'));
+    $('tune-status').hidden=false;
+    $('tune-status').textContent=saved?'调校已保存到本机，已选用此车':'未能保存到浏览器，调校仅本次有效';
+  });
   const ride=params.get('drive')==='1';
   if(params.has('drive')){
     const clean=new URL(location.href);
@@ -112,7 +119,7 @@ export function lobby(input,start) {
     home.remove();
     loading.hidden=false;
     loading.textContent='正在载入'+course.name+'…';
-    start({car,track:course,freeTrack:track.id,mode:profile.mode,profile,challenge,
+    start({car:desk.configured(car,course),track:course,freeTrack:track.id,mode:profile.mode,profile,challenge,
       lesson:challenge?'coach':lesson,activity:lesson,handoff});
   }
   if(requested&&ride){
@@ -129,23 +136,29 @@ export function lobby(input,start) {
   let page='',parent='drive',previewCar=car;
   const nav=[...$('sections').children];
   const maps=new Map(tracks.map(t=>[t.id,courseMap(t)]));
-  const headings={drive:'驾驶大厅',school:'驾驶学院',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶模式'};
+  const headings={tuning:'车辆调校',drive:'驾驶大厅',school:'驾驶学院',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶模式'};
   const press=(b,value)=>b.setAttribute('aria-pressed',String(value));
   function button(parent,text,fn){
     const b=document.createElement('button');
     b.innerHTML=text;b.onclick=fn;
     $(parent).append(b);return b;
   }
+  const tuneTrack=()=>parent==='school'?byId(selection.venue):track;
+  let drawn='';
   function chooseCar(v){
-    const changed=previewCar!==v||!$('modelName').textContent;
+    const course=page==='garage'||page==='tuning'?tuneTrack():page==='school'?byId(selection.venue):track;
+    const tuned=desk.configured(v,course);
+    const appearance=[tuned.id,tuned.wing,tuned.nose].join('/');
+    $('tune-type').textContent=(tuned.custom?'自定义':'原厂')+'　↗';
+    $('tune-status').hidden=true;
     previewCar=v;
     home.style.setProperty('--team',v.accent);
     $('modelName').textContent=v.name;
     $('carNumber').textContent=v.number;
-    $('team-name').textContent='FORMULA   /   '+v.role;
+    $('team-name').textContent='FORMULA   /   '+v.role+(tuned.custom?'　·　自定义调校':'');
     $('carNote').textContent=v.note;
     for(const b of $('cars').children)press(b,b.dataset.car===v.id);
-    if(changed)view.show(v);
+    if(drawn!==appearance){view.show(tuned);drawn=appearance;}
   }
   garage.forEach(v=>{
     const b=button('cars','<strong>'+v.name+'</strong><small>'+v.role+'</small>',()=>chooseCar(v));
@@ -216,22 +229,24 @@ export function lobby(input,start) {
     if(page==='drive')return $('launch');
     if(page==='school')return $('academy-launch');
     if(page==='garage')return $('car-apply');
+    if(page==='tuning')return $('tune-groups').querySelector('[aria-pressed=true]');
     if(page==='settings')return $('settings-nav').querySelector('[aria-pressed=true]');
     return $(page).querySelector('[aria-pressed=true]');
   }
   function show(id,focus){
-    if(id==='garage'&&page!=='garage')parent=(page==='school'||page==='settings'&&parent==='school')?'school':'drive';
+    if(id==='garage'&&page!=='garage'&&page!=='tuning')parent=(page==='school'||page==='settings'&&parent==='school')?'school':'drive';
     if(id==='settings'&&page!=='settings')parent=page==='school'?'school':'drive';
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
     document.title='APEX Formula · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
-    for(const b of nav)press(b,b.dataset.page===(id==='tracks'||id==='lessons'?'drive':id));
+    for(const b of nav)press(b,b.dataset.page===(id==='tuning'?'garage':id==='tracks'||id==='lessons'?'drive':id));
     if(id==='school'){
       $('school-car').textContent=car.name+'　更换赛车 ↗';
       showGroup(group);
     }
-    chooseCar(car);
+    if(id==='tuning')desk.open(previewCar,tuneTrack());
+    else chooseCar(id==='garage'&&focus===$('tune-open')?previewCar:car);
     home.scrollTop=0;
     input.change();
     const target=focus??(id==='garage'?$('cars').querySelector('[aria-pressed=true]'):
@@ -242,6 +257,7 @@ export function lobby(input,start) {
     }
   }
   function back(){
+    if(page==='tuning'){show('garage',$('tune-open'));return;}
     if(page==='tracks'||page==='lessons')show('drive',$(page==='tracks'?'track-open':'lesson-open'));
     else if(page==='garage'||page==='settings')show(parent,$(page==='garage'?(parent==='school'?'school-car':'choose-car'):'settings-open'));
     else if(page!=='drive')show('drive',$('academy-open'));
@@ -251,6 +267,7 @@ export function lobby(input,start) {
   $('track-open').onclick=()=>show('tracks');
   $('lesson-open').onclick=()=>show('lessons');
   $('choose-car').onclick=$('school-car').onclick=()=>show('garage');
+  $('tune-open').onclick=()=>show('tuning');
   $('car-apply').onclick=()=>{car=previewCar;back();};
   $('gallery').onclick=()=>{location.hash='showroom';};
   input.change=()=>{
@@ -258,6 +275,7 @@ export function lobby(input,start) {
     $('device').textContent=input.driver.unsupported?'请切到 XInput':input.active?'手柄已连接':matchMedia('(pointer:coarse)').matches?'触控':'键盘 / 鼠标';
     $('goKey').textContent=$('learnKey').textContent=k.go+'　→';
     $('homeHelp').textContent=input.active?'左摇杆 选择　'+k.go+' 确认　'+k.back+' 返回　'+k.down+' / '+k.up+' 切页':'方向键 选择　Enter 确认　Esc 返回';
+    if(page==='tuning')$('homeHelp').textContent=input.active?'上下选择　左右调整　LB / RB 切换分类　B 返回':'↑ ↓ 选择　← → 调整　Esc 返回车库';
     $('pit-context').textContent=page==='school'?'教练示范不计成绩':page==='drive'?'APEX　/　个人练习':headings[page];
     settings.keys();
     if(page==='school')selectChallenge(selection);
@@ -272,6 +290,7 @@ export function lobby(input,start) {
     if(!input.active)return;
     if(input.press(9)&&['drive','school'].includes(page)){primary().click();return;}
     if(input.press(4)||input.press(5)){
+      if(page==='tuning'){desk.page(input.press(4)?-1:1);return;}
       const i=nav.findIndex(b=>b.getAttribute('aria-pressed')==='true');
       nav[(i+nav.length+(input.press(4)?-1:1))%nav.length].click();
       return;

@@ -217,7 +217,7 @@ test('同初速、同刹车，两次连续降挡的转速与后轴反拖对照',
   assert.equal(CAR.gearKph.length,8);
 });
 
-test('五级辅助与独立开关，三辆车的气动及制动设定生效',()=>{
+test('五级辅助与独立开关，六辆车的气动及制动设定生效',()=>{
   for(const mode of Object.keys(levels)) {
     const game=new DrivingSession(mode);
     const value=!game.car.assists.abs;

@@ -12,7 +12,7 @@ try {
   await page.waitForSelector('#home');
   const trackIds=await page.locator('#tracks button').evaluateAll(buttons=>buttons.map(b=>b.dataset.track));
   assert.deepEqual(trackIds,['yunling','shanghai','monza','spielberg','silverstone','spa','interlagos']);
-  assert.equal(await page.locator('#cars button').count(),3);
+  assert.equal(await page.locator('#cars button').count(),6);
   assert.ok(await page.locator('#launch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
   const orange=async selector=>{
     const target=page.locator(selector);

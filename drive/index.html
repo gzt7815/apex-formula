@@ -48,8 +48,32 @@
     <aside id="fleet" data-screen="garage" aria-label="更换赛车" hidden>
       <div class="eyebrow">GARAGE　 /　 车辆选择</div>
       <div id="cars" aria-label="选择赛车"></div>
+      <button id="tune-open">车辆调校 <span id="tune-type">原厂　↗</span></button>
+      <small id="tune-status" hidden></small>
       <button id="car-apply" class="ignite">使用这辆车 <span>→</span></button>
     </aside>
+    <article id="tuning" class="full-page" data-screen="tuning" hidden>
+      <div class="pit-title">
+        <div><div class="eyebrow">GARAGE　 /　 <span id="tune-identity"></span></div><h2>车辆调校</h2></div>
+        <button class="pit-back">←　返回车库</button>
+      </div>
+      <div id="tune-layout">
+        <div id="tune-side">
+          <div id="tune-count"></div>
+          <div id="tune-groups" aria-label="调校分类"></div>
+          <p id="tune-note"></p>
+        </div>
+        <div id="tune-main">
+          <div id="tune-presets" aria-label="以原厂设定为基础的预设"></div>
+          <div id="tune-fields"></div>
+          <div id="tune-actions">
+            <small id="tune-save-state"></small>
+            <button id="tune-undo">撤销调整</button>
+            <button id="tune-save" class="ignite">应用并选车 <span>→</span></button>
+          </div>
+        </div>
+      </div>
+    </article>
     <article id="track-picker" class="full-page" data-screen="tracks" hidden>
       <div class="pit-title"><div><div class="eyebrow">CIRCUITS</div><h2>选择赛道</h2></div><button class="pit-back">←　返回大厅</button></div>
       <div id="tracks"></div>
