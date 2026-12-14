@@ -3,6 +3,7 @@ import { apex, texture, title } from '../model/parts/studio.js';
 import { HALF } from '../src/circuit.js';
 import { protection } from '../src/barriers.js';
 import { foliage, ground, seated, spectators } from './landscape.js';
+import { landscapeFloor, shoulderLimit } from '../src/terrain.js';
 import { gantry, landmarks, livery, occupied } from './landmarks.js';
 
 const tau=Math.PI*2;
@@ -359,12 +360,12 @@ export function buildScenery(scene,track) {
   const solid=mat(null),road=mat(asphalt(rng),{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),grass=mat(verge(rng));
   ground(scene,track,Batch,grass);
   const leaves=mat(foliage(track.id,randomSource(909)),{alphaTest:.48,alphaToCoverage:true});
+  const floor=landscapeFloor(track);
   if(track.line) {
-    // A continuous ground plane below the lowest point of the survey.
-    const ground=new T.Mesh(new T.PlaneGeometry(7600,7600),new T.MeshBasicMaterial({color:'#688743'}));
-    ground.rotation.x=-Math.PI/2;
-    ground.position.y=-9;
-    scene.add(ground);
+    // Fill distant gaps from below the entire survey, including banked edges.
+    const base=new T.PlaneGeometry(7600,7600);
+    base.rotateX(-Math.PI/2).translate(0,floor,0);
+    scene.add(new T.Mesh(base,new T.MeshBasicMaterial({color:'#688743'})));
   }
   const ads=mat(billboard()),stones=mat(gravelBed(randomSource(718)));
   const fence=mat(meshFence(),{transparent:true,depthWrite:false});
@@ -454,14 +455,20 @@ export function buildScenery(scene,track) {
         if(track.line) {
           // Close the subgrade directly below the roadside, where the
           // clearance check prevents it crossing an adjacent stretch.
-          terrain.quad(loc(q,side*w,-.06),loc(r,side*v,-.06),
-            loc(r,side*v,-10-r.z),loc(q,side*w,-10-q.z),'#597540',1,3);
+          const qa=loc(q,side*w,-.06),ra=loc(r,side*v,-.06);
+          terrain.quad(qa,ra,[ra[0],floor-.15,ra[2]],[qa[0],floor-.15,qa[2]],'#597540',1,3);
         }
         if(!gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
           // Do not extrude tall skirts through a neighbouring hairpin.
           const bankHeight=d=>track.line?-2:6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
           const near=bankHeight(d),far=bankHeight(d+scale);
-          terrain.quad(loc(q,side*w,-.1),loc(r,side*v,-.1),loc(r,side*45,far),loc(q,side*45,near),'#85a34e',3,(i+1)/4,0,i/4);
+          const shoulder=shoulderLimit(track,d,side,w),nextShoulder=shoulderLimit(track,d+scale,side,v);
+          const a=loc(q,side*w,-.1),b=loc(r,side*v,-.1);
+          // Where the shoulder ends at the wall, share its edge instead of
+          // collapsing onto a vertical strip above the neighbouring lane.
+          if(shoulder>w+.02 || nextShoulder>v+.02)
+            terrain.quad(a,b,nextShoulder>v+.02?loc(r,side*nextShoulder,far):b,
+              shoulder>w+.02?loc(q,side*shoulder,near):a,'#85a34e',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
           if(!occupied(track.id,d,side)){
             if(rng()<(track.id==='shanghai'?.115:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w);

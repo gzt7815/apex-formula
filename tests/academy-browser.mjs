@@ -1,13 +1,28 @@
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
 import assert from 'node:assert/strict';
+import {venue} from '../src/venues.js';
+import {landscapeFloor} from '../src/terrain.js';
 
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
 const errors=[];
-async function trainingPage({fallback=false,mobile=false}={}){
+async function trainingPage({fallback=false,mobile=false,captureFloor=false}={}){
   const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1000,height:690},hasTouch:mobile});
   p.on('pageerror',e=>errors.push(e.message));
-  await p.addInitScript(({fallback})=>{
+  await p.addInitScript(({fallback,captureFloor})=>{
+    if(captureFloor){
+      // Read the actual vertex positions submitted to WebGL, without
+      // replacing the page bundle or adding production debug endpoints.
+      window.landscapePlane=[];
+      const original=WebGL2RenderingContext.prototype.bufferData;
+      WebGL2RenderingContext.prototype.bufferData=function(target,src,...args){
+        if(target===this.ARRAY_BUFFER && src instanceof Float32Array && src.length===12 &&
+            [0,3,6,9].every(i=>Math.abs(src[i])===3800 && Math.abs(src[i+2])===3800)){
+          window.landscapePlane.push([src[1],src[4],src[7],src[10]]);
+        }
+        return original.call(this,target,src,...args);
+      };
+    }
     if(fallback){
       const base=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(type,...args){
@@ -20,7 +35,7 @@ async function trainingPage({fallback=false,mobile=false}={}){
       index:0,id:'Xbox Standard',mapping:'standard',connected:true,axes:[0,0],
       buttons:Array.from({length:17},(_,i)=>({value:i===7?throttle:0,pressed:i===7&&throttle>.5}))
     }]:[]});
-  },{fallback});
+  },{fallback,captureFloor});
   await openSite(p);
   await p.waitForSelector('#home');
   await p.locator('#academy-open').click();
@@ -161,13 +176,20 @@ try {
     ['stowe','Stowe','银石',false],['senna-s','塞纳 S 弯','英特拉格斯',true],
     ['eau-rouge','Eau Rouge','斯帕',false],['shanghai-spiral','上海螺旋弯','上海',true]
   ]){
-    const corner=await trainingPage({mobile,fallback:mobile});
+    const corner=await trainingPage({mobile,fallback:mobile,captureFloor:id==='eau-rouge'});
     assert.equal(await corner.locator('#academy-groups button').count(),4);
     await choose(corner,id,'iconic');
     assert.ok((await corner.textContent('#academy-screen-title')).includes(label));
     assert.ok((await corner.textContent('#track')).includes(place));
     assert.equal(await corner.getAttribute('#road','data-rivals'),'0');
     assert.equal(await corner.getAttribute('#road','data-renderer'),mobile?'plan':'3d');
+    if(id==='eau-rouge'){
+      const floor=landscapeFloor(venue('spa'));
+      await corner.waitForFunction(()=>window.landscapePlane?.length>0,{},{timeout:8000});
+      const planes=await corner.evaluate(()=>window.landscapePlane);
+      assert.ok(planes.every(y=>y.length===4 && y.every(value=>value===floor)),JSON.stringify(planes));
+      console.log('Official Spa GPU terrain plane:',floor,'m; live Eau Rouge rolling start');
+    }
     assert.ok(Number(await corner.textContent('#speed'))>85);
     await corner.keyboard.down('w');
     try{
