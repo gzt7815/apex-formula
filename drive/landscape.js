@@ -2,6 +2,7 @@ import {Color} from 'three';
 import {relief,sceneryHeight} from '../src/relief.js';
 import {texture} from '../model/parts/studio.js';
 import {unit} from '../src/spec.js';
+import { along,within } from '../src/surroundings.js';
 
 // Seated figures share an alpha-tested sheet. Render them on the actual
 // terraces to keep parallax and aisles visible from the driver's seat.
@@ -97,9 +98,39 @@ export function foliage(id,random) {
   });
 }
 
+// Cut a shallow shelf under each closed water polygon. Hold one common
+// level across the lake and ease the bank into the existing terrain. Only
+// lower the field, preserving the clearance below the racing surface.
+function banks(plan,field,a,b,nx,ny,step){
+  if(!plan)return;
+  for(const lake of plan.water){
+    const i1=Math.max(0,Math.floor((lake.west-a)/step)-2),i2=Math.min(nx-1,Math.ceil((lake.east-a)/step)+2);
+    const j1=Math.max(0,Math.floor((lake.south-b)/step)-2),j2=Math.min(ny-1,Math.ceil((lake.north-b)/step)+2);
+    const edge=new Set();
+    let p=lake.pts.at(-1);
+    for(const q of lake.pts){
+      along(p,q,step/4,(x,y)=>{
+        const i=Math.floor((x-a)/step),j=Math.floor((y-b)/step);
+        for(let v=j-1;v<=j+2;v++)for(let u=i-1;u<=i+2;u++){
+          if(u>=i1&&v>=j1&&u<=i2&&v<=j2)edge.add(field[v*nx+u]);
+        }
+      });
+      p=q;
+    }
+    if(!edge.size)continue;
+    const levels=[...edge].map(f=>f.pt[1]).sort((x,y)=>x-y);
+    const z=levels[Math.floor(levels.length*.3)]-.12;
+    lake.level=z;
+    for(let j=j1;j<=j2;j++)for(let i=i1;i<=i2;i++){
+      const f=field[j*nx+i];
+      if(edge.has(f)||within(f.x,f.y,lake))f.pt[1]=Math.min(f.pt[1],z-.14);
+    }
+  }
+}
+
 // Fill the terrain between stretches of track using the same sampled grades.
 // Roadside geometry takes precedence within the paved and braking areas.
-export function ground(scene,track,Batch,material) {
+export function ground(scene,track,Batch,material,plan) {
   if(!track.line) return;
   const mountain=track.id==='spielberg',park=track.id==='monza',step=14,site=relief(track);
   const turf=new Color();
@@ -126,6 +157,7 @@ export function ground(scene,track,Batch,material) {
     }
   }
   for(const f of field)f.pt=[f.x,sceneryHeight(site,f),-f.y];
+  banks(plan,field,a,b,nx,ny,step);
   // Shared edge vertices keep the same elevation and UV phase. A single
   // circuit-wide mesh would submit the entire terrain even to a small mirror.
   const size=20;
@@ -137,7 +169,7 @@ export function ground(scene,track,Batch,material) {
       const slope=unit(.5-grade*1.35);
       const color=park?'#537044':mountain?'#8ca052':track.id==='spa'?'#64834a':
         track.id==='silverstone'?'#97a75c':'#8fa962';
-      turf.set(color).multiplyScalar(.75+slope*.46+.047*Math.sin(i*.7+j*.11));
+      turf.set(plan?.wooded(field[k].x,field[k].y)?'#495e39':color).multiplyScalar(.75+slope*.46+.047*Math.sin(i*.7+j*.11));
       batch.quad(pt(0),pt(1),pt(nx+1),pt(nx),turf,2,2);
     }
     batch.mesh(scene,material);

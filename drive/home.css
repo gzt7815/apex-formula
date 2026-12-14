@@ -23,6 +23,10 @@ body[data-controller=pad] :is(#home,#menu,#academy-result,#academy-demo) :is(but
 #device,.pit-footer,.pit-meta,.full-page>small,#track-note,#lesson-open span,.hero-actions button span{color:var(--muted);font:550 clamp(12px,.85vw,15px)/1.5 system-ui}
 .pit-footer{min-height:clamp(46px,7vh,76px);border-top:1px solid var(--hair);gap:12px;letter-spacing:.02em}
 #pit-context{color:#8392a4}
+.map-credit{color:#afbfce;text-underline-offset:3px}
+.pit-footer .map-credit{font-size:12px;letter-spacing:normal}
+.pit-footer #homeHelp{flex:1}
+@media(max-width:1024px){.pit-footer .map-credit{display:none}}
 #pit-content{flex:1;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) clamp(330px,29vw,505px);padding-block:clamp(18px,3vh,72px);gap:clamp(32px,6vw,120px)}
 .eyebrow{gap:10px;font:650 clamp(11px,.86vw,15px)/1.35 system-ui;letter-spacing:.14em;color:#9fb0c3}
 .eyebrow i{width:21px;height:10px;transform:skewX(-24deg);background:repeating-linear-gradient(90deg,var(--team,#ff7839) 0 5px,transparent 5px 8px)}

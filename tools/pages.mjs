@@ -9,6 +9,7 @@ const credits=await Promise.all(['three','@fontsource/rajdhani','@fontsource/bar
   .map(name=>read('node_modules/'+name+'/LICENSE')));
 credits.push(await read('ROUTES-LICENSE.md'));
 credits.push(await read('TERRAIN-LICENSE.md'));
+credits.push(await read('PLACES-LICENSE.md'));
 credits.push(await read('src/width-license.txt'));
 const studio=(await read('model/index.html')).split('<body>')[1].split('<script>')[0];
 const css=await read('model/style.css');

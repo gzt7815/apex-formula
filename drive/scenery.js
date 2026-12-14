@@ -5,6 +5,8 @@ import { HALF } from '../src/circuit.js';
 import { protection } from '../src/barriers.js';
 import { foliage, ground, spectators } from './landscape.js';
 import { panorama } from './horizon.js';
+import { surroundings } from '../src/surroundings.js';
+import { drawSurroundings } from './venue-world.js';
 import { paddock } from './paddock.js';
 import { drawPitLane } from './pit-road.js';
 import { openPit } from '../src/pit-lane.js';
@@ -268,12 +270,16 @@ function deflect(chunks,track) {
     }
   };
 }
-function grove(b,q,side,rng,track,w,light,depth=0) {
+function grove(b,q,side,rng,track,w,light,plan,depth=0) {
   const park=track.id==='monza';
   const height=(park?14:track.id==='spa'?15:9)+(park?14:11)*rng(),width=height*(.4+.26*rng());
   const y=side*(w+8+depth+13*rng());
   if(track.line) {
-    const p=track.project(q.x-y*q.s,q.y+y*q.c);
+    const x=q.x-y*q.s,l=q.y+y*q.c;
+    // Preserve close roadside shade, with gaps outside mapped woodland.
+    if(plan&&(plan.paved(x,l)||plan.blocked(x,l,Math.min(13,width))||
+      !plan.wooded(x,l)&&rng()>(park?.72:track.id==='spa'?.38:.16)))return;
+    const p=track.project(x,l);
     if(Math.abs(p.offset)<protection(track,p.d,Math.sign(p.offset)).width+width+1) return;
   }
   const base=track.line?-3:2.3;
@@ -300,8 +306,10 @@ export function buildScenery(scene,track,route) {
   const solid=mat(null),marking=mat(null,light.options);
   const road=mat(asphalt(rng),{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
   const turfMap=verge(rng),grass=mat(turfMap,light.options);
-  ground(scene,track,Batch,mat(turfMap));
+  const plan=surroundings(track);
+  const elevation=ground(scene,track,Batch,mat(turfMap),plan);
   const leaves=mat(foliage(track.id,randomSource(909)),{alphaTest:.48,alphaToCoverage:true});
+  drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,randomSource(5601));
   const floor=landscapeFloor(track);
   if(track.line) {
     // Fill distant gaps from below the entire survey, including banked edges.
@@ -438,8 +446,8 @@ export function buildScenery(scene,track,route) {
               shoulder>w+.02?loc(q,side*shoulder,near):a,'#758e55',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
           if(!occupied(track.id,d,side)){
-            if(rng()<(track.id==='shanghai'?.115:track.id==='silverstone'?.14:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w,light);
-            if(track.id==='monza' && rng()<.56) grove(trees,q,side,rng,track,w,light,13);
+            if(rng()<(track.id==='shanghai'?.115:track.id==='silverstone'?.14:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w,light,plan);
+            if(track.id==='monza' && rng()<.56) grove(trees,q,side,rng,track,w,light,plan,13);
           }
         }
       }

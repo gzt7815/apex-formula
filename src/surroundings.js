@@ -1,0 +1,149 @@
+import { places } from './place-data.js';
+import { fromWGS84 } from './relief.js';
+import { station,activeLane } from './pit-lane.js';
+import { protection } from './barriers.js';
+import { occupied } from './trackside.js';
+
+// The data is in geographic coordinates. Project only the active circuit.
+// Each polygon retains its original way identifier for placement corrections.
+function unpack(track,[id,kind,value,...raw]){
+  let west=Infinity,south=Infinity,east=-Infinity,north=-Infinity;
+  let lon=0,lat=0,twice=0;
+  const pts=[];
+  for(let i=0;i<raw.length;i+=2){
+    lon+=raw[i];lat+=raw[i+1];
+    const p=fromWGS84(track,lon/1e6,lat/1e6);
+    west=Math.min(west,p.x);east=Math.max(east,p.x);
+    north=Math.max(north,p.y);south=Math.min(south,p.y);
+    pts.push(p);
+  }
+  let a=pts.at(-1);
+  for(const b of pts){twice+=a.x*b.y-a.y*b.x;a=b;}
+  return {id,kind,value:value/10,pts,west,east,north,south,area:Math.abs(twice)/2,ccw:twice>0};
+}
+
+export function within(x,y,shape){
+  if(x<shape.west||x>shape.east||y<shape.south||y>shape.north)return false;
+  let inside=false,a=shape.pts.at(-1);
+  for(const b of shape.pts){
+    if((a.y>y)!==(b.y>y)&&x<a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y))inside=!inside;
+    a=b;
+  }
+  return inside;
+}
+
+export function along(a,b,spacing,visit){
+  const n=Math.max(1,Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/spacing));
+  for(let i=0;i<=n;i++){
+    const t=i/n;
+    if(visit(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,t))return true;
+  }
+  return false;
+}
+
+const key=(i,j)=>i*32768+j;
+const bin=x=>Math.floor(x/55);
+function index(){
+  const cells=new Map();
+  return {
+    add(item,x1,x2,y1,y2){
+      for(let i=bin(x1);i<=bin(x2);i++)for(let j=bin(y1);j<=bin(y2);j++){
+        const k=key(i,j);
+        if(!cells.has(k))cells.set(k,[]);
+        cells.get(k).push(item);
+      }
+    },
+    some(x,y,fn){return cells.get(key(bin(x),bin(y)))?.some(fn)??false;}
+  };
+}
+
+// The surveyed centreline, interpreted runoffs, detailed stands and garage
+// models can differ from contemporary maps. Reserve *both* sides at all
+// stations, including where two stretches almost touch.
+function corridor(track){
+  const mask=index(),sample=[],lane=activeLane(track);
+  for(let d=0;d<track.length;d+=5){
+    const q=track.at(d),local=station(d,track.length);
+    for(const side of [-1,1]){
+      let r=protection(track,d,side).width+4;
+      if(occupied(track.id,d,side))r+=18;
+      if(local>=-215&&local<=Math.max(260,lane.start+45))r=Math.max(r,side===lane.side?47:46);
+      if(side===lane.side&&local>=lane.split&&local<=lane.merge)r=Math.max(r,36);
+      const reach=r+17;
+      mask.add({q,side,r},q.x-reach,q.x+reach,q.y-reach,q.y+reach);
+    }
+    sample.push(q);
+  }
+  const blocked=(x,y,pad=0)=>mask.some(x,y,({q,side,r})=>{
+    const u=x-q.x,v=y-q.y;
+    return u*u+v*v<(r+pad)**2&&(v*q.c-u*q.s)*side>=-pad;
+  });
+  function clips(shape){
+    const {pts}=shape;
+    let a=pts.at(-1);
+    for(const b of pts){
+      if(along(a,b,5,blockedPoint))return true;
+      a=b;
+    }
+    return shape.area>800&&sample.some(p=>within(p.x,p.y,shape));
+  }
+  const blockedPoint=(x,y)=>blocked(x,y);
+  return {blocked,clips,sample};
+}
+
+const plans=new WeakMap();
+export function surroundings(track){
+  if(!places[track.source])return null;
+  if(plans.has(track))return plans.get(track);
+  const {blocked,clips,sample}=corridor(track);
+  const built=[],water=[],woods=[],lines=[],ground=index(),cover=index();
+  const window={west:Infinity,east:-Infinity,south:Infinity,north:-Infinity};
+  for(const p of sample){
+    window.west=Math.min(window.west,p.x-390);window.east=Math.max(window.east,p.x+390);
+    window.north=Math.max(window.north,p.y+390);window.south=Math.min(window.south,p.y-390);
+  }
+  for(const row of places[track.source]){
+    const shape=unpack(track,row);
+    const {kind,west,east,south,north}=shape;
+    if(west>window.east||east<window.west||south>window.north||north<window.south)continue;
+    if(kind==='f'){
+      woods.push(shape);
+      cover.add(shape,west,east,south,north);
+    }else if(kind==='s'||kind==='t'){
+      lines.push(shape);
+    }else if(shape.area>15&&!clips(shape)){
+      if(kind==='w')water.push(shape);
+      else built.push(shape);
+      ground.add(shape,west,east,south,north);
+    }
+  }
+  const paved=(x,y)=>ground.some(x,y,p=>within(x,y,p));
+  const wooded=(x,y)=>cover.some(x,y,p=>within(x,y,p));
+  const plan={built,water,woods,lines,blocked,paved,wooded,window};
+  plans.set(track,plan);
+  return plan;
+}
+
+// Spacing jitter is deterministic. Never populate an entire forest's
+// unbounded extent if only its corner intersects the visible terrain.
+export function plant(plan,random,add){
+  const {window:w,blocked,paved}=plan,trees=index();
+  function put(x,y){
+    if(x<w.west||x>w.east||y<w.south||y>w.north||blocked(x,y,11)||paved(x,y))return;
+    if(trees.some(x,y,p=>(p.x-x)**2+(p.y-y)**2<49))return;
+    trees.add({x,y},x-7,x+7,y-7,y+7);
+    add(x,y);
+  }
+  for(const row of plan.lines)if(row.kind==='t'){
+    for(let i=1;i<row.pts.length;i++)along(row.pts[i-1],row.pts[i],12,put);
+  }
+  for(const wood of plan.woods){
+    const step=17;
+    for(let j=Math.max(wood.south,w.south);j<Math.min(wood.north,w.north);j+=step){
+      for(let i=Math.max(wood.west,w.west);i<Math.min(wood.east,w.east);i+=step){
+        const x=i+random()*step,y=j+random()*step;
+        if(within(x,y,wood))put(x,y);
+      }
+    }
+  }
+}
