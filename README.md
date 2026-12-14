@@ -45,7 +45,7 @@
 
 ### 怎样核对斯帕的示范圈速
 
-打开[斯帕教练示范](https://gzt7815.github.io/apex-formula/?track=spa&activity=demo)，选 APEX 27。原厂带 24 kg 燃油和中性胎。车库的「轻油软胎」预设从 8 kg 燃油和软胎开始。轻点油门观看，等第二次通过计时线后读取「教练上圈」。首次通过是起步圈，比较杆位请用后续飞驰圈。
+打开[斯帕教练示范](https://gzt7815.github.io/apex-formula/?track=spa&activity=demo)，选 APEX 27。原厂带 24 kg 燃油和中性胎。车库的「轻油软胎」预设从 8 kg 燃油和软胎开始。轻点油门观看。第一次过线会显示「示范起步圈」，第二次过线后看左上方短暂出现的「示范飞驰圈」。在「完整」布局中也可以随时读取「教练上圈」。比较杆位请用飞驰圈。
 
 [F1 2025 年比利时站排位成绩](https://www.formula1.com/en/results/2025/races/1265/belgium/qualifying)中 Norris 的杆位为 1:40.562。[FIA 分段成绩](https://www.fia.com/sites/default/files/2025_13_bel_f1_q0_timing_qualifyingsessionsectoranalysis_v01.pdf)为 30.005、42.579、27.978 秒。游戏计时点和赛道几何基于公开资料，分段仅作近似比较。用 [OpenF1 的车速、挡位和转速采样](https://api.openf1.org/v1/car_data?session_key=9935&driver_number=4&date%3E=2025-07-26T14:50:56.500Z&date%3C=2025-07-26T14:52:38Z)估计 2–8 挡的传动比，并检查关键弯速。一挡、胎温、油量及气动为游戏标定。内燃机高转速输出参考 [F1 对前一代动力单元的说明](https://www.formula1.com/en/latest/article/fia-unveils-formula-1-regulations-for-2026-and-beyond-featuring-more-agile.75qJiYOHXgeJqsVQtDr2UB)。
 
@@ -250,7 +250,7 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 
 ## 发布和验收
 
-每次更新 main，GitHub Actions 将驾驶大厅、人机竞赛、学院、展厅、赛道数据和物理模块发布到同一个 GitHub Pages 地址。发布成功后，测试先核对页面提交号和线上模块内容，再检查整圈驾驶、车辆动力学、模拟手柄、桌面及手机视口交互和导出的 GLB 模型。竞赛测试覆盖七条赛道的三圈进站、红牛环 71 圈车群和使用玩家物理完整跑完的两停长赛。测试驾驶员提供方向、油门和刹车，圈数、油耗、磨耗与碰撞由游戏计算。测试失败会标红该次运行，已发布的页面会继续在线，修复后重新发布。
+每次更新 main，GitHub Actions 将驾驶大厅、人机竞赛、学院、展厅、赛道数据和物理模块发布到同一个 GitHub Pages 地址。发布成功后，测试先核对页面提交号和线上模块内容，再检查整圈驾驶、车辆动力学、模拟手柄、桌面及手机视口交互和导出的 GLB 模型。竞赛测试覆盖七条赛道的三圈进站、红牛环 71 圈头排发车两停和斯帕 11 圈中游发车一停。测试驾驶员提供方向、油门和刹车，圈数、油耗、磨耗与碰撞由游戏计算。测试失败会标红该次运行，已发布的页面会继续在线，修复后重新发布。
 
 Chrome 基准从正式站载入物理模块，预热并回收垃圾后，比较空车队和保留 256 辆车时的 JS 堆。计时单独测 20 辆车、每帧四次世界更新和 1200 帧。日志记录平均时间、p50、p95 及回收后的堆变化。该基准不含三维渲染、AI、完整浏览器进程内存和等待显示器刷新。
 

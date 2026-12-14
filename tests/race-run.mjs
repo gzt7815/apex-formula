@@ -51,6 +51,8 @@ function sprint(id){
   assert.ok(game.lastData?.finished&&game.lastData.samples.length>100);
   assert.ok(game.state.fuel>0);
   assert.equal(game.race.order.length,8);
+  assert.equal(game.hits,0,id+' wall strikes from the front row');
+  assert.equal(field.contacts,0,id+' opening stint with a clear road');
 }
 for(const id of ['monza','spielberg','spa','silverstone','shanghai','interlagos','yunling'])sprint(id);
 
@@ -151,6 +153,12 @@ function fullRace(id,distance,grid,level,calls){
     elapsedCPU:(performance.now()-start)/1000}));
   assert.ok(field.classified&&p.finished>0&&!field.retired);
   assert.equal(p.completed,game.config.laps);
+  // Deterministic instructor baselines. Allow an occasional harmless rub
+  // when being lapped or racing two wide, never a wall strike or damage.
+  assert.equal(game.hits,0,id+' wall strikes');
+  assert.ok(field.contacts<=Math.ceil(p.completed/30),id+' repeated contact: '+field.contacts);
+  for(const [part,value] of Object.entries(game.state.damage))
+    assert.equal(value,0,id+' damage to '+part);
   assert.equal(p.stops,calls.length);
   assert.ok(Math.abs(spent-2.7*calls.length)<.012);
   assert.deepEqual(stints.map(stint=>stint[0]),calls);

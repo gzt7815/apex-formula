@@ -95,6 +95,17 @@ try{
   await p.waitForSelector('#race-overlay[data-phase=lights]');
   await p.waitForSelector('#race-overlay[data-phase=running]');
   await p.waitForSelector('#hud[data-moving]');
+  // At racing speed the start gantry and classification must be gone.
+  // An active pit request belongs at the bottom, away from the next apex.
+  const sightline=await p.evaluate(()=>{
+    const rect=id=>document.getElementById(id).getBoundingClientRect();
+    const clock=rect('timing'),pit=rect('pit-radio');
+    return {off:['race-lights','race-board','driver-pad'].filter(id=>rect(id).height),
+      compact:clock.height>0&&clock.bottom<innerHeight*.14&&clock.right<innerWidth*.24,
+      pit:pit.height>0&&pit.top>innerHeight*.69&&pit.bottom<=innerHeight};
+  });
+  assert.deepEqual(sightline,{off:[],compact:true,pit:true});
+  console.log('Official race sightline after launch',sightline);
   await p.keyboard.up('w');
   await p.keyboard.press('Escape');
   await p.waitForSelector('#race-board');
