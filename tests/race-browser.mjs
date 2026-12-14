@@ -79,6 +79,13 @@ try{
   assert.equal(await p.isVisible('#driver-pad'),false);
   assert.equal(await p.isVisible('#projection'),false);
   await separate(p,['#timing','.tools','#race-lights','#race-pits','#dash','#chart']);
+  await p.keyboard.press('c');await p.keyboard.press('c');
+  await p.waitForSelector('#hud[data-camera=cockpit]');
+  assert.equal(await p.isVisible('#dash .numbers'),false);
+  await separate(p,['#timing','.tools','#race-lights','#race-pits','#chart']);
+  await p.keyboard.press('c');await p.keyboard.press('c');
+  await p.waitForSelector('#hud[data-camera=chase]');
+  assert.equal(await p.isVisible('#dash .numbers'),true);
   await p.keyboard.press('i');
   assert.equal(await p.getAttribute('#pit-call','aria-pressed'),'true');
   const next=await p.getAttribute('#pit-cycle','data-compound');

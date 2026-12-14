@@ -184,7 +184,46 @@
 #hud[data-focus] #coach>div:first-child{padding:7px 14px;gap:12px}
 #hud[data-focus] #coach:not([data-phase=grid]) #course{display:none}
 #hud[data-focus] #coach:not([data-phase=grid]) #lessonHint{display:none}
-#hud[data-focus][data-lesson=coach] #coach:not([data-phase=exit]) #lessonHint{display:block}
+/* A fixed driver display is useful at full steering lock. Otherwise the
+   wheel LCD itself already shows speed, gear, ERS, revs and pedal pressure. */
+@media(min-width:700px) and (orientation:landscape){
+  #hud[data-camera=cockpit]:is([data-race],[data-focus]):not([data-touch]) #dash{
+    right:auto;left:50%;bottom:max(2.2vh,env(safe-area-inset-bottom));
+    transform:translateX(-50%)
+  }
+  #hud[data-camera=cockpit][data-focus]:not([data-touch]) #dash{
+    width:min(42vw,430px);display:flex;justify-content:center;align-items:center;gap:5px;
+    flex-wrap:wrap;padding:0;box-shadow:none;border:none;background:none
+  }
+  #hud[data-camera=cockpit][data-focus]:not([data-touch]) #dash :is(#stability,#telemetry){
+    position:static;min-width:0;transform:none;white-space:nowrap;margin:0;justify-content:center
+  }
+  #hud[data-camera=cockpit][data-focus]:not([data-touch]) #dash :is(#rev,.pedals,.energy,.velocity div),
+  #hud[data-camera=cockpit][data-focus]:not([data-touch],[data-lock]) #dash .numbers{display:none}
+  #hud[data-camera=cockpit][data-focus][data-lock]:not([data-touch]) #dash .numbers{
+    display:grid;grid-template-columns:40px 1fr;gap:8px;background:#081421dc;
+    margin:0;border-radius:6px;padding:4px 10px 4px 5px
+  }
+  #hud[data-camera=cockpit][data-lock] .transmission{padding:1px 0}
+  #hud[data-camera=cockpit][data-lock] .numbers em{font-size:23px;line-height:22px}
+  #hud[data-camera=cockpit][data-lock] .velocity strong{font-size:26px}
+  #hud[data-camera=cockpit][data-lock] #shiftMode{font-size:10px}
+  #hud[data-camera=cockpit]:not([data-touch]) #driver-pad{
+    top:auto;bottom:max(2.2vh,env(safe-area-inset-bottom));transform:none;
+    width:clamp(142px,min(20vw,29vh),265px)
+  }
+  #hud[data-camera=cockpit]:not([data-touch]) #academy-coach{
+    top:auto;bottom:max(2.2vh,env(safe-area-inset-bottom));max-width:27vw
+  }
+  #hud[data-camera=cockpit]:not([data-touch]):has(#academy-coach:not([hidden])) #chart{display:none}
+}
+@media(min-width:700px) and (max-height:595px) and (orientation:landscape){
+  #hud[data-camera=cockpit]:not([data-touch]) #driver-pad .handset{
+    width:min(100%,24vh);margin:auto
+  }
+  #hud[data-camera=cockpit]:not([data-touch]) #driver-pad .controller{padding:4px 7px}
+  #hud[data-camera=cockpit]:not([data-touch]) #driver-pad .ctrl-title{display:none}
+}
 #hud[data-focus] #stage{font-size:15px}
 #hud[data-focus] #approach{height:2px}
 #hud[data-focus] #message:not(:empty){

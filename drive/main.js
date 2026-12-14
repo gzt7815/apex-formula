@@ -169,6 +169,7 @@ function instruments(session,input) {
       explain(session.feedback.current) || (elapsed<until?notice:''));
     $('prompt').hidden=session.started || !!session.feedback.current || session.lesson!=='free';
     coach();
+    if(focus&&recovering)$('coach').hidden=true;
     const projecting=updateProjection(session,input);
     if(session.challenge||projecting&&!steering&&!release)normal.hidden=true;
     // Keep one instruction row. Move the same readable key, so turning
@@ -178,6 +179,9 @@ function instruments(session,input) {
     const moving=hud.hasAttribute('data-moving');
     const fold=focus&&!input.touch&&!recovering&&s.speed>(moving?8:14);
     if(fold!==moving)hud.toggleAttribute('data-moving',fold);
+    const lock=hud.hasAttribute('data-lock');
+    const turned=hud.dataset.camera==='cockpit'&&Math.abs(s.steerAngle)*5.3>(lock ? .57 : .82);
+    if(turned!==lock)hud.toggleAttribute('data-lock',turned);
     write('details',session.vehicle.name+(session.vehicle.custom?' · 自定义调校':'')+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+tyreName[s.compound]+' · '+s.fuel.toFixed(1)+' kg');
     updateRace?.();
   }

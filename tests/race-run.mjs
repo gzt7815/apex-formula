@@ -118,7 +118,13 @@ function fullRace(id,distance,grid,level,calls){
       hits=game.hits;contacts=field.contacts;
     }
     if(p.stops!==past){
-      stints.push([p.completed+1,p.compound,high.toFixed(3),p.fuel.toFixed(1)]);
+      // Pit boxes are on both sides of the timing line. The in-lap
+      // is fixed on entry, while completed laps change at the line.
+      const stop=p.pit,inLap=stop.crossing/track.length;
+      assert.equal(inLap,calls[past]);
+      assert.equal(p.completed,inLap-(stop.box<0?1:0));
+      assert.ok(Math.abs(stop.x-stop.box)<.01);
+      stints.push([inLap,p.compound,high.toFixed(3),p.fuel.toFixed(1),p.completed+1]);
       assert.ok(p.wear<.002&&p.pit.inBox);
       past=p.stops;high=0;
     }

@@ -94,6 +94,17 @@ export function mountLessonUI(session,input,change) {
     if(!started||phase!=='exit'||takeover)straightSince=null;
     else if(straightSince===null||elapsed<straightSince)straightSince=elapsed;
     $('coach').toggleAttribute('data-quiet',straightSince!==null&&elapsed-straightSince>1.15);
+    if(started&&lesson==='coach'&&$('hud').hasAttribute('data-focus')){
+      if(phase==='turn'){
+        head=session.assisted?'看向出口':steer;
+        badge='逐渐回正';
+      }else if(phase==='prepare'&&s.speed*s.speed+10*gap<=(z.speed+3)**2){
+        head='看向弯心';
+        badge='保持车速';
+      }else if(inZone&&manual&&ready&&!s.downQueue.length&&!session.projection){
+        head=tip.split('  ·  ')[0];
+      }
+    }
     if(takeover){
       head=handover.reason+'接管';
       tip='现在由你控制转向、油门和刹车。赛车不复位。';
