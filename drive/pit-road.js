@@ -36,16 +36,16 @@ export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphal
     const to=Math.min(last,x+2),a=pitStrip(track,x),c=pitStrip(track,to);
     const f=track.pitLane&&(!a.fast||!c.fast);
     const edge=track.halfWidth(x),next=track.halfWidth(to);
-    const left=f?edge:11.85,right=f?next:11.85;
+    const left=f?edge:a.boundary-.21,right=f?next:c.boundary-.21;
     const end=f?Math.max(a.apron,12):a.apron,far=f?Math.max(c.apron,12):c.apron;
     // Add a vertex at the end of the camber before running into the flat boxes.
     const mid=Math.max(left,edge+2),mid2=Math.max(right,next+2);
-    if(f)quad(b,x,to,left,mid,.016,'#d6d9dd',right,mid2,true);
+    if(f || mid>left || mid2>right)quad(b,x,to,left,mid,.016,'#d6d9dd',right,mid2,true);
     quad(b,x,to,mid,Math.max(mid,end),.016,'#d6d9dd',mid2,Math.max(mid2,far),true);
-    for(const y of [-1.94,1.94])quad(paint,x,to,a.centre+y,a.centre+y+.13,.033,
+    for(const y of [-1.72,1.62])quad(paint,x,to,a.centre+y,a.centre+y+.13,.033,
       y<0?white:'#e1cc53',c.centre+y,c.centre+y+.13);
     if(a.fast&&c.fast){
-      quad(paint,x,to,a.centre-2.68,a.centre-1.99,.031,livery(track.id),c.centre-2.68,c.centre-1.99);
+      quad(paint,x,to,a.boundary,a.centre-1.79,.031,livery(track.id),c.boundary,c.centre-1.79);
       if(x< -100||x>173)metal.quad(point(x,end,0),point(to,far,0),point(to,far,1.12),point(x,end,1.12),'#bec3c7');
     }
     if(x>limit && x<release && (x-first)%8===0)

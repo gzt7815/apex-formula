@@ -25,6 +25,8 @@ for(const {id,name} of venues)test(name+' · 发车线、维修通道与独立�
     if(previous) {
       const ds=Math.hypot(p.x-previous.x,p.y-previous.y,p.z-previous.z);
       assert.ok(ds<3.5&&ds>.045,id+' pit at '+x+' ds='+ds);
+      const forward=(p.x-previous.x)*p.c+(p.y-previous.y)*p.s;
+      assert.ok(forward>.09,id+' pit reverses at '+x+' forward='+forward);
       minimum=Math.min(minimum,ds);
       len+=ds;
     }

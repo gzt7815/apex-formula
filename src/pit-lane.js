@@ -15,7 +15,7 @@ export const raceVenues=Object.freeze({
   shanghai:layout(56,190,1,-1,-328,-167,217,323),
   monza:layout(53,309,1,-1,-486,-194,235,462),
   spielberg:layout(71,128,1,-1,-451,-147,203,503,[[280,15.3],[340,14.9]]),
-  spa:layout(44,124,-1,-1,-205,-114,223,562,[[335,15.4],[403,14.25],[451,15.4]]),
+  spa:layout(44,124,-1,-1,-205,-114,223,562,[[307,15.4],[368,9.87],[426,9.87],[483,15.4]]),
   silverstone:layout(52,134,1,-1,-370,-130,228,355),
   interlagos:layout(71,60,-1,1,-439,-158,201,904,[[341,14.9],[427,15.5],[497,20.5],[708,17.4]])
 });
@@ -71,8 +71,11 @@ export function pitStrip(track,x) {
   const centre=Math.abs(pitPath(track,x));
   const fast=x>=cfg.wallStart&&x<=cfg.wallEnd;
   const garage=ease((x+129)/22)*ease((187-x)/15);
-  const boundary=clamp(centre-2.2,12,12.4);
-  const apron=centre+2.37+6.7*garage;
+  // The smoothed inside of La Source has only 11.9 m of radius.
+  // Taper the wall, shoulder and lane together, keeping every edge outside
+  // the local centre of curvature (otherwise the strip turns inside out).
+  const boundary=clamp(centre-2.04,track.id==='spa' && x>310 && x<486?7.82:12,12.4);
+  const apron=centre+1.82+.55*ease((centre-10)/3)+6.7*garage;
   return {centre,fast,boundary,apron};
 }
 

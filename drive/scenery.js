@@ -345,7 +345,7 @@ export function buildScenery(scene,track,route) {
           loc(q,side*(edge+b),h1),loc(r,side*(next+b1),h1),loc(r,side*(next+a),h),col,1,(i+1)/rep,0,i/rep);
         band(paintwork,-.19,0,.012,white);
         const branch=openPit(track,midpoint,side);
-        const kerb=branch&&!branch.fast?null:track.kerbSpec(midpoint,side);
+        const kerb=branch && (!branch.fast || branch.boundary<edge+2.4)?null:track.kerbSpec(midpoint,side);
         if(kerb) {
           const width=kerb.width,top=kerb.rise*(1-kerb.rib);
           const col=track.id==='monza'?['#dd2926',white,'#008357'][i%3]:
