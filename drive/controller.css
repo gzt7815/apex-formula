@@ -124,7 +124,6 @@
  #hud[data-academy-demo] #telemetry{left:auto;right:calc(100% + 7px);bottom:0;flex-direction:column;align-items:flex-end;white-space:nowrap}
  #hud[data-academy-demo] #stability{bottom:0;left:calc(100% + 7px);transform:none}
  #hud[data-academy-demo] :is(#bank,#paddle,#stability){padding:4px 5px;font-size:11px;line-height:1.35}
- #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #touch #touch-systems{bottom:calc(100% + 8px);left:60px;right:60px}
  #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash{
    width:min(300px,calc(100% - var(--hand-width) - 26px));left:9px;
    bottom:calc(var(--low) + 126px);transform:none;padding:7px 9px;

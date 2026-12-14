@@ -50,11 +50,16 @@ try {
   await page.evaluate(()=>{
     const gl=WebGL2RenderingContext.prototype,names=new WeakMap();
     window.rubber={contact:0,wear:0,invalid:0};
-    const location=gl.getUniformLocation,vector=gl.uniform4f;
+    const location=gl.getUniformLocation,vector=gl.uniform4f,matrix=gl.uniformMatrix4fv;
     gl.getUniformLocation=function(program,name){
       const key=location.call(this,program,name);
-      if(key && (name==='contact'||name==='damage'))names.set(key,name);
+      if(key && (name==='contact'||name==='damage'||name==='viewMatrix'))names.set(key,name);
       return key;
+    };
+    gl.uniformMatrix4fv=function(key,transpose,v,...rest){
+      if(names.get(key)==='viewMatrix' && this.canvas.parentElement?.id==='road')
+        window.cameraRoll=Math.atan2(v[4],v[5]);
+      return matrix.call(this,key,transpose,v,...rest);
     };
     gl.uniform4f=function(key,x,y,z,w){
       const name=names.get(key);
@@ -145,15 +150,20 @@ try {
   console.log('COCKPIT driver view, live steering wheel LCD, switch labels, finite transforms, high camera, return to chase');
   await page.click('#pause');
   await page.click('#restart');
-  for(const [width,height] of [[320,568],[390,844],[424,579],[510,720],[511,820],[568,320],[650,390],[740,690]]){
+  await page.setViewportSize({width:320,height:568});
+  await page.tap('#recover');
+  for(const [width,height] of [[320,568],[390,844],[424,579],[510,720],[511,820],[568,320],[650,390],[740,690],[844,390]]){
     await page.setViewportSize({width,height});
     const collisions=await page.evaluate(()=>{
-      const zones=[...document.querySelectorAll('#dash,#touch button')].map(el=>({
+      const zones=[...document.querySelectorAll('#timing,.tools,#dash,#touch button:not(.paddle)')].map(el=>({
         key:el.id||el.dataset.input,box:el.getBoundingClientRect()
       }));
       const issues=[];
       for(const [i,{key,box:a}] of zones.entries()){
         if(a.left<0||a.top<0||a.right>innerWidth||a.bottom>innerHeight||!a.width)issues.push(key);
+        if(['KeyW','KeyX','ShiftLeft'].includes(key)&&a.left<innerWidth/2)issues.push('wrong side '+key);
+        if(key==='KeyS'&&a.right>innerWidth/2)issues.push('wrong side brake');
+        if(key?.startsWith('Key')&&(a.width<44||a.height<44))issues.push('small '+key);
         for(const {key:other,box:b} of zones.slice(i+1))
           if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)issues.push([key,other]);
       }
@@ -161,18 +171,38 @@ try {
     });
     assert.deepEqual(collisions,[],width+'×'+height+' '+JSON.stringify(collisions));
   }
-  console.log('正式站 · 八种横竖屏的触控键与仪表不重叠');
+  console.log('正式站 · 九种横竖屏的触控键与仪表不重叠');
+  for(const id of ['#chart','#prompt','#call','#rev','.paddle','#sound'])
+    assert.equal(await page.locator(id).first().isVisible(),false,id);
+  await page.tap('#tilt');
+  const turn=gamma=>page.evaluate(g=>{
+    clearInterval(window.phoneSignal);
+    const send=()=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:60,gamma:g}));
+    window.phoneSignal=setInterval(send,30);send();
+  },gamma);
+  await turn(0);
+  await page.waitForSelector('#hud[data-tilt=active]');
+  assert.equal(await page.isVisible('#touch-steer'),false);
+  const gas=page.locator('[data-input=KeyW]'),upright=await gas.boundingBox();
+  await turn(-25);
+  await page.waitForFunction(()=>window.cameraRoll>.19&&window.cameraRoll<.29);
+  assert.deepEqual(await gas.boundingBox(),upright);
+  await turn(25);
+  await page.waitForFunction(()=>window.cameraRoll<-.19&&window.cameraRoll>-.29);
+  await page.tap('#tilt');
+  await page.waitForFunction(()=>Math.abs(window.cameraRoll)<.01);
+  await page.evaluate(()=>clearInterval(window.phoneSignal));
+  await page.tap('#pause');
+  await page.tap('#tilt-mode');
+  await page.tap('#resume');
+  await page.waitForSelector('#touch-steer');
+  console.log('WebGL · 实测双向镜头补偿、固定油门、校准回正与按键恢复');
   await page.setViewportSize({width:390,height:844});
   const rect=await page.locator('[data-input=KeyW]').boundingBox();
   assert.ok(rect && rect.x+rect.width<=390 && rect.y+rect.height<=844);
   const cdp=await page.context().newCDPSession(page);
   const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
-  await page.tap('[data-input=KeyE]');
-  await page.waitForFunction(()=>document.querySelector('#gear').textContent==='2');
-  await page.tap('[data-input=KeyQ]');
-  await page.waitForFunction(()=>document.querySelector('#gear').textContent==='1');
-  await page.keyboard.press('g');
-  console.log('正式站键盘与触屏升降挡、自动接管、画质切换通过');
+  assert.equal(await page.textContent('#shiftMode'),'自动');
   await touch('touchStart',[{x:rect.x+12,y:rect.y+12}]);
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent>=10);
   await touch('touchEnd',[]);
@@ -209,11 +239,25 @@ try {
   assert.deepEqual(errors,[]);
   await page.close();
 
-  const plan=await browser.newPage({viewport:{width:390,height:844}});
+  const plan=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
   const planErrors=[];
   plan.on('pageerror',e=>planErrors.push(e.message));
   plan.on('console',m=>{if(m.type()==='error') planErrors.push(m.text());});
   await plan.addInitScript(()=>{
+    localStorage.setItem('apex.driver',JSON.stringify({mode:'beginner',overrides:{gearbox:'manual'},instruments:'full'}));
+    window.allowTilt=false;
+    Object.defineProperty(DeviceOrientationEvent,'requestPermission',{value:async()=>{
+      window.userTap=navigator.userActivation.isActive;
+      return window.allowTilt?'granted':'denied';
+    }});
+    const scale=CanvasRenderingContext2D.prototype.scale;
+    CanvasRenderingContext2D.prototype.scale=function(x,y){
+      if(this.canvas.parentElement?.id==='road'&&x===y&&x>=2.3){
+        const m=this.getTransform();
+        window.planRoll=Math.atan2(m.b,m.a);
+      }
+      return scale.call(this,x,y);
+    };
     const getContext=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(type,...args){
       return type==='webgl2' || type==='webgl' || type==='experimental-webgl'
@@ -221,12 +265,59 @@ try {
     };
   });
   await openSite(plan);
-  await plan.click('#launch');
+  await plan.tap('#launch');
   await plan.waitForSelector('#road[data-renderer="plan"] canvas');
   await plan.waitForSelector('#hud');
   assert.match(await plan.locator('#track').textContent(),/轻量/);
   assert.equal(await plan.locator('#camera').getAttribute('aria-label'),'切换俯视远近');
   assert.equal(await plan.locator('#speed').textContent(),'0');
+  assert.equal(await plan.textContent('#shiftMode'),'自动');
+  await plan.tap('#tilt');
+  await plan.waitForSelector('#hud[data-tilt=buttons]');
+  assert.ok(await plan.evaluate(()=>window.userTap));
+  assert.ok(await plan.isVisible('#touch-steer'));
+  assert.match(await plan.textContent('#tilt-status'),/权限/);
+  await plan.evaluate(()=>window.allowTilt=true);
+  await plan.tap('#tilt');
+  await plan.waitForSelector('#hud[data-tilt=center]');
+  await plan.evaluate(()=>{
+    window.rotatePhone=(beta,gamma)=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta,gamma}));
+    window.rotatePhone(60,0);
+    window.rotatePhone(60,-25);
+  });
+  await plan.waitForFunction(()=>window.planRoll>.17);
+  await plan.evaluate(()=>window.rotatePhone(60,25));
+  await plan.waitForFunction(()=>window.planRoll<-.17);
+  await plan.waitForSelector('#hud[data-tilt=buttons]',{timeout:6000});
+  await plan.waitForFunction(()=>window.planRoll===0);
+  assert.ok(await plan.isVisible('#touch-steer'));
+  console.log('手机体感 · 授权拒绝、授权重试、俯视镜头双向补偿、信号丢失回正');
+  const phone=await plan.context().newCDPSession(plan);
+  const point=async code=>{
+    const b=await plan.locator('#touch [data-input="'+code+'"]').boundingBox();
+    return {id:1,x:b.x+b.width/2,y:b.y+b.height/2};
+  };
+  const slide=(type,...touchPoints)=>phone.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const pedal=await point('KeyW'),boost=await point('ShiftLeft'),brake=await point('KeyS');
+  await slide('touchStart',pedal);
+  await slide('touchMove',boost);
+  await plan.waitForSelector('#touch-systems[data-boost]');
+  await plan.waitForFunction(()=>+document.querySelector('#gear').textContent>=3);
+  await slide('touchMove',pedal);
+  await plan.waitForSelector('#touch-systems:not([data-boost])');
+  assert.equal(await plan.locator('#touch .held').count(),1);
+  await slide('touchMove',await point('KeyX'));
+  await plan.waitForSelector('[data-input=KeyX].held');
+  await slide('touchCancel');
+  await plan.waitForFunction(()=>!document.querySelector('#touch .held'));
+  await slide('touchStart',brake);
+  await plan.waitForFunction(()=>+document.querySelector('#speed').textContent<5&&document.querySelector('#gear').textContent==='1');
+  await slide('touchEnd');
+  await plan.tap('#pause');
+  await plan.tap('#restart');
+  assert.equal(await plan.textContent('#shiftMode'),'自动');
+  assert.equal(await plan.evaluate(()=>JSON.parse(localStorage.getItem('apex.driver')).overrides.gearbox),'manual');
+  console.log('手机自动升降挡、单指油门滑入 BOOST 和 DRS、取消触摸松开、保留手动挡偏好');
   const before=await plan.evaluate(()=>{
     const canvas=document.querySelector('#road canvas');
     const top=Math.floor(canvas.height*.64)-25;
@@ -234,6 +325,7 @@ try {
     return Array.from(canvas.getContext('2d').getImageData(left,top,60,50).data).join(',');
   });
   await plan.keyboard.down('w');
+  assert.equal(await plan.textContent('#shiftMode'),'手动');
   await plan.waitForFunction(()=>+document.querySelector('#speed').textContent>=30);
   await plan.keyboard.up('w');
   await plan.waitForFunction(before=>{

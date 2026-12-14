@@ -100,9 +100,13 @@ export function preferences(input,profile,onChange) {
   add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff);
   function keys(){
     const k=input.keys;
+    $('gearChoice').hidden=$('hud-pref').hidden=input.touch;
     $('control-map').replaceChildren();
-    for(const [name,key] of [['加速 / 制动',k.gas+' / '+k.brake],['转向',k.steer],['降挡 / 升挡',k.down+' / '+k.up],
-      ['开翼 / 超车',k.drs+' / '+k.boost],['视角 / 复位',k.camera+' / '+k.reset],['暂停',k.pause]]){
+    const bindings=input.touch?
+      [['转向','体感 / 左右键'],['刹车','左手'],['油门','右手'],['换挡','随车速自动'],['开翼 / 超车','DRS / BOOST']]:
+      [['加速 / 制动',k.gas+' / '+k.brake],['转向',k.steer],['降挡 / 升挡',k.down+' / '+k.up],
+       ['开翼 / 超车',k.drs+' / '+k.boost],['视角 / 复位',k.camera+' / '+k.reset],['暂停',k.pause]];
+    for(const [name,key] of bindings){
       const row=document.createElement('div');
       const keycap=document.createElement('kbd');
       keycap.textContent=key;

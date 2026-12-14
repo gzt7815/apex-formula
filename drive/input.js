@@ -5,19 +5,30 @@ const xbox={go:'A',back:'B',gas:'RT',brake:'LT',steer:'左摇杆',down:'LB',up:'
 const sony={...xbox,go:'×',back:'○',gas:'R2',brake:'L2',down:'L1',up:'R1',drs:'×',boost:'○',camera:'□',reset:'△',pause:'Options',gear:'Share'};
 export function devices() {
   const driver=new GamepadDriver();
-  let pad=false,previous=null;
-  const state={driver,keys:keyboard,active:false,change:()=>{}};
+  const compact=matchMedia('(max-width:700px), (pointer:coarse) and (max-width:1024px), (pointer:coarse) and (max-height:560px)');
+  let pad=false,previous=null,lastTouch=false,keyboardDrive=false;
+  const state={driver,keys:keyboard,active:false,touch:false,change:()=>{}};
   function select(usePad) {
     const ps=/dualshock|dualsense|playstation|054c|sony|^wireless controller/i.test(driver.model);
     const keys=usePad?(ps?sony:xbox):keyboard;
-    if(previous===keys) return;
+    const touch=!usePad&&!keyboardDrive&&(compact.matches||lastTouch);
+    if(previous===keys&&state.touch===touch) return;
+    state.touch=touch;
     previous=state.keys=keys;
     pad=state.active=usePad;
     document.body.dataset.controller=pad?'pad':'keys';
     state.change();
   }
-  addEventListener('keydown',()=>select(false),true);
-  addEventListener('pointerdown',()=>select(false),true);
+  addEventListener('keydown',e=>{
+    if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyG','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))keyboardDrive=true;
+    select(false);
+  },true);
+  addEventListener('pointerdown',e=>{
+    lastTouch=e.pointerType==='touch';
+    if(lastTouch||compact.matches)keyboardDrive=false;
+    select(false);
+  },true);
+  compact.addEventListener('change',()=>{keyboardDrive=false;select(pad);});
   select(false);
   let lastX=0,lastY=0,lastLT=0,lastRT=0,lastRX=0,lastRY=0,unsupported=false;
   let held=0,repeat=0,screen=null;

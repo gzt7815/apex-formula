@@ -93,25 +93,6 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
  #dash{transform:translateX(-50%) scale(1.24);bottom:4.4vh}
  #call,#message,#prompt{transform:translateX(-50%) scale(1.2);transform-origin:top center}
 }
-@media(pointer:coarse),(max-width:700px){
- :root{--mobile:84px}
- .desktop{display:none!important}
- .mobile,#touch{display:flex!important}
- #prompt .mobile{justify-content:center}
- #touch{position:absolute;left:max(var(--edge),env(safe-area-inset-left));bottom:var(--low);right:max(var(--edge),env(safe-area-inset-right));justify-content:space-between}
- #touch div{position:relative;gap:10px}
- #touch button{height:65px;width:clamp(51px,17vw,89px);background:#111b2eca;border:1px solid #fffa;font-size:15px;border-radius:12px}
- #touch div:nth-last-child(2) button{font:600 41px/1 Arial}
- #touch #touch-systems{position:absolute;left:57px;right:57px;bottom:calc(100% + 8px);justify-content:space-between}
- #touch #touch-systems button{height:43px;width:clamp(44px,11vw,56px);border-color:#83a9be;font:750 11px/1 system-ui;letter-spacing:.02em}
- #touch-systems [data-input=KeyX][data-drs=ready]{border-color:#8bdbf4;color:#b8efff}
- #touch-systems [data-input=KeyX][data-drs=open]{border-color:#8de0a4;background:#183d38;color:#b6ffce}
- #touch button:is([data-input=KeyQ],[data-input=KeyE]){position:absolute;bottom:calc(100% + 8px);width:51px;height:43px;font:600 26px/1 Arial}
- #touch [data-input=KeyE]{right:0}
- #chart{bottom:calc(var(--low) + 140px)}
- #touch button[data-input=KeyW]{background:#e95c11e0}
- #touch button.held{background:#fafbfc;color:#1b1f28}
-}
 @media(max-width:880px),(max-height:700px){
  :root{--edge:12px}
  #timing{transform:scale(.76);transform-origin:top left}
@@ -149,8 +130,6 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
  #message{top:24%;font-size:12px}
  #menu section{padding:12px 20px}
  #menu p{margin:5px 0}
- #touch button{height:52px}
- :root{--mobile:62px}
 }
 @media(max-width:620px) and (max-height:550px){
  #dash{transform:translateX(-50%) scale(.52);bottom:calc(var(--low) + 59px)}
@@ -163,14 +142,6 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
 }
 @media(max-width:700px) and (min-height:551px){
  #chart{top:32%;width:68px}
- #touch button:is([data-input=KeyQ],[data-input=KeyE]){width:44px}
- #touch #touch-systems{left:50px;right:50px}
-}
-/* Stack DRS above downshift and boost above upshift when the dash
-   occupies the centre of the second row. Preserve 44 px touch targets. */
-@media(max-width:510px){
- #touch #touch-systems{bottom:calc(100% + 58px);left:0;right:0}
- #touch button:is([data-input=KeyQ],[data-input=KeyE]),#touch #touch-systems button{width:clamp(44px,11vw,56px);height:44px}
 }
 @media(max-width:360px) and (min-height:551px){
  #dash{transform:translateX(-50%) scale(.58)}

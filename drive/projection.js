@@ -5,11 +5,11 @@ const put=(id,value)=>{
   const el=$(id),str=String(value);
   if(el.textContent!==str)el.textContent=str;
 };
-const touch=matchMedia('(pointer:coarse),(max-width:700px)');
 
 export function updateProjection(game,input){
   const box=$('projection'),hud=$('hud');
-  const blocked=!$('menu').hidden||!$('academy-result').hidden||
+  const simplified=input.touch&&(game.lesson==='free'||game.challenge?.group==='controls'&&!game.demonstrating);
+  const blocked=simplified||!$('menu').hidden||!$('academy-result').hidden||
     game.demonstrating&&$('academy-demo').dataset.state==='done';
   const cue=blocked?null:brakeCue(game);
   if(!cue){
@@ -22,7 +22,7 @@ export function updateProjection(game,input){
   }
   const {z,phase,gap,gear,braking,assisted,demo,shift,manual,dropping,queued}=cue;
   const prepare=phase==='prepare',press=phase==='brake',controls=gear==null;
-  const mobile=!input.active&&touch.matches;
+  const mobile=input.touch;
   const distance=gap>30?Math.ceil(gap/5)*5:Math.ceil(gap);
   const turn=controls?(game.challenge.id==='classic-drs'?'DRS':'ERS'):'T'+z.turn+(z.side>0?' 左弯':' 右弯');
   const action=prepare?'刹车点':phase==='release'?'逐渐松刹':phase==='balance'?'稳住车速':

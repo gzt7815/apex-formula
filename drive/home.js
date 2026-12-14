@@ -205,8 +205,9 @@ export function lobby(input,start) {
     $('academy-goal').textContent=item.skill;
     $('academy-criteria').textContent=techniqueTargets(item);
     const k=input.keys;
-    const tip=item.manual&&aids.gearbox==='auto'?'拨片可接管换挡。只计你亲自完成的操作。':
-      item.id==='classic-drs'&&aids.drs?'自动开翼已开。进入许可区后按 '+k.drs+' 确认。':'';
+    const tip=item.manual&&input.touch?'本关练习手动换挡，使用屏幕上的 − / ＋。':
+      item.manual&&aids.gearbox==='auto'?'拨片可接管换挡。只计你亲自完成的操作。':
+      item.id==='classic-drs'&&aids.drs?'自动开翼已开。进入许可区后按 '+(input.touch?'DRS':k.drs)+' 确认。':'';
     $('academy-require').textContent=tip;$('academy-require').hidden=!tip;
     for(const b of $('academy-lessons').children)press(b,b.dataset.challenge===item.id);
   }
@@ -279,10 +280,11 @@ export function lobby(input,start) {
   $('gallery').onclick=()=>{location.hash='showroom';};
   input.change=()=>{
     const k=input.keys;
-    $('device').textContent=input.driver.unsupported?'请切到 XInput':input.active?'手柄已连接':matchMedia('(pointer:coarse)').matches?'触控':'键盘 / 鼠标';
-    $('goKey').textContent=$('learnKey').textContent=k.go+'　→';
+    $('device').textContent=input.driver.unsupported?'请切到 XInput':input.active?'手柄已连接':input.touch?'触控':'键盘 / 鼠标';
+    $('goKey').textContent=$('learnKey').textContent=input.touch?'→':k.go+'　→';
     $('homeHelp').textContent=input.active?'左摇杆 选择　'+k.go+' 确认　'+k.back+' 返回　'+k.down+' / '+k.up+' 切页':'方向键 选择　Enter 确认　Esc 返回';
     if(page==='tuning')$('homeHelp').textContent=input.active?'上下选择　左右调整　LB / RB 切换分类　B 返回':'↑ ↓ 选择　← → 调整　Esc 返回车库';
+    if(input.touch)$('homeHelp').textContent='进入赛道后，点「体感转向」并握稳手机';
     $('pit-context').textContent=page==='school'?'教练示范不计成绩':page==='drive'?'APEX　/　个人练习':headings[page];
     settings.keys();
     if(page==='school')selectChallenge(selection);

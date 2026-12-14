@@ -135,7 +135,7 @@ export function createPlanView(container,track) {
     canvas.width=Math.max(1,Math.round(width*density));
     canvas.height=Math.max(1,Math.round(height*density));
   }
-  function draw(session,mode,dt=0,snap=false,rivals=session.rivals){
+  function draw(session,mode,dt=0,snap=false,rivals=session.rivals,_remainder=0,handRoll=0){
     const s=session.state;
     bearing+=angle(s.heading-bearing)*(snap?1:1-Math.exp(-dt*(reducedMotion?5:8)));
     const scale=clamp(Math.min(width/84,height/112),2.3,7.2)*[1,1.32,.74][mode];
@@ -143,6 +143,7 @@ export function createPlanView(container,track) {
     ctx.fillStyle='#182a2a';ctx.fillRect(0,0,width,height);
     ctx.save();
     ctx.translate(width/2,height*.64);
+    if(handRoll)ctx.rotate(handRoll);
     ctx.scale(scale,scale);
     const sn=Math.sin(bearing), c=Math.cos(bearing);
     ctx.transform(sn,-c,-c,-sn,0,0);

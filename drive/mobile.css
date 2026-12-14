@@ -1,0 +1,117 @@
+/* Keep each thumb anchored to its corner. Only the rendered world rolls. */
+#hud[data-touch]{
+  --inset:clamp(9px,2.1vw,25px);
+  --left:max(var(--inset),env(safe-area-inset-left));
+  --right:max(var(--inset),env(safe-area-inset-right));
+  --base:max(10px,env(safe-area-inset-bottom));
+  --safe-top:max(7px,env(safe-area-inset-top));
+  --pedal:clamp(64px,20vh,96px);
+  --key:clamp(46px,7.6vw,62px);
+  --row:clamp(44px,11vh,52px);
+  --gap:clamp(6px,1.2vw,10px);
+}
+#hud[data-touch] :is(.mobile,#touch){display:flex!important}
+#hud[data-touch] :is(.desktop,#sound,#gearbox,#chart,#call,#prompt,#telemetry,#stability,#drs,#shiftMode,.pedals,.velocity div),
+#hud[data-touch]:not([data-paddles]) :is(.paddle,#rev),
+#hud[data-tilt=active] #touch-steer,
+#hud[data-touch][data-academy-demo] #tilt{display:none!important}
+#hud[data-touch]>header{left:var(--left);right:var(--right);align-items:center}
+#hud[data-touch] #timing{width:auto;min-width:0}
+#hud[data-touch] .time{height:32px;gap:8px;padding:3px 9px}
+#hud[data-touch] .time strong{font-size:19px}
+#hud[data-touch] .time em{font-size:15px}
+#hud[data-touch] .tools button{width:44px;height:44px}
+#hud[data-touch] #tilt{
+  width:auto;align-items:center;justify-content:center;gap:6px;
+  font:700 12px system-ui;padding:0 10px;color:#ffbf93;
+  background:#f8782719;border-right:1px solid #ffffff29;border-radius:6px 0 0 6px;
+}
+#hud[data-touch][data-tilt=active] #tilt{color:#88ffdb;background:#32d4a715}
+#hud[data-touch] #tilt:disabled{color:#e4e7ed}
+#tilt-status:not(:empty){
+  position:absolute;right:var(--right);top:calc(var(--safe-top) + 51px);
+  border-radius:5px;padding:6px 9px;background:#07121ddd;font-size:12px;
+}
+#hud[data-touch] #message:not(:empty){top:calc(var(--safe-top) + 51px);left:var(--left);font-size:11px}
+#hud[data-touch]:has(#tilt-status:not(:empty)) #message{display:none}
+#hud[data-touch] #touch{
+  position:absolute;left:var(--left);right:var(--right);bottom:var(--base);
+  justify-content:space-between;align-items:flex-end;
+  -webkit-touch-callout:none;-webkit-user-select:none;
+}
+#touch button{
+  width:var(--key);height:var(--row);
+  border:1px solid #e2f0ff70;border-radius:10px;color:#f6faff;
+  background:linear-gradient(155deg,#25394ccc,#07121bd9);
+  box-shadow:inset 0 1px #ffffff16,0 2px 6px #050d1826;
+  font:800 11px/1 system-ui;letter-spacing:.02em;
+}
+#touch :is(#touch-systems,#touch-steer){position:absolute;bottom:calc(100% + var(--gap));gap:var(--gap)}
+#touch-steer{left:0}
+#touch-systems{right:0}
+#touch-steer svg{stroke-width:2.6}
+#touch-systems [data-drs=ready]{border-color:#9eeaff;color:#bcefff;box-shadow:inset 0 -3px #6bdeff}
+#touch-systems [data-drs=open],#touch-systems[data-boost] [data-input=ShiftLeft]{
+  background:#7df4c9;color:#08281f;border-color:#cdffee
+}
+#touch .pedal{
+  --paint:#fd755c;width:clamp(70px,21vw,111px);height:var(--pedal);
+  align-content:center;gap:8px;letter-spacing:.12em;font:800 15px/1 system-ui;
+  border-radius:15px 15px 9px 9px;border-color:#ffffff69;border-bottom:4px solid var(--paint);
+  background:linear-gradient(165deg,#48242ace,#181722cf);
+}
+#touch .pedal i{
+  width:32px;height:13px;transform:skew(-15deg);
+  background:repeating-linear-gradient(90deg,var(--paint) 0 4px,transparent 4px 7px)
+}
+#touch [data-input=KeyW]{--paint:#ff9c51;background:linear-gradient(165deg,#b64d11d9,#54280cce)}
+#touch .paddle{position:absolute;bottom:calc(100% + var(--gap)*2 + var(--row));font-size:24px}
+#touch [data-input=KeyE]{right:0}
+#touch [data-input=KeyQ]{left:0}
+#touch button.held{background:#e6f3ff;color:#0b1622;border-color:#fff}
+#touch .pedal.held{background:var(--paint);color:#161619;border-bottom-color:#fff9}
+#touch .pedal.held i{--paint:#211616}
+
+/* A single low strip leaves the vanishing point and racing line open. */
+#hud[data-touch][data-camera] #dash{
+  bottom:var(--base);left:50%;right:auto;transform:translateX(-50%);width:clamp(132px,36vw,167px);
+  background:#08101cc9;border-radius:7px;padding:5px 7px;box-shadow:none
+}
+#hud[data-touch] #dash .numbers{margin:0;gap:6px;grid-template-columns:25% 23% 1fr}
+#hud[data-touch] .energy{display:grid;grid-template-columns:1fr;padding:0;gap:2px}
+#hud[data-touch] #charge{font-size:14px;text-align:center;min-width:0}
+#hud[data-touch] #power{height:3px}
+#hud[data-touch] .transmission{padding:0;border-radius:3px}
+#hud[data-touch] .numbers em{font-size:23px;line-height:28px}
+#hud[data-touch] .velocity{display:grid;justify-items:center}
+#hud[data-touch] .velocity strong{font-size:24px}
+#hud[data-touch] .velocity small{font-size:9px}
+#hud[data-touch] #rev{gap:2px;margin-bottom:4px}
+#hud[data-touch] #rev i{height:3px}
+#hud[data-touch] #coach :is(#lessonHint,#lessonGear,#course){display:none}
+#hud[data-touch] #coach #stage{font-size:12px}
+#hud[data-touch] #menu{z-index:6}
+#hud[data-touch] #menu .options{display:flex}
+#hud[data-touch] #menu #tilt-mode[aria-pressed=true]{color:#87ffd6;border-color:#87ffd680}
+#hud[data-touch]:not([data-academy-demo]) #academy-coach{
+  top:calc(var(--safe-top) + 52px);bottom:auto;left:var(--left);
+  width:min(286px,64vw);gap:3px;padding:6px 9px;
+}
+#hud[data-touch]:not([data-academy-demo]) #academy-coach :is(#academy-screen-title,#academy-stick){display:none}
+#hud[data-touch]:not([data-academy-demo]) #academy-cue{font-size:11px}
+#hud[data-touch]:not([data-academy-demo])[data-projecting] #academy-coach{display:none}
+@media(max-width:760px){
+  #hud[data-touch]{--signal-top:calc(var(--safe-top) + 50px);--signal-size:11.5px}
+  #hud[data-touch] #coach{max-width:94vw}
+  #hud[data-touch] #message:not(:empty){max-width:90vw}
+}
+@media(max-width:390px){
+  #hud[data-touch] #lap{display:none}
+  #hud[data-touch] .time{padding:3px 5px}
+  #hud[data-touch] #tilt{padding:0 6px;gap:3px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #hud[data-touch]:not([data-academy-demo]) #academy-coach{width:min(264px,47vw)}
+  #hud[data-touch]:not([data-academy-demo]) #academy-cue{display:none}
+  #hud[data-touch]:not([data-academy-demo]) #academy-distance{height:2px}
+}

@@ -260,7 +260,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     container.dataset.quality=quality;
   }
   resize();
-  function draw(session,mode,_dt,_snap,rivals=session.rivals,remainder=0) {
+  function draw(session,mode,_dt,_snap,rivals=session.rivals,remainder=0,handRoll=0) {
     const {state:s,pose:p,rig,dt}=displayPose(session,remainder);
     const cockpit=mode===2;
     const daylight=sunlight(p.d,p.offset);
@@ -294,6 +294,9 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
       camera.rotateZ(-rig.cross*(onboard?.88:high?.2:.46));
       camera.fov=(onboard?68:high?54:close?49.8+fit*6:47)+2.3*zoom+9*narrow;
     }
+    // Roll the camera with the handset so the world turns the other way
+    // on its screen. Render all four corners, without cropping or zooming.
+    if(handRoll)camera.rotateZ(handRoll);
     camera.updateProjectionMatrix();
     boards(session,camera);
     sky.position.copy(camera.position);

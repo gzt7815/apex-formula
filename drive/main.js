@@ -1,6 +1,7 @@
 import { DrivingSession, RELEASE_SECONDS } from '../src/session.js';
 import { PhysicsClock } from '../src/index.js';
 import { devices } from './input.js';
+import { tiltControl } from './tilt.js';
 import { liveController } from './controller.js';
 import { lobby, mapPath, cycle } from './home.js';
 import { setDriver,guides,cameraNames } from '../src/preferences.js';
@@ -53,7 +54,8 @@ function instruments(session,input) {
     const aids=session.studentAids??session.car.assists;
     return prefix+session.mode+'.'+[aids.braking,aids.abs,aids.traction,aids.stability].join('.');
   };
-  const explain=str=>input.active?str.replace('按 R 或点右上角复位','按 '+input.keys.reset+' 复位').replace('按 R','按 '+input.keys.reset)
+  const explain=str=>input.touch?str.replace('按 R 或点右上角复位','点右上角复位').replace('按 R','点复位'):
+    input.active?str.replace('按 R 或点右上角复位','按 '+input.keys.reset+' 复位').replace('按 R','按 '+input.keys.reset)
     .replace('请升挡','按 '+input.keys.up+' 升挡').replace('先制动减速','先按 '+input.keys.brake+' 减速'):str;
   function labels(){
     const k=input.keys;
@@ -123,6 +125,7 @@ function instruments(session,input) {
     $('brake').style.transform='scaleX('+s.brake+')';
     $('gas').style.transform='scaleX('+s.throttle+')';
     $('drs').className=s.drs?'open':s.drsAvailable?'ready':'';
+    $('touch-systems').toggleAttribute('data-boost',s.ersMode==='overtake'&&s.ersPower>0);
     const drsButton=$('touch-systems').querySelector('[data-input=KeyX]');
     const wing=s.drs?'open':s.drsAvailable?'ready':'closed';
     if(drsButton.dataset.drs!==wing){
@@ -153,7 +156,8 @@ function instruments(session,input) {
     write('bend',release?'出弯':'T'+b.label+'   '+(gap?Math.ceil(gap/5)*5+' M':(b.side>0?'左弯':'右弯')));
     write('advice',release?'回正方向':(s.aids.autoBrake>.01?'辅助制动':slow?(input.active?input.keys.brake+' 制动':'减速'):'建议')+'  '+target+' km/h');
     $('advice').style.color=slow?'#ff975d':'';
-    write('message',explain(session.feedback.current) || (elapsed<until?notice:''));
+    write('message',input.touch?(session.feedback.priority>=6?explain(session.feedback.current):''):
+      explain(session.feedback.current) || (elapsed<until?notice:''));
     $('prompt').hidden=session.started || !!session.feedback.current || session.lesson!=='free';
     coach();
     const projecting=updateProjection(session,input);
@@ -173,10 +177,35 @@ function start(input,config){
     session.setLesson('demo');
     return checkGraphics(session,clock,instruments(session,input),input,profile,config.check);
   }
-  setDriver(session,profile);
+  // A touch stint uses speed-based automatic shifting, except for the two
+  // scored paddle drills. Leave the saved keyboard/controller setup intact.
+  let previousGear=null;
+  function syncTouch(){
+    $('hud').toggleAttribute('data-touch',input.touch);
+    $('hud').toggleAttribute('data-focus',input.touch||profile.instruments==='focus');
+    $('hud').toggleAttribute('data-paddles',!!config.challenge?.manual);
+    if(session.demonstrating)return;
+    const demo=session.lesson==='demo';
+    const current=demo?session.studentGear:session.gearbox;
+    if(input.touch)previousGear??=current;
+    const next=input.touch?(config.challenge?.manual?'manual':'auto'):previousGear;
+    if(!input.touch)previousGear=null;
+    if(next&&next!==current){
+      if(demo)session.studentGear=next;
+      else session.setGearbox(next);
+    }
+  }
+  function applyDriver(){
+    setDriver(session,profile);
+    previousGear=null;
+    syncTouch();
+  }
+  applyDriver();
   write('pause-profile','个人设置 · '+levels[profile.mode][0]+(Object.keys(profile.overrides).length?'（自定义）':'')+'　/　在首页设置中调整');
   if(!config.challenge && config.lesson) session.setLesson(config.lesson);
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
+  const relabel=input.change;
+  input.change=()=>{syncTouch();relabel();};
   if(profile.sound && navigator.userActivation?.isActive)audio.unlock();
   $('sound').setAttribute('aria-pressed',profile.sound);
   $('coach-open').hidden=!!config.challenge;
@@ -202,6 +231,10 @@ function start(input,config){
   }
   let paused=false,mode=road.dataset.renderer==='plan'?0:profile.camera,sound=profile.sound,previous=0,dirty=true,drs=false,lastSample=0;
   let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
+  const soundLabel=()=>write('mobile-sound',sound?'引擎声音 · 开':'引擎声音 · 关');
+  $('mobile-sound').onclick=()=>$('sound').click();
+  soundLabel();
+  const tilt=tiltControl(input,()=>{gridRedraw=true;});
   let padNeedsNeutral=!!config.handoff;
   let academyDemo=null;
   const benchmark=coachRun(session);
@@ -231,10 +264,10 @@ function start(input,config){
     contextNotice.hidden=false;
     contextNotice.textContent='三维画面已中断，已切换为轻量俯视。继续驾驶可从当前位置接着跑。';
   }
-  const keys=new Set(),touches=new Map();
-  const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c));
+  const keys=new Set(),touches=new Map(),slides=new Map();
+  const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c)||[...slides.values()].includes(c));
   function clear(){
-    keys.clear();touches.clear();drs=upshift=downshift=launchDemo=false;
+    keys.clear();touches.clear();slides.clear();drs=upshift=downshift=launchDemo=false;
     session.state.downQueue.length=0;
     for(const el of document.querySelectorAll('.held')) el.classList.remove('held');
     driver.stopFeedback();clock.reset();
@@ -258,7 +291,7 @@ function start(input,config){
   $('pause').onclick=()=>pause(true);
 
   $('gearbox').onclick=()=>{
-    if(academyDemo || session.lesson==='demo')return;
+    if(input.touch || academyDemo || session.lesson==='demo')return;
     session.gearChosen=true;
     session.setGearbox(session.gearbox==='auto'?'manual':'auto');
     session.feedback.current='';
@@ -341,7 +374,7 @@ function start(input,config){
     $('review-data').hidden=true;
     $('review-loading').hidden=false;
     setResult(false);
-    setDriver(session,profile);
+    applyDriver();
     session.restart();panel.reset();dirty=true;
     hud.message('',0);
     pause(false,false);
@@ -390,8 +423,7 @@ function start(input,config){
     if(!session.training)return;
     const run=session.training;
     const report=run.result;
-    const key=!input.active&&matchMedia('(pointer:coarse),(max-width:700px)').matches?
-      {gas:'油门',brake:'制动',up:'＋',down:'−',drs:'DRS',boost:'BOOST'}:input.keys;
+    const key=input.touch?{gas:'油门',brake:'刹车',up:'＋',down:'−',drs:'DRS',boost:'BOOST'}:input.keys;
     $('academy-coach').hidden=!!report&&!academyDemo;
     $('academy-demo').hidden=!academyDemo;
     road.dataset.rivals=String(session.rivals?.cars.length??0);
@@ -473,7 +505,7 @@ function start(input,config){
   $('restart').onclick=()=>{
     if(academyDemo){replayAcademyDemo();return;}
     if(config.challenge){resetTraining();return;}
-    if(session.lesson!=='demo')setDriver(session,profile);
+    if(session.lesson!=='demo')applyDriver();
     session.restart();panel.reset();hud.message('',0);
     pause(false);
   };
@@ -482,6 +514,7 @@ function start(input,config){
     if(sound) audio.unlock();
     audio.mix(session.state,sound && session.started && !paused);
     $('sound').setAttribute('aria-pressed',sound);
+    soundLabel();
   };
   function updateCamera(announce=false){
     const light=road.dataset.renderer==='plan';
@@ -546,16 +579,33 @@ function start(input,config){
     if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover',KeyG:'gearbox'}[e.code])?.click();
   });
   addEventListener('keyup',e=>{if(keys.has(e.code)) advance();keys.delete(e.code);});
-  for(const b of document.querySelectorAll('[data-input]')){
+  const buttons=[...$('touch').querySelectorAll('[data-input]')];
+  function highlight(){
+    for(const b of buttons)b.classList.toggle('held',held(b.dataset.input));
+  }
+  for(const b of buttons){
     b.onpointerdown=e=>{
+      if(paused||academyDemo||trainingReport)return;
       e.preventDefault();advance();b.setPointerCapture(e.pointerId);
       edge(b.dataset.input);
       touches.set(e.pointerId,b.dataset.input);b.classList.add('held');
       if(sound) audio.unlock();
     };
+    // The gas finger owns its pedal until lift-off. Sliding to either
+    // system adds a second command, just like pressing with another finger.
+    if(b.dataset.input==='KeyW')b.onpointermove=e=>{
+      if(!touches.has(e.pointerId))return;
+      const code=document.elementFromPoint(e.clientX,e.clientY)?.closest('#touch-systems button')?.dataset.input;
+      if(slides.get(e.pointerId)===code)return;
+      advance();
+      if(code){slides.set(e.pointerId,code);edge(code);}
+      else slides.delete(e.pointerId);
+      highlight();
+    };
     b.onpointerup=b.onlostpointercapture=b.onpointercancel=e=>{
-      advance();touches.delete(e.pointerId);
-      b.classList.toggle('held',held(b.dataset.input));
+      if(!touches.has(e.pointerId))return;
+      advance();touches.delete(e.pointerId);slides.delete(e.pointerId);
+      highlight();
     };
   }
   const away=()=>{ if(trainingReport)return;if(session.started)pause(true);else clear(); };
@@ -568,6 +618,7 @@ function start(input,config){
   function advance() {
     if(document.hidden || view.lost?.()) return;
     const pad=input.poll();
+    const tilting=tilt.update(performance.now());
     if(trainingReport){
       if(input.active){
         if(input.press(4)||input.press(5))replay?.step(input.press(4)?-1:1);
@@ -624,8 +675,9 @@ function start(input,config){
     // must not override a lesson with a stale trigger or stick position.
     const usePad=input.active && !padNeedsNeutral;
     const controls={
-      axis:!digital && usePad ? null : digital,
-      steer:usePad?pad.steer:0,
+      axis:!digital && (usePad||tilting) ? null : digital,
+      tilt:tilting,
+      steer:usePad?pad.steer:tilting?tilt.wheel.steer:0,
       hardware:usePad?driver.visual:null,
       keyMask:(held('KeyQ')?16:0)|(held('KeyE')?32:0)|(held('KeyX')?1:0),
       throttle:held('KeyW','ArrowUp')?1:usePad?pad.throttle:0,
@@ -685,7 +737,7 @@ function start(input,config){
     if(!view.lost?.() && (dirty || (!trainingReport && !paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready()))) {
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
-      view.draw(session,mode,dt,dirty,session.rivals,clock.remainder);
+      view.draw(session,mode,dt,dirty,session.rivals,clock.remainder,academyDemo?0:tilt.wheel.roll);
       dirty=gridRedraw=false;
       $('loading')?.remove();$('hud').hidden=false;
       hud.update();updateTraining();lastHud=performance.now();

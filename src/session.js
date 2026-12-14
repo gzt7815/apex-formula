@@ -246,7 +246,7 @@ export class DrivingSession {
     if(paddle && this.gearbox!=='manual') this.setGearbox('manual');
     // Physical commands pass through the driver response once. Replays,
     // the instructor and explicit steering targets already provide rack inputs.
-    const pad=!this.assisted && !coach && input.hardware && input.axis==null;
+    const pad=!this.assisted && !coach && (input.hardware || input.tilt) && input.axis==null;
     const keys=!this.assisted && !coach && input.axis!=null;
     const steer=pad?padSteer(this,input.steer):keys?keySteer(this,input.axis):input.steer;
     if(!keys && !pad)this.exitHold=null;
