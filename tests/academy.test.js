@@ -198,6 +198,9 @@ test('正式站车辆物理 · 四个经典弯角在合法滚动起点可完成'
     const game=new DrivingSession('beginner',venue(c.venue),undefined,c);
     const p=game.training.plan;
     for(let i=0;i<9800&&!game.training.result;i++){
+      // A rolling start still waits for the first player throttle input.
+      // A controller whose speed target is already lower must release the grid first.
+      if(!game.started){game.step({axis:0,throttle:.3});continue;}
       const {state:s,pose:q}=game,base=instructor(game,{throttle:1});
       const target=Math.min(game.plan.demand(q.d)*.84,56);
       const error=target-s.speed;
