@@ -157,7 +157,13 @@ function panorama(scene,rng,track) {
   });
   const dome=new T.Mesh(new T.CylinderGeometry(310,310,487,128,1,true),
     new T.MeshBasicMaterial({map:sky,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));
-  dome.renderOrder=-100;
+  // Fill only uncovered sky pixels, including through the openings in the
+  // halo. Put the cylinder at the far plane so it never masks distant hills.
+  dome.renderOrder=100;
+  dome.material.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\ngl_Position.z=gl_Position.w;');
+  };
   scene.add(dome);
   return dome;
 }
@@ -368,7 +374,7 @@ export function buildScenery(scene,track) {
     scene.add(new T.Mesh(base,new T.MeshBasicMaterial({color:'#688743'})));
   }
   const ads=mat(billboard()),stones=mat(gravelBed(randomSource(718)));
-  const fence=mat(meshFence(),{transparent:true,depthWrite:false});
+  const fence=mat(meshFence(),{transparent:true,depthWrite:false,forceSinglePass:true});
   const numbers=[200,150,100,50].map(n=>[n,mat(texture(256,144,(g,w,h)=>{
     g.fillStyle=ink;g.fillRect(0,0,w,h);
     g.fillStyle=white;g.fillRect(5,5,w-10,h-10);

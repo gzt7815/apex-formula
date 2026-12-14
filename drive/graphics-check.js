@@ -1,4 +1,4 @@
-import { FrameTimes,recommendQuality } from '../src/frame-times.js';
+import { FrameTimes,recommendQuality,insufficient } from '../src/frame-times.js';
 import { cameraNames,qualityNames,saveProfile } from '../src/preferences.js';
 import { createView } from './render.js';
 import { liveController } from './controller.js';
@@ -67,9 +67,14 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
   const pad=liveController(input,session,profile);
   const showReport=()=>{
     stop();
-    const choice=recommendQuality(results);
+    const sparse=results.some(insufficient);
+    const choice=sparse?null:recommendQuality(results);
     title.textContent=choice?'建议使用「'+qualityNames[choice.quality]+'」':'建议降低窗口分辨率';
     info.textContent=choice?'两种视角都达到约 '+choice.target+' 帧的目标。':'两种视角未能同时稳定达到 30 帧。建议先用流畅档，缩小窗口后重测。';
+    if(sparse){
+      title.textContent='有效帧数不足';
+      info.textContent='窗口可能被遮挡或限频。请保持游戏在前台，重新检测。本次不推荐画质。';
+    }
     const table=document.createElement('table');
     table.innerHTML='<thead><tr><th>画质与分辨率</th><th>追尾</th><th>座舱</th></tr></thead>';
     const tbody=table.createTBody();
@@ -81,10 +86,13 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
         td.textContent=big;
         const sub=document.createElement('small');sub.textContent=small;
         td.append(sub);
+        return td;
       };
       cell(qualityNames[a.quality],a.width+' × '+a.height);
       for(const item of [a,results[i+1]]){
-        cell(item.fps.toFixed(1)+' FPS',item.n?'P95 '+item.p95.toFixed(1)+' ms':'样本不足');
+        const td=cell(item.fps.toFixed(1)+' FPS',insufficient(item)?'样本不足':'P95 '+item.p95.toFixed(1)+' ms');
+        td.dataset.pass=item.pass;
+        td.title=item.n+' 个帧间隔 · '+item.calls+' 次绘制 · '+item.triangles+' 个三角形（末帧主画面）';
       }
     }
     $('measure-pairs').replaceChildren(table);
@@ -115,7 +123,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     progress.value=index/trials.length;
   }
   const advance=()=>{
-    if(!running||document.hidden)return;
+    if(!running||document.hidden||begin===null)return;
     const time=performance.now();
     let delta=previous?Math.min(500,time-previous):0;
     previous=time;
@@ -131,11 +139,12 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     if(document.hidden)return;
     advance();pad.live();hud.update();
     if(!view.ready())return;
-    if(begin===null)begin=now;
+    if(begin===null){begin=now;previous=performance.now();}
     const elapsed=now-begin;
     if(submitted&&elapsed>=warm)report.complete(now);
     if(elapsed>=windowMs+warm&&submitted){
-      results.push({...trials[index],...view.graphicsInfo(),...report.result()});
+      const pass=road.dataset.quality+'-'+road.dataset.camera;
+      results.push({...trials[index],pass,...view.graphicsInfo(),...report.result()});
       index++;stage();return;
     }
     view.draw(session,trials[index].camera,drawTime?(now-drawTime)*.001:0,!drawTime);
@@ -149,7 +158,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
       update=now;
     }
   };
-  // A hidden tab cannot supply comparable frame times. Repeat that pair
+  // A hidden tab cannot supply comparable frame times. Repeat that pass
   // from the line. A new pixel count invalidates all the completed pairs.
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)stage();});
   addEventListener('resize',()=>{if(running){index=0;results.length=0;stage();}});

@@ -112,6 +112,7 @@ export function mountCar(scene,vehicle) {
         specular:new T.Color().setScalar(m.roughness>.6?.017:.052+.26*(1-m.roughness)),
         shininess:Math.max(4,96*(1-m.roughness)),transparent:m.transparent,
         depthWrite:m.depthWrite,alphaTest:m.alphaTest,emissive:m.emissive,
+        forceSinglePass:m.transparent,
         emissiveIntensity:m.emissiveIntensity,polygonOffset:m.polygonOffset,
         polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits});
       converted.set(m,fast);
@@ -120,6 +121,16 @@ export function mountCar(scene,vehicle) {
   });
   const pillar=body.getObjectByName('Halo centre pillar');
   batchFixed(body,new Set([flap,controls,pilot.driver,pillar]));
+  // Keep moving joints independent, but submit a single batch per finish
+  // on each assembly. Draw the nearby opaque shell before the landscape.
+  batchFixed(controls,new Set());
+  batchFixed(pilot.head,new Set());
+  for(const {steer,roll,band} of wheels){
+    batchFixed(steer,new Set([roll]));
+    batchFixed(roll,new Set([band]));
+  }
+  base.traverse(obj=>{if(obj.isMesh&&!obj.material.transparent)obj.renderOrder=-4;});
+  controls.traverse(obj=>{if(obj.isMesh)obj.renderOrder=-7;});
   controls.rotation.order='ZXY';
   let seat=null,inside=false;
   const cover=[];
@@ -135,7 +146,11 @@ export function mountCar(scene,vehicle) {
     if(cockpit!==inside){
       inside=cockpit;
       pilot.head.visible=!inside;
-      if(inside)seat??=cockpitSeat(base,body,controls,vehicle);
+      if(inside&&!seat){
+        seat=cockpitSeat(base,body,controls,vehicle);
+        batchFixed(seat.hardware,new Set());
+        seat.hardware.traverse(node=>{if(node.isMesh)node.renderOrder=-8;});
+      }
       seat?.visibility(inside);
       for(const p of cover)p.node.material=inside?p.soft:p.original;
     }

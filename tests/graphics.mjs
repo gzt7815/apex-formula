@@ -17,16 +17,16 @@ try {
   await page.waitForSelector('#measure-title',{timeout:50000});
   assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
   assert.equal(await page.locator('meta[name=revision]').getAttribute('content'),process.env.GITHUB_SHA);
-  const seen=new Set();
   await page.waitForSelector('#measure:not(.done)');
-  const until=Date.now()+150000;
-  while(Date.now()<until&&!(await page.locator('#measure.done').count())){
-    const [quality,camera]=await page.locator('#road').evaluate(el=>[el.dataset.quality,el.dataset.camera]);
-    seen.add(quality+'-'+camera);
-    await page.waitForTimeout(500);
-  }
-  assert.equal(await page.locator('#measure.done').count(),1);
-  assert.equal(seen.size,6);
+  await page.waitForSelector('#measure.done',{timeout:150000});
+  // Verify the actual rendered passes at the point of GPU completion.
+  // Polling the stage title can miss one while the software driver is busy.
+  const passes=await page.locator('#measure td[data-pass]').evaluateAll(cells=>
+    cells.map(el=>[el.dataset.pass,el.title]));
+  console.log('GRAPHICS measured on the CI renderer',passes);
+  assert.deepEqual(passes.map(p=>p[0]),['fast-chase','fast-cockpit','native-chase',
+    'native-cockpit','fine-chase','fine-cockpit']);
+  assert.ok(passes.every(([,desc])=>/[1-9]\d* 个三角形/.test(desc)));
   const rows=await page.locator('#measure tbody tr').allInnerTexts();
   assert.equal(rows.length,3);
   assert.match(rows[1],/650 × 400/);

@@ -19,16 +19,22 @@ export class FrameTimes {
   }
 }
 
-// Require both cameras and the long tail of the frame times to fit, not
-// just the fastest average. A low refresh cap isn't evidence of GPU headroom.
+// Windows occlusion and background throttling can pace RAF at one tick per
+// second. Too few samples give no evidence about a sustainable graphics mode.
+export const insufficient=r=>r.ms<5000||r.n<20;
+
+// Compare the slower of both cameras. Within a target band, avoid trading
+// more than 12% of usable throughput for extra pixels. Cap this at 60 Hz.
 export function recommendQuality(results){
-  const choices=['fine','native','fast'];
+  const pairs=['fine','native','fast'].map(quality=>({quality,
+    views:[0,2].map(camera=>results.find(r=>r.quality===quality&&r.camera===camera))}));
   for(const target of [60,45,30]){
-    for(const quality of choices){
-      const fits=[0,2].every(camera=>results.some(r=>r.quality===quality&&r.camera===camera&&
-        r.ms>=5000&&r.fps>=target*.95&&r.p95<=1200/target&&r.stalls<=r.n*.015));
-      if(fits)return {quality,target};
-    }
+    const fitting=pairs.filter(p=>p.views.every(r=>r&&!insufficient(r)&&
+      r.fps>=target*.95&&r.p95<=1200/target&&r.stalls<=r.n*.015));
+    if(!fitting.length)continue;
+    const rate=p=>Math.min(60,...p.views.map(r=>r.fps));
+    const floor=.88*Math.max(...fitting.map(rate));
+    return {quality:fitting.find(p=>rate(p)>=floor).quality,target};
   }
   return null;
 }

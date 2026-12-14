@@ -17,7 +17,8 @@ function instruments(controls,vehicle){
   const g=canvas.getContext('2d',{alpha:false});
   const texture=new T.CanvasTexture(canvas);
   texture.colorSpace=T.SRGBColorSpace;
-  texture.anisotropy=4;
+  texture.generateMipmaps=false;
+  texture.minFilter=T.LinearFilter;
   const screen=panel(controls,texture,.123,.071,-.030,.017);
   screen.name='Wheel LCD';
   const indicators=document.createElement('canvas');
@@ -25,12 +26,13 @@ function instruments(controls,vehicle){
   const leds=indicators.getContext('2d');
   const strip=new T.CanvasTexture(indicators);
   strip.colorSpace=T.SRGBColorSpace;
+  strip.generateMipmaps=false;strip.minFilter=T.LinearFilter;
   panel(controls,strip,.151,.011,-.023,.065);
   const text=(value,x,y,size,color='#fbffff',align='center')=>{
     g.fillStyle=color;g.textAlign=align;
     g.font='900 '+size+'px Raj, Arial, sans-serif';g.fillText(value,x,y);
   };
-  let before='',lights=-1;
+  let before='',lights=-1,updated=-1,lastGear=-1;
   return (s)=>{
     const count=clamp(Math.floor((s.rpm-6100)/(CAR.shiftRPM-6100)*15),0,15);
     if(count!==lights){
@@ -44,6 +46,8 @@ function instruments(controls,vehicle){
       }
       strip.needsUpdate=true;
     }
+    if(s.time>=updated&&s.time-updated<1/30&&lastGear===s.gear)return;
+    updated=s.time;lastGear=s.gear;
     const speed=Math.round(s.speed*3.6),battery=Math.round(s.charge*100);
     const rpm=Math.round(s.rpm/50)*50;
     const gas=Math.round(s.throttle*100),brake=Math.round(s.brake*100);
@@ -137,6 +141,7 @@ export function cockpitSeat(base,body,controls,vehicle){
   const glass=mirrors.map(m=>m.getObjectByName('Live mirror glass'));
   const eye=new T.Vector3();
   return {
+    hardware,
     visibility(active){
       hardware.visible=active;
       for(const pane of glass)pane.visible=active;

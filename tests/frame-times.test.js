@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FrameTimes,recommendQuality} from '../src/frame-times.js';
+import {FrameTimes,recommendQuality,insufficient} from '../src/frame-times.js';
 import {renderScale} from '../src/chase.js';
 
 test('画质检测 · 只用完成帧的间隔算吞吐、慢帧和 95 分位',()=>{
@@ -26,6 +26,9 @@ test('画质检测 · 两个机位都达标才推荐，画质让位于帧率稳�
   assert.deepEqual(recommendQuality(rows),{quality:'native',target:30});
   assert.equal(recommendQuality(rows.slice(1,3)),null);
   assert.equal(recommendQuality(pair('fast',24,50)),null);
+  assert.equal(insufficient({n:8,ms:8010}),true);
+  assert.deepEqual(recommendQuality([...pair('native',31,33.4),...pair('fine',30,33.4)]),
+    {quality:'fine',target:30});
 });
 
 test('高分屏画质 · 2 倍像素密度下三档对应不同负载，超采样保留像素预算',()=>{
