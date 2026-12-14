@@ -7,6 +7,7 @@ import {RaceSession} from '../src/race.js';
 import {RaceTraffic,raceOptions} from '../src/race-traffic.js';
 import {PIT_LIMIT,activeLane} from '../src/pit-lane.js';
 import {changeSeconds,PitStop} from '../src/pit-service.js';
+import {pitMotion} from '../src/pit-motion.js';
 import {racingLine} from '../src/racing-line.js';
 
 test('人机发车 · 先点亮五盏灯，再启动计时、位移和能源消耗',()=>{
@@ -60,6 +61,29 @@ test('每条通道均从入口到合流出口，限速且只在静止时换一�
       console.log('PIT service',id,grid,stop.elapsed.toFixed(2),waiting.toFixed(2));
     }
   }
+});
+
+test('顶车、卸轮、上胎与等待安全放行共用一个物理时钟',()=>{
+  const track=venue('monza'),c={grid:3,speed:6,offset:-16.6,distance:track.length-9,compound:'soft'};
+  const stop=new PitStop(track,c,track.length,'hard');
+  let lift=0,vacant=0,changed=0;
+  for(let i=0;i<9/DT;i++){
+    stop.advance(DT,stop.inBox?0:Infinity);
+    const m=pitMotion(stop);
+    lift=Math.max(lift,m.lift);
+    assert.equal(m.oldVisible&&m.newVisible,m.vacant);
+    if(m.vacant){
+      vacant++;assert.ok(stop.inBox&&m.lift>.08&&stop.speed===0&&!stop.fitted);
+    }
+    if(stop.changed){changed++;assert.ok(!m.vacant&&!m.newVisible&&m.oldVisible&&m.lift>.08);}
+  }
+  assert.equal(changed,1);
+  assert.ok(vacant>120&&lift>.08);
+  assert.ok(stop.inBox&&stop.fitted&&stop.wait>changeSeconds);
+  assert.equal(pitMotion(stop).lift,0);
+  assert.equal(stop.oldCompound,'soft');
+  stop.advance(DT);
+  assert.ok(stop.departed&&stop.speed>0);
 });
 
 test('维修策略 · 预约、更改配方、取消、错过入口与最后一圈',()=>{

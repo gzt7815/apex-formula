@@ -1,7 +1,9 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCar } from '../model/car.js';
-import { compoundInk } from '../model/parts/wheels.js';
+import { pitMotion } from '../src/pit-motion.js';
+import { pitEquipment } from './pit-crew.js';
+import { compoundInk,sidewall } from '../model/parts/wheels.js';
 import { groundShadow } from './shadow.js';
 import { sun } from '../src/lighting.js';
 import { cockpitSeat } from './cockpit.js';
@@ -90,7 +92,8 @@ function treadShader(band,wall,ink) {
         shader.fragmentShader.replace('#include <map_fragment>',isWall?side:crown);
     };
   }
-  return (w,compression)=>{
+  return (w,compression,tyre)=>{
+    if(tyre)compound.value.set(compoundInk[tyre]);
     const sign=w.y>0?1:-1,spin=sign*w.rotation;
     contact.value.set(Math.sin(spin),Math.cos(spin),CAR.radius-compression,
       sign*clamp(w.fy/600000,-.014,.014));
@@ -161,6 +164,7 @@ export function mountCar(scene,vehicle) {
       converted.set(m,fast);
     }
     obj.material=converted.get(m);
+    obj.material.name=m.name;
   });
   const pillar=body.getObjectByName('Halo centre pillar');
   batchFixed(body,new Set([flap,controls,pilot.driver,pillar]));
@@ -186,7 +190,22 @@ export function mountCar(scene,vehicle) {
   });
   for(const wheel of wheels)wheel.tread=treadShader(wheel.band,wheel.wall,
     compoundInk[vehicle.compound]??compoundInk.medium);
-  const place=(s,p,cockpit=false,daylight=1,dt=0)=>{
+  let fitted=vehicle.compound??'medium';
+  const maps=new Map([[fitted,wheels[0].wall.material.map]]);
+  const place=(s,p,cockpit=false,daylight=1,dt=0,tools=null)=>{
+    // Both mirrored sidewalls, including the stationary compound lettering,
+    // and the motion-blurred rings must change on the same simulation step.
+    let tyre=null;
+    if(s.compound&&s.compound!==fitted){
+      tyre=fitted=s.compound;
+      if(!maps.has(fitted)){
+        const material=sidewall(fitted);
+        maps.set(fitted,material.map);material.dispose();
+      }
+      for(const {roll} of wheels)roll.traverse(m=>{
+        if(m.material?.name==='Tyre sidewall')m.material.map=maps.get(fitted);
+      });
+    }
     if(cockpit!==inside){
       inside=cockpit;
       pilot.head.visible=!inside;
@@ -199,7 +218,9 @@ export function mountCar(scene,vehicle) {
       for(const p of cover)p.node.material=inside?p.soft:p.original;
     }
     shadow.update(s.heading,daylight);
-    base.position.set(s.x,p.z+.003,-s.y);
+    const lift=tools?.lift??0;
+    base.position.set(s.x,p.z+.003+lift,-s.y);
+    shade.position.y=.022-lift;
     const a=s.heading-p.heading,c=Math.cos(a),sn=Math.sin(a),cross=p.cross??0;
     base.rotation.set(Math.atan(cross*c-p.slope*sn),s.heading,
       Math.atan(p.slope*c+cross*sn),'YZX');
@@ -215,7 +236,9 @@ export function mountCar(scene,vehicle) {
       wheel.steer.position.y=CAR.radius+(w.grounded?w.roadHeight-crush:w.hubHeight);
       wheel.steer.rotation.y=w.steer;
       wheel.roll.rotation.z=-w.rotation-w.omega*dt;
-      wheel.tread(w,crush);
+      wheel.roll.visible=!tools?.vacant;
+      wheel.roll.position.z=(i%2?1:-1)*(tools?.slide??0);
+      wheel.tread(w,crush,tyre);
     });
     return seat;
   };
@@ -236,6 +259,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
   const {sky,updateWalls,sunlight}=buildScenery(scene,track,route),pose=mountCar(scene,vehicle);
   const spray=mountSpray(scene);
+  const service=track.pitLane?pitEquipment(scene,track,container):null;
   const line=mountLine(scene),boards=mountBoards(scene);
   const gl=renderer.getContext();
   let fence=null;
@@ -265,7 +289,8 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     const cockpit=mode===2;
     const daylight=sunlight(p.d,p.offset);
     key.intensity=2.82*daylight;
-    const seat=pose(s,p,cockpit,daylight,dt);
+    service?.(session.race,s);
+    const seat=pose(s,p,cockpit,daylight,dt,pitMotion(session.guided));
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
     if(cars?.length)traffic??=mountRivals(scene,cars.length,container);
     traffic?.(cars,s);

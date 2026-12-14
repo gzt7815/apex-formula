@@ -38,6 +38,7 @@ export class PitStop {
     this.cfg=activeLane(track);
     this.box=pitBox(car.grid);
     this.crossing=crossing;
+    this.oldCompound=car.compound;
     this.compound=compound;
     this.initial=car.offset;
     this.x=car.distance-crossing;

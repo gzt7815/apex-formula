@@ -6,6 +6,24 @@
   gap:clamp(32px,7vw,112px);max-width:1310px
 }
 .race-left,.race-right,#race-fields{display:grid;min-width:0}
+.race-toolbar,.service-strip{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.race-toolbar .eyebrow{letter-spacing:.095em}
+#home #race-rehearse,#home #service-pause{min-height:35px;padding:6px 12px;font-size:12px;color:#ffc29f;border-color:#fdb18848;background:#ef81390f;white-space:nowrap}
+#home #race-rehearse:is(:hover,:focus-visible),#home #service-pause:is(:hover,:focus-visible){border-color:#ff9051}
+#race-service{margin-block:clamp(14px,2.35vh,27px);border-radius:11px;overflow:hidden;background:#111c29;border:1px solid var(--hair)}
+#race-stage{height:clamp(180px,32vh,392px);position:relative}
+#race-stage:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 65px #03081187;pointer-events:none}
+#race-stage canvas{display:block;width:100%;height:100%}
+.service-strip{padding:6px 12px 6px 16px}
+#service-stage{font-size:14px}
+#service-clock{font:700 20px Raj,system-ui;color:#a6f8e8;font-variant-numeric:tabular-nums}
+#home #service-pause{width:72px;justify-items:center}
+@media(max-width:740px){
+  #race-stage{height:clamp(145px,27vh,285px)}
+  #race-service{margin-block:10px}
+  .race-toolbar .eyebrow{font-size:10px;letter-spacing:0}
+  #home #race-rehearse{padding:6px 10px}
+}
 #race-event h2{margin:12px 0 0;font-size:clamp(32px,3.45vw,62px)}
 #home #race-track{
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;justify-items:start;

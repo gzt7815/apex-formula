@@ -40,7 +40,7 @@ function word(g,text,angle,span,height,ink) {
 
 export const compoundInk={soft:'#ff3844',medium:'#ffda34',hard:'#f8f6ed',inter:'#47d35c',wet:'#419aff'};
 
-function sidewall(compound) {
+export function sidewall(compound) {
   const map=texture(1536,1536,(g,w,h)=>{
     g.scale(w/1024,h/1024);
     g.translate(512,512);

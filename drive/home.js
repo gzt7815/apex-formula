@@ -72,7 +72,7 @@ function preview(canvas) {
     release();
     scene=new T.Scene();
     const pose=mountCar(scene,car);
-    pose(new FormulaCar().state,{z:0,slope:0,heading:0});
+    pose(new FormulaCar({compound:car.compound}).state,{z:0,slope:0,heading:0});
     const lamp=(x,y,z,light,color)=>{
       const key=new T.DirectionalLight(color,light);
       key.position.set(x,y,z);scene.add(key);
@@ -158,7 +158,7 @@ export function lobby(input,start) {
   function chooseCar(v){
     const course=page==='garage'||page==='tuning'?tuneTrack():page==='school'?byId(selection.venue):track;
     const tuned=desk.configured(v,course);
-    const appearance=[tuned.id,tuned.wing,tuned.nose].join('/');
+    const appearance=[tuned.id,tuned.wing,tuned.nose,tuned.compound].join('/');
     $('tune-type').textContent=(tuned.custom?'自定义':'原厂')+'　↗';
     $('tune-status').hidden=true;
     previewCar=v;
@@ -246,6 +246,7 @@ export function lobby(input,start) {
     return $(page).querySelector('[aria-pressed=true]');
   }
   function show(id,focus){
+    if(page==='race'&&id!==page)race.stop();
     if((id==='garage' && page!=='tuning' && page!=='garage')||id==='settings'&&page!=='settings'||id==='tracks'){
       if(!['garage','settings','tracks','tuning'].includes(page))parent=['school','race'].includes(page)?page:'drive';
       if(id==='tracks')$('tracks-back').textContent=parent==='race'?'←　返回竞赛':'←　返回大厅';
@@ -271,6 +272,7 @@ export function lobby(input,start) {
     }
   }
   function back(){
+    if(page==='race'&&race.stop()){$('race-rehearse').focus();return;}
     if(page==='tuning'){show('garage',$('tune-open'));return;}
     if(page==='tracks')show(parent,$(parent==='race'?'race-track':'track-open'));
     else if(page==='lessons')show('drive',$('lesson-open'));
@@ -335,6 +337,7 @@ export function lobby(input,start) {
   }
   addEventListener('keydown',enter);
   function launch(challenge=null,event=null){
+    race.stop();
     removeEventListener('keydown',enter);
     clearInterval(timer);input.change=()=>{};
     settings.leave();view.dispose();

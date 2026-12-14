@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR, clamp } from '../src/spec.js';
+import { pitMotion } from '../src/pit-motion.js';
 import { compoundInk } from './parts/wheels.js';
 
 // Road coordinates match the player's wheel pivots. Build each shape once.
@@ -197,18 +198,19 @@ function level(scene,near,capacity) {
   const local=new T.Object3D(),color=new T.Color();
   return {
     clear(){for(const g of groups)g.count=0;},
-    add(car,matrix){
+    add(car,matrix,tools){
       const i=painted.count;
       painted.setColorAt(i,color.set(car.color));
       lamps.setColorAt(i,color.setHex(car.braking?0xff2e11:0x842619));
       if(shadow)shadow.setMatrixAt(shadow.count++,matrix);
       for(const g of [painted,chassis,lamps])g.setMatrixAt(g.count++,matrix);
+      if(tools?.vacant)return;
       const steer=car.steer??Math.atan((car.k||0)*CAR.wheelbase);
       const spin=car.rotation??car.distance/CAR.radius;
       const ink=color.set(compoundInk[car.compound]||compoundInk.medium);
       for(let j=0;j<4;j++) {
         const [x,z]=hubs[j];
-        local.position.set(x,.354,z);
+        local.position.set(x,.354,z+Math.sign(z)*(tools?.slide??0));
         local.rotation.set(0,j<2?clamp(steer,-.54,.54):0,near?-spin:0,'YXZ');
         local.scale.z=j<2?1:1.25;
         local.updateMatrix();
@@ -242,11 +244,12 @@ export function mountRivals(scene,capacity,container) {
       const d2=(car.x-player.x)**2+(car.y-player.y)**2;
       if(d2>470**2 || car.hidden)continue;
       const a=car.heading-car.roadHeading,c=Math.cos(a),s=Math.sin(a);
-      pose.position.set(car.x,car.z+.006,-car.y);
+      const tools=pitMotion(car.pit);
+      pose.position.set(car.x,car.z+.006+(tools?.lift??0),-car.y);
       pose.rotation.set(Math.atan(car.cross*c-car.slope*s),car.heading,
         Math.atan(car.slope*c+car.cross*s),'YZX');
       pose.updateMatrix();
-      if(d2<63**2){close.add(car,pose.matrix);nearby++;}
+      if(d2<63**2){close.add(car,pose.matrix,tools);nearby++;}
       else far.add(car,pose.matrix);
     }
     close.send();far.send();

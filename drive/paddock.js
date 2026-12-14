@@ -71,9 +71,9 @@ function facade(accent,rng){
       const x=116,y=782+i*91;
       const bulb=(r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();};
       bulb(44,'#101419');bulb(39,'#48515d');bulb(36,'#060b10');
-      bulb(31,i===2?'#17c785':'#4b2024');
+      bulb(31,'#371f26');
       for(let k=-22;k<24;k+=7)for(let j=-22;j<24;j+=7)
-        if(k*k+j*j<770)rect(x+k,y+j,4,4,i===2?'#c5ffda':'#913437');
+        if(k*k+j*j<770)rect(x+k,y+j,4,4,'#672432');
       rect(x-40,y-43,80,6,'#0a0d11');
     }
     rect(260,745,1750,248,ink);

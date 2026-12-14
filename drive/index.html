@@ -24,11 +24,21 @@
   <div id="pit-content">
     <article id="race-event" data-screen="race" class="full-page" hidden>
       <div class="race-left">
-        <div class="eyebrow"><i></i>GRAND PRIX　 /　 单人竞赛</div>
+        <div class="race-toolbar">
+          <div class="eyebrow"><i></i>GRAND PRIX　 /　 单人竞赛</div>
+          <button id="race-rehearse" aria-controls="race-service" aria-pressed="false">换胎演示</button>
+        </div>
         <h2 id="race-name"></h2>
         <button id="race-track" aria-label="选择竞赛赛道">
           <span id="race-location"></span><span id="race-map"></span><span>更换赛道 ↗</span>
         </button>
+        <div id="race-service" hidden>
+          <div id="race-stage" aria-label="车组换胎演示"></div>
+          <div class="service-strip">
+            <span id="service-stage"></span><strong id="service-clock"></strong>
+            <button id="service-pause">暂停</button>
+          </div>
+        </div>
         <div class="race-facts">
           <span><strong id="race-km"></strong>里程 · KM</span>
           <span><strong id="race-bends"></strong>每圈弯道</span>

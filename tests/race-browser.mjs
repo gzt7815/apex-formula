@@ -58,6 +58,19 @@ try{
   await p.click('#race-car');await p.click('#car-apply');await p.waitForSelector('#race-event');
   await p.click('#race-distance');
   assert.match(await p.textContent('#race-distance'),/3 圈/);
+  await p.click('#race-rehearse');
+  await p.waitForSelector('#race-service[data-step=service]');
+  await p.click('#service-pause');
+  const clock=await p.textContent('#service-clock');
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(await p.textContent('#service-clock'),clock);
+  assert.equal(await p.getAttribute('#race-service','data-service-teams'),'1');
+  await p.click('#service-pause');
+  await p.waitForSelector('#race-service[data-step=finished]');
+  assert.equal(await p.textContent('#service-clock'),'2.70 s');
+  assert.equal(await p.getAttribute('#race-service','data-tyre'),'medium');
+  await p.click('#race-rehearse');
+  await p.waitForSelector('#race-track');
   await p.click('#race-launch');await p.waitForSelector('#hud:not([hidden]) #race-overlay[data-phase=grid]');
   assert.equal(await p.getAttribute('#road','data-renderer'),'3d');
   assert.equal(await p.getAttribute('#road','data-rivals'),'11');
@@ -108,6 +121,9 @@ try{
       return rect.left>=0&&rect.right<=innerWidth&&el.scrollWidth<=el.clientWidth+1;
     })),'narrow menu '+width);
   }
+  await m.tap('#race-rehearse');
+  await m.waitForSelector('#race-service[data-step=service]');
+  await m.tap('#race-rehearse');
   await m.tap('#race-launch');await m.waitForSelector('#hud[data-touch] #race-overlay[data-phase=grid]');
   assert.equal(await m.getAttribute('#road','data-renderer'),'plan');
   await m.tap('#pit-call');await m.tap('#pit-cycle');

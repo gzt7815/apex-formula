@@ -1,6 +1,7 @@
 import {raceOptions,raceLevels,gridChoices,raceLengths} from '../src/race-traffic.js';
 import {compounds,compoundLabel} from '../src/pit-service.js';
 import {activeLane} from '../src/pit-lane.js';
+import {serviceDemo} from './service-demo.js';
 
 const $=id=>document.getElementById(id);
 const key='apex.grand-prix';
@@ -17,6 +18,16 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
     const compound=compounds.includes(pick.compound)?pick.compound:v.compound??'medium';
     return {...raceOptions(getTrack(),pick),compound};
   }
+  let end=null;
+  function stop(){
+    if(!end)return false;
+    end();end=null;return true;
+  }
+  $('race-rehearse').onclick=()=>{
+    if(stop())return;
+    end=serviceDemo(current(),getTrack(),getCar());
+    if(input.active)$('service-pause').focus();
+  };
   const fields=[
     ['distance','赛程',raceLengths,(v,c)=>v.endsWith('%')?(v==='100%'?'完整正赛':v)+' · '+c.laps+' 圈':v+' 圈'],
     ['size','参赛车辆数',[4,8,12],n=>n+' 辆'],
@@ -29,6 +40,7 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
     button.className='race-field';button.id='race-'+field;
     button.innerHTML=name+'<b></b><span>›</span>';
     button.onclick=()=>{
+      stop();
       const i=values.indexOf(current()[field]);
       pick[field]=values[(i+1)%values.length];update();
     };
@@ -59,7 +71,7 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
       (wearScale>1?'短赛磨耗 ×'+wearScale.toFixed(1)+'。':'正常磨耗。')+
       '进站自选，预约后自动限速换胎。';
   }
-  return {update,save(){
+  return {update,stop,save(){
     const {distance,level,grid,size,compound}=current();
     const config={distance,level,grid,size,compound};
     try{localStorage.setItem(key,JSON.stringify(config));}catch{}
