@@ -235,7 +235,20 @@ export class RaceTraffic {
          gap<nearest && (o.player || gap>0&&Math.abs(across)<2.7)){
         avoid=o;nearest=gap;
       }
-      if(gap>0 && gap<headway && Math.abs(across)<2.62){
+      let shared=Math.abs(across)<2.62;
+      if(o.player&&!o.pit&&o.speed>5&&gap>0&&gap<60&&!shared&&Math.abs(across)<5.6){
+        // Do not gain a run at the player's rear axle because two cars
+        // on the same curving lane have different offsets for a moment.
+        const eta=clamp((gap-5.4)/Math.max(5,v-o.speed),.1,.62);
+        const future=o.offset+clamp(o.speed*Math.sin(o.heading-o.roadHeading)*eta,-2.6,2.6);
+        const lane=c.offset+clamp(c.lateral*eta,-2.4,2.4);
+        shared=Math.abs(future-lane)<2.62;
+        if(!shared&&Math.abs(o.offset-this.lineAt(o.distance))<1.45){
+          const ref=this.lineAt(o.distance+o.speed*eta);
+          shared=Math.abs(ref-lane)<2.32;
+        }
+      }
+      if(gap>0 && gap<headway && shared){
         front=o;headway=gap;
       }
       if(Math.abs(gap)<8.9 && Math.abs(across)<5.6) {
@@ -258,11 +271,11 @@ export class RaceTraffic {
         const parallel=forecast(.23)+side*margin;
         if(side>0)min=Math.max(min,Math.min(room,parallel));
         else max=Math.min(max,Math.max(-room,parallel));
-        if(gap>-7&&gap<12 && room-side*forecast(.68)<margin+.42){
+        if(gap>-2.3&&gap<16 && room-side*forecast(.68)<margin+.42){
           // Lift while the passing car is still alongside. Use the normal
           // acceleration/braking limits, never move either car to another lane.
           const deficit=Math.max(0,9-gap);
-          if(gap>=0||v<o.speed+2)backOut=Math.min(backOut,Math.max(5,o.speed-1.4*deficit));
+          if(gap>=0||v<o.speed+2)backOut=Math.min(backOut,Math.max(0,o.speed-1.4*deficit));
         }
       }
       if(gap>-12&&gap<18) {
@@ -351,14 +364,17 @@ export class RaceTraffic {
           if(side*(parallel-goal)>0)goal=parallel;
         }
         if(left>0&&left<98&&Math.abs(point.curvature)<.0048)target*=.89;
-        if(left<25&&left>-9&&side*(c.offset-other.offset)>2.58){
+        const clear=!other.player||left<5.6||Math.abs(this.passingRoom(other,c,left))>2.62;
+        if(clear&&left<25&&left>-9&&side*(c.offset-other.offset)>2.58){
           let closes=false;
           for(const t of [.32,.64,1,1.42]){
             const at=other.distance+other.speed*t;
             if(this.track.halfWidth(at)-1.36-side*this.lineAt(at)<3.24){closes=true;break;}
           }
           const dv=closes?clamp((left+10)*.97,3,18):clamp((left+9)*.48,2,9);
-          target=Math.min(target,Math.max(6,other.speed-dv));
+          // Keep moving if the other car also yields. A wave-by should
+          // not feed two mutually decreasing speed targets into a hairpin.
+          target=Math.min(target,Math.max(target*.66,other.speed-dv));
         }
       }
       c.attack=0;

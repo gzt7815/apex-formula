@@ -41,6 +41,40 @@ export function along(a,b,spacing,visit){
   return false;
 }
 
+// Estimate which mapped facades look onto the course. The normal points
+// into the footprint, so stairs recede away from traffic. Clip the usable
+// rectangle at every change in the back wall, including concave footprints.
+export function seatingBay(track,shape,a,b) {
+  const length=Math.hypot(b.x-a.x,b.y-a.y);
+  if(length<5)return null;
+  const u=(b.x-a.x)/length,v=(b.y-a.y)/length;
+  const nx=shape.ccw?-v:v,ny=shape.ccw?u:-u;
+  const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+  const q=track.project(x,y);
+  const distance=Math.hypot(x-q.x,y-q.y);
+  if(distance>330||nx*(x-q.x)+ny*(y-q.y)<distance*.65)return null;
+  const lo=Math.min(1.45,length*.1),hi=length-lo;
+  let depth=14;
+  const toLocal=p=>({x:(p.x-a.x)*u+(p.y-a.y)*v,y:(p.x-a.x)*nx+(p.y-a.y)*ny});
+  let old=shape.pts.at(-1),p=toLocal(old);
+  for(const point of shape.pts){
+    const r=toLocal(point);
+    if(old!==a||point!==b){
+      for(const e of [p,r])if(e.x>=lo&&e.x<=hi&&e.y>0)depth=Math.min(depth,e.y);
+      if(Math.abs(p.x-r.x)>1e-6)for(const edge of [lo,hi]){
+        const t=(edge-p.x)/(r.x-p.x),y=p.y+(r.y-p.y)*t;
+        if(t>=0&&t<=1&&y>0)depth=Math.min(depth,y);
+      }
+    }
+    old=point;p=r;
+  }
+  if(depth<3.4)return null;
+  const position=(s,k)=>({x:a.x+u*s+nx*k,y:a.y+v*s+ny*k});
+  const centre=position(length/2,depth*.5);
+  if(!within(centre.x,centre.y,shape))return null;
+  return {lo,hi,length,depth:depth-.16,position};
+}
+
 const key=(i,j)=>i*32768+j;
 const bin=x=>Math.floor(x/55);
 function index(){

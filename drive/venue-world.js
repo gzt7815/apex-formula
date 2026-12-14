@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { texture } from '../model/parts/studio.js';
-import { along,plant } from '../src/surroundings.js';
+import { seated } from './landscape.js';
+import { livery } from './landmarks.js';
+import { along,plant,seatingBay } from '../src/surroundings.js';
 import { clamp } from '../src/spec.js';
 
 function frontage(){
@@ -41,7 +43,51 @@ const metal=['#8e9a9e','#a7acac','#8f9497','#9ba9ac','#97a7ad'];
 const select=(palette,id)=>palette[id%palette.length];
 const point=(p,z)=>[p.x,z,-p.y];
 
-function shell(group,shape,elevation,track){
+// Render a recessed grandstand inside a mapped building. Distant spectators
+// share the same cutout sheet and district batches as the other seat rows.
+function gallery(group,bay,base,top,floor,accent,rng) {
+  const {lo,hi,depth,length,position}=bay,{solid,people}=group;
+  const rise=top-base-3.24;
+  const rows=Math.min(16,Math.floor((depth-.52)/.81),Math.floor(rise/.38));
+  if(rows<3)return false;
+  const at=(x,y,z)=>point(position(x,y),z);
+  const ribbon=(x0,x1,y0,z0,y1,z1,col)=>solid.quad(
+    at(x0,y0,z0),at(x1,y0,z0),at(x1,y1,z1),at(x0,y1,z1),col);
+  const dark='#243443',steel='#95a7ae',cream='#ecede8';
+  const step=Math.min(1.24,(depth-.42)/rows),lift=Math.min(.54,rise/rows);
+  const apron=base+1.05,end=.24+rows*step;
+  ribbon(0,length,0,floor,0,apron,'#677883');
+  ribbon(0,length,-.012,apron-.31,-.012,apron,accent);
+  ribbon(0,lo,0,apron,0,top-.6,steel);
+  ribbon(hi,length,0,apron,0,top-.6,steel);
+  ribbon(lo,hi,end,apron,end,top-.5,'#152431');
+  ribbon(lo,hi,0,top-.6,end,top-.5,dark);
+  ribbon(lo,hi,0,apron,.24,apron,steel);
+  for(const x of [lo,hi]){
+    solid.quad(at(x,0,apron),at(x,end,apron),at(x,end,top-.5),at(x,0,top-.6),dark);
+  }
+  for(let j=0;j<rows;j++){
+    const z=apron+j*lift,y=.24+j*step;
+    ribbon(lo,hi,y,z,y,z+lift,j%4===1?accent:dark);
+    ribbon(lo,hi,y,z+lift,y+step,z+lift,j%4===1?steel:'#4e6578');
+    for(let x=lo+.39;x<hi-.36;x+=.685){
+      if((x-lo)%14.4<1.3||rng()<.165)continue;
+      seated(people,(u,h)=>at(x+u,y+step*.54,z+lift+h),rng);
+    }
+  }
+  ribbon(lo,hi,.08,apron+.74,.08,apron+.81,steel);
+  for(let x=lo+.18;x<hi-.1;x+=2.4)
+    ribbon(x-.037,x+.037,.08,apron,.08,apron+.8,cream);
+  const bays=Math.max(1,Math.ceil((hi-lo)/13.5));
+  for(let i=0;i<=bays;i++){
+    const x=lo+(hi-lo)*i/bays;
+    ribbon(x-.085,x+.085,.03,apron,.03,top-.6,cream);
+    ribbon(x-.08,x+.08,.03,top-1.69,Math.min(end,2.4),top-.54,steel);
+  }
+  return true;
+}
+
+function shell(group,shape,elevation,track,rng){
   const {id,area,value,kind,pts}=shape;
   const {solid,walls}=group;
   const industrial=kind==='i',stand=kind==='g',local=kind==='h'||
@@ -61,13 +107,17 @@ function shell(group,shape,elevation,track){
     const light=.82+.22*(dy*.74+dx*.67)/length*(shape.ccw?1:-1);
     const quad=(batch,z,end,tint,u,v)=>batch.quad(point(a,z),point(b,z),point(b,end),point(a,end),tint,u,v);
     if(stand){
-      quad(solid,floor,top-.62,'#3e505e');
-      quad(solid,top-.62,top,roof);
-      for(let i=0;i<length;i+=6){
-        const u=i/length,v=(i+.32)/length;
-        const post=(t,z)=>[a.x+t*dx+.06*dy/length,z,-a.y-t*dy+.06*dx/length];
-        solid.quad(post(u,floor),post(v,floor),post(v,top),post(u,top),'#a6acae');
+      const section=seatingBay(track,shape,a,b);
+      if(!section||!gallery(group,section,base,top,floor,livery(track.id),rng)){
+        quad(solid,floor,top-.62,'#465765');
+        for(let i=0;i<length;i+=6){
+          const u=i/length,v=Math.min(1,(i+.29)/length);
+          const post=(t,z)=>[a.x+t*dx+.06*dy/length,z,-a.y-t*dy+.06*dx/length];
+          solid.quad(post(u,floor),post(v,floor),post(v,top),post(u,top),'#a6acae');
+        }
       }
+      quad(solid,top-.62,top-.34,livery(track.id));
+      quad(solid,top-.34,top,roof);
     }else{
       const sill=industrial?top-2:Math.min(top-.98,base+.32);
       quad(solid,floor,sill,body.clone().multiplyScalar(light*.69));
@@ -119,15 +169,15 @@ function stream(groups,shape,elevation,plan){
 
 // One set of materials for the site. Split scenery into cullable districts,
 // independent of the near-road lightmap and the moving car.
-export function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,rng){
+export function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,rng,crowd,spectators){
   if(!plan)return;
   const districts=new Map(),glass=mat(frontage());
   const group=(x,y)=>{
     const key=Math.floor(x/315)*32768+Math.floor(y/315);
-    if(!districts.has(key))districts.set(key,{solid:new Batch(),walls:new Batch(),trees:new Batch()});
+    if(!districts.has(key))districts.set(key,{solid:new Batch(),walls:new Batch(),trees:new Batch(),people:new Batch()});
     return districts.get(key);
   };
-  for(const shape of plan.built)shell(group(shape.west,shape.south),shape,elevation,track);
+  for(const shape of plan.built)shell(group(shape.west,shape.south),shape,elevation,track,spectators);
   for(const shape of plan.water)lake(group(shape.west,shape.south).solid,shape);
   for(const shape of plan.lines)if(shape.kind==='s')stream(group,shape,elevation,plan);
   const tall=['monza','spa'].includes(track.id);
@@ -143,6 +193,6 @@ export function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leav
     }
   });
   for(const b of districts.values()){
-    b.solid.mesh(scene,solid);b.walls.mesh(scene,glass);b.trees.mesh(scene,leaves);
+    b.solid.mesh(scene,solid);b.walls.mesh(scene,glass);b.trees.mesh(scene,leaves);b.people.mesh(scene,crowd);
   }
 }

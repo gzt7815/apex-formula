@@ -309,7 +309,8 @@ export function buildScenery(scene,track,route) {
   const plan=surroundings(track);
   const elevation=ground(scene,track,Batch,mat(turfMap),plan);
   const leaves=mat(foliage(track.id,randomSource(909)),{alphaTest:.48,alphaToCoverage:true});
-  drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,randomSource(5601));
+  const crowd=mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true});
+  drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,randomSource(5601),crowd,randomSource(6517));
   const floor=landscapeFloor(track);
   if(track.line) {
     // Fill distant gaps from below the entire survey, including banked edges.
@@ -462,7 +463,6 @@ export function buildScenery(scene,track,route) {
   const fans=new Batch();
   drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,road);
   paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc);
-  const crowd=mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true});
   fans.mesh(scene,crowd);
   landmarks(scene,track,Batch,solid,loc,randomSource(3737),crowd);
   return {sky,updateWalls:deflect(chunks,track),sunlight:light.finish()};
