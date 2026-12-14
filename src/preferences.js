@@ -1,4 +1,5 @@
 import { PRESETS,settings } from './spec.js';
+import { stickDefaults,stickDeadzones,stickCurves } from './gamepad.js';
 
 // One local driver profile for all cars, venues, retries and handovers.
 // Changes to the gearbox made with paddles only last for the current drive.
@@ -26,15 +27,23 @@ export function driverProfile(raw={}) {
     chase:r.chase==='wide'?'wide':'close',
     quality:member(qualityNames,r.quality,'native'),sound:r.sound!==false,
     pad:member(padNames,r.pad,'auto'),camera:[0,1,2,3].includes(r.camera)?r.camera:0,
-    steeringCurve:[1,1.25,1.4,1.65,1.85].includes(r.steeringCurve)?r.steeringCurve:1.4,
-    deadzone:[.02,.05,.08,.12,.16].includes(r.deadzone)?r.deadzone:.05,
+    steeringCurve:typeof r.steeringCurve==='number'&&Object.hasOwn(stickCurves,r.steeringCurve)?
+      r.steeringCurve:stickDefaults.steeringCurve,
+    deadzone:stickDeadzones.includes(r.deadzone)?r.deadzone:stickDefaults.deadzone,
     vibration:[0,.35,.72,1].includes(r.vibration)?r.vibration:.72};
 }
 export function readProfile(storage){
-  try{return driverProfile(JSON.parse((storage??localStorage).getItem(preferenceKey)));}catch{return driverProfile();}
+  try{
+    const r=JSON.parse((storage??localStorage).getItem(preferenceKey));
+    // Earlier profiles persisted the defaults even on unrelated changes.
+    // Only migrate the old pair together. A custom pair or an explicit
+    // return to the previous feel in this version must survive reload.
+    if(r && r.stickRevision==null && r.deadzone===.05 && r.steeringCurve===1.4)Object.assign(r,stickDefaults);
+    return driverProfile(r);
+  }catch{return driverProfile();}
 }
 export function saveProfile(profile,storage){
-  try{(storage??localStorage).setItem(preferenceKey,JSON.stringify(driverProfile(profile)));return true;}catch{return false;}
+  try{(storage??localStorage).setItem(preferenceKey,JSON.stringify({...driverProfile(profile),stickRevision:2}));return true;}catch{return false;}
 }
 export const drivingAids=profile=>settings(profile.overrides,PRESETS[profile.mode]);
 export function setDriver(session,profile){

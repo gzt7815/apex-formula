@@ -1,4 +1,5 @@
 import {inputTester} from './controller.js';
+import {stickDefaults,stickDeadzones,stickCurves,stickOutput} from '../src/gamepad.js';
 import { PRESETS, aidLevels } from '../src/spec.js';
 import { levels } from '../src/garage.js';
 import { drivingAids, guides, qualityNames, cameraNames, padNames, saveProfile } from '../src/preferences.js';
@@ -47,6 +48,9 @@ export function preferences(input,profile,onChange) {
     $('levelName').textContent=levels[profile.mode][0]+(custom?' · 自定义':'');
     $('levelNote').textContent=custom?'下方标记了手动调整的项目。重新选择等级可恢复该预设。':levels[profile.mode][1];
     for(const refresh of fields)refresh();
+    $('stick-zone').style.width=percent(profile.deadzone);
+    $('stick-default').disabled=profile.deadzone===stickDefaults.deadzone&&profile.steeringCurve===stickDefaults.steeringCurve;
+    $('stick-default').textContent=$('stick-default').disabled?'已用推荐值':'恢复摇杆推荐值';
   }
   function commit(){
     input.configure(profile);
@@ -80,8 +84,12 @@ export function preferences(input,profile,onChange) {
   add('aids','energyChoice','ers','自动用电 ERS',bool,onOff);
   add('pad-settings','control-response','response','操控响应',['smooth','direct'],labels({smooth:'顺滑',direct:'直接'}),'手柄、键盘和触屏的转向与踏板响应');
   add('pad-settings','steeringAid','steering','转向幅度',[1,1.1,1.2],percent);
-  add('pad-settings','pad-center','deadzone','左摇杆死区',[.02,.05,.08,.12,.16],percent);
-  add('pad-settings','pad-curve','steeringCurve','中心响应',[1,1.25,1.4,1.65,1.85],labels({1:'线性',1.25:'灵敏',1.4:'均衡',1.65:'细腻',1.85:'柔和'}));
+  add('pad-settings','pad-center','deadzone','左摇杆死区',stickDeadzones,percent);
+  add('pad-settings','pad-curve','steeringCurve','中心响应',Object.keys(stickCurves).map(Number),labels(stickCurves));
+  $('stick-default').onclick=()=>{
+    Object.assign(profile,stickDefaults);commit();
+    $('pad-center').focus({preventScroll:true});
+  };
   add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent);
   add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'教练示范时按 H 或十字键 ↑ 切换，自己开时隐藏');
   add('graphics-settings','quality','quality','画面采样',Object.keys(qualityNames),labels(qualityNames));
@@ -103,9 +111,17 @@ export function preferences(input,profile,onChange) {
     if(tab!=='controls')return;
     tester.update(input);
     const v=input.driver.visual;
-    const text=v?'左摇杆 '+Math.round(100*v.x)+'%　转向输出 '+Math.round(-p.steer*100)+'%　LT '+percent(v.lt)+'　RT '+percent(v.rt):
-      input.driver.unsupported?'未识别手柄布局，请切换为 XInput。':'连接手柄并按任意键，可查看输入。';
-    if($('pad-monitor').textContent!==text)$('pad-monitor').textContent=text;
+    const raw=v?v.x:.25,output=v?-p.steer:stickOutput(raw,profile);
+    const put=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
+    const position=x=>50+x*50+'%';
+    const describe=x=>!x?'0%':(x<0?'← ':'→ ')+(Math.abs(x)<.005?'<1%':percent(Math.abs(x)));
+    put('stick-status',v?(Math.abs(raw)<=profile.deadzone?'死区内 · 无转向输入':'左摇杆 · 实时'):'示例 · 向右轻推 25%');
+    put('stick-input',describe(raw));put('stick-output',describe(output));
+    $('stick-raw').style.left=position(raw);
+    $('stick-filtered').style.left=position(Math.min(0,output));
+    $('stick-filtered').style.width=50*Math.abs(output)+'%';
+    put('stick-hint',v?'橙色区域为死区。松手仍有输入时，调大死区。轻推转向太快时，调柔中心响应。':
+      input.driver.unsupported?'未识别手柄布局，请切换为 XInput。':'连接手柄并按任意键，查看实际推量和死区过滤后的转向输入。');
   }
   $('settings-state').textContent='适用于所有赛道和课程';
   update();switchTab('driving');keys();

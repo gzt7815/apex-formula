@@ -7,7 +7,7 @@ try{
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{
     // Existing users may still have the retired "always" preference.
-    if(!localStorage.getItem('apex.driver'))localStorage.setItem('apex.driver',JSON.stringify({pad:'on'}));
+    if(!localStorage.getItem('apex.driver'))localStorage.setItem('apex.driver',JSON.stringify({pad:'on',deadzone:.05,steeringCurve:1.4}));
     let data={},polls=0;
     window.padSamples=()=>polls;
     window.pilot=v=>{data=v;};
@@ -27,6 +27,20 @@ try{
   assert.equal(await p.textContent('#control-response b'),'直接');
   await p.click('#control-response');
   await p.waitForSelector('#pad-preview [data-view="3d"] canvas');
+  assert.equal(await p.textContent('#pad-center b'),'8%');
+  assert.equal(await p.textContent('#pad-curve b'),'细腻');
+  await send({axes:[.075,0,0,0]});
+  await p.waitForFunction(()=>document.querySelector('#stick-input').textContent.includes('8%'));
+  assert.equal(await p.textContent('#stick-output'),'0%');
+  await send({axes:[.25,0,0,0]});
+  await p.waitForFunction(()=>document.querySelector('#stick-output').textContent==='→ 6%');
+  await p.click('#pad-center');await p.click('#pad-curve');
+  assert.equal(await p.textContent('#pad-center b'),'10%');
+  assert.equal(await p.textContent('#pad-curve b'),'柔和');
+  await p.click('#stick-default');
+  assert.equal(await p.textContent('#pad-center b'),'8%');
+  assert.equal(await p.textContent('#pad-curve b'),'细腻');
+  assert.equal(await p.textContent('#control-response b'),'顺滑');
   await send({axes:[-.38,.17,.29,-.24],6:.53,7:.74,2:1,10:1});
   await p.waitForFunction(()=>document.querySelector('#pad-preview .ctrl-rt span').textContent==='74%');
   assert.match(await p.textContent('#pad-preview .ctrl-lt'),/53%/);

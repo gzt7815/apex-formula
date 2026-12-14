@@ -94,7 +94,7 @@ test('控制响应 · 摇杆死区边界不切换到键盘，不因轻微漂移�
   const a=start(44,'smooth','beginner'),b=start(44,'smooth','beginner');
   const left=controller(),right=controller();
   for(let i=0;i<780;i++){
-    a.step(left(i%2?.054:-.049,.63));
+    a.step(left(i%2?.084:-.079,.63));
     b.step(right(0,.63));
   }
   assert.ok(Math.abs(a.pose.offset-b.pose.offset)<.035);

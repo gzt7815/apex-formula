@@ -2,6 +2,12 @@
 const LB = 4, RB = 5, LT = 6, RT = 7;
 const DRS = 0, OVERTAKE = 1;
 
+// Shared by the hardware reader, driver profile and settings preview.
+// Button navigation and the physical input trace stay on raw axes.
+export const stickDefaults=Object.freeze({deadzone:.08,steeringCurve:1.65});
+export const stickDeadzones=Object.freeze([.02,.05,.08,.10,.12,.16]);
+export const stickCurves=Object.freeze({1:'线性',1.25:'灵敏',1.4:'均衡',1.65:'细腻',1.85:'柔和'});
+
 function usable(pad) {
   return pad != null && pad.connected !== false && pad.mapping === 'standard'
     && pad.axes?.length > 0 && pad.buttons?.length > RT;
@@ -19,11 +25,15 @@ function response(deadzone, exponent) {
   if (!Number.isFinite(exponent) || exponent <= 0)
     throw new RangeError('Response exponent must be positive');
 
-  return value => {
-    if (!Number.isFinite(value) || Math.abs(value) <= deadzone) return 0;
-    const normalized = (Math.min(1, Math.abs(value)) - deadzone) / (1 - deadzone);
-    return Math.sign(value) * normalized ** exponent;
-  };
+  return value => scaleAxis(value,deadzone,exponent);
+}
+function scaleAxis(value,deadzone,exponent){
+  if(!Number.isFinite(value)||Math.abs(value)<=deadzone)return 0;
+  const normalized=(Math.min(1,Math.abs(value))-deadzone)/(1-deadzone);
+  return Math.sign(value)*normalized**exponent;
+}
+export function stickOutput(value,profile=stickDefaults){
+  return scaleAxis(value,profile.deadzone,profile.steeringCurve);
 }
 
 /** Read once per input sample. A shift pulse belongs to one physics tick only. */
@@ -47,8 +57,8 @@ export class GamepadDriver {
   unsupported=false;
 
   constructor({
-    steerDeadzone = 0.05, triggerDeadzone = 0.01,
-    steerExponent = 1.4, throttleExponent = 1, brakeExponent = 1,
+    steerDeadzone = stickDefaults.deadzone, triggerDeadzone = 0.01,
+    steerExponent = stickDefaults.steeringCurve, throttleExponent = 1, brakeExponent = 1,
   } = {}) {
     this.#steer = response(steerDeadzone, steerExponent);
     this.#throttle = response(triggerDeadzone, throttleExponent);

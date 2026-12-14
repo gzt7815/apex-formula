@@ -25,6 +25,20 @@ test('驾驶偏好 · 局部损坏的存档独立回退，不能覆盖整套设�
   assert.deepEqual(readProfile({}),driverProfile());
 });
 
+test('驾驶偏好 · 只升级旧默认摇杆组合，手动选回原手感后可保存',()=>{
+  const store={getItem(){return this.value;},setItem(_,v){this.value=v;}};
+  for(const [deadzone,steeringCurve] of [[.05,1.4],[.12,1.4],[.05,1.25],[.16,1.85]]){
+    store.value=JSON.stringify({deadzone,steeringCurve,steering:1.2,mode:'manual',projection:false});
+    const fresh=readProfile(store),upgrade=deadzone===.05&&steeringCurve===1.4;
+    assert.equal(fresh.deadzone,upgrade?.08:deadzone);
+    assert.equal(fresh.steeringCurve,upgrade?1.65:steeringCurve);
+    assert.equal(fresh.steering,1.2);assert.equal(fresh.mode,'manual');assert.equal(fresh.projection,false);
+    const chosen={...fresh,deadzone,steeringCurve};
+    assert.ok(saveProfile(chosen,store));
+    assert.deepEqual(readProfile(store),chosen);
+  }
+});
+
 test('驾驶偏好 · 自由练习、所有课程、教练交接、重试共用个人设置',()=>{
   const p=driverProfile({mode:'standard',projection:false,response:'direct',steering:1.2,overrides:{braking:'medium',traction:'trace',abs:false,
     stability:'light',gearbox:'auto',drs:true,ers:false},guide:'corners'});

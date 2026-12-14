@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GamepadDriver } from '../src/gamepad.js';
+import { GamepadDriver,stickDefaults,stickCurves,stickDeadzones,stickOutput } from '../src/gamepad.js';
 
 const neutral = {
   drs:false, overtake:false,
@@ -19,16 +19,38 @@ function pad({ axis = 0, lt = 0, rt = 0, lb = 0, rb = 0, ...overrides } = {}) {
 
 test('手柄 · 漂移死区内完全归零，左右对称，方向与车体坐标一致', () => {
   const driver = new GamepadDriver();
-  for (const axis of [-0.05, 0, 0.05]) {
+  for (const axis of [-.08,-.079,-.05,0,.05,.079,.08]) {
     assert.deepEqual(driver.read(pad({ axis, lt: 0.01, rt: 0.001 })), { ...neutral, connected: true });
   }
   const steer = axis => driver.read(pad({ axis })).steer;
   assert.equal(steer(-1), 1);
   assert.equal(steer(1), -1);
-  for (let i = 6; i <= 100; i++) {
+  for (let i = 9; i <= 100; i++) {
     const u = i / 100;
     assert.equal(steer(u), -steer(-u));
     assert.ok(steer(-u) > steer(-(i - 1) / 100));
+  }
+});
+
+test('手柄 · 轻推放缓，满舵、原始摇杆和踏板不变，推荐值与全部预览一致',()=>{
+  const driver=new GamepadDriver(),old=new GamepadDriver({steerDeadzone:.05,steerExponent:1.4});
+  assert.deepEqual(stickDefaults,{deadzone:.08,steeringCurve:1.65});
+  for(const axis of [.07,.1,.2,.25,.38,.5,.75,1]){
+    const sample=pad({axis,lt:.38,rt:.62});
+    const a=old.read(sample),b=driver.read(sample);
+    console.log('PAD input curve',axis,Math.abs(a.steer).toFixed(4),Math.abs(b.steer).toFixed(4));
+    if(axis<1)assert.ok(Math.abs(b.steer)<Math.abs(a.steer));
+    else assert.equal(b.steer,a.steer);
+    assert.equal(a.throttle,b.throttle);assert.equal(a.brake,b.brake);
+    assert.deepEqual(driver.visual,old.visual);
+  }
+  for(const deadzone of stickDeadzones)for(const steeringCurve of Object.keys(stickCurves).map(Number)){
+    const profile={deadzone,steeringCurve};
+    driver.configure(profile);
+    for(const axis of [-1,-.5,-deadzone,0,deadzone,.25,.5,1]){
+      const sample=driver.read(pad({axis}));
+      assert.equal(Math.abs(-sample.steer-stickOutput(axis,profile)),0);
+    }
   }
 });
 
