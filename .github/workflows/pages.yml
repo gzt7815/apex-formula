@@ -74,6 +74,10 @@ jobs:
 
   verify:
     needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [physics, model, driving, academy]
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -84,5 +88,5 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - name: Check published driving session, physics, controls and showroom
-        run: npm test
+      - name: Check published ${{ matrix.suite }}
+        run: npm run test:${{ matrix.suite }}

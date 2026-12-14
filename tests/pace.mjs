@@ -4,8 +4,8 @@ import {venue} from '../src/venues.js';
 import {FormulaCar} from '../src/vehicle.js';
 import {garage} from '../src/garage.js';
 import {lineSteering} from '../src/instructor.js';
-import {entrySpeed} from '../src/assists.js';
-import {CAR,DT,unit} from '../src/spec.js';
+import {paceCurve,pacePedals} from '../src/pace.js';
+import {DT} from '../src/spec.js';
 
 // Published physics, normal human inputs only. Separate driver policy from
 // chassis performance. A run with an excursion must not count as a clean lap.
@@ -33,40 +33,19 @@ function straight(){
   report('300-100',{m:car.state.distance,s:car.state.time,g:peak/9.81});
 }
 
-// Measured line radius only; remove the centre-line cap and vary just the
-// demanded pedal/turn envelope. All grip, mass, gearing and drag stay fixed.
-function experiment(game,lateral,longitudinal){
-  const {points,step}=game.line,n=points.length,ix=i=>(i+n)%n;
-  const demand=points.map(p=>Math.min(102,entrySpeed(1/Math.max(.0001,Math.abs(p.curvature)),lateral)));
-  for(let i=2*n-1;i>=0;i--){
-    const j=ix(i),p=points[j],w=demand[ix(i+1)];
-    const decel=(11.6+.0025*w*w)*longitudinal+9.81*p.slope;
-    demand[j]=Math.min(demand[j],Math.sqrt(w*w+2*decel*p.ds));
-  }
-  for(let i=0;i<2*n;i++){
-    const j=ix(i-1),v=demand[j];
-    demand[ix(i)]=Math.min(demand[ix(i)],Math.sqrt(v*v+2*points[j].ds*(13-9.81*points[j].slope)));
-  }
-  const at=d=>demand[round(d/step)%n];
-  return ()=>{
-    const {state:s,pose:p}=game;
-    const look=Math.max(2,s.speed*.11),v=at(p.d),next=at(p.d+look);
-    const request=(next*next-v*v)/(2*look)+5*(v-s.speed)+s.dragX/s.mass+9.81*p.slope+.4;
-    const throttle=unit((request+1.7)/Math.max(6,Math.min(14,632/s.speed)));
-    const brake=unit((-request-1.7)*s.mass/CAR.maxBrakeForce);
-    return {throttle,brake,steer:lineSteering(game)};
-  };
-}
-
-function stint(name,lateral=0,longitudinal=1,vehicle=garage[0]){
+function stint(name,options=null,vehicle=garage[0],laps=2){
   const game=new DrivingSession('beginner',track,vehicle);
   const {line}=game;
-  if(lateral)game.setAid('braking','off');
-  else game.setLesson('demo');
-  const drive=lateral?experiment(game,lateral,longitudinal):()=>({throttle:1});
+  const drive=options?()=>pacePedals(game,lineSteering(game),options):()=>({throttle:1});
+  if(options){
+    game.setAid('braking','off');
+    const speed=paceCurve(line,vehicle,options);
+    game.plan={demand:d=>speed[Math.round(d/line.step)%speed.length]};
+  }else game.setLesson('demo');
   let previous=0;
-  for(let lap=1;lap<=2;lap++){
-    const grades=[],exit=[],vmax=[],split=[],sectorSpeed=[],mins=track.turns.map(()=>Infinity);
+  for(let lap=1;lap<=laps;lap++){
+    let grip=1,heat=0,wear=0,slip=0,firstSlide,brakes=0,prev=false;
+    const tyre=[],grades=[],exit=[],vmax=[],split=[],sectorSpeed=[],mins=track.turns.map(()=>Infinity);
     let out=0,peak=0,max=0,error=0,first=0,worst=0,gas=0,brake=0,lat=0,long=0,drs=0;
     const gates=[...track.sectors.slice(1),track.length],s=game.state;
     for(let i=0;i<210/DT && game.lap===lap && !game.hits;i++){
@@ -74,6 +53,15 @@ function stint(name,lateral=0,longitudinal=1,vehicle=garage[0]){
       const p=game.pose,v=s.speed*3.6,e=Math.abs(p.offset-line.at(p.d).offset);
       max=Math.max(max,v);
       if(i%4===0){
+        for(const w of s.wheels){
+          grip=Math.min(grip,w.tireGrip);heat=Math.max(heat,w.tireTemp);
+          wear=Math.max(wear,w.wear);
+        }
+        slip=Math.max(slip,Math.abs(s.sideslip)*57.3);
+        if(s.brake>.12&&!prev)brakes++;
+        prev=s.brake>.12;
+        if(Math.abs(s.sideslip)>.12&&!firstSlide)firstSlide=[round(p.d),round(v),round(s.brake*100),round(s.throttle*100),round(p.offset*10)];
+        if(p.d>=(tyre.length+1)*500)tyre.push([round(v),round(Math.min(...s.wheels.map(w=>w.tireGrip))*100),round(Math.max(...s.wheels.map(w=>w.tireTemp)))]);
         lat=Math.max(lat,Math.abs(s.ay));long=Math.max(long,-s.ax);
         for(const [j,t] of track.turns.entries()){
           if(p.d>=t.start-20&&p.d<t.end+10)mins[j]=Math.min(mins[j],round(v));
@@ -102,18 +90,22 @@ function stint(name,lateral=0,longitudinal=1,vehicle=garage[0]){
     }
     const complete=game.lap===lap+1;
     const time=complete?game.last.time:null;
-    const result={lap,time,split,sectorSpeed,vmax,mins,exit,peak,worst,mean:time?error*DT/time:null,
-      out,first,hits:game.hits,stop:complete?0:round(game.pose.d),lat:lat/9.81,long:long/9.81,gas,brake,drs};
+    const result={lap,time,split,sectorSpeed,vmax,mins,peak,worst,mean:time?error*DT/time:null,
+      out,first,hits:game.hits,stop:complete?0:round(game.pose.d),lat:lat/9.81,long:long/9.81,gas,brake,drs,brakes,grip,heat,wear,slip,firstSlide};
     report(name,result);
-    if(!lateral&&lap===2)report('turns [apex,road R,line R,line kmh,plan kmh]',grades);
-    if(!lateral)assert.ok(complete&&out===0&&!game.hits&&!game.last.valid);
+    if(!options&&lap===2)report('turns [apex,road R,line R,line kmh,plan kmh]',grades);
+    if(options?.detail)report('tyres '+name,tyre);
+    if(!options)assert.ok(complete&&out===0&&!game.hits&&!game.last.valid);
     if(!complete||game.hits||out)break;
   }
 }
 report('sectors',track.sectors);
 straight();
 stint('instructor');
-stint('path-only',.81,.92);
-stint('late-brake',.95,1.17);
-stint('attack',1.055,1.32);
-stint('low-drag',.95,1.17,garage[1]);
+stint('repeat',{lateral:.76,braking:1.02,detail:true},garage[0],4);
+for(const [lateral,braking,smoothing] of [
+  [.8,1.06,0],[.84,1.12,0],[.88,1.16,0],[.92,1.16,0],
+  [.79,1.08,14],[.83,1.12,21],[.87,1.14,28],[.91,1.16,39],
+  [.81,1.18,40],[.85,1.15,60]
+])stint([lateral,braking,smoothing].join('/'),{lateral,braking,smoothing,detail:lateral===.84});
+for(const car of garage.slice(1))stint(car.id,{lateral:.76},car,2);

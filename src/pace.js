@@ -1,0 +1,59 @@
+import {entrySpeed} from './assists.js';
+import {CAR,clamp,unit} from './spec.js';
+
+// Build a closed-loop velocity envelope from the drivable line, in metres.
+// The centre-line fallback for a novice who misses an apex is inappropriate
+// for a driver tracking the line to centimetres. Slope is signed uphill.
+// Nothing here modifies the pose, clock, tyre forces or engine output.
+export function paceCurve(line,vehicle,{lateral=.76,braking=1.02,smoothing=0,release=1}={}){
+  const {points,step}=line,n=points.length;
+  const ix=i=>(i+n)%n;
+  const tyre=vehicle?.compound==='soft'?1.036:1;
+  const setup=vehicle?.setup??{};
+  const brakeScale=Math.min(1,setup.brakePressure??1);
+  const aero=Math.min(1,Math.sqrt(Math.min(setup.frontWing??1,setup.rearWing??1)*.36+.64));
+  const curve=points.map((p,i)=>{
+    let sum=0,total=0;
+    const span=Math.round(smoothing*clamp(1-.74*Math.abs(p.curvature)*45,.25,1)/step);
+    for(let j=-span;j<=span;j++){
+      const weight=span+1-Math.abs(j);
+      sum+=Math.abs(points[ix(i+j)].curvature)*weight;total+=weight;
+    }
+    return sum/total;
+  });
+  const speed=points.map((p,i)=>{
+    const bank=clamp(1-.47*Math.sign(p.curvature)*(p.cross??0),.964,1.036);
+    const radius=bank/Math.max(.00015,curve[i]);
+    return Math.min(102,entrySpeed(radius,lateral*tyre)*aero);
+  });
+  // A fast car has substantially more downforce and drag when braking.
+  // Reserve lateral force as steering builds, and for the reverse direction
+  // at the entry of a chicane. Brake pressure and tyres are not instantaneous.
+  for(let i=2*n-1;i>=0;i--){
+    const j=ix(i),p=points[j],v=speed[ix(i+1)];
+    const lateralLoad=curve[j]*v*v/(14+.0049*v*v);
+    const budget=Math.sqrt(1-Math.min(.82,lateralLoad*lateralLoad*release));
+    const decel=(12.1+.003*v*v)*braking*budget*brakeScale+9.81*p.slope;
+    speed[j]=Math.min(speed[j],Math.sqrt(v*v+2*decel*p.ds));
+  }
+  for(let i=0;i<2*n;i++){
+    const j=ix(i-1),v=speed[j],p=points[j];
+    speed[ix(i)]=Math.min(speed[ix(i)],Math.sqrt(v*v+2*p.ds*(14-9.81*p.slope)));
+  }
+  return speed;
+}
+
+export function pacePedals(game,steer,options={}){
+  const {pose:p,state:s,plan}=game;
+  const {response=5.2,lead=.105,reserve=1}=options;
+  const speed=s.speed;
+  const look=Math.max(2,speed*lead);
+  const grip=Math.min(...s.wheels.map(w=>w.tireGrip));
+  const factor=1-reserve*clamp((.974-grip)*.83,0,.32);
+  const v=plan.demand(p.d)*factor,next=plan.demand(p.d+look)*factor;
+  const target=(next*next-v*v)/(2*look);
+  const request=target+response*(v-speed)+s.dragX/s.mass+9.81*p.slope+.4;
+  const throttle=unit((request+1.7)/Math.max(6,Math.min(14,632/Math.max(1,speed))));
+  const brake=unit((-request-1.7)*s.mass/CAR.maxBrakeForce);
+  return {throttle:speed<2?1:throttle,brake,steer};
+}

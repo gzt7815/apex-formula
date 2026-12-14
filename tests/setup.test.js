@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {garage} from '../src/garage.js';
+import {presets,baseline,planFor,prepareCar,saveTune,loadTune,fields,groups} from '../src/setup.js';
+import {FormulaCar} from '../src/vehicle.js';
+import {DrivingSession} from '../src/session.js';
+import {venue} from '../src/venues.js';
+
+test('原厂值无损往返，六车各预设都改变实际气动力或机械响应',()=>{
+  assert.equal(garage.length,6);
+  assert.deepEqual(groups.flatMap(g=>g.keys).sort(),Object.keys(fields).sort());
+  const aero=new Set();
+  for(const car of garage){
+    const stock=new FormulaCar({speed:58,setup:car.setup,brakeBias:car.bias});
+    const s=stock.step();
+    aero.add(s.dragX);
+    for(const name of Object.keys(presets)){
+      const variant=prepareCar(car,planFor(car,name));
+      const model=new FormulaCar({speed:58,setup:variant.setup,brakeBias:variant.bias});
+      const q=model.step();
+      if(name==='stock'){
+        assert.equal(variant,car);assert.deepEqual(model.setup,stock.setup);
+      }else assert.equal(variant.custom,true);
+      if(name==='grip')assert.ok(q.downforce>s.downforce);
+      if(name==='speed')assert.ok(q.dragX<s.dragX);
+      if(name==='stable')assert.ok(model.brakeBias>stock.brakeBias&&q.setup.engineBrake<s.setup.engineBrake);
+      if(name==='kerbs')assert.ok(q.setup.rideFront>s.setup.rideFront&&q.setup.spring<s.setup.spring);
+    }
+  }
+  assert.equal(aero.size,6);
+});
+
+test('调校随车和赛道读取，坏数据独立回退，重启与恢复不改变调校',()=>{
+  const store=new Map();
+  const db={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)};
+  const car=garage[4],t=venue('spa');
+  const plan={...planFor(car,'speed'),bias:57.4,rideFront:38,toeRear:.11,untrusted:true};
+  saveTune(car,t,plan,db);
+  assert.deepEqual(loadTune(garage[0],t,db),baseline(garage[0]));
+  assert.deepEqual(loadTune(car,{id:'monza'},db),baseline(car));
+  const v=prepareCar(car,loadTune(car,t,db));
+  const g=new DrivingSession('standard',t,v);
+  g.restart();g.recover();
+  assert.equal(g.car.brakeBias,.574);assert.equal(g.state.setup.rideFront,.038);
+  assert.equal(g.state.setup.toeRear,.11);
+  assert.equal(g.state.setup.rearWing,plan.rearWing/100);
+  assert.ok(!Object.hasOwn(v.setup,'untrusted'));
+  const [id]=store.keys();
+  db.setItem(id,'{"rearWing":-1,"bias":59.1}');
+  assert.equal(loadTune(car,t,db).rearWing,baseline(car).rearWing);
+  assert.equal(loadTune(car,t,db).bias,59.1);
+  saveTune(car,t,baseline(car),db);
+  assert.equal(store.size,0);
+  assert.equal(saveTune(car,t,plan,{}),false);
+});
