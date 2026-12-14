@@ -1,0 +1,130 @@
+import {DrivingSession} from './session.js';
+import {RaceTraffic,raceOptions} from './race-traffic.js';
+import {CAR,DT,clamp,rackTravel} from './spec.js';
+import {initialGear,roadRPM} from './powertrain.js';
+import {resetSteering} from './steering.js';
+import {angle} from './circuit.js';
+
+// Only race sessions open the divider and run a field. The car, driver aids,
+// feedback, steering, camera rig and lap telemetry stay on DrivingSession.
+export class RaceSession extends DrivingSession {
+  constructor(mode,track,vehicle,options={}) {
+    const config=raceOptions(track,options);
+    track.pitLane=true;
+    super(mode,track,{...vehicle,fuel:config.fuel});
+    this.config=config;
+    this.formGrid();
+  }
+  restart(){
+    super.restart();
+    if(this.config)this.formGrid();
+  }
+  formGrid() {
+    this.guided=null;
+    this.best=null;
+    const field=this.race=this.rivals=new RaceTraffic(this.track,this.line,this.config,this.vehicle);
+    const p=field.player;
+    this.road.session='race';
+    this.distance=p.distance;
+    Object.assign(this.state,{x:p.x,y:p.y,heading:p.heading,wearScale:this.config.wearScale});
+    this.pose=this.track.project(p.x,p.y,p.d);
+    this.resetPresentation();
+    field.syncPlayer(this,0);
+  }
+  recover() {
+    const {race,pose:q,state:s}=this;
+    if(race.phase!=='running'||this.guided||race.player.pit)return;
+    // Preserve the power unit and wheels. A track reset must not become a
+    // free set of tyres, a fuel refill, a repair or an energy quota reset.
+    const safe=this.track.at(q.d);
+    Object.assign(s,{x:safe.x,y:safe.y,heading:safe.heading,gear:1,speed:0,u:0,v:0,
+      yawRate:0,ax:0,ay:0,sideslip:0,rpm:3500,shiftRemaining:0,steerAngle:0,
+      drs:false,drsOpening:0,throttle:0,brake:0,transferX:0,transferY:0,roll:0,pitch:0});
+    s.downQueue.length=0;
+    for(const w of s.wheels)Object.assign(w,{omega:0,slip:0,angle:0,steer:0});
+    this.invalid=this.lapData.invalid=true;
+    this.lapData.resets.push(safe.d);
+    this.pose=safe;
+    this.resetPresentation();
+    race.ghostUntil=race.elapsed+1.75;
+    race.syncPlayer(this,0);
+  }
+  sample() {
+    if(this.guided) {
+      const r=this.road;
+      r.distance=this.pose.d;r.offset=this.pose.offset;r.lap=this.lap;
+      r.leader=null;r.drsZone=r.detection=false;r.gapSeconds=Infinity;
+      r.grade=Math.atan(this.pose.slope);r.bank=0;
+      r.corners.length=0;r.roughness=0;
+      for(let i=0;i<4;i++) {
+        r.height[i]=0;r.material[i]='asphalt';
+        this.state.wheels[i].trackOffset=this.pose.offset;
+        this.state.wheels[i].trackEdge=this.track.halfWidth(this.pose.d);
+      }
+      return r;
+    }
+    const road=super.sample();
+    road.detection=this.race.detection;road.gapSeconds=this.race.gapSeconds;
+    return road;
+  }
+  collide(){
+    const {race,guided:stop,state:s}=this;
+    if(!stop){
+      super.collide();
+      race.resolvePlayer(this);
+      return;
+    }
+    const q=stop.pose;
+    this.pose=this.track.at(q.d);
+    Object.assign(this.pose,{offset:q.offset,z:q.z,slope:q.slope,cross:q.cross});
+    const rate=angle(q.heading-this.lastPitYaw)/DT;
+    this.lastPitYaw=q.heading;
+    Object.assign(s,{x:q.x,y:q.y,heading:q.heading,u:stop.speed,v:0,speed:stop.speed,
+      yawRate:clamp(rate,-2,2),sideslip:0,drs:false,drsOpening:0,drsTicket:false});
+    s.gear=initialGear(s.speed);
+    s.rpm=Math.max(3500,roadRPM(s.gear,s.speed));
+    for(const w of s.wheels){
+      w.omega=s.speed/CAR.radius;
+      w.steer=w.front?stop.steer:0;
+    }
+    // The speed interlock in changeTires is active even for the pit pilot.
+    if(stop.changed)this.car.changeTires({compound:stop.compound,tireTemp:78});
+    this.invalid=true;
+  }
+  step(input={}) {
+    const field=this.race,p=field.player,s=this.state;
+    if(field.phase==='finished')return;
+    if(field.phase==='grid') {
+      if(!(input.throttle>.055))return;
+      field.phase='lights';
+      this.started=true;
+    }
+    if(field.phase==='lights'){
+      field.countdown+=DT;
+      field.lights=Math.min(5,1+Math.floor(field.countdown/.54));
+      if(field.countdown<3.46)return;
+      field.phase='running';field.lights=0;
+    }
+    if(field.enter(p)){
+      this.lastPitYaw=s.heading;
+      this.nearWall=false;
+      this.impact=null;
+      s.downQueue.length=0;
+      resetSteering(this);
+    }
+    const stop=this.guided=p.pit;
+    if(stop) {
+      field.service(p,DT);
+      const delta=stop.speed-s.speed;
+      const brake=stop.inBox?1:clamp(-delta/(DT*20),0,1);
+      const throttle=stop.inBox?0:clamp(.07+delta/(DT*13),0,.72);
+      input={steer:stop.steer/rackTravel(s),throttle,brake};
+    }
+    super.step(input);
+    if(stop?.done){
+      this.guided=null;
+      resetSteering(this);
+    }
+    field.syncPlayer(this,DT);
+  }
+}

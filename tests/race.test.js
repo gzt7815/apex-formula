@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {venue,venues} from '../src/venues.js';
+import {garage} from '../src/garage.js';
+import {DT} from '../src/spec.js';
+import {RaceSession} from '../src/race.js';
+import {RaceTraffic,raceOptions} from '../src/race-traffic.js';
+import {PIT_LIMIT,activeLane} from '../src/pit-lane.js';
+import {changeSeconds,PitStop} from '../src/pit-service.js';
+import {racingLine} from '../src/racing-line.js';
+
+test('人机发车 · 先点亮五盏灯，再启动计时、位移和能源消耗',()=>{
+  const g=new RaceSession('standard',venue('spa'),garage[0],{level:'pro',distance:'50%',size:12,grid:'mid'});
+  const r=g.race,d=g.distance,fuel=g.state.fuel;
+  assert.equal(r.player.order,7);
+  assert.equal(g.config.laps,22);
+  assert.equal(r.cars.length,11);
+  assert.equal(r.phase,'grid');
+  g.step({brake:1});assert.equal(r.phase,'grid');
+  for(let i=0;i<810;i++)g.step({throttle:1});
+  assert.equal(r.lights,5);
+  assert.equal(g.distance,d);
+  assert.equal(g.elapsed,0);assert.equal(g.state.fuel,fuel);
+  assert.ok(r.cars.every(c=>c.distance===c.start));
+  for(let i=0;i<264;i++)g.step({throttle:1});
+  assert.equal(r.phase,'running');assert.ok(g.distance>d+1);
+  assert.ok(r.cars.every(c=>c.distance>c.start));
+  g.state.wheels[0].wear=.371;g.state.fuel=27;g.state.charge=.32;
+  const progress=g.distance;
+  g.recover();
+  assert.equal(g.state.fuel,27);assert.equal(g.state.charge,.32);
+  assert.equal(g.state.wheels[0].wear,.371);assert.equal(g.distance,progress);
+  g.restart();
+  assert.equal(g.race.phase,'grid');assert.equal(g.lap,1);
+  assert.equal(g.race.player.order,7);assert.equal(g.config.size,12);
+  assert.equal(g.distance,d);assert.equal(g.state.wheels[0].wear,0);
+});
+
+test('每条通道均从入口到合流出口，限速且只在静止时换一次胎',()=>{
+  for(const {id} of venues){
+    const track=venue(id),cfg=activeLane(track);
+    for(const grid of [0,11]){
+      const c={grid,offset:-2.7,speed:67,distance:track.length+cfg.entry};
+      const stop=new PitStop(track,c,track.length,'soft');
+      let changes=0,waiting=0,limited=0,steps=0,prior=stop.distance;
+      while(!stop.done&&steps++<DT**-1*105){
+        stop.advance(DT);
+        assert.ok(stop.distance>=prior&&stop.distance-prior<1.5,id);
+        prior=stop.distance;
+        if(stop.x>=cfg.limit&&stop.x<=cfg.release){
+          limited++;
+          assert.ok(stop.speed<=PIT_LIMIT+1e-6);
+        }
+        if(stop.inBox){waiting+=DT;assert.equal(stop.speed,0);}
+        if(stop.changed){changes++;assert.ok(stop.inBox);}
+      }
+      assert.equal(changes,1);assert.ok(stop.done&&limited>2000,id);
+      assert.ok(Math.abs(waiting-changeSeconds)<=DT*2);
+      assert.equal(stop.distance,track.length+cfg.exit);
+      console.log('PIT service',id,grid,stop.elapsed.toFixed(2),waiting.toFixed(2));
+    }
+  }
+});
+
+test('维修策略 · 预约、更改配方、取消、错过入口与最后一圈',()=>{
+  const g=new RaceSession('standard',venue('monza'),garage[1],{distance:3});
+  const r=g.race,p=r.player,L=g.track.length;
+  assert.ok(r.request());assert.equal(p.requested,L);
+  const first=p.next;r.tyre();assert.notEqual(first,p.next);
+  assert.equal(r.request(),false);assert.equal(p.requested,0);
+  p.distance=L+r.layout.entry+22;
+  assert.ok(r.request());assert.equal(p.requested,2*L);
+  p.distance=2*L+r.layout.entry+3;
+  assert.equal(r.enter(p),false);assert.equal(p.requested,0);
+  assert.equal(r.request(),false);
+});
+
+test('发车和冲线 · 反向跨线不加圈，落后一圈的车在领跑车之后才收旗',()=>{
+  const t=venue('interlagos'),L=t.length;
+  const r=new RaceTraffic(t,racingLine(t),raceOptions(t,{distance:'3',size:4,grid:'last'}),garage[0]);
+  const [front,behind]=r.cars;
+  assert.ok(r.player.distance>0);
+  front.distance=-.3;r.crossed(front,1,DT);assert.equal(front.completed,0);
+  for(let i=1;i<=2;i++){
+    r.elapsed=82*i;front.distance=i*L+.1;r.crossed(front,i*L-.1,DT);
+  }
+  r.elapsed=86;behind.distance=L+.1;r.crossed(behind,L-.1,DT);
+  assert.equal(behind.finished,null);
+  r.elapsed=246;front.distance=3*L+.1;r.crossed(front,3*L-.1,DT);
+  assert.equal(r.winner,front);
+  r.elapsed=247;behind.distance=2*L+.1;r.crossed(behind,2*L-.1,DT);r.sort();
+  assert.ok(behind.finished>front.finished);assert.equal(behind.completed,2);
+  assert.equal(r.order[0],front);
+});
+
+test('同点计时和碰撞 · 前车挡路时改线，两车并排不作追尾',()=>{
+  const g=new RaceSession('standard',venue('monza'),garage[0],{size:4,grid:'front'});
+  const r=g.race,p=r.player,c=r.cars[0];
+  p.distance=320.01;r.elapsed=1;r.crossed(p,319.99,DT);
+  c.distance=320.01;r.elapsed=1.61;r.crossed(c,319.99,DT);
+  assert.ok(Math.abs(r.interval(p,c)-.61)<.00001);
+  Object.assign(p,{distance:351,speed:20,offset:0});
+  Object.assign(c,{distance:330,speed:50,offset:0});
+  r.plan(c);assert.equal(c.focus,p);assert.ok(Math.abs(c.line)>2.3);
+  Object.assign(c,{distance:g.pose.d+.2,offset:g.pose.offset-2.55,z:g.pose.z});
+  r.resolvePlayer(g);assert.equal(r.contacts,0);
+  c.offset=g.pose.offset; c.distance=g.pose.d+4.95;
+  g.state.u=g.state.speed=37;c.speed=30;
+  r.resolvePlayer(g);assert.equal(r.contacts,1);assert.ok(g.state.speed<37);
+  assert.equal(g.invalid,true);
+});

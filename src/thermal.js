@@ -145,7 +145,7 @@ export function updateTires(s) {
     const over = unit((w.tireTemp - c.target - 11) / 42);
     const rainOnDry = c.drain > 40 ? 1 + 2.8 * unit(1 - water / .35) : 1;
     const work = contact * distance / 420000 + DT * slip * (1 + 4 * sliding) / 98000000;
-    w.wear = unit(w.wear + work * c.wear * abrasion * (1 + 2.6 * over) * rainOnDry);
+    w.wear = unit(w.wear + work * c.wear * abrasion * (1 + 2.6 * over) * rainOnDry * (s.wearScale??1));
     const coreHot = unit((w.coreTemp - c.target - 21) / 34);
     const gradient = unit((w.coreTemp - w.tireTemp) / 24);
     w.blister = unit(w.blister + coreHot * (over + gradient) * (DT * slip / 550000 + distance / 6200));

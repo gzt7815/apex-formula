@@ -1,0 +1,453 @@
+import {angle,wrap} from './circuit.js';
+import {CAR,clamp,approach,unit} from './spec.js';
+import {paceCurve,reachable,demandAt} from './pace.js';
+import {activeLane,gridSlot,MAX_GRID,station} from './pit-lane.js';
+import {compounds,PitStop,tyreWear} from './pit-service.js';
+
+const drivers=[
+  ['林澈','#0dbbaa','medium'],['COSTA','#d32956','soft'],['KLEIN','#5274ff','medium'],
+  ['ITO','#faf3db','hard'],['SILVA','#ffd02e','soft'],['PARK','#a26bfa','medium'],
+  ['WELLS','#ee6339','hard'],['卢昱','#40cced','soft'],['MÜLLER','#ace146','medium'],
+  ['MARTIN','#afbeca','hard'],['ROCHA','#fa79a3','medium']
+];
+export const raceLevels={club:'入门',sport:'进阶',pro:'专家'};
+export const raceLengths=['3','5','10','25%','50%','100%'];
+export const gridChoices={front:'头排',mid:'中游',last:'末位'};
+export function raceOptions(track,choice={}) {
+  const cfg=activeLane(track);
+  const distance=raceLengths.includes(String(choice.distance))?String(choice.distance):'5';
+  const laps=distance.endsWith('%')?Math.ceil(cfg.laps*parseInt(distance,10)/100):Number(distance);
+  const size=[4,8,MAX_GRID].includes(Number(choice.size))?Number(choice.size):8;
+  const level=Object.hasOwn(raceLevels,choice.level)?choice.level:'sport';
+  const grid=Object.hasOwn(gridChoices,choice.grid)?choice.grid:'mid';
+  const slot=grid==='front'?0:grid==='last'?size-1:Math.floor(size/2);
+  const metres=track.length*laps-cfg.start;
+  // Enough for a dry race plus a margin. Never refill at a stop or recovery.
+  const fuel=clamp(3+metres*.00037,8,110);
+  const wearScale=clamp(126000/metres,1,9);
+  return {distance,laps,metres,grid,size,level,slot,fuel,wearScale};
+}
+
+const wearRates={soft:1.43,medium:1,hard:.72};
+const leftOf=p=>p.offset<0?1:-1;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const pace={club:.695,sport:.856,pro:.988};
+const smoothStep=(x,a,b)=>{const t=unit((x-a)/(b-a));return t*t*(3-2*t);};
+
+function placeBot(track,c) {
+  const q=c.pit?.pose??track.at(c.distance,c.offset);
+  const steer=c.pit?.steer??Math.atan(CAR.wheelbase*c.curve);
+  const yaw=c.pit?0:Math.atan2(c.lateral,Math.max(3,c.speed));
+  c.x=q.x;c.y=q.y;c.z=q.z;c.d=q.d;c.k=q.k;
+  c.slope=q.slope;c.cross=q.cross;c.steer=steer;
+  c.roadHeading=q.roadHeading??q.heading;
+  c.heading=q.heading+yaw;
+}
+
+function entry(track,slot,player,index,opts,vehicle) {
+  const [name,color,compound]=player?['你',vehicle.accent,vehicle.compound??'medium']:drivers[index];
+  const {distance,offset}=gridSlot(track,slot),id=player?'player':'bot'+index;
+  const car={id,grid:slot,name,color,compound,player,distance,offset,initial:offset,start:distance,
+    completed:0,best:null,last:null,lapStart:0,order:slot+1,finished:null,stops:0,
+    pit:null,lastStop:null,requested:0,next:compound==='medium'?'hard':'medium',
+    speed:0,lateral:0,braking:false,wear:0,fuel:opts.fuel,tread:0,rotation:0,
+    curve:0,k:0,focus:null,side:0,hold:0,contact:false,
+    elapsed:0,attack:0,velocity:0,line:offset,bias:((index*13)%7-3)*.085,
+    reaction:.104+(index*71%11)*.018,pace:pace[opts.level]*(1.019-.006*slot+(index%3-1)*.012),
+    signals:new Float64Array(track.zones.length).fill(-Infinity)};
+  const points=Math.ceil(track.length/16)+1;
+  car.times=new Float64Array(points).fill(-1);
+  car.stamps=new Int32Array(points).fill(-2147483648);
+  placeBot(track,car);
+  return car;
+}
+
+// Make decisions from a common snapshot, then integrate every car. Tactics
+// run at 20 Hz, with speed, contacts and timing on the player's fixed clock.
+// Positions, not player inputs or an imposed order, decide who can pass.
+export class RaceTraffic {
+  constructor(track,line,opts,vehicle) {
+    this.track=track;
+    this.line=line;
+    this.length=track.length;
+    this.layout=activeLane(track);
+    this.opts=opts;
+    this.entries=Array.from({length:opts.size},(_,i)=>entry(track,i,i===opts.slot,i-(i>opts.slot?1:0),opts,vehicle));
+    this.cars=this.entries.filter(c=>!c.player);
+    this.player=this.entries[opts.slot];
+    this.order=this.entries.slice();
+    this.reference=reachable(line,track,paceCurve(line,{},{lateral:.99,braking:1.23,smoothing:19}),{},false);
+    this.elapsed=0;this.tick=0;
+    this.contacts=0;this.ghostUntil=0;this.passes=0;
+    this.leader=null;
+    this.phase='grid';this.lights=0;this.countdown=0;
+    this.winner=null;this.classified=false;
+    this.detection=false;this.gapSeconds=Infinity;
+    this.gates=track.zones.map(([a])=>wrap(a-95,this.length));
+    this.alert=null;
+  }
+
+  lineAt(d){
+    const {step,points:p}=this.line;
+    const q=wrap(d,this.length)/step,i=Math.min(p.length-1,Math.floor(q));
+    return lerp(p[i].offset,p[(i+1)%p.length].offset,q-i);
+  }
+  tell(text,seconds=2.4){this.alert={text,until:this.elapsed+seconds};}
+  nextStop(c) {
+    const {entry}=this.layout;
+    const crossing=(Math.floor((c.distance-entry)/this.length)+1)*this.length;
+    return crossing<this.opts.laps*this.length?crossing:0;
+  }
+  request() {
+    const p=this.player;
+    if(p.pit||this.phase==='finished')return false;
+    if(p.requested){p.requested=0;this.tell('已取消进站');return false;}
+    p.requested=this.nextStop(p);
+    if(!p.requested)this.tell('已过最后一次进站机会');
+    return !!p.requested;
+  }
+  tyre() {
+    const p=this.player;
+    if(!p.pit&&this.phase!=='finished')p.next=compounds[(compounds.indexOf(p.next)+1)%compounds.length];
+  }
+  // An entry is reserved for one specific passage. Reversing across it,
+  // starting behind the timing line or a late call cannot credit a lap.
+  enter(c) {
+    const delta=c.distance-c.requested-this.layout.entry;
+    if(!c.requested||delta<0||c.pit)return false;
+    if(delta>1.5||Math.abs(c.offset)>this.track.halfWidth(c.distance)+.35||
+        Math.abs(angle(c.heading-c.roadHeading))>.85){
+      c.requested=0;
+      if(c.player)this.tell('已错过入口，请下一圈重新预约');
+      return false;
+    }
+    c.pit=new PitStop(this.track,c,c.requested,c.next);
+    c.requested=0;
+    c.side=0;c.lateral=0;
+    return true;
+  }
+  schedule(c) {
+    if(c.pit||c.requested||c.finished!=null)return;
+    const crossing=this.nextStop(c);
+    if(!crossing)return;
+    const left=crossing+this.layout.entry-c.distance;
+    if(left>780||left<0)return;
+    const remaining=this.opts.laps*this.length-crossing;
+    const nextKm=Math.min(remaining,this.length)*.001;
+    const predicted=c.wear+((left*.001+nextKm)*wearRates[c.compound]*this.opts.wearScale/125);
+    const window=.61+(c.grid*13%7)*.024;
+    if(predicted<window && c.wear<.64)return;
+    const km=remaining*.001*this.opts.wearScale;
+    c.next=km<49?'soft':km<90?'medium':'hard';
+    c.requested=crossing;
+  }
+  // Do not let an occupied stall block the through lane. Before pulling out,
+  // yield to cars in the fast lane even if they just caught the stationary car.
+  pitCeiling(c) {
+    let ceiling=Infinity;
+    for(const o of this.entries){
+      if(o===c||!o.pit||o.finished!=null)continue;
+      const gap=o.pit.x-c.pit.x,across=Math.abs(o.offset-c.offset);
+      if(c.pit.inBox && gap<6 && gap>-19 && across>2.3 && !o.pit.inBox)return 0;
+      if(gap>0&&gap<34&&across<2.7)ceiling=Math.min(ceiling,Math.max(0,o.speed+(gap-7)*1.4));
+    }
+    return ceiling;
+  }
+  service(c,dt) {
+    const stop=c.pit;
+    stop.advance(dt,this.pitCeiling(c));
+    c.speed=stop.speed;c.offset=stop.pose.offset;c.distance=stop.distance;
+    if(stop.changed) {
+      c.stops++;
+      c.compound=stop.compound;
+      c.wear=0;c.tread=0;
+      c.next=c.compound==='medium'?'hard':'medium';
+    }
+    if(stop.done){
+      c.lastStop=stop.elapsed;
+      c.pit=null;c.lateral=0;
+      if(c.player)this.tell('已出站 · 由你控制',1.7);
+    }
+  }
+
+  plan(c) {
+    if(c.finished!=null || c.pit)return;
+    this.schedule(c);
+    const v=c.speed,d=c.distance,point=this.line.at(d);
+    const room=Math.max(1,this.track.halfWidth(d)-1.32);
+    const following=Math.max(17,v*.62),look=Math.max(2,v*.2);
+    let goal=clamp(this.lineAt(d+look)+c.bias,-room,room);
+    const reference=demandAt(this.line,this.reference,d+v*.12);
+    const grip=1+(c.compound==='soft'?.031:c.compound==='hard'?-.024:0)
+      -.106*c.wear-.22*unit((c.wear-.71)/.29)**2;
+    let target=reference*c.pace*grip*(1-.00049*c.fuel);
+    const onGrid=1-smoothStep(d-c.start,13,93);
+    goal=lerp(goal,c.initial,onGrid);
+    let front=null,headway=135,min=-room,max=room;
+    let leftClear=true,rightClear=true;
+    for(const o of this.entries){
+      if(o===c || o.finished!=null || o.pit && Math.abs(o.offset)>room+3 ||
+          o.player&&this.elapsed<this.ghostUntil)continue;
+      const gap=station(o.distance-d,this.length),across=o.offset-c.offset;
+      if(gap>0 && gap<headway && Math.abs(across)<2.62){
+        front=o;headway=gap;
+      }
+      if(Math.abs(gap)<8.9 && Math.abs(across)<5.6) {
+        // Once alongside, protect the other lane until the rear axle clears it.
+        if(across>1.12)max=Math.min(max,o.offset-2.55);
+        else if(across< -1.12)min=Math.max(min,o.offset+2.55);
+      }
+      if(gap>-12&&gap<18) {
+        if(across>1&&across<4.86)leftClear=false;
+        if(across< -1&&across> -4.86)rightClear=false;
+      }
+    }
+    const inReach=front&&headway<following && (v>front.speed-.28||front.speed<target-2.6);
+    if(inReach && c.hold<this.elapsed && (Math.abs(point.curvature)<.009 || front.speed<13)) {
+      const left=room-front.offset>=3.04&&leftClear;
+      const right=room+front.offset>=3.04&&rightClear;
+      if(left||right) {
+        // Take the open side. When two are free, prefer the inside of the
+        // next bend, leaving a margin for the braking car to turn in.
+        const next=this.track.next(point.d);
+        const choice=this.track.gap(point.d,next)<160?next.side:leftOf(front);
+        c.side=left&&right?choice:left?1:-1;
+        c.focus=front;
+        c.hold=this.elapsed+1.72;
+      }
+    }
+    c.attack=0;
+    if(c.focus) {
+      const gap=station(c.focus.distance-d,this.length);
+      if(gap< -8.6||gap>82||this.elapsed>c.hold&&gap>9||c.focus.finished!=null) {
+        c.side=0;c.focus=null;c.hold=this.elapsed+.22;
+      }else{
+        goal=c.focus.offset+c.side*3.22;
+        c.attack=1;
+        target*=1.012;
+      }
+    }
+    if(min>max){goal=c.offset;target*=.87;}
+    else goal=clamp(goal,min,max);
+    c.tow=front?unit(1-headway/135)*unit(1-Math.abs(front.offset-c.offset)/2.6):0;
+    if(front){
+      const desired=10.3+.12*v;
+      const margin=headway-desired;
+      const safe=margin>=0?Math.sqrt(front.speed**2+30*margin):Math.max(0,front.speed+margin*1.64);
+      const escape=c.focus===front && Math.abs(goal-c.offset)>1.5 && headway>6.2 && front.speed<3;
+      target=Math.min(target*(1+.032*c.tow),escape?Math.max(3.6,safe):safe);
+    }
+    if(c.requested) {
+      const gap=c.requested+this.layout.entry-d;
+      if(gap<133) {
+        goal=lerp(goal,this.layout.side*room*.58,unit((133-gap)/120));
+        target=Math.min(target,Math.sqrt(41**2+22*Math.max(0,gap)));
+      }
+    }
+    c.line=clamp(goal,-room,room);
+    c.curve=point.curvature;
+    c.velocity=target;
+  }
+
+  move(c,dt) {
+    if(c.finished!=null){
+      c.hidden=true;
+      return;
+    }
+    if(this.elapsed<c.reaction)return;
+    const prev=c.speed,before=c.distance;
+    if(!c.pit)this.enter(c);
+    if(c.pit)this.service(c,dt);
+    else{
+      const v=c.speed;
+      const accel=clamp(610/Math.max(2,v)-.0008*v*v,1.28,13.4)*(1-.00073*c.fuel);
+      const rate=c.velocity>v?accel*(.97+.095*c.tow+.055*c.attack):18.6+.0027*v*v;
+      c.speed=approach(v,c.velocity,dt*rate);
+      const limit=Math.min(5.65,c.speed*.29);
+      c.lateral=approach(c.lateral,clamp((c.line-c.offset)*4.35,-limit,limit),dt*14.2);
+      c.offset+=c.lateral*dt;
+      const ds=Math.sqrt(Math.max(0,c.speed**2-c.lateral**2))*dt;
+      c.distance+=ds/Math.max(.54,1-c.k*c.offset);
+      c.fuel=Math.max(0,c.fuel-ds*(.000265+.000036*c.attack+.000044*(c.speed>v)));
+      c.tread+=ds;
+      const load=unit(Math.abs(c.curve)*c.speed*c.speed/29);
+      c.wear=unit(c.wear+ds/151000*this.opts.wearScale*wearRates[c.compound]*
+        (.83+.42*load+.35*(c.speed<prev-.012)+.23*c.attack));
+    }
+    if(!c.pit)this.protect(c);
+    c.rotation=(c.rotation+c.speed*dt/CAR.radius)%(2*Math.PI);
+    c.braking=c.speed<prev-.009;
+    c.elapsed=this.elapsed;
+    if(this.tick%3===0||c.pit)placeBot(this.track,c);
+    if(c.distance>before)this.crossed(c,before,dt);
+  }
+
+  // Interpolate crossings within a tick. Only the last lap of 16 m timing
+  // gates is kept, stamped with the unwrapped gate index to reject stale gaps.
+  crossed(c,old,dt) {
+    const d=c.distance,L=this.length;
+    const stamp=Math.floor(d/16);
+    if(stamp>Math.floor(old/16)) {
+      const i=((stamp%c.times.length)+c.times.length)%c.times.length;
+      c.times[i]=this.elapsed-dt*(d-16*stamp)/(d-old);
+      c.stamps[i]=stamp;
+    }
+    const end=(c.completed+1)*L;
+    if(old>=end||d<end)return;
+    const t=this.elapsed-dt*(d-end)/(d-old);
+    c.completed++;c.last=t-c.lapStart;c.lapStart=t;
+    if(!c.pit)c.best=Math.min(c.best??Infinity,c.last);
+    if(c.completed>=this.opts.laps && !this.winner)this.winner=c;
+    if(this.winner&&c.finished==null)c.finished=t;
+  }
+
+  // Traffic ahead provides a wake even when a car is a lap down. The rear
+  // wing qualification is sampled at a detection point, never the live gap.
+  step(dt) {
+    this.elapsed+=dt;
+    this.tick++;
+    const p=this.player;
+    if(this.tick%12===1)for(const c of this.cars)this.plan(c);
+    this.detection=false;
+    this.gapSeconds=Infinity;
+    for(const c of this.entries){
+      if(c.pit||c.finished!=null)continue;
+      const old=c.previous??c.distance;
+      if(c.distance>old)for(let j=0;j<this.gates.length;j++){
+        const dx=wrap(c.distance-this.gates[j],this.length);
+        if(dx>=c.distance-old)continue;
+        const t=this.elapsed-dt*dx/(c.distance-old);
+        if(c.player){
+          this.detection=true;
+          for(const o of this.cars) {
+            const gap=t-o.signals[j];
+            if(gap>0)this.gapSeconds=Math.min(gap,this.gapSeconds);
+          }
+        }
+        c.signals[j]=t;
+      }
+      c.previous=c.distance;
+    }
+    for(const c of this.cars)this.move(c,dt);
+    this.leader=null;
+    let gap=180;
+    for(const c of this.cars) {
+      if(c.finished!=null||c.pit)continue;
+      const ahead=station(c.distance-p.distance,this.length);
+      if(ahead>0 && ahead<gap && Math.abs(c.offset-p.offset)<8){
+        gap=ahead;
+        this.leader={gap,offset:c.offset-p.offset,speed:c.speed,id:c.id};
+      }
+    }
+  }
+
+  protect(c) {
+    for(const other of this.entries){
+      if(other===c || other.finished!=null||other.pit||other.player&&this.elapsed<this.ghostUntil)continue;
+      const ahead=station(other.distance-c.distance,this.length);
+      if(Math.abs(ahead)>13)continue;
+      const across=c.offset-other.offset;
+      const span=clamp(1-c.k*(c.offset+other.offset)*.5,.48,1.5);
+      if(Math.abs(ahead)*span>=5.69 || Math.abs(across)>=2.21)continue;
+      if(Math.abs(across)>1.61) {
+        const room=this.track.halfWidth(c.distance)-1.17;
+        c.offset=clamp(other.offset+Math.sign(across)*2.22,-room,room);
+        c.lateral=0;
+        if(Math.abs(other.offset-c.offset)>2.13)continue;
+      }
+      if(ahead>=0) {
+        c.speed=Math.min(c.speed,other.speed);
+        c.distance-=Math.max(0,5.7/span-ahead);
+      }
+    }
+  }
+
+  resolvePlayer(game) {
+    const p=game.pose,s=game.state,L=this.length;
+    if(this.elapsed<this.ghostUntil)return;
+    for(const c of this.cars){
+      if(c.finished!=null || c.pit&&Math.abs(c.offset-p.offset)>3)continue;
+      const across=p.offset-c.offset;
+      const along=station(c.distance-p.d,L);
+      const span=clamp(1-p.k*(p.offset+c.offset)*.5,.5,1.5);
+      const skew=Math.abs(Math.sin(s.heading-p.heading));
+      const half=2.042+1.5*skew;
+      if(Math.abs(along)*span>=5.33 || Math.abs(across)>half || Math.abs(c.z-p.z)>2){
+        c.contact=false;
+        continue;
+      }
+      const forward=along>=0,closing=(s.speed-c.speed)*(forward?1:-1);
+      const first=!c.contact;
+      const side=Math.abs(across)>1.42||Math.abs(along)*span<2.2;
+      if(first){
+        c.contact=true;
+        this.contacts++;
+        game.invalid=true;
+        this.tell('与 '+c.name+' 接触 · 留出一条车道',1.5);
+        if(!side&&closing>2)game.car.impact(forward?'frontWing':'rearWing',Math.min(6,.31*closing));
+      }
+      if(side) {
+        const sign=across>0?1:-1;
+        const overlap=half-Math.abs(across)+.003;
+        const dy=sign*Math.min(.7,overlap*.49);
+        p.offset+=dy;
+        s.x-=p.s*dy;s.y+=p.c*dy;
+        c.offset-=sign*(overlap-Math.abs(dy));
+        c.lateral=0;
+        s.v=sign*Math.max(.05,sign*s.v);
+        if(first){s.u*=.978;c.speed*=.976;}
+      }else if(forward) {
+        // Resolve distance before the timing gate, so contact never grants
+        // a lap or a position by projecting the player through a stopped car.
+        const back=Math.min(1.25,5.345/span-along);
+        const next=this.track.at(p.d-back,p.offset);
+        s.x=next.x;s.y=next.y;
+        game.pose=this.track.project(next.x,next.y,next.d);
+        s.u=Math.min(s.u,Math.max(0,c.speed-.23));
+        if(first)c.speed+=clamp(.28*closing,0,3.5);
+      }else{
+        c.distance-=5.35/span+along;
+        c.speed=Math.min(c.speed,Math.max(0,s.speed-.62));
+        if(first)s.u+=clamp(.25*closing,0,2.3);
+      }
+      s.speed=Math.hypot(s.u,s.v);
+      placeBot(this.track,c);
+    }
+  }
+
+  syncPlayer(game,dt) {
+    const p=this.player,s=game.state,road=game.pose;
+    const old=p.previousDistance??p.start;
+    p.speed=s.speed;p.distance=game.distance;p.offset=road.offset;
+    p.heading=s.heading;p.roadHeading=road.heading;
+    p.x=s.x;p.y=s.y;p.z=road.z;p.d=road.d;p.k=road.k;
+    p.wear=tyreWear(s);p.fuel=s.fuel;p.compound=s.compound;
+    if(dt>0&&p.distance>old)this.crossed(p,old,dt);
+    p.previousDistance=p.distance;
+    p.best=game.best;
+    if(p.finished!=null||this.tick%12===0||dt===0)this.sort();
+    if(p.finished!=null){this.phase='finished';this.classified=true;}
+    else if(!s.fuel && s.speed<.65){
+      this.phase='finished';this.retired=true;this.sort();
+    }
+  }
+
+  sort() {
+    const before=this.player.order;
+    this.order.sort((a,b)=>b.completed-a.completed||
+      (a.finished!=null&&b.finished!=null?a.finished-b.finished:b.distance-a.distance)||a.grid-b.grid);
+    for(let i=0;i<this.order.length;i++)this.order[i].order=i+1;
+    if(this.elapsed>0&&this.player.order<before)this.passes+=before-this.player.order;
+  }
+  interval(a,b) {
+    if(!a||!b)return null;
+    if(a.finished!=null&&b.finished!=null&&a.completed===b.completed)return b.finished-a.finished;
+    if(Math.abs(a.distance-b.distance)>=this.length)return null;
+    const step=Math.floor(Math.min(a.distance,b.distance)/16),n=a.times.length;
+    for(let k=step;k>=step-3;k--) {
+      const i=((k%n)+n)%n;
+      if(a.stamps[i]===k&&b.stamps[i]===k)return b.times[i]-a.times[i];
+    }
+    return null;
+  }
+}
