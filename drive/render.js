@@ -11,7 +11,7 @@ import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
 import { mountBoards } from './coach.js';
 import { createPlanView } from './plan-view.js';
-import { renderScale } from '../src/chase.js';
+import { displayPose, renderScale } from '../src/chase.js';
 import { clamp, CAR } from '../src/spec.js';
 import { RIVAL_LIMIT } from '../src/academy-rivals.js';
 
@@ -186,7 +186,7 @@ export function mountCar(scene,vehicle) {
   });
   for(const wheel of wheels)wheel.tread=treadShader(wheel.band,wheel.wall,
     compoundInk[vehicle.compound]??compoundInk.medium);
-  const place=(s,p,cockpit=false,daylight=1)=>{
+  const place=(s,p,cockpit=false,daylight=1,dt=0)=>{
     if(cockpit!==inside){
       inside=cockpit;
       pilot.head.visible=!inside;
@@ -214,7 +214,7 @@ export function mountCar(scene,vehicle) {
       const crush=w.grounded?clamp(w.load/(w.tireRate||310000),0,.019):0;
       wheel.steer.position.y=CAR.radius+(w.grounded?w.roadHeight-crush:w.hubHeight);
       wheel.steer.rotation.y=w.steer;
-      wheel.roll.rotation.z=-w.rotation;
+      wheel.roll.rotation.z=-w.rotation-w.omega*dt;
       wheel.tread(w,crush);
     });
     return seat;
@@ -316,12 +316,12 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     container.dataset.quality=quality;
   }
   resize();
-  function draw(session,mode,_dt,_snap,rivals=session.rivals) {
-    const {state:s,pose:p,rig}=session;
+  function draw(session,mode,_dt,_snap,rivals=session.rivals,remainder=0) {
+    const {state:s,pose:p,rig,dt}=displayPose(session,remainder);
     const cockpit=mode===2;
     const daylight=sunlight(p.d,p.offset);
     key.intensity=2.82*daylight;
-    const seat=pose(s,p,cockpit,daylight);
+    const seat=pose(s,p,cockpit,daylight,dt);
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
     if(cars?.length)traffic??=mountRivals(scene);
     traffic?.(cars);

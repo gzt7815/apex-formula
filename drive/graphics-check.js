@@ -147,7 +147,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
       results.push({...trials[index],pass,...view.graphicsInfo(),...report.result()});
       index++;stage();return;
     }
-    view.draw(session,trials[index].camera,drawTime?(now-drawTime)*.001:0,!drawTime);
+    view.draw(session,trials[index].camera,drawTime?(now-drawTime)*.001:0,!drawTime,session.rivals,clock.remainder);
     $('loading').hidden=true;inCar.hidden=false;
     drawTime=now;submitted=true;
     if(now-update>230){

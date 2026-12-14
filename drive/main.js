@@ -675,7 +675,7 @@ function start(input,config){
     if(!view.lost?.() && (dirty || (!trainingReport && !paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready()))) {
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
-      view.draw(session,mode,dt,dirty,session.rivals);
+      view.draw(session,mode,dt,dirty,session.rivals,clock.remainder);
       dirty=gridRedraw=false;
       $('loading')?.remove();$('hud').hidden=false;
       hud.update();updateTraining();lastHud=performance.now();

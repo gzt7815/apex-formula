@@ -24,6 +24,33 @@ export class ChaseRig {
   }
 }
 
+// Render the small interval left in the fixed-tick clock. At 300 km/h
+// a whole 240 Hz tick spans 35 cm. Carry the body, camera and the rotating
+// tyres forward together without moving a contact point in the simulation.
+export function displayPose(session,remainder=0) {
+  const {state:s,pose:p,rig,track}=session;
+  const dt=Number.isFinite(remainder)?clamp(remainder,0,DT):0;
+  if(!dt||!session.started||session.nearWall||session.training?.result||
+     session.impact && s.time-session.impact.time<DT*2)
+    return {state:s,pose:p,rig,dt:0};
+
+  const c=Math.cos(s.heading),sn=Math.sin(s.heading);
+  const x=s.x+(s.u*c-s.v*sn)*dt,y=s.y+(s.u*sn+s.v*c)*dt;
+  const heading=s.heading+s.yawRate*dt;
+  const path=track.project(x,y,p.d);
+  const delta=heading-path.heading;
+  const bank=Math.atan((path.cross||0)*Math.cos(delta)-path.slope*Math.sin(delta));
+  const slope=Math.atan(path.slope*Math.cos(delta)+(path.cross||0)*Math.sin(delta));
+  const decay=f=>1-Math.exp(-f*dt);
+  const camera={
+    yaw:rig.yaw+angle(rig.target-rig.yaw)*decay(30),
+    pitch:rig.pitch+(slope-rig.pitch)*decay(13),
+    cross:rig.cross+(bank-rig.cross)*decay(6.5),
+    speed:rig.speed+(unit(s.speed/86)-rig.speed)*decay(4)
+  };
+  return {state:{...s,x,y,heading},pose:path,rig:camera,dt};
+}
+
 // Cap the backing store, not a percentage of the last frame rate. In
 // particular, native 3440x1440 and 3840x2160 displays fit at 1:1.
 export function renderScale(width,height,dpr,quality='native') {
