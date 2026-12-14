@@ -184,7 +184,7 @@ function start(input,config){
     };
   }
   const road=$('road');
-  let view=createView(road,session.track,recoverGraphics,session.vehicle,profile.chase);
+  let view=createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line);
   road.dataset.response=profile.response;
   if(road.dataset.renderer==='plan') labelPlanView();
   else if(profile.quality!=='native')view.setQuality(profile.quality);

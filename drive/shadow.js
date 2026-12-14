@@ -4,7 +4,7 @@ import * as T from 'three';
 // occlusion, G and B are silhouettes at different heights above the road.
 // Projecting them separately keeps the tyre shadows under the contact
 // patches and lets the upper wing cast a longer shadow as the car turns.
-export const sun=[6.4,9,4.6];
+import {sun} from '../src/lighting.js';
 
 function masks() {
   const out=document.createElement('canvas'),layer=document.createElement('canvas');

@@ -2,7 +2,8 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCar } from '../model/car.js';
 import { compoundInk } from '../model/parts/wheels.js';
-import { groundShadow, sun } from './shadow.js';
+import { groundShadow } from './shadow.js';
+import { sun } from '../src/lighting.js';
 import { cockpitSeat } from './cockpit.js';
 import { fitDriver } from '../model/parts/driver.js';
 import { buildScenery } from './scenery.js';
@@ -185,7 +186,7 @@ export function mountCar(scene,vehicle) {
   });
   for(const wheel of wheels)wheel.tread=treadShader(wheel.band,wheel.wall,
     compoundInk[vehicle.compound]??compoundInk.medium);
-  const place=(s,p,cockpit=false)=>{
+  const place=(s,p,cockpit=false,daylight=1)=>{
     if(cockpit!==inside){
       inside=cockpit;
       pilot.head.visible=!inside;
@@ -197,7 +198,7 @@ export function mountCar(scene,vehicle) {
       seat?.visibility(inside);
       for(const p of cover)p.node.material=inside?p.soft:p.original;
     }
-    shadow.update(s.heading);
+    shadow.update(s.heading,daylight);
     base.position.set(s.x,p.z+.003,-s.y);
     const a=s.heading-p.heading,c=Math.cos(a),sn=Math.sin(a),cross=p.cross??0;
     base.rotation.set(Math.atan(cross*c-p.slope*sn),s.heading,
@@ -277,7 +278,7 @@ function mountRivals(scene) {
   };
 }
 
-export function createView(container,track,onLost,vehicle,chase='close') {
+export function createView(container,track,onLost,vehicle,chase='close',route) {
   const canvas=document.createElement('canvas');
   const attributes={antialias:true,powerPreference:'high-performance'};
   let context;
@@ -289,7 +290,7 @@ export function createView(container,track,onLost,vehicle,chase='close') {
   renderer.domElement.setAttribute('aria-label',vehicle.name+' · '+track.name);
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
-  const {sky,updateWalls}=buildScenery(scene,track),pose=mountCar(scene,vehicle);
+  const {sky,updateWalls,sunlight}=buildScenery(scene,track,route),pose=mountCar(scene,vehicle);
   const spray=mountSpray(scene);
   const line=mountLine(scene),boards=mountBoards(scene);
   const gl=renderer.getContext();
@@ -318,7 +319,9 @@ export function createView(container,track,onLost,vehicle,chase='close') {
   function draw(session,mode,_dt,_snap,rivals=session.rivals) {
     const {state:s,pose:p,rig}=session;
     const cockpit=mode===2;
-    const seat=pose(s,p,cockpit);
+    const daylight=sunlight(p.d,p.offset);
+    key.intensity=2.82*daylight;
+    const seat=pose(s,p,cockpit,daylight);
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
     if(cars?.length)traffic??=mountRivals(scene);
     traffic?.(cars);

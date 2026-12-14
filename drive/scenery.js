@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {roadLight} from './road-light.js';
 import { apex, texture, title } from '../model/parts/studio.js';
 import { HALF } from '../src/circuit.js';
 import { protection } from '../src/barriers.js';
@@ -25,11 +26,18 @@ function tile(w,h,draw) {
 // details. Draw distances use physical boundaries, independent of frame rate.
 class Batch {
   xyz=[]; uv=[]; rgb=[]; index=[];
+  constructor(lighting){
+    if(lighting){this.light=lighting;this.lightUV=[];}
+  }
   quad(a,b,c,d,col=white,u=1,v=1,x=0,y=0) {
     const i=this.xyz.length/3, rgb=paint(col);
     this.xyz.push(...a,...b,...c,...d);
     this.rgb.push(...rgb,...rgb,...rgb,...rgb);
     this.uv.push(x,y,u,y,u,v,x,v);
+    if(this.light) {
+      const row=this.light.row(a.d);
+      for(const p of [a,b,c,d])this.lightUV.push(...this.light.uv(p.d??a.d,p.offset??a.offset,row));
+    }
     this.index.push(i,i+1,i+2,i,i+2,i+3);
   }
   mesh(scene,material) {
@@ -38,6 +46,7 @@ class Batch {
     g.setAttribute('position',new T.Float32BufferAttribute(this.xyz,3));
     g.setAttribute('color',new T.Float32BufferAttribute(this.rgb,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2));
+    if(this.lightUV)g.setAttribute('uv1',new T.Float32BufferAttribute(this.lightUV,2));
     g.setIndex(this.index);
     scene.add(new T.Mesh(g,material));
     return g.getAttribute('position');
@@ -47,34 +56,80 @@ class Batch {
 function asphalt(rng) {
   return tile(1024,1024,(g,w,h)=>{
     const im=g.createImageData(w,h);
+    // Small aggregate over irregular paving lanes. The racing groove is
+    // laid out separately so its rubber follows each corner of this track.
     for(let x=0;x<w;x++) {
       const f=x/w;
-      let shade=88+rng()*1.5+1.6*Math.sin(x*.053);
-      for(const line of [.36,.46,.54,.64]) shade-=10*Math.exp(-(((line-f)*44)**2));
-      if(x%256<3) shade-=4;
+      let shade=79+2.6*(rng()-.5)+1.3*Math.cos(f*tau*6)+Math.sin(f*tau*14);
+      shade-=6*Math.pow(Math.abs(2*f-1),8);
+      for(const line of [.222,.538,.831])shade-=6*Math.exp(-(((line-f)*117)**2));
       for(let y=0;y<h;y++) {
-        const i=(y*w+x)*4, v=shade+12*(rng()-.5)+7*(rng()-.5);
-        im.data.set([v,v+1,v+5,255],i);
+        const i=(y*w+x)*4,grain=rng()-.5;
+        const v=shade+26*grain+13*(rng()-.5)+grain*grain*10;
+        im.data[i]=v;im.data[i+1]=v+.3;im.data[i+2]=v+3.2;im.data[i+3]=255;
       }
     }
     g.putImageData(im,0,0);
-    for(let i=0;i<3600;i++){
-      g.fillStyle=i%4?'#0d141b0a':'#d3e3ff08';
-      g.fillRect(rng()*w,rng()*h,rng()*4,8+rng()*154);
+    for(let i=0;i<5200;i++){
+      g.fillStyle=i%4?'#1d171809':'#cedffe09';
+      g.fillRect(rng()*w,rng()*h,.5+rng()*3,8+rng()*152);
     }
-    for(let i=0;i<24000;i++){
-      g.fillStyle=i%2?'#25283416':'#dddbd216';
-      g.fillRect(rng()*w,rng()*h,1+rng()*2,1+rng());
+    for(let i=0;i<26000;i++){
+      g.fillStyle=i%2?'#070b192c':'#dfd6c420';
+      g.fillRect(rng()*w,rng()*h,.6+rng()*2,.7+rng()*1.3);
+    }
+    for(let i=0;i<11;i++){
+      const x=w*rng(),y=h*rng(),l=24+rng()*175,bend=(rng()-.5)*7;
+      g.strokeStyle='#1514181c';g.lineWidth=rng()*2+1;
+      g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+bend,y+.54*l,x+bend,y+l);g.stroke();
     }
   });
 }
+
 function verge(rng) {
   return tile(512,512,(g,w,h)=>{
-    g.fillStyle='#c5c5c5';g.fillRect(0,0,w,h);
-    for(let i=0;i<88000;i++){
-      g.fillStyle=i%2?'#eaf8bc4a':'#2628213f';
-      g.fillRect(rng()*w,rng()*h,.7+1.6*rng(),2+6*rng());
+    g.fillStyle='#c4c7bf';g.fillRect(0,0,w,h);
+    for(let j=0;j<410;j++){
+      const x=w*rng(),y=h*rng(),r=4+rng()*42;
+      const haze=g.createRadialGradient(x,y,0,x,y,r);
+      haze.addColorStop(0,j%3?'#4454422a':'#f9d48533');haze.addColorStop(1,'#85856e00');
+      g.fillStyle=haze;g.fillRect(x-r,y-r,r*2,r*2);
     }
+    for(let i=0;i<90000;i++){
+      g.fillStyle=['#e7f4ce59','#25291d4d','#3152314f','#ffea9a4a'][i%4];
+      g.fillRect(rng()*w,rng()*h,.5+1.7*rng(),1+4*rng());
+    }
+  });
+}
+
+// Cast concrete panel seams, recessed lifting sockets, repairs and tyre
+// rub. All details sit on the same face used by the collision barrier.
+function pitWall(accent){
+  return tile(1024,192,(g,w,h)=>{
+    const tone=g.createLinearGradient(0,0,0,h);
+    for(const [x,c] of [[0,'#888f96'],[.04,'#e1e2e1'],[.15,'#d6d8d9'],[.64,'#bec4c7'],[1,'#797f84']])tone.addColorStop(x,c);
+    g.fillStyle=tone;g.fillRect(0,0,w,h);
+    const random=randomSource(179);
+    for(let i=0;i<5100;i++){
+      g.fillStyle=i%3?'#2833410c':'#ffffff16';
+      g.fillRect(random()*w,random()*h,random()*13+.3,random()*3);
+    }
+    for(let x=0;x<w;x+=256){
+      g.fillStyle='#3f4652';g.fillRect(x,0,2,h);
+      g.fillStyle='#f0f0e4aa';g.fillRect(x+3,0,1.5,h);
+      for(let i=0;i<16;i++){
+        g.fillStyle='#141a2012';g.fillRect(x+random()*245,3,1+random()*2,random()*88);
+      }
+      for(const dx of [24,232])for(const y of [37,127]) {
+        g.fillStyle='#ece8d6';g.fillRect(x+dx,y,5,6);
+        g.fillStyle='#545862';g.fillRect(x+dx,y,5,4);
+      }
+      for(let j=0;j<11;j++){
+        g.fillStyle='#0b0c1424';g.fillRect(x+8+random()*96,116+random()*38,12+random()*103,1+random()*3);
+      }
+    }
+    g.fillStyle=accent;g.fillRect(0,h-20,w,12);
+    g.fillStyle='#19242f';g.fillRect(0,h-7,w,7);
   });
 }
 function gravelBed(rng) {
@@ -94,13 +149,14 @@ function gravelBed(rng) {
 }
 function meshFence(){
   return tile(256,128,(g,w,h)=>{
-    g.strokeStyle='#35435153';g.lineWidth=1.2;
+    g.strokeStyle='#1d2d3b8f';g.lineWidth=1.4;
     for(let i=-128;i<384;i+=9) for(const sign of [-1,1]){
       g.beginPath();g.moveTo(i,0);g.lineTo(i+sign*h,h);g.stroke();
     }
-    g.fillStyle='#33404a';
-    g.fillRect(0,0,4,h);g.fillRect(0,0,w,3);g.fillRect(0,h-4,w,4);
-    g.fillRect(0,h*.45,w,1);
+    g.fillStyle='#18232d';
+    g.fillRect(0,0,6,h);g.fillRect(0,0,w,3);g.fillRect(0,h-4,w,4);
+    g.fillRect(0,h*.45,w,1.4);
+    g.fillStyle='#83939c';g.fillRect(4,0,1.6,h);g.fillRect(0,3,w,1);
   });
 }
 function billboard(){
@@ -168,8 +224,11 @@ function panorama(scene,rng,track) {
   return dome;
 }
 
-const loc=(q,y,h=0,x=0)=>[q.x-y*q.s+x*q.c,
-  q.z+h+(q.cross||0)*Math.sign(y)*Math.min(Math.abs(y),(q.edge??HALF)+2),-q.y-y*q.c-x*q.s];
+function loc(q,y,h=0,x=0) {
+  const p=[q.x-y*q.s+x*q.c,q.z+h+(q.cross||0)*Math.sign(y)*Math.min(Math.abs(y),(q.edge??HALF)+2),-q.y-y*q.c-x*q.s];
+  p.d=q.d+x;p.offset=y;
+  return p;
+}
 const grid=(x,y,z)=>[x,z,-y];
 
 // Four panels in one atlas. The top of a tyre bundle shows the open cores,
@@ -269,7 +328,7 @@ function block(batch,x,y,z,l,w,h,color) {
   batch.quad(grid(a,c,z+h),grid(b,c,z+h),grid(b,d,z+h),grid(a,d,z+h),color);
   batch.quad(grid(a,c,z),grid(b,c,z),grid(b,d,z),grid(a,d,z),new T.Color(color).multiplyScalar(.41));
 }
-function paddock(scene,solid,ads,rng,track,fans) {
+function paddock(scene,solid,ads,rng,track,fans,light,marking) {
   const b=new Batch(),ad=new Batch();
   const accent=livery(track.id);
   const box=(...args)=>block(b,...args);
@@ -315,8 +374,6 @@ function paddock(scene,solid,ads,rng,track,fans) {
   }
   box(bridge,0,5.7,1.6,26,3.15,ink);
   box(bridge,0,8.86,1.7,26,.17,accent);
-  // Sun shadow across the straight, slightly oblique to the bridge.
-  b.quad(grid(32,12,.026),grid(30,-12,.026),grid(34,-12,.026),grid(36,12,.026),'#3b424b');
   sign.quad(grid(bridge-.82,12.9,5.8),grid(bridge-.82,-12.9,5.8),
     grid(bridge-.82,-12.9,8.86),grid(bridge-.82,12.9,8.86));
   box(bridge,0,5.18,.45,4.65,.56,'#363e48');
@@ -324,21 +381,26 @@ function paddock(scene,solid,ads,rng,track,fans) {
     box(bridge-.37,j*.85,4.32,.55,.76,1.36,'#111a20');
     for(let k=0;k<3;k++) box(bridge-.67,j*.85,4.46+.4*k,.09,.35,.31,k===0?'#54fcad':'#492329');
   }
-  // Grid outlines and start/finish chequers.
+  // Lay each grid mark on the actual grade, including the last corner.
+  const gridPaint=new Batch(light);
+  function stripe(x,y,l,w,color=white){
+    const q=track.at(x-l*.5),r=track.at(x+l*.5),a=y-w*.5,c=y+w*.5;
+    gridPaint.quad(loc(q,a,.017),loc(q,c,.017),loc(r,c,.017),loc(r,a,.017),color);
+  }
   for(let x=-152;x<90;x+=9){
     const y=((x+152)%18===0?1:-1)*3.35;
-    const line=(a,b,l,w,color=white)=>box(a,b,.012,l,w,.009,color);
-    line(x,y,.12,2.7);line(x-.73,y+1.34,1.48,.10);line(x-.73,y-1.34,1.48,.10);
-    line(x+.47,y,.12,.84,'#f2c939');
+    stripe(x,y,.12,2.7);stripe(x-.73,y+1.34,1.48,.10);stripe(x-.73,y-1.34,1.48,.10);
+    stripe(x+.47,y,.12,.84,'#f2c939');
   }
   const tileWidth=track.halfWidth(0)/20;
-  for(let i=0;i<40;i++) for(let j=0;j<2;j++)
-    box(tileWidth*j,(i-19.5)*tileWidth,.013,tileWidth,tileWidth,.008,(i+j)%2?ink:white);
+  for(let i=0;i<40;i++)for(let j=0;j<2;j++)
+    stripe(tileWidth*j,(i-19.5)*tileWidth,tileWidth,tileWidth,(i+j)%2?ink:white);
+  gridPaint.mesh(scene,marking);
   b.mesh(scene,solid);ad.mesh(scene,ads);
   sign.mesh(scene,track.line?mat(gantry(track.id)):ads);
 }
 
-function grove(b,q,side,rng,track,w,depth=0) {
+function grove(b,q,side,rng,track,w,light,depth=0) {
   const park=track.id==='monza';
   const height=(park?16:10)+10*rng(),width=height*.5;
   const y=side*(w+8+depth+13*rng());
@@ -347,6 +409,7 @@ function grove(b,q,side,rng,track,w,depth=0) {
     if(Math.abs(p.offset)<protection(track,p.d,Math.sign(p.offset)).width+width+1) return;
   }
   const base=track.line?-3:2.3;
+  light.tree(q,y,base+height,width);
   const t=Math.floor(rng()*4),start=rng()*tau;
   const tint=new T.Color(1,1,1).multiplyScalar(.67+.47*rng());
   for(let i=0;i<3;i++){
@@ -356,15 +419,20 @@ function grove(b,q,side,rng,track,w,depth=0) {
   }
 }
 
-export function buildScenery(scene,track) {
+export function buildScenery(scene,track,route) {
+  const light=roadLight(track,route);
   const rng=randomSource(9231);
   scene.background=new T.Color('#93c2eb');
   scene.fog=new T.FogExp2('#c0d4df',.0038);
   const sky=panorama(scene,rng,track);
   const walls=mat(barrierAtlas()),chunks=[];
+  const concrete=mat(pitWall(livery(track.id)),light.options);
+  const pitSide=track.id==='interlagos'?1:-1;
   const apron=track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
-  const solid=mat(null),road=mat(asphalt(rng),{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),grass=mat(verge(rng));
-  ground(scene,track,Batch,grass);
+  const solid=mat(null),marking=mat(null,light.options);
+  const road=mat(asphalt(rng),{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const turfMap=verge(rng),grass=mat(turfMap,light.options);
+  ground(scene,track,Batch,mat(turfMap));
   const leaves=mat(foliage(track.id,randomSource(909)),{alphaTest:.48,alphaToCoverage:true});
   const floor=landscapeFloor(track);
   if(track.line) {
@@ -373,7 +441,7 @@ export function buildScenery(scene,track) {
     base.rotateX(-Math.PI/2).translate(0,floor,0);
     scene.add(new T.Mesh(base,new T.MeshBasicMaterial({color:'#688743'})));
   }
-  const ads=mat(billboard()),stones=mat(gravelBed(randomSource(718)));
+  const ads=mat(billboard()),stones=mat(gravelBed(randomSource(718)),light.options);
   const fence=mat(meshFence(),{transparent:true,depthWrite:false,forceSinglePass:true});
   const numbers=[200,150,100,50].map(n=>[n,mat(texture(256,144,(g,w,h)=>{
     g.fillStyle=ink;g.fillRect(0,0,w,h);
@@ -393,7 +461,9 @@ export function buildScenery(scene,track) {
   const steps=Math.ceil(track.length/2), scale=track.length/steps;
   for(let k=0;k<steps;k+=110) {
     const barrier=new Batch(),panels=[];
-    const surface=new Batch(),terrain=new Batch(),bed=new Batch(),paintwork=new Batch(),trees=new Batch(),wire=new Batch(),ad=new Batch();
+    const surface=new Batch(light),terrain=new Batch(light),bed=new Batch(light),paintwork=new Batch(light);
+    const trees=new Batch(),wire=new Batch(),ad=new Batch();
+    const pits=new Batch(light);
     for(let i=k;i<Math.min(steps,k+110);i++){
       const d=i*scale,q=track.at(d),r=track.at(d+scale);
       const midpoint=d+scale/2;
@@ -418,13 +488,13 @@ export function buildScenery(scene,track) {
           if(gravel) band(bed,width,width+gravel,.006,'#f4dcb6',2);
           else band(paintwork,width,width+.77,.009,apron);
         }
-        const turf=i%16<8?'#9abb52':'#a0bf5c';
+        const turf=i%24<12?'#7e9f60':'#849f5a';
         // Follow the crossfall to the end of the apron. A single strip to
         // the gravel would cut through the low side of a banked corner.
         band(terrain,0,2,-.011,turf,4);
         const runoff=track.runoff(midpoint,side),start=runoff.start;
         const left=Math.min(w,start),right=Math.min(v,start);
-        band(terrain,2,left-edge,-.011,turf,4,-.011,right-next);
+        band(terrain,2,left-edge,-.011,turf,3,-.011,right-next);
         if(w>start || v>start) {
           const grit=runoff.material==='gravel',paved=runoff.material==='asphalt';
           const target=grit?bed:paved?surface:terrain;
@@ -444,10 +514,19 @@ export function buildScenery(scene,track) {
           (i+1)/span,1,i/span,y);
         if(type==='concrete') {
           outer(paintwork,-.2,.25,'#4b535d');
-          if(side===1) outer(ad,.25,1.35,white,5);
-          else outer(paintwork,.25,1.35,'#e8ecef');
+          if(side!==pitSide)outer(ad,.25,1.35,white,5);
+          else outer(pits,.25,1.35,white,4);
           outer(paintwork,1.35,1.43,ink);
-          outer(wire,1.43,3.72,white,2);
+          const top=side===pitSide?3.84:4.54;
+          outer(wire,1.43,top,white,2);
+          const face=(p,l,h)=>loc(p,side*l,h);
+          wire.quad(face(q,w,top),face(r,v,top),face(r,v-.52,top+.51),face(q,w-.52,top+.51),
+            '#aebcc5',(i+1)/2,.31,i/2,0);
+          if(i%2===0) {
+            const a=w-.024;
+            paintwork.quad(face(q,a,1.34),face(q,a+.1,1.34),face(q,a+.1,top),face(q,a,top),'#34414b');
+            paintwork.quad(face(q,a,top),face(q,a+.1,top),face(q,a-.43,top+.53),face(q,a-.53,top+.53),'#283947');
+          }
         } else {
           const start=barrier.xyz.length;
           const h=fencePanel(barrier,q,r,side,w,v,type,i);
@@ -474,23 +553,24 @@ export function buildScenery(scene,track) {
           // collapsing onto a vertical strip above the neighbouring lane.
           if(shoulder>w+.02 || nextShoulder>v+.02)
             terrain.quad(a,b,nextShoulder>v+.02?loc(r,side*nextShoulder,far):b,
-              shoulder>w+.02?loc(q,side*shoulder,near):a,'#85a34e',3,(i+1)/4,0,i/4);
+              shoulder>w+.02?loc(q,side*shoulder,near):a,'#758e55',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
           if(!occupied(track.id,d,side)){
-            if(rng()<(track.id==='shanghai'?.115:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w);
-            if(track.id==='monza' && rng()<.56) grove(trees,q,side,rng,track,w,13);
+            if(rng()<(track.id==='shanghai'?.115:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w,light);
+            if(track.id==='monza' && rng()<.56) grove(trees,q,side,rng,track,w,light,13);
           }
         }
       }
     }
-    surface.mesh(scene,road);terrain.mesh(scene,grass);bed.mesh(scene,stones);paintwork.mesh(scene,solid);
+    surface.mesh(scene,road);terrain.mesh(scene,grass);bed.mesh(scene,stones);paintwork.mesh(scene,marking);
+    pits.mesh(scene,concrete);
     trees.mesh(scene,leaves);wire.mesh(scene,fence);ad.mesh(scene,ads);
     const pos=barrier.mesh(scene,walls);
     if(pos) chunks.push({pos,base:pos.array.slice(),panels,from:k*scale,to:(k+110)*scale});
   }
   const fans=new Batch();
-  paddock(scene,solid,ads,rng,track,fans);
+  paddock(scene,solid,ads,rng,track,fans,light,marking);
   landmarks(scene,track,Batch,solid,loc,randomSource(3737),fans);
   fans.mesh(scene,mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true}));
-  return {sky,updateWalls:deflect(chunks,track)};
+  return {sky,updateWalls:deflect(chunks,track),sunlight:light.finish()};
 }

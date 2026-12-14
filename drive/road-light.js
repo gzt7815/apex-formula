@@ -1,0 +1,132 @@
+import * as T from 'three';
+import {cast,lightRibbon,sun} from '../src/lighting.js';
+import {clamp,unit} from '../src/spec.js';
+
+// Build one shared light map when the track is loaded. No shadow camera,
+// per-frame texture upload or duplicate draw of the landscape is required.
+export function roadLight(track,line){
+  const ribbon=lightRibbon(track.length);
+  const {row,origin,rows,stretch,uv}=ribbon;
+  const sheet=document.createElement('canvas');
+  const width=sheet.width=3072,height=sheet.height=rows*144;
+  const scale=width/stretch,across=height/rows/50;
+  const light=new T.CanvasTexture(sheet);
+  light.flipY=false;
+  light.channel=1;
+  light.anisotropy=2;
+  const g=sheet.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,width,height);
+  const trees=[];
+  const tree=(q,y,z,w)=>{
+    const [d,b]=cast(q,y,z*.76);
+    if(Math.abs(b)<22+w)trees.push([d,b,w,z]);
+  };
+
+  function stamp(seed){
+    const c=document.createElement('canvas');
+    c.width=c.height=128;
+    const t=c.getContext('2d');
+    const random=()=>((seed=seed*16807%2147483647)/2147483647);
+    const cloud=t.createRadialGradient(64,64,0,64,64,63);
+    cloud.addColorStop(0,'#627187ee');cloud.addColorStop(.54,'#73829ab5');
+    cloud.addColorStop(1,'#8392ad00');
+    t.fillStyle=cloud;t.fillRect(0,0,128,128);
+    for(let i=0;i<170;i++){
+      const a=random()*Math.PI*2,r=Math.sqrt(random())*50;
+      const x=64+r*Math.cos(a),y=64+r*Math.sin(a);
+      t.fillStyle=i%2?'#738094ab':'#6a7691a2';
+      t.beginPath();t.arc(x,y,random()*7+1.6,0,Math.PI*2);t.fill();
+    }
+    return c;
+  }
+
+  function skid(stations,distance,offset,thickness,ink) {
+    g.strokeStyle=ink;g.lineWidth=thickness;
+    g.beginPath();
+    for(let t=0;t<=distance;t+=1.5)g.lineTo(stations+t,line.at(stations+t).offset+offset(t/distance));
+    g.stroke();
+  }
+  function markings(d) {
+    // The worn strips follow the actual entry, apex and exit, even with
+    // the coloured guidance arrows hidden. They do not change tyre grip.
+    for(const b of track.turns){
+      const start=b.start-Math.min(120,34+2200/(b.radius+8));
+      const length=b.end-start+32;
+      if(start>d+stretch || start+length<d)continue;
+      skid(start,length,()=>0,2.6,'#1c263011');
+      for(const side of [-1,1]){
+        skid(start,length,()=>side*.81,.59,'#10172218');
+        for(let i=0;i<3;i++){
+          const x=.9*Math.sin(b.start*1.7+i*1.32);
+          skid(start+7+i*4,26+11*i,t=>side*.81+x*(1-t)+.12*t,.22,'#0d121f26');
+        }
+      }
+    }
+  }
+
+  function grid(){
+    const depth=sun[2]/sun[1],length=sun[0]/sun[1];
+    const shade=(d,z,span,from,to,color)=>{
+      g.fillStyle=color;g.fillRect(d-z*length,from+z*depth,span,to-from);
+    };
+    // Pit roof, mesh-fence posts and two tiers of starter gantry.
+    if(track.id!=='interlagos') {
+      shade(-102,10.6,284,-36,-14.4,'#677990');
+      shade(-102,10.6,284,-14.4,-14.15,'#90a0b6');
+      for(let x=-101;x<181;x+=8)shade(x,10.6,.28,-14.4,-13.5,'#889aae');
+    }else shade(-95,13.6,218,-32,-13,'#6d8097');
+    shade(28.85,8.8,3.76,-25,16,'#68778a');
+    shade(28.4,8.8,.18,-25,16,'#8598af');
+    shade(28,5,1.8,-2.6,2.6,'#79899e');
+    if(track.id==='monza'){
+      shade(84,10,5.6,-30,16,'#707e90');
+      shade(69,6,8.6,-17,-3,'#788798');
+    }
+    if(track.id==='shanghai')for(const x of [-70,145])shade(x-10,18,20,-42,26,'#6d7c90');
+    for(let x=-204;x<=201;x+=4){
+      g.lineWidth=.18;g.strokeStyle='#525f7099';
+      g.beginPath();g.moveTo(x,-12);g.lineTo(x-4*length,-12+depth*4);g.stroke();
+    }
+    shade(-208,4,416,-12.05,-11.88,'#a6adbf');
+  }
+
+  function finish(){
+    const prints=[stamp(517),stamp(613),stamp(331)];
+    for(let i=0;i<rows;i++){
+      const a=origin(i),b=a+stretch;
+      g.save();g.beginPath();g.rect(0,i*height/rows,width,height/rows);g.clip();
+      g.setTransform(scale,0,0,-across,-a*scale,(i+.5)*height/rows);
+      for(const delta of [0,track.length,-track.length]){
+        g.save();g.translate(delta,0);
+        if(a-delta<230 && b-delta>-240)grid();
+        if(line)markings(a-delta);
+        let k=0;
+        for(const [d,y,w,z] of trees){
+          const rx=w*.94+z*.095,ry=w*.86;
+          const which=k++%3;
+          if(d+rx<a-delta || d-rx>b-delta)continue;
+          g.drawImage(prints[which],d-rx,y-ry,2*rx,2*ry);
+        }
+        g.restore();
+      }
+      g.restore();
+    }
+    light.needsUpdate=true;
+    // Cache a small downsample for lighting the moving car. Filter over
+    // the axle span so tiny canopy gaps cannot strobe on the bodywork.
+    const lookup=document.createElement('canvas'),w=lookup.width=1024,h=lookup.height=rows*48;
+    const ctx=lookup.getContext('2d');
+    ctx.drawImage(sheet,0,0,w,h);
+    const data=ctx.getImageData(0,0,w,h).data;
+    const sample=(d,y)=>{
+      const [u,v]=uv(d,y),x=u*w-.5,z=v*h-.5;
+      const a=Math.floor(x),b=Math.floor(z);
+      const at=(j,k)=>data[(k*w+j)*4];
+      const column=j=>at(j,b)+(at(j,b+1)-at(j,b))*(z-b);
+      return unit((column(a)+(column(a+1)-column(a))*(x-a)-92)/124);
+    };
+    return (d,y)=>clamp(.46*sample(d,y)+.27*(sample(d-1.55,y)+sample(d+1.55,y)),.05,1);
+  }
+
+  return {row,uv,tree,finish,options:{lightMap:light,lightMapIntensity:Math.PI}};
+}
