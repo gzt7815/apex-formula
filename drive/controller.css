@@ -23,6 +23,9 @@
 #review-pad .handset{max-width:226px;margin:auto}
 #review-pad .ctrl-title b{font-size:12px}
 #pad-preview{min-width:0;width:100%;align-self:center}
+#settings .fields b{white-space:nowrap;flex-shrink:0}
+#settings .fields span{min-width:0}
+@media(min-width:391px) and (max-width:540px){#settings #pad-settings{grid-template-columns:1fr}}
 #pad-preview .controller{padding:12px 17px}
 #pad-preview .handset{max-width:295px;margin:auto}
 #pref-pages [data-pref-page=controls]{grid-template-columns:minmax(0,1fr) minmax(205px,36%);column-gap:22px}
@@ -95,4 +98,57 @@
 #hud[data-camera=cockpit] #prompt{top:auto;bottom:6.7%}
 @media(max-width:760px),(pointer:coarse),(max-height:544px){
  #hud[data-camera=cockpit] #prompt{top:23%;bottom:auto}
+}
+
+/* A portrait view needs the middle third for the vanishing point and the
+   car. Keep the two teaching panels below that band, including on replay. */
+@media(max-width:700px) and (orientation:portrait){
+ #hud{--hand-width:min(42vw,176px)}
+ #driver-pad{top:auto;right:8px;bottom:calc(var(--low) + 126px);width:var(--hand-width);transform:none}
+ #driver-pad .handset{max-width:18vh;margin:auto}
+ #driver-pad .ctrl-title{font-size:10px}
+ #driver-pad .triggers div{gap:3px}
+ #hud[data-academy-demo] #driver-pad{bottom:calc(var(--low) + 75px)}
+ #academy-coach{
+   left:8px;right:8px;top:auto;width:auto;bottom:calc(var(--low) + 186px);
+   padding:7px 10px;gap:3px;
+ }
+ #hud:not([data-academy-demo]) #academy-coach{
+   background:#0c1728d9;grid-template-columns:1fr auto;align-items:center;
+ }
+ #hud:not([data-academy-demo]) #academy-screen-title{grid-row:1;grid-column:1}
+ #hud:not([data-academy-demo]) .academy-strip{grid-row:1;grid-column:2;justify-content:flex-end}
+ #hud:not([data-academy-demo]) #academy-screen-stage{display:none}
+ #hud:not([data-academy-demo]) #academy-coach>:is(p,progress,#academy-stick){grid-column:1/-1}
+ #hud[data-academy-demo] #academy-coach{bottom:calc(var(--low) + 75px)}
+ #hud[data-academy-demo] #driver-pad:not([hidden])+#academy-coach{right:calc(var(--hand-width) + 16px)}
+ #hud[data-academy-demo] #dash{bottom:var(--low);transform:translateX(-50%) scale(.62)}
+ #hud[data-academy-demo] #telemetry{left:auto;right:calc(100% + 7px);bottom:0;flex-direction:column;align-items:flex-end;white-space:nowrap}
+ #hud[data-academy-demo] #stability{bottom:0;left:calc(100% + 7px);transform:none}
+ #hud[data-academy-demo] :is(#bank,#paddle,#stability){padding:4px 5px;font-size:11px;line-height:1.35}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #touch #touch-systems{bottom:calc(100% + 8px);left:60px;right:60px}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash{
+   width:min(300px,calc(100% - var(--hand-width) - 26px));left:9px;
+   bottom:calc(var(--low) + 126px);transform:none;padding:7px 9px;
+ }
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash .numbers{grid-template-columns:minmax(36px,1fr) 36px 1.45fr;gap:5px;margin-top:5px}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash .energy{display:flex;flex-direction:column;padding:0;gap:2px}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash #power{display:none}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash #drs{font-size:10px}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash #charge{font-size:15px;text-align:center}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash .transmission{padding:0}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash .numbers em{font-size:25px;line-height:25px}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash #shiftMode{font-size:9px}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash .velocity{font-size:9px;white-space:nowrap}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash .velocity strong{font-size:23px}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash :is(.velocity small,#rpm){font-size:10px}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash :is(#bank,#paddle){font-size:10px;padding:4px 5px;white-space:nowrap}
+ #hud[data-lesson=demo]:has(#driver-pad:not([hidden])) #dash .velocity div{margin-top:2px}
+}
+@media(max-width:365px) and (orientation:portrait){
+ #hud[data-academy-demo] #dash{transform:translateX(-50%) scale(.55)}
+ #hud[data-academy-demo] #academy-coach{padding:5px 7px}
+ #hud[data-academy-demo] #academy-demo button{min-height:36px;padding-inline:7px}
+ #hud[data-academy-demo] #academy-metric{font-size:11px}
+ #driver-pad .handset{max-width:15vh}
 }

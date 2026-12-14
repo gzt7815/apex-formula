@@ -91,7 +91,7 @@ export function preferences(input,profile,onChange) {
     $('pad-center').focus({preventScroll:true});
   };
   add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent);
-  add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'教练示范时按 H 或十字键 ↑ 切换，自己开时隐藏');
+  add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'示范时按 H 或十字键 ↑ 切换');
   add('graphics-settings','quality','quality','画面采样',Object.keys(qualityNames),labels(qualityNames));
   add('graphics-settings','camera-pref','camera','默认视角',[0,1,2,3],labels(cameraNames),'驾驶时可切换，轻量模式仅支持俯视');
   add('graphics-settings','chase-pref','chase','追尾距离',['close','wide'],labels({close:'近景',wide:'远景'}),'仅影响追尾视角，远景保留原来的距离');

@@ -211,6 +211,11 @@ try {
     const overlaps=await brake.locator('#projection').evaluate(box=>{
       const rect=box.getBoundingClientRect();
       const other=[...document.querySelectorAll('#driver-pad,#timing,.tools,#academy-coach,#dash')];
+      if(innerWidth<innerHeight){
+        const side=['#driver-pad','#academy-coach','#dash'].map(sel=>document.querySelector(sel).getBoundingClientRect());
+        if(side.some(a=>a.top<innerHeight*.45||a.left<0||a.right>innerWidth||a.bottom>innerHeight))return ['portrait road'];
+        if(side[0].left<side[1].right || side[2].top<Math.max(side[0].bottom,side[1].bottom))return ['portrait overlap'];
+      }
       return other.filter(el=>{
         const a=el.getBoundingClientRect();
         return rect.left<a.right&&rect.right>a.left&&rect.top<a.bottom&&rect.bottom>a.top;
