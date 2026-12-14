@@ -9,6 +9,12 @@
 <style>/*STYLE*//*DRIVE*/</style>
 </head>
 <body>
+<template id="tilt-fields">
+  <div class="tilt-heading"><strong>手机体感转向</strong><button type="button">恢复默认</button></div>
+  <label>灵敏度 <input type="range" name="tiltSensitivity" aria-label="手机转向灵敏度"><b></b></label>
+  <label>死区 <input type="range" name="tiltDeadZone" aria-label="手机转向死区"><b></b></label>
+  <div class="tilt-result"></div>
+</template>
 <section id="home" hidden aria-label="驾驶主页">
   <nav class="pit-nav" aria-label="主菜单">
     <div class="identity"><canvas id="brand" width="470" height="100" aria-label="APEX"></canvas> FORMULA</div>
@@ -141,6 +147,7 @@
       <div class="settings-body">
         <div id="settings-nav">
           <button data-pref="driving">驾驶辅助</button>
+          <button id="tilt-tab" data-pref="tilt" hidden>手机转向</button>
           <button data-pref="controls">手柄与操作</button>
           <button data-pref="display">画面与声音</button>
           <button id="preferences-back" class="pit-back">←　返回</button>
@@ -152,6 +159,10 @@
             <p id="levelNote"></p>
             <div id="aids" class="fields"></div>
             <p class="pref-note">自由驾驶和学院共用。教练示范单独运行，拨片接管只影响本次驾驶。</p>
+          </div>
+          <div data-pref-page="tilt" hidden>
+            <div id="home-tilt" class="tilt-settings"></div>
+            <p class="pref-note">入弯要转太多就调高灵敏度，直线容易跑偏就调大死区。只影响手机体感转向。</p>
           </div>
           <div data-pref-page="controls" hidden>
             <h3>手柄与操作</h3>
@@ -368,6 +379,7 @@
         <button id="tilt-mode">开启体感转向</button>
         <button id="mobile-sound">引擎声音</button>
       </div>
+      <div id="pause-tilt" class="mobile tilt-settings"></div>
       <button id="review-open" hidden>跑后复盘 <span>→</span></button>
       <button id="academy-menu-demo" type="button" hidden>重看本关示范</button>
       <button id="coach-open">赛道教练 <span>＋</span></button>

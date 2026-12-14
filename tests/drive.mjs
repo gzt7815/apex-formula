@@ -34,6 +34,7 @@ try {
   await page.click('#academy-open');await orange('#academy-launch');
   await page.click('#drive-open');console.log('CONTROL orange CTA at rest, hover and keyboard focus');
   await page.click('#settings-open');
+  assert.equal(await page.isVisible('#tilt-tab'),false);
   await page.click('[data-mode="standard"]');
   assert.equal(await page.textContent('#levelName'),'标准驾驶');
   await page.click('[data-mode="beginner"]');
@@ -244,7 +245,9 @@ try {
   plan.on('pageerror',e=>planErrors.push(e.message));
   plan.on('console',m=>{if(m.type()==='error') planErrors.push(m.text());});
   await plan.addInitScript(()=>{
-    localStorage.setItem('apex.driver',JSON.stringify({mode:'beginner',overrides:{gearbox:'manual'},instruments:'full'}));
+    if(!localStorage.getItem('apex.driver'))localStorage.setItem('apex.driver',JSON.stringify({
+      mode:'beginner',overrides:{gearbox:'manual'},instruments:'full',deadzone:.12,steeringCurve:1.25
+    }));
     window.allowTilt=false;
     Object.defineProperty(DeviceOrientationEvent,'requestPermission',{value:async()=>{
       window.userTap=navigator.userActivation.isActive;
@@ -264,6 +267,19 @@ try {
         ? null : getContext.call(this,type,...args);
     };
   });
+  await openSite(plan);
+  const sensitivity='input[name=tiltSensitivity]',deadZone='input[name=tiltDeadZone]';
+  const savedTilt=()=>plan.evaluate(()=>{
+    const p=JSON.parse(localStorage.getItem('apex.driver'));
+    return [p.tiltSensitivity,p.tiltDeadZone,p.deadzone,p.steeringCurve];
+  });
+  await plan.tap('#settings-open');
+  await plan.tap('#tilt-tab');
+  assert.match(await plan.textContent('#home-tilt .tilt-result'),/2\.5°.*18°/);
+  await plan.fill('#home-tilt '+sensitivity,'155');
+  await plan.fill('#home-tilt '+deadZone,'4');
+  assert.match(await plan.textContent('#home-tilt .tilt-result'),/4°.*14°/);
+  assert.deepEqual(await savedTilt(),[155,4,.12,1.25]);
   await openSite(plan);
   await plan.tap('#launch');
   await plan.waitForSelector('#road[data-renderer="plan"] canvas');
@@ -290,6 +306,16 @@ try {
     window.rotatePhone(0);
   });
   await plan.waitForSelector('#hud[data-tilt=active]');
+  await plan.tap('#pause');
+  assert.equal(await plan.inputValue('#pause-tilt '+sensitivity),'155');
+  assert.equal(await plan.inputValue('#pause-tilt '+deadZone),'4');
+  await plan.fill('#pause-tilt '+deadZone,'3.5');
+  assert.deepEqual(await savedTilt(),[155,3.5,.12,1.25]);
+  await plan.tap('#pause-tilt button');
+  assert.deepEqual(await savedTilt(),[100,2.5,.12,1.25]);
+  await plan.tap('#resume');
+  await plan.waitForSelector('#hud[data-tilt=active]');
+  console.log('手机转向 · 首页双滑杆、刷新保存、暂停调节与独立重置，保留手柄偏好和体感状态');
   for(const direction of [1,-1]){
     await plan.evaluate(d=>window.rotatePhone(-25*d),direction);
     try{await plan.waitForFunction(d=>window.planRoll*d>.17,direction,{timeout:5000});}

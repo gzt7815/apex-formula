@@ -20,6 +20,7 @@ export function devices() {
     state.change();
   }
   addEventListener('keydown',e=>{
+    if(e.target.type==='range'&&e.code.startsWith('Arrow'))return;
     if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyG','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))keyboardDrive=true;
     select(false);
   },true);

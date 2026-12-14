@@ -1,5 +1,6 @@
 import { PRESETS,settings } from './spec.js';
 import { stickDefaults,stickDeadzones,stickCurves } from './gamepad.js';
+import { tiltSettings } from './tilt.js';
 
 // One local driver profile for all cars, venues, retries and handovers.
 // Changes to the gearbox made with paddles only last for the current drive.
@@ -31,6 +32,7 @@ export function driverProfile(raw={}) {
     steeringCurve:typeof r.steeringCurve==='number'&&Object.hasOwn(stickCurves,r.steeringCurve)?
       r.steeringCurve:stickDefaults.steeringCurve,
     deadzone:stickDeadzones.includes(r.deadzone)?r.deadzone:stickDefaults.deadzone,
+    ...tiltSettings(r),
     vibration:[0,.35,.72,1].includes(r.vibration)?r.vibration:.72};
 }
 export function readProfile(storage){

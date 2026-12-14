@@ -244,7 +244,7 @@ function start(input,config){
   const soundLabel=()=>write('mobile-sound',sound?'引擎声音 · 开':'引擎声音 · 关');
   $('mobile-sound').onclick=()=>$('sound').click();
   soundLabel();
-  const tilt=tiltControl(input,()=>{gridRedraw=true;});
+  const tilt=tiltControl(input,profile,()=>{gridRedraw=true;});
   let padNeedsNeutral=!!config.handoff;
   let academyDemo=null;
   const benchmark=coachRun(session);

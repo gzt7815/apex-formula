@@ -1,4 +1,5 @@
 import {inputTester} from './controller.js';
+import {tiltFields} from './tilt.js';
 import {stickDefaults,stickDeadzones,stickCurves,stickOutput} from '../src/gamepad.js';
 import { PRESETS, aidLevels } from '../src/spec.js';
 import { levels } from '../src/garage.js';
@@ -52,9 +53,12 @@ export function preferences(input,profile,onChange) {
     $('stick-default').disabled=profile.deadzone===stickDefaults.deadzone&&profile.steeringCurve===stickDefaults.steeringCurve;
     $('stick-default').textContent=$('stick-default').disabled?'已用推荐值':'恢复摇杆推荐值';
   }
+  function showSaved(saved){
+    $('settings-state').textContent=saved?'已自动保存到此浏览器':'仅本次有效 · 浏览器未允许保存';
+  }
   function commit(){
     input.configure(profile);
-    $('settings-state').textContent=saveProfile(profile)?'已自动保存到此浏览器':'仅本次有效 · 浏览器未允许保存';
+    showSaved(saveProfile(profile));
     update();onChange();
   }
   function switchTab(page) {
@@ -100,6 +104,8 @@ export function preferences(input,profile,onChange) {
   add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff);
   function keys(){
     const k=input.keys;
+    $('tilt-tab').hidden=!input.touch;
+    if(!input.touch&&tab==='tilt')switchTab('driving');
     $('gearChoice').hidden=$('hud-pref').hidden=input.touch;
     $('control-map').replaceChildren();
     const bindings=input.touch?
@@ -130,6 +136,7 @@ export function preferences(input,profile,onChange) {
       input.driver.unsupported?'未识别手柄布局，请切换为 XInput。':'连接手柄并按任意键，查看实际推量和死区过滤后的转向输入。');
   }
   $('settings-state').textContent='适用于所有赛道和课程';
+  tiltFields($('home-tilt'),profile,showSaved);
   update();switchTab('driving');keys();
   return {keys,monitor,leave:()=>tester.close()};
 }
