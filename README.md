@@ -1,6 +1,6 @@
 # APEX Formula
 
-[选择赛车和赛道](https://gzt7815.github.io/apex-formula/) · [驾驶学院](https://gzt7815.github.io/apex-formula/?academy=1) · [赛车展厅](https://gzt7815.github.io/apex-formula/#showroom) · [发布和测试结果](https://github.com/gzt7815/apex-formula/actions/workflows/pages.yml)
+[选择赛车和赛道](https://gzt7815.github.io/apex-formula/) · [人机竞赛](https://gzt7815.github.io/apex-formula/?race=1) · [驾驶学院](https://gzt7815.github.io/apex-formula/?academy=1) · [赛车展厅](https://gzt7815.github.io/apex-formula/#showroom) · [发布和测试结果](https://github.com/gzt7815/apex-formula/actions/workflows/pages.yml)
 
 ## 单圈练习
 
@@ -37,7 +37,7 @@
 2. **循线辅助**。系统负责转向，油门由玩家控制。「入门辅助」可以按住油门练习观察制动和降挡。换到「标准驾驶」后自己踩刹车。拨片可接管换挡，打方向会转入自主练习。
 3. **自主练习**。看弯前投影和路面红白横线，先摆直车身制动，车速下降后逐挡降挡，入弯逐渐松刹车。想练降挡可以按 G 切手动，留意教练提示的下一挡。过弯心后回正方向，逐渐加大油门。
 
-首页「设置 → 画面与声音 → 赛道信息」默认为精简。左上保留圈数与计时，刹车距离、动作与目标挡位共用一条窄提示，路面保留发光的制动标记。选「完整」可恢复最佳圈、详细提示和连接路面标记的引线。
+首页「设置 → 画面与声音 → 赛道信息」默认为精简。左上保留圈数与计时，刹车距离、目标挡位和入门转向键共用一条窄提示，路面保留发光的制动标记。教练的直道加速提示在 1.15 秒后收起。电脑上车速超过约 50 km/h 后，右上角只留暂停键，鼠标移到这里或用 Tab 聚焦即可展开。选「完整」可恢复常驻工具、最佳圈、详细提示和连接路面标记的引线。触屏沿用紧凑布局，按键位置固定。
 
 首页「设置 → 驾驶辅助 → 弯前投影」默认开启。接近制动点时，琥珀色数字是到刹车点的距离。红色表示进入制动区，青绿色提示松刹或稳住速度。投影右侧的大数字是弯道目标挡。手动换挡时，等到出现「Q 降至 5 挡」或「LB 降至 5 挡」再拨一次。等转速回落后看下一条指令，避免一次拨到目标挡。自由驾驶沿用动态赛车线的速度参考，教练示范与学院短课按各自的练习目标提示。关闭投影后，动态赛车线和驾驶辅助仍按原设置工作。
 
@@ -100,6 +100,24 @@
 | 银石 | [分站图](https://www.silverstone.co.uk/sites/default/files/pdf/British%20Grand%20Prix%202025%20Map.pdf)、[Wing 大楼](https://www.silverstone.co.uk/news/silverstones-75-year-journey-f1-1950-vs-2025)、[酒店连桥](https://www.silverstone.co.uk/news/silverstone-bridges-gap-connect-trackside-hotel-international-conference-and-exhibition-centre) | 主直道多折屋顶、80 米跨线廊桥和酒店、平缓的远景 |
 | 英特拉格斯 | [赛事看台分区](https://f1saopaulo.com.br/en/stands/)、[旗帜](https://f1saopaulo.com.br/en/noticias/for-the-world-to-see-interlagos-raises-the-flags-of-sao-paulo-and-brazil-in-f1/) | 左侧车库、塞纳 S 弯和上坡段看台、城市轮廓 |
 
+## 人机竞赛
+
+[直接进入比赛设置](https://gzt7815.github.io/apex-formula/?race=1) · [斯帕短赛](https://gzt7815.github.io/apex-formula/?race=1&track=spa&distance=3&size=8&level=club) · [红牛环完整正赛](https://gzt7815.github.io/apex-formula/?race=1&track=spielberg&distance=100%25&size=12&level=sport)
+
+选好赛道、车和起步配方，再选赛程、阵容、对手水平和发车位。可选 3、5、10 圈或分站全程的 25%、50%、100%，百分比向上取整。共 4、8 或 12 辆车，包含自己的赛车。入门、进阶、专家改变电脑车的节奏，首页的个人辅助设置继续生效。先在「换胎演示」里查看本车车位、千斤顶和四轮换胎动作。
+
+| 时机 | 键盘 | 手柄 | 触屏 |
+| --- | --- | --- | --- |
+| 发车格，按住至五盏灯熄灭 | W | RT | 油门 |
+| 切换下次要用的干胎 | T | 十字键 ↑ | 点轮胎名称 |
+| 预约或取消进站 | I | 十字键 ↓ | 进站或取消 |
+| 查看排名、圈数、进站次数和差距 | Esc | 菜单键 | 暂停 |
+
+- 右下角显示当前胎种、四轮中最高的磨耗和剩余油量。换胎键显示下一套轮胎。短赛压缩磨耗周期，倍率显示在赛前说明中，长赛按行驶距离、轮胎负荷、滑移和温度计算。游戏允许自选停站策略，未模拟强制干胎配方规则或加油。
+- 预约后按提示驶向入口，保持在赛道内并让车头朝向前方。系统从分流前开始接管驾驶，进入限速段后限制在 80 km/h。停车换胎标定为 2.70 秒，进出站、减速和等待安全放行另算。接近出口时留意接管提示。演示和比赛共用换胎进度，动画分工参考[车队对轮胎组和前后千斤顶的介绍](https://www.mercedesamgf1.com/news/box-box-pitstop-explained)。
+- 玩家沿用四轮物理模型。电脑对手按赛车线、抓地力、燃油、车距和空间选择目标速度与横向位置，采用简化动力学。被套圈时电脑车会找安全直道让行。玩家遇到蓝旗时看后视镜，在安全处留出路线。关闭辅助制动后，需要自己控制跟车距离。
+- 完整排名留在暂停页和结算页。相邻车差按同一位置的通过时间估算。进出站圈不计最佳圈。领先车达到圈数后出示方格旗，被套圈者下一次过线完赛。按你冲线时的比赛状态结算。赛后可查看单圈遥测复盘，未记录整场三维录像。
+
 ### 正赛里程和维修区
 
 发车格、计时线、维修区限速线与停车位各自独立。赛道名称链接给出 2025 年公布的圈数与里程。以标称圈长乘圈数，再减去公布的比赛里程，估算发车线到计时线的间隔。各车从自己的格位起步。维修区方向参考各站 FIA 图纸及赛事说明，分流点、弯道内外的连接、通道宽度、车位和建筑退距按游戏坐标估算，未取得施工图。云岭是原创场地。
@@ -113,7 +131,13 @@
 | [银石](https://www.formula1.com/en/racing/2025/great-britain) | 52 | 306.198 km | 134 m | [右侧](https://www.fia.com/system/files/decision-document/2025_british_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_quarantine_zone_and_red_zones_.pdf) |
 | [英特拉格斯](https://www.formula1.com/en/racing/2025/brazil) | 71 | 305.879 km | 60 m | [左侧](https://www.fia.com/system/files/decision-document/2025_sao_paulo_grand_prix_-_race_directors_event_notes_.pdf) |
 
-发车格、车库和看台沿赛道分段落地。天空、山脊、城市剪影、建筑和观众均为游戏内生成。路面保留沿参考走线绘制的旧胎迹和固定日照产生的阴影。旧胎迹只作视觉提示，当圈抓地力由物理系统另行计算。
+### 各站周边环境
+
+六条真实赛道的地形参考 [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 Skadi 高程网格。游戏将约 1 角秒间隔的采样与赛道边缘衔接，再用分方向的远处高程画出山脊。网格适合表现山谷与坡地，无法量出路肩和路面横坡。参见[地形数据说明与许可](TERRAIN-LICENSE.md)。
+
+建筑轮廓、水域、林地、树列和河道参考 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 的公开地图，参见[地物数据与 ODbL 许可](PLACES-LICENSE.md)。道路、缓冲区、车库和分站地标优先保留，冲突的地物会被裁减。用地图中已有的高度或层数估算立面，缺失时按用途和占地补齐。林地内的单棵树、建筑外观、天际线和观众由游戏生成，地图年份与比赛日布置也可能不同。
+
+发车格、车库和看台沿赛道分段落地。路面保留沿参考走线绘制的旧胎迹和固定日照产生的阴影。旧胎迹只作视觉提示，当圈抓地力由物理系统另行计算。
 
 - [FIA 蒙扎赛前资料](https://www.fia.com/sites/default/files/2017_italian_preview.pdf#page=1)记录了 4、8、11 号弯的吸能模块。
 - [FIA 奥地利赛前资料](https://www.fia.com/sites/default/files/2017_austrian_preview.pdf#page=1)记录了 4、7、8 号弯的轮胎墙。按 [2024 年赛道调整说明](https://www.fia.com/news/f1-ringing-changes-how-fia-finding-limit-red-bull-ring-thanks-key-circuit-updates)，9、10 号弯出口左侧路肩后接 2.5 米砂石带，1、3、4、6 号弯也缩短了白线到砂石的距离。
@@ -221,12 +245,12 @@ const field = new RaceField(cars, {
 field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 ```
 
-传入各车 road.distance 时使用沿赛道中心线累计的米数，跨圈不归零。offset 为横向米数。省略 distance 时以起点加里程估算，适合直线台架。当前试车场只开放单车。多车模式不要再给同一辆车单独调用 step 或重复调用 surface.advance。
+传入各车 road.distance 时使用沿赛道中心线累计的米数，跨圈不归零。offset 为横向米数。省略 distance 时以起点加里程估算，适合直线台架。这个接口供独立多车物理实验使用。网页人机竞赛由 `RaceSession` 驱动玩家车辆，`RaceTraffic` 负责对手、进站与计时。使用独立多车接口时不要再给同一辆车单独调用 step 或重复调用 surface.advance。
 
 
 ## 发布和验收
 
-每次更新 main，GitHub Actions 将试车场、展厅和物理模块发布到同一个 GitHub Pages 地址。发布成功后，测试先核对页面提交号和线上模块内容，再检查整圈驾驶、车辆动力学、模拟手柄、桌面及手机视口交互和导出的 GLB 模型。测试失败会标红该次运行，已发布的页面会继续在线，修复后重新发布。
+每次更新 main，GitHub Actions 将驾驶大厅、人机竞赛、学院、展厅、赛道数据和物理模块发布到同一个 GitHub Pages 地址。发布成功后，测试先核对页面提交号和线上模块内容，再检查整圈驾驶、车辆动力学、模拟手柄、桌面及手机视口交互和导出的 GLB 模型。竞赛测试覆盖七条赛道的三圈进站、红牛环 71 圈车群和使用玩家物理完整跑完的两停长赛。测试驾驶员提供方向、油门和刹车，圈数、油耗、磨耗与碰撞由游戏计算。测试失败会标红该次运行，已发布的页面会继续在线，修复后重新发布。
 
 Chrome 基准从正式站载入物理模块，预热并回收垃圾后，比较空车队和保留 256 辆车时的 JS 堆。计时单独测 20 辆车、每帧四次世界更新和 1200 帧。日志记录平均时间、p50、p95 及回收后的堆变化。该基准不含三维渲染、AI、完整浏览器进程内存和等待显示器刷新。
 

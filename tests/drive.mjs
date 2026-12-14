@@ -249,7 +249,14 @@ try {
     const cue=label=>document.getElementById('cue').textContent===label && !!document.getElementById('cue').offsetWidth;
     await page.waitForFunction(cue,'按住左转',{polling:20,timeout:45000});
     await page.keyboard.down('a');
-    console.log('T1 turn in',JSON.stringify(await readInstruments()));
+    const guidance=await page.evaluate(()=>{
+      const cue=document.querySelector('#cue'),projection=document.querySelector('#projection');
+      const r=cue.getBoundingClientRect(),b=projection.getBoundingClientRect();
+      return {count:document.querySelectorAll('#cue').length,inView:r.top>=0&&r.bottom<innerHeight*.19,
+        shared:!b.height||projection.contains(cue)&&r.top>=b.top&&r.bottom<=b.bottom};
+    });
+    assert.deepEqual(guidance,{count:1,inView:true,shared:true});
+    console.log('T1 turn in',guidance,JSON.stringify(await readInstruments()));
     await page.waitForFunction(cue,'松开方向',{polling:20,timeout:12000});
   } catch (error) {
     console.log('T1 cue timeout',JSON.stringify(await readInstruments()));

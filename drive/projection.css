@@ -159,7 +159,28 @@
 #hud[data-focus] #advice{display:inline;margin-left:10px}
 #hud[data-focus] #call:has(#cue:not([hidden]))>:not(#cue){display:none}
 #hud[data-focus] #call:has(#cue:not([hidden])){background:none;box-shadow:none;padding:0;border:none}
-#hud[data-focus][data-projecting] #call{top:calc(var(--signal-top) + var(--signal-size)*3.03 + 4px)}
+#hud[data-focus][data-projecting] #call{display:none}
+#hud[data-focus] #projection #cue{
+  align-self:center;margin:0;white-space:nowrap;line-height:1.42;
+  font:800 1em/1.4 system-ui;padding:.13em .45em;border-radius:.23em
+}
+#hud[data-focus] #projection:has(#cue) .signal-glass{gap:.64em;padding-inline:.8em}
+#hud[data-focus] #projection:has(#cue) #brake-target{padding-left:.61em}
+#hud[data-focus] #projection:has(#cue) #brake-target span{font-size:.76em}
+@media(hover:hover) and (pointer:fine){
+  /* Reveal all four buttons in place on approach or keyboard focus.
+     The pause hit target stays in exactly the same corner at all speeds. */
+  #hud[data-focus][data-moving] .tools{pointer-events:auto}
+  #hud[data-focus][data-moving] .tools:not(:hover,:focus-within){
+    background:none;border-color:transparent
+  }
+  #hud[data-focus][data-moving] .tools:not(:hover,:focus-within) button:not(#pause){
+    opacity:0;pointer-events:none
+  }
+  #hud[data-focus][data-moving] .tools:not(:hover,:focus-within) #pause{
+    background:#091523af;border:1px solid #ffffff28
+  }
+}
 #hud[data-focus] #coach>div:first-child{padding:7px 14px;gap:12px}
 #hud[data-focus] #coach:not([data-phase=grid]) #course{display:none}
 #hud[data-focus] #coach:not([data-phase=grid]) #lessonHint{display:none}
@@ -194,7 +215,7 @@
   #hud[data-focus] #message:not(:empty){
     top:calc(var(--signal-top) + 44px);max-width:calc(100% - 2*var(--edge));font-size:11px
   }
-  #hud[data-focus]:has(#cue:not([hidden]))[data-projecting] #message:not(:empty){top:calc(var(--signal-top) + 68px)}
+  #hud[data-focus] #projection:has(#cue){font-size:min(var(--signal-size),4.1vw)}
   #hud[data-focus] #chart{display:none}
   #hud[data-focus] #coach:not([data-phase=grid]) #lessonHint{display:none}
 }

@@ -35,6 +35,8 @@ function stamp(seconds){
 function instruments(session,input) {
   const {track}=session;
   const updateRace=raceHUD(session,input);
+  const strip=$('projection').querySelector('.signal-glass'),cue=$('cue');
+  const normal=$('call'),hud=$('hud');
   apex($('logo').getContext('2d'),235,50,470,100,'#ffffff');
   const path=mapPath(track);
   $('map').setAttribute('viewBox',path.viewBox);
@@ -168,7 +170,14 @@ function instruments(session,input) {
     $('prompt').hidden=session.started || !!session.feedback.current || session.lesson!=='free';
     coach();
     const projecting=updateProjection(session,input);
-    if(session.challenge||projecting&&!steering&&!release)$('call').hidden=true;
+    if(session.challenge||projecting&&!steering&&!release)normal.hidden=true;
+    // Keep one instruction row. Move the same readable key, so turning
+    // and release prompts are never duplicated or delayed by a redraw.
+    const holder=focus&&projecting&&!input.touch&&!normal.hidden&&!cue.hidden?strip:normal;
+    if(cue.parentElement!==holder)holder.append(cue);
+    const moving=hud.hasAttribute('data-moving');
+    const fold=focus&&!input.touch&&!recovering&&s.speed>(moving?8:14);
+    if(fold!==moving)hud.toggleAttribute('data-moving',fold);
     write('details',session.vehicle.name+(session.vehicle.custom?' · 自定义调校':'')+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+tyreName[s.compound]+' · '+s.fuel.toFixed(1)+' kg');
     updateRace?.();
   }

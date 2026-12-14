@@ -87,7 +87,19 @@ try{
   await p.keyboard.down('w');
   await p.waitForSelector('#race-overlay[data-phase=lights]');
   await p.waitForSelector('#race-overlay[data-phase=running]');
-  await p.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>42);
+  await p.waitForSelector('#hud[data-moving]');
+  const tools=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.tools button'))
+    .filter(b=>b.offsetWidth&&getComputedStyle(b).opacity!=='0').map(b=>b.id));
+  const corner=await p.locator('#pause').boundingBox();
+  assert.deepEqual(await tools(),['pause']);
+  await p.locator('#pause').hover();
+  assert.deepEqual(await tools(),['sound','camera','recover','pause']);
+  assert.deepEqual(await p.locator('#pause').boundingBox(),corner);
+  await p.mouse.move(600,500);
+  assert.deepEqual(await tools(),['pause']);
+  await p.locator('#camera').focus();
+  assert.deepEqual(await tools(),['sound','camera','recover','pause']);
+  console.log('Race: stable pause target, tools on hover and keyboard focus');
   await p.keyboard.up('w');
   await p.keyboard.press('Escape');
   await p.waitForSelector('#race-board');
