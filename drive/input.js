@@ -30,7 +30,7 @@ export function devices() {
   };
   state.press=i=>!!(driver.edges & (1<<i));
   state.navigate=(panel,primary,cancel)=>{
-    const buttons=Array.from(panel.querySelectorAll('button')).filter(el=>el.offsetWidth && !el.disabled);
+    const buttons=Array.from(panel.querySelectorAll('button')).filter(el=>el.offsetWidth && !el.disabled && !el.closest('[inert]'));
     if(!buttons.length) return;
     const current=buttons.includes(document.activeElement)?document.activeElement:primary;
     if(state.press(1)){cancel?.();return;}

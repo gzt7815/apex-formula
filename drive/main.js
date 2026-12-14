@@ -10,6 +10,7 @@ import { createView } from './render.js';
 import { createPlanView } from './plan-view.js';
 import { soundEngine } from './sound.js';
 import { nextChallenge } from '../src/academy.js';
+import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { mountLessonUI } from './coach.js';
 
 const $=id=>document.getElementById(id);
@@ -196,6 +197,8 @@ function start(input,config){
   let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
   let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
   let padNeedsNeutral=!!config.handoff;
+  let academyDemo=null;
+  const watchedKey='apex.academy.demo.'+config.challenge?.id;
   const contextNotice=document.createElement('p');
   contextNotice.id='graphics-recovery';
   contextNotice.setAttribute('role','status');
@@ -273,6 +276,10 @@ function start(input,config){
   if(nextLesson)write('academy-next',config.challenge.id==='lap'?'开始首场竞赛　→':'下一关：'+nextLesson.name.replace(/^\d+ \/ /,'')+'　→');
   $('academy-next').onclick=()=>nextLesson&&home(nextLesson.id,true);
   $('academy-retry').onclick=()=>resetTraining();
+  $('academy-replay').onclick=()=>startAcademyDemo();
+  $('academy-demo-try').onclick=()=>takeAcademyWheel();
+  $('academy-menu-demo').hidden=!config.challenge;
+  $('academy-menu-demo').onclick=()=>replayAcademyDemo();
   function setResult(open){
     const overlay=$('academy-result');
     overlay.hidden=!open;
@@ -286,13 +293,58 @@ function start(input,config){
     pause(false,false);
     updateTraining();
   }
+  function toggleAcademyDemo(active){
+    $('hud').toggleAttribute('data-academy-demo',active);
+    $('touch').inert=active;
+    // Choose aids for your own attempt, not halfway through watching one.
+    for(const el of document.querySelectorAll('#modes,#aids,#gearbox'))el.inert=active;
+  }
+  function startAcademyDemo(){
+    if(!session.training)return;
+    const guide=session.guide;
+    const personal={mode:session.mode,gearbox:session.gearbox,overrides:{...session.overrides}};
+    resetTraining();
+    if(session.mode!=='beginner')session.setMode('beginner');
+    if(!session.challenge.manual && session.gearbox!=='auto')session.setGearbox('auto');
+    session.guide='full';
+    session.overrides={};
+    session.restart();
+    academyDemo={personal,finished:false,guide};
+    toggleAcademyDemo(true);
+    $('academy-demo').dataset.state='playing';
+    $('academy-demo-replay').hidden=true;
+    write('academy-demo-try','跳过示范');
+    hud.update();
+    updateTraining();
+  }
+  function replayAcademyDemo(){
+    // Restore the original player settings before staging another run.
+    if(academyDemo)takeAcademyWheel(false);
+    startAcademyDemo();
+  }
+  function takeAcademyWheel(remember=true){
+    if(!academyDemo)return;
+    if(remember)try{localStorage.setItem(watchedKey,'1');}catch{}
+    const {personal,guide}=academyDemo;
+    academyDemo=null;
+    toggleAcademyDemo(false);
+    session.setMode(personal.mode);
+    session.setGearbox(personal.gearbox);
+    session.overrides=personal.overrides;
+    session.guide=guide;
+    resetTraining();
+    road.setAttribute('tabindex','-1');
+    road.focus({preventScroll:true});
+  }
+  $('academy-demo-replay').onclick=replayAcademyDemo;
   function updateTraining(){
     if(!session.training)return;
     const run=session.training;
     const report=run.result;
     const key=!input.active&&matchMedia('(pointer:coarse),(max-width:700px)').matches?
       {gas:'油门',brake:'制动',up:'＋',down:'−',drs:'DRS',boost:'BOOST'}:input.keys;
-    $('academy-coach').hidden=!!report;
+    $('academy-coach').hidden=!!report&&!academyDemo;
+    $('academy-demo').hidden=!academyDemo;
     road.dataset.rivals=String(session.rivals?.cars.length??0);
     write('academy-screen-title',run.challenge.name);
     write('academy-screen-stage',run.stage);
@@ -307,6 +359,26 @@ function start(input,config){
     // A positive steering command is left in the car; CSS grows rightward.
     $('academy-stick').style.setProperty('--position',(50-42*lastSteer)+'%');
     $('academy-distance').value=Math.max(0,Math.min(1,session.distance/run.plan.length));
+    if(academyDemo){
+      const mark=academyDemoStatus(session);
+      write('academy-screen-stage',mark.clip?'教练 · 开局示范':'教练 · 示范');
+      write('academy-metric',run.metric);
+      write('academy-cue',mark.cue);
+      $('academy-distance').value=mark.progress;
+      if(mark.done && !academyDemo.finished){
+        academyDemo.finished=true;
+        $('academy-demo').dataset.state='done';
+        $('academy-demo-replay').hidden=false;
+        write('academy-demo-try','自己开一遍');
+        if(mark.ok!==false)try{localStorage.setItem(watchedKey,'1');}catch{}
+        audio.mix(session.state,false);
+        $('academy-demo-try').focus({preventScroll:true});
+      }
+      write('academy-demo-state',academyDemo.finished?
+        mark.ok===false?'示范未完整跑完，可以重看，也可以自己开。':'示范结束，从同一个起点练习。':
+        mark.label+' · 不计成绩');
+      return;
+    }
     if(!report || trainingReport===report)return;
     trainingReport=report;clear();dirty=true;
     setResult(true);
@@ -337,6 +409,7 @@ function start(input,config){
     catch { $('full').hidden=true; }
   };
   $('restart').onclick=()=>{
+    if(academyDemo){replayAcademyDemo();return;}
     if(config.challenge){resetTraining();return;}
     session.restart();hud.message('',0);
     pause(false);
@@ -349,6 +422,7 @@ function start(input,config){
   };
   $('camera').onclick=()=>{mode=(mode+1)%3;dirty=true;};
   $('recover').onclick=()=>{
+    if(academyDemo){replayAcademyDemo();return;}
     if(config.challenge){resetTraining();return;}
     clear();session.recover();dirty=true;
     hud.message('已回到赛道',1.4);
@@ -364,6 +438,11 @@ function start(input,config){
     if(trainingReport){if(e.code==='Escape')home(config.challenge?.id);return;}
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
     if(paused) return;
+    if(academyDemo){
+      if(driveKeys.includes(e.code) && !(e.code==='Space'&&e.target.tagName==='BUTTON'))e.preventDefault();
+      if(!e.repeat)$({KeyC:'camera',KeyM:'sound',KeyR:'recover'}[e.code])?.click();
+      return;
+    }
     if(driveKeys.includes(e.code)){
       e.preventDefault();
       if(!e.repeat) {
@@ -402,6 +481,22 @@ function start(input,config){
     if(input.press(9)){pause(!paused,false);return;}
     if(paused){
       if(input.active) input.navigate($('menu'),$('resume'),()=>pause(false,false));
+      return;
+    }
+    if(academyDemo){
+      if(input.active&&(input.press(0)||input.press(1))){takeAcademyWheel();return;}
+      if(input.press(2))$('camera').click();
+      if(input.press(14))$('sound').click();
+      if(academyDemo.finished)return;
+      const now=performance.now();
+      const seconds=lastSample?Math.min(.1,(now-lastSample)/1000):0;
+      lastSample=now;
+      clock.advance(seconds,()=>{
+        const demoInput=academyDemoControls(session);
+        lastSteer=demoInput.axis??demoInput.steer??0;
+        return demoInput;
+      });
+      if(!academyDemoStatus(session).done)audio.mix(session.state,sound);
       return;
     }
     if(input.press(3)){$('recover').click();return;}
@@ -456,26 +551,31 @@ function start(input,config){
       audio.mix(session.state,sound);
     }
   }
+  if(config.challenge){
+    let seen=false;
+    try{seen=localStorage.getItem(watchedKey)==='1';}catch{}
+    if(!seen)startAcademyDemo();
+  }
   let lastHud=0;
   setInterval(()=>{
     advance();
     // A busy multisample resolve can delay requestAnimationFrame. Keep
     // short-lived exit cues and paddle feedback on the input clock too.
-    if(!paused && session.started && performance.now()-lastHud>=50) {
+    if(!paused && session.started && !academyDemo?.finished && performance.now()-lastHud>=50) {
       hud.update();updateTraining();
       lastHud=performance.now();
     }
   },12);
   function frame(now) {
     advance();
-    if(!view.lost?.() && (dirty || (!paused && (session.started || gridRedraw) && view.ready()))) {
+    if(!view.lost?.() && (dirty || (!paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready()))) {
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
       view.draw(session,mode,dt,dirty,session.rivals);
       dirty=gridRedraw=false;
       $('loading')?.remove();$('hud').hidden=false;
       hud.update();updateTraining();lastHud=performance.now();
-    } else if(!paused && session.started) {
+    } else if(!paused && session.started && !academyDemo?.finished) {
       // Gear, rev lights and turn cues must never wait for the GPU fence.
       hud.update();updateTraining();lastHud=performance.now();
     }

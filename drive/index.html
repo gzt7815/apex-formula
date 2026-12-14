@@ -77,13 +77,17 @@
     <p id="academy-cue"></p>
     <div id="academy-stick" hidden><span>←</span><i aria-hidden="true"><b></b></i><span>→</span></div>
     <progress id="academy-distance" aria-label="关卡进度" max="1" value="0"></progress>
+    <div id="academy-demo" hidden>
+      <p id="academy-demo-state" role="status"></p>
+      <div><button id="academy-demo-try" type="button">跳过示范</button><button id="academy-demo-replay" type="button" hidden>重看</button></div>
+    </div>
   </aside>
   <div id="academy-result" role="dialog" aria-labelledby="academy-result-title" aria-modal="true" hidden>
     <section>
       <div class="eyebrow"><i></i> APEX / SESSION REPORT</div>
       <h1 id="academy-result-title"></h1>
       <p id="academy-result-copy"></p>
-      <div><button id="academy-retry">重试本关</button><button id="academy-return">返回学院</button><button id="academy-next">下一关　→</button></div>
+      <div><button id="academy-retry">重试本关</button><button id="academy-replay">重看示范</button><button id="academy-return">返回学院</button><button id="academy-next">下一关　→</button></div>
     </section>
   </div>
   <aside id="chart">
@@ -123,6 +127,7 @@
       <p id="details"></p>
       <div id="lessonMenu" aria-label="赛道教程"></div>
       <p id="lessonHelp"></p>
+      <button id="academy-menu-demo" type="button" hidden>重看本关示范</button>
       <div id="modes"></div>
       <p id="help"></p>
       <div class="options"><button id="gearbox">自动换挡</button><button id="quality">画质 · 原生</button></div>

@@ -157,6 +157,13 @@
 #academy-screen-title{font-size:14px;color:white}
 #academy-cue{font-size:13px;line-height:1.45;margin:0;color:#e1e8ee}
 #academy-distance{width:100%;height:4px;accent-color:#ff935e;margin:3px 0 0}
+#academy-demo{display:grid;gap:6px;margin-top:2px;padding-top:7px;border-top:1px solid #b5cae337;pointer-events:auto}
+#academy-demo-state{margin:0;font-size:11px;line-height:1.4;color:#ffcfb7}
+#academy-demo>div{display:flex;flex-wrap:wrap;gap:6px}
+#academy-demo button{min-height:38px;padding:5px 9px;color:#f3f6fa;font:650 12px/1.15 system-ui;background:#1a2b3d;border:1px solid #7795a8;border-radius:5px}
+#academy-demo button:hover,#academy-demo button:focus-visible{background:#31465a;border-color:#e7edf3}
+#academy-demo[data-state=done] #academy-demo-try{color:#190b02;background:#ff9d61;border-color:#ff9d61}
+#hud[data-academy-demo] #touch{visibility:hidden}
 #academy-stick{display:flex;justify-content:space-between;align-items:center;gap:7px;font-size:11px;color:#b8c9d8}
 #academy-stick i{position:relative;height:2px;background:#c7dbec45;flex:1}
 #academy-stick i:after{content:"";position:absolute;left:50%;top:-3px;height:8px;width:1px;background:#c7dbec}

@@ -42,11 +42,17 @@ async function trainingPage({fallback=false,mobile=false,captureFloor=false}={})
   await p.waitForSelector('#academy-portal');
   return p;
 }
-async function choose(p,id,group='solo'){
+async function choose(p,id,group='solo',watch=false){
   if(group!=='solo')await p.locator('[data-group="'+group+'"]').click();
   await p.locator('[data-challenge="'+id+'"]').click();
   await p.locator('#academy-launch').click();
   await p.waitForSelector('#academy-coach',{timeout:60000});
+  if(!watch)await skipDemo(p);
+}
+async function skipDemo(page){
+  const demo=page.locator('#academy-demo');
+  if(await demo.isVisible())await page.locator('#academy-demo-try').click();
+  await demo.waitFor({state:'hidden'});
 }
 async function finishFollow(phone){
   await phone.evaluate(()=>window.trainingGas(.18));
@@ -98,6 +104,8 @@ try {
   await phone.waitForSelector('#academy-coach',{timeout:60000});
   assert.match(await phone.textContent('#academy-screen-title'),/吸尾流/);
   assert.equal(await phone.locator('#home').count(),0);
+  await phone.waitForSelector('#academy-demo[data-state="playing"]');
+  await skipDemo(phone);
   assert.ok((await phone.textContent('#details')).includes(paint));
   assert.equal(new URL(phone.url()).searchParams.has('drive'),false);
   await phone.keyboard.press('Escape');
@@ -144,6 +152,7 @@ try {
   await wing.locator('#academy-next').click();
   await wing.waitForSelector('#academy-coach',{timeout:60000});
   assert.match(await wing.textContent('#academy-screen-title'),/电能释放与回收/);
+  await skipDemo(wing);
   await wing.close();
 
   const touch=await trainingPage({fallback:true,mobile:true});
@@ -171,6 +180,31 @@ try {
   }
   await touch.close();
   console.log('Official Academy controls: keyboard DRS refusal/open/brake closure and 390px two-finger Boost/regen');
+
+  const demo=await trainingPage({fallback:true});
+  await choose(demo,'classic-drs','controls',true);
+  await demo.waitForSelector('#academy-demo[data-state="playing"]');
+  await demo.waitForFunction(()=>document.querySelector('#academy-distance').value>.05,{},{timeout:9000});
+  assert.match(await demo.textContent('#academy-demo-state'),/不计成绩/);
+  await demo.waitForSelector('#academy-demo[data-state="done"]',{timeout:22000});
+  assert.match(await demo.textContent('#academy-demo-state'),/示范结束/);
+  assert.equal(await demo.locator('#academy-result').isVisible(),false);
+  assert.deepEqual(await demo.evaluate(()=>[
+    localStorage.getItem('apex.academy.demo.classic-drs'),localStorage.getItem('apex.academy.classic-drs')
+  ]),['1',null],'watching is separate from passing');
+  await demo.locator('#academy-demo-replay').click();
+  await demo.waitForSelector('#academy-demo[data-state="playing"]');
+  await skipDemo(demo);
+  await demo.waitForFunction(()=>document.querySelector('#time').textContent==='0:00.000');
+  assert.equal(await demo.locator('#drs.open').count(),0);
+  await demo.keyboard.press('Escape');await demo.locator('#backHome').click();
+  await demo.waitForSelector('#academy-portal');
+  assert.match(await demo.textContent('#academy-group-note'),/已通过 0 \/ 2/);
+  await demo.locator('#academy-launch').click();
+  await demo.waitForSelector('#academy-coach');
+  assert.equal(await demo.locator('#academy-demo').isVisible(),false);
+  await demo.close();
+  console.log('Official Academy demo: first entrance, full playback, no pass credit, replay, skip, reset and next visit');
 
   for(const [id,label,place,mobile] of [
     ['stowe','Stowe','银石',false],['senna-s','塞纳 S 弯','英特拉格斯',true],
