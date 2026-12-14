@@ -1,6 +1,10 @@
 import {entrySpeed} from './assists.js';
 import {CAR,clamp,unit} from './spec.js';
 
+const attack=Object.freeze({lateral:1.01,braking:1.27,smoothing:19,preview:.26,blend:.55,span:.43,understeer:.03});
+const reserve=Object.freeze({...attack,lateral:.88,braking:1.12,understeer:.021});
+export const paceSettings=vehicle=>vehicle.custom?reserve:attack;
+
 // Build a closed-loop velocity envelope from the drivable line, in metres.
 // The centre-line fallback for a novice who misses an apex is inappropriate
 // for a driver tracking the line to centimetres. Slope is signed uphill.
@@ -8,7 +12,7 @@ import {CAR,clamp,unit} from './spec.js';
 export function paceCurve(line,vehicle,{lateral=.76,braking=1.02,smoothing=0,release=1}={}){
   const {points,step}=line,n=points.length;
   const ix=i=>(i+n)%n;
-  const tyre=vehicle?.compound==='soft'?1.036:1;
+  const tyre=vehicle?.compound==='soft'?1.036:vehicle?.compound==='hard'?.969:1;
   const setup=vehicle?.setup??{};
   const brakeScale=Math.min(1,setup.brakePressure??1);
   const aero=Math.min(1,Math.sqrt(Math.min(setup.frontWing??1,setup.rearWing??1)*.36+.64));

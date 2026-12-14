@@ -81,7 +81,7 @@ export class DrivingSession {
   get assisted(){return this.lesson==='demo' || this.lesson==='follow';}
   setLesson(lesson) {
     if(!Object.hasOwn(lessons,lesson))throw RangeError('Unknown lesson');
-    const pace=lesson==='demo'&&!this.challenge&&this.track.id==='spa';
+    const pace=lesson==='demo'&&!this.challenge;
     if(lesson!=='free' && this.plan?.pace!==pace)
       this.plan=lessonPlan(this.line,this.track,pace?this.vehicle:null);
     if(this.started && lesson!==this.lesson)this.invalid=true;
@@ -110,7 +110,8 @@ export class DrivingSession {
   restart() {
     const drill=this.challenge?trainingPlan(this.track,this.line,this.challenge):null;
     this.training=drill?new AcademyRun(this.challenge,drill):null;
-    this.car=new FormulaCar({speed:drill?.speed??0,assists:this.mode, fuel:24,setup:this.vehicle.setup,brakeBias:this.vehicle.bias});
+    const {fuel=24,compound='medium',setup,bias}=this.vehicle;
+    this.car=new FormulaCar({speed:drill?.speed??0,assists:this.mode,fuel,compound,setup,brakeBias:bias});
     this.telemetry=drill?new DrivingData(this):null;
     this.car.setAssists(this.lesson==='demo'?'beginner':this.overrides);
     this.state.rackScale=this.rackScale;

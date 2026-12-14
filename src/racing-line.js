@@ -98,9 +98,15 @@ function solveOffsets(track,emphasis) {
   };
 }
 
-export function racingLine(track,vehicle,emphasis=0) {
+// Reuse the same geometry in the debrief, classroom and driving session.
+// Vehicle setup affects the speed advice below, not the width of the road.
+const fitted=new WeakMap();
+export function racingLine(track,vehicle,emphasis=track.id==='spa'?150000:0) {
   const n=Math.ceil(track.length/2),step=track.length/n;
-  const idx=i=>(i%n+n)%n,offset=solveOffsets(track,emphasis);
+  const idx=i=>(i%n+n)%n;
+  if(fitted.get(track)?.emphasis!==emphasis)
+    fitted.set(track,{emphasis,offset:solveOffsets(track,emphasis)});
+  const {offset}=fitted.get(track);
   const points=Array.from({length:n},(_,i)=>track.at(i*step,offset(i*step)));
   const aero=1+.095*((vehicle?.setup.rearWing??1)-1);
   for(let i=0;i<n;i++) {

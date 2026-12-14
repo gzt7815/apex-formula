@@ -4,7 +4,7 @@ import {venue} from '../src/venues.js';
 import {FormulaCar} from '../src/vehicle.js';
 import {garage} from '../src/garage.js';
 import {lineSteering} from '../src/instructor.js';
-import {racingLine} from '../src/racing-line.js';
+import {paceSettings} from '../src/pace.js';
 import {paceCurve,pacePedals,demandAt} from '../src/pace.js';
 import {DT} from '../src/spec.js';
 
@@ -36,9 +36,14 @@ function straight(){
 
 function stint(name,options=null,vehicle=garage[0],laps=2,track=venue('spa')){
   const game=new DrivingSession(options?.mode??'beginner',track,vehicle);
-  if(options?.line)game.line=options.line;
+
   const {line}=game;
-  const drive=options?()=>pacePedals(game,lineSteering(game,options),options):()=>({throttle:1});
+  function drive(){
+    if(!options)return {throttle:1};
+    const cmd=pacePedals(game,lineSteering(game,options),options);
+    if(options.deploy)cmd.ers=game.state.speed<options.deploy?'overtake':'off';
+    return cmd;
+  }
   if(options){
     game.setAid('braking','off');
     game.setGearbox('auto');
@@ -94,10 +99,14 @@ function stint(name,options=null,vehicle=garage[0],laps=2,track=venue('spa')){
     const complete=game.lap===lap+1;
     const time=complete?game.last.time:null;
     const result={lap,time,split,sectorSpeed,vmax,mins,peak,worst,mean:time?error*DT/time:null,
+      fuel:s.fuel,used:s.ersOut*1e-6,charge:s.charge,shifts:game.lastData?.down.length,
       out,first,hits:game.hits,stop:complete?0:round(game.pose.d),lat:lat/9.81,long:long/9.81,gas,brake,drs,brakes,grip,heat,core,wear,slip,firstSlide};
     report(name,result);
     if(name==='instructor'&&lap===2)report('turns [apex,road R,line R,line kmh,plan kmh]',grades);
-    if(options?.detail&&lap===1)report('radii-'+name,grades.map(g=>g[2]));
+    if(name==='instructor'&&lap<=2){
+      report('pedals'+lap,game.lastData?.brakes.map(q=>[round(q.at),round(q.speed*3.6),q.gear]));
+      report('shifts'+lap,game.lastData?.down.map(q=>[round(q.at),round(q.speed*3.6),q.gear]));
+    }
     if(name==='instructor'&&lap===2)report('markers',game.plan.zones.map(z=>[z.turn,round(z.start),round(z.speed*3.6)]));
     if(!options)assert.ok(complete&&out===0&&!game.hits&&!game.last.valid);
     if(!complete||game.hits||out)break;
@@ -105,15 +114,13 @@ function stint(name,options=null,vehicle=garage[0],laps=2,track=venue('spa')){
 }
 report('sectors',track.sectors);
 straight();
-stint('instructor',null,garage[0],7);
-for(const car of garage.slice(1))stint(car.id,null,car,2);
-for(const emphasis of [10000,150000]){
-  const line=racingLine(track,garage[0],emphasis);
-  for(const [preview,blend,span,understeer] of [
-    [.215,.5,.44,0],[.215,.5,.44,.015],[.215,.5,.37,.014],[.28,.6,.44,.012],
-    [.33,.65,.42,.012],[.36,.65,.36,.012],[.4,.75,.44,.012],[.4,.75,.44,0],
-    [.33,.75,.44,.025],[.28,.7,.34,.021],[.26,.55,.43,.03],[.32,.85,.38,.02],
-    [.23,.9,.46,.018],[.37,.68,.49,.021],[.37,.68,.4,.007]
-  ])stint([emphasis,preview,blend,span,understeer].join('/'),
-    {line,preview,blend,span,understeer,lateral:1.01,braking:1.27,smoothing:19,detail:!understeer},garage[0],1);
-}
+stint('instructor',null,garage[0],7,track);
+for(const car of garage.slice(1))stint(car.id,null,car,3,track);
+const base=paceSettings(garage[0]);
+for(const compound of ['soft','medium','hard'])
+  stint(compound,base,{...garage[0],compound,fuel:8},2,track);
+for(const deploy of [58,65,70,75,80,88,95])stint('k'+deploy,{...base,deploy},garage[0],2,track);
+for(const [lateral,braking,understeer] of [
+  [1.04,1.31,.032],[1.06,1.31,.036],[1.08,1.31,.04],[1.09,1.33,.038],
+  [1.04,1.39,.032],[1.04,1.47,.032],[1.01,1.5,.032]
+])stint([lateral,braking,understeer].join('/'),{...base,lateral,braking,understeer},garage[0],2,track);

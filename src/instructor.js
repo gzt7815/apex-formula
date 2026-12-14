@@ -3,7 +3,7 @@ import {angle,wrap} from './circuit.js';
 import {entrySpeed} from './assists.js';
 import {roadRPM} from './powertrain.js';
 import {lineColor} from './racing-line.js';
-import {paceCurve,demandAt,pacePedals} from './pace.js';
+import {paceSettings,paceCurve,demandAt,pacePedals} from './pace.js';
 
 export const lessons={free:'自由驾驶',demo:'教练示范',follow:'循线辅助',coach:'自主练习'};
 export const lessonNotes={
@@ -32,8 +32,7 @@ export function lessonPlan(line,track,car=null) {
   const {points,step}=line,n=points.length;
   const ix=i=>(i%n+n)%n;
   const pace=!!car;
-  const speed=pace?paceCurve(line,car,car.custom?
-    {lateral:.81,braking:1.08,smoothing:22}:{lateral:.95,braking:1.2,smoothing:36}):practiceSpeeds(points,ix);
+  const speed=pace?paceCurve(line,car,paceSettings(car)):practiceSpeeds(points,ix);
   const at=d=>ix(Math.round(wrap(d,track.length)/step));
   function markers(standing) {
     const zones=[];
@@ -142,7 +141,7 @@ export function lineSteering(session,tune){
 
 export function instructor(session,input){
   const {state:s,pose:p,plan}=session;
-  const speed=s.speed,steer=lineSteering(session);
+  const speed=s.speed,steer=lineSteering(session,plan.pace?paceSettings(session.vehicle):null);
   if(plan.pace&&session.lesson==='demo')return pacePedals(session,steer);
   const follow=session.lesson==='follow';
   if(follow && session.car.assists.braking!=='full')return {...input,axis:null,steer};
