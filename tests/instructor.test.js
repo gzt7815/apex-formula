@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DrivingSession } from '../src/session.js';
 import { venues,venue } from '../src/venues.js';
-import { lessonAt } from '../src/instructor.js';
+import { lessonAt,guideColor,lessonZones } from '../src/instructor.js';
 import { garage } from '../src/garage.js';
 import { PhysicsClock } from '../src/clock.js';
 
@@ -32,6 +32,22 @@ for(const v of venues)test(v.name+' · 教练示范靠轮胎循线通过整圈�
   console.log('Demo lap',v.id,JSON.stringify({distance:game.distance,mean:error/count,peak,worst,out,brakes,shifts,hits:game.hits,lap:game.last}));
   assert.ok(game.last && !game.last.valid && !game.best && !game.hits && !out);
   assert.ok(brakes>200 && shifts>=3 && error/count<.55 && peak<2.5);
+});
+
+test('红牛环 T1 的箭头、刹车牌与直线制动指令一致，低速通过时不再催刹车',()=>{
+  const game=new DrivingSession('standard',venue('spielberg'));
+  game.setLesson('coach');
+  const {start}=lessonZones(game)[0];
+  game.pose=game.track.at(start+4);
+  const arrow=game.line.at(start+4);
+  game.state.speed=game.plan.demand(game.pose.d);
+  assert.equal(lessonAt(game).phase,'brake');
+  assert.equal(guideColor(game,arrow,0),'#ff382c');
+  game.state.speed-=8;
+  assert.equal(lessonAt(game).phase,'balance');
+  assert.equal(guideColor(game,arrow,0),'#ffbd23');
+  game.pose=game.track.at(game.track.length-50);
+  assert.equal(lessonZones(game)[0],game.plan.zones[0]);
 });
 
 test('循线保留踏板和拨片，转向立即接管，自动示范可以用制动退出',()=>{

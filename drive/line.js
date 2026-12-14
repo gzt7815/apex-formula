@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {lineColor} from '../src/racing-line.js';
+import {guideColor} from '../src/instructor.js';
 
 // Short split chevrons leave gaps in the braking zone so that paint,
 // kerbs and the surface remain visible under the guide.
@@ -28,7 +28,7 @@ export function mountLine(scene) {
       for(let j=-1;j<61;j++) {
         const index=start+2*j,p=points[(index+points.length)%points.length];
         if(game.guide==='corners' && !p.corner) continue;
-        color.set(lineColor(p,game.state.speed,j*2*step,game.state.aids.autoBrake));
+        color.set(guideColor(game,p,j*2*step));
         for(const side of [-.62,.62]) {
           vertex(p,-1.4,side);vertex(p,.66,side);vertex(p,1.38,0);
           vertex(p,1.38,0);vertex(p,-.68,0);vertex(p,-1.4,side);

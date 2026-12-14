@@ -2,6 +2,7 @@ import {CAR,clamp,unit,rackTravel} from './spec.js';
 import {angle,wrap} from './circuit.js';
 import {entrySpeed} from './assists.js';
 import {roadRPM} from './powertrain.js';
+import {lineColor} from './racing-line.js';
 
 export const lessons={free:'自由驾驶',demo:'教练示范',follow:'循线辅助',coach:'自主练习'};
 export const lessonNotes={
@@ -52,7 +53,25 @@ export function lessonPlan(line,track) {
 }
 
 export function lessonZones(game){
-  return game.lap===1&&!game.challenge?game.plan.launch:game.plan.zones;
+  // Approaching the finish, the next board belongs to a flying lap.
+  return game.lap===1 && !game.challenge && game.pose.d<game.track.length-300
+    ?game.plan.launch:game.plan.zones;
+}
+
+export function guideColor(game,p,distance) {
+  const s=game.state;
+  if(game.lesson==='free')return lineColor(p,s.speed,distance,s.aids.autoBrake);
+  const n=game.track.length;
+  const zone=lessonZones(game).find(z=>wrap(p.d-z.start,n)<=wrap(z.end-z.start,n));
+  if(zone){
+    // A slow learner needs a lift/balance cue, not a demand for more brake.
+    const arrival=Math.sqrt(s.speed*s.speed+10*Math.max(0,distance));
+    return arrival<game.plan.demand(p.d)-4 || arrival<=zone.speed+3?'#ffbd23':'#ff382c';
+  }
+  // Keep overspeed warnings outside the reference zones, even if the
+  // player reached the straight faster than the demonstration car.
+  const excess=s.speed-p.target;
+  return excess>4?'#ff382c':excess>1 || (distance<24 && s.aids.autoBrake>.05)?'#ffbd23':'#3ce997';
 }
 
 // Use the automatic gearbox's lower-gear rpm threshold for the lesson.

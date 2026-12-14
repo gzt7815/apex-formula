@@ -1,7 +1,6 @@
 import { angle } from '../src/circuit.js';
 import { clamp, CAR } from '../src/spec.js';
-import { lineColor } from '../src/racing-line.js';
-import { lessonZones } from '../src/instructor.js';
+import { guideColor,lessonZones } from '../src/instructor.js';
 import { barriers,protection } from '../src/barriers.js';
 
 // The same survey and wheel pose as the 3D view, drawn in metres. No secondary
@@ -189,7 +188,7 @@ export function createPlanView(container,track) {
         const p=session.line.at(session.pose.d+d);
         if(session.guide==='corners' && !p.corner) continue;
         ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.direction);
-        ctx.fillStyle=lineColor(p,s.speed,d,s.aids.autoBrake);
+        ctx.fillStyle=guideColor(session,p,d);
         ctx.fillRect(-1.3,-.51,2.6,1.02);ctx.restore();
       }
     }
