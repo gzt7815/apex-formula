@@ -66,6 +66,8 @@ async function finishFollow(phone){
   try {await phone.waitForSelector('#academy-result',{timeout:4500});}
   catch(e){console.error('Follow state:',await phone.locator('#hud').innerText(),errors);throw e;}
   await phone.waitForSelector('#review-data');
+  await phone.waitForSelector('#review-pad [data-view="flat"] canvas');
+  assert.match(await phone.textContent('#review-pad .ctrl-title'),/手柄/);
   await phone.locator('[data-channel="gear"]').click();
   assert.match(await phone.textContent('#trace-own'),/挡/);
   assert.match(await phone.textContent('#trace-other'),/挡/);

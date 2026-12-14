@@ -1,3 +1,4 @@
+import {inputTester} from './controller.js';
 import { PRESETS, aidLevels } from '../src/spec.js';
 import { levels } from '../src/garage.js';
 import { drivingAids, guides, qualityNames, padNames, saveProfile } from '../src/preferences.js';
@@ -11,6 +12,7 @@ const percent=v=>Math.round(v*100)+'%';
 export function preferences(input,profile,onChange) {
   const fields=[];
   let tab='driving';
+  const tester=inputTester();
   function add(parent,id,key,name,values,text,detail='') {
     const b=document.createElement('button');
     b.id=id;
@@ -52,6 +54,7 @@ export function preferences(input,profile,onChange) {
     update();onChange();
   }
   function switchTab(page) {
+    if(tab!==page)tester.close();
     tab=page;
     for(const el of document.querySelectorAll('[data-pref]'))el.setAttribute('aria-pressed',el.dataset.pref===page);
     for(const p of document.querySelectorAll('[data-pref-page]'))p.hidden=p.dataset.prefPage!==page;
@@ -78,6 +81,7 @@ export function preferences(input,profile,onChange) {
   add('pad-settings','pad-center','deadzone','左摇杆死区',[.02,.05,.08,.12,.16],percent);
   add('pad-settings','pad-curve','steeringCurve','中心响应',[1,1.25,1.4,1.65,1.85],labels({1:'线性',1.25:'灵敏',1.4:'均衡',1.65:'细腻',1.85:'柔和'}));
   add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent);
+  add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'驾驶时按 H 或十字键 ↑ 临时切换');
   add('graphics-settings','quality','quality','画面采样',Object.keys(qualityNames),labels(qualityNames));
   add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff);
   function keys(){
@@ -93,6 +97,7 @@ export function preferences(input,profile,onChange) {
   }
   function monitor(p){
     if(tab!=='controls')return;
+    tester.update(input);
     const v=input.driver.visual;
     const text=v?'左摇杆 '+Math.round(100*v.x)+'%　转向输出 '+Math.round(-p.steer*100)+'%　LT '+percent(v.lt)+'　RT '+percent(v.rt):
       input.driver.unsupported?'未识别手柄布局，请切换为 XInput。':'连接手柄并按任意键，可查看输入。';
@@ -100,5 +105,5 @@ export function preferences(input,profile,onChange) {
   }
   $('settings-state').textContent='适用于所有赛道和课程';
   update();switchTab('driving');keys();
-  return {keys,monitor};
+  return {keys,monitor,leave:()=>tester.close()};
 }

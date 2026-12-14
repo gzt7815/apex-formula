@@ -21,6 +21,7 @@ export function coachRun(session) {
       pending=new Promise(resolve=>{
         const {track,vehicle,challenge}=session;
         const other=new DrivingSession('beginner',track,vehicle,challenge);
+        other.demonstrating=true;
         let left=240*45;
         function continueDrive(){
           const until=performance.now()+5;
@@ -50,7 +51,7 @@ const channels={
   gear:{title:'挡位',format:v=>v+' 挡',min:0,max:8,color:'#c7b5ff'}
 };
 
-function chart(data,ref,start){
+function chart(data,ref,start,pad){
   const graph=$('trace-plot'),pen=graph.getContext('2d');
   const {width:w,height:h}=graph;
   const cursor=$('trace-cursor');
@@ -66,6 +67,7 @@ function chart(data,ref,start){
     const own=atDistance(data,selected),r=atDistance(ref,selected);
     $('trace-reader').style.left=100*selected/far+'%';
     put('trace-place',selected+' m');
+    pad?.replay(own?.hand);
     put('trace-own',own?format(own[active]):'—');
     put('trace-other',r?format(r[active]):'—');
     put('trace-delta',r&&own?(own.t-r.t>0?'+':'')+(own.t-r.t).toFixed(2)+' s':'—');
@@ -122,7 +124,7 @@ function chart(data,ref,start){
   };
 }
 
-export function showReview(session,ref,previous) {
+export function showReview(session,ref,previous,pad) {
   const run=session.training,m=session.telemetry;
   const review=evaluateRun(run,m,ref);
   const {advice,stars,rows,met,focus}=review;
@@ -138,7 +140,7 @@ export function showReview(session,ref,previous) {
   put('review-compare',previous?delta===0?'与上趟达标数相同':'比上趟'+(delta>0?'多 ':'少 ')+Math.abs(delta)+' 项':'首次记录');
   const aided=m.autoTime>.1?'辅助制动 '+m.autoTime.toFixed(1)+' 秒':'自主制动';
   put('review-mode',aided+' · '+(session.gearbox==='auto'?'自动挡':'手动挡'));
-  const seek=chart(m,ref,(focus??m.brakeAt??m.bends[0]?.apex??m.start+m.path*.5)-m.start);
+  const seek=chart(m,ref,(focus??m.brakeAt??m.bends[0]?.apex??m.start+m.path*.5)-m.start,pad);
   const list=$('review-checks');list.replaceChildren();
   for(const r of rows){
     const row=document.createElement(r.at!=null?'button':'div');

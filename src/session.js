@@ -12,6 +12,7 @@ import { contact, rebound } from './barriers.js';
 import { instructor, lessons, lessonPlan, lineSteering } from './instructor.js';
 import { AcademyRun, trainingPlan } from './academy.js';
 import { AcademyRivals } from './academy-rivals.js';
+import { controlFrame, emptyPad } from './control-trace.js';
 import { DrivingData } from './coach-data.js';
 
 // Allow enough time to read the exit cue even at low frame rates. A new
@@ -134,6 +135,8 @@ export class DrivingSession {
   resetPresentation() {
     this.exitHold=null;
     this.nearWall=false;
+    this.autoShiftTime=-1;
+    this.lastCommand={...emptyPad};
     this.impact=null;
     this.rig=new ChaseRig(this.state,this.pose);
     this.spray=new Spray();
@@ -251,6 +254,7 @@ export class DrivingSession {
   }
   step(input={}) {
     if(this.training?.result)return;
+    const raw=input;
     const paddle=!!input.upshift!==!!input.downshift;
     if(this.assisted) {
       const turning=Math.abs(input.axis||0)>.08 || Math.abs(input.steer||0)>.08;
@@ -261,6 +265,8 @@ export class DrivingSession {
       }
       else if(this.started || input.throttle>0)input=instructor(this,input);
     }
+    const coach=this.demonstrating||this.lesson==='demo';
+    controlFrame(coach?input:raw,coach,this.lastCommand);
     if(paddle) this.gearChosen=true;
     if(paddle && this.gearbox!=='manual') this.setGearbox('manual');
     if(input.axis==null) this.exitHold=null;
@@ -281,6 +287,9 @@ export class DrivingSession {
     this.surface.advance();
     this.car.step({...input,steer},this.sample());
     this.elapsed+=DT;
+    if(state.gear!==priorGear && this.gearbox==='auto'){
+      this.autoShiftTime=this.elapsed;this.autoShiftUp=state.gear>priorGear;
+    }
     this.pose=track.project(state.x,state.y,old);
     this.collide();
     this.rig.step(state,this.pose);

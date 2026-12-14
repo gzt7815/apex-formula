@@ -128,7 +128,8 @@ export class DrivingData {
     const index=Math.floor(Math.max(0,d)/this.spacing);
     if((this.samples.length===0 || advanced && index>=this.samples.length) && d<=this.length+2){
       const row={d:Math.max(0,d),t,v:speed*3.6,g:gas,b:brake,a:steer,gear:s.gear,
-        offset:pose.offset,auto:s.aids.autoBrake>.1};
+        offset:pose.offset,auto:s.aids.autoBrake>.1,hand:{...game.lastCommand},rpm:s.rpm,
+        tc:!!s.aids.tcActive,follow:game.lesson==='follow',manual:game.gearbox==='manual'};
       this.samples.push(row);
     }
     this.path=Math.max(this.path,d);

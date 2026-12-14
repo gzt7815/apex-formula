@@ -101,6 +101,7 @@
             <h3>手柄与操作</h3>
             <div id="pad-settings" class="fields"></div>
             <p class="pref-note">死区越大，越能过滤摇杆漂移。中心响应越柔和，小幅修正越细腻。</p>
+            <div id="pad-preview"></div>
             <div id="pad-monitor"></div>
             <div id="control-map"></div>
           </div>
@@ -137,6 +138,7 @@
     <div id="lessonHint"></div><i id="approach"></i>
   </aside>
   <div id="message" role="status"></div>
+  <div id="driver-pad" hidden></div>
   <aside id="academy-coach" aria-label="关卡提示" hidden>
     <div class="academy-strip"><span id="academy-screen-stage"></span><b id="academy-metric"></b></div>
     <strong id="academy-screen-title"></strong>
@@ -168,6 +170,7 @@
           <div id="trace-axis"><span>0 m</span><b id="trace-place"></b><span id="trace-length"></span></div>
           <div id="trace-values"><span>本次<b id="trace-own"></b></span><span>示范<b id="trace-other"></b></span><span>累计时差<b id="trace-delta"></b></span></div>
           <small id="review-mode"></small>
+          <div id="review-pad" hidden></div>
         </aside>
         <p id="review-focus"><strong>下次试试</strong><span id="review-advice"></span></p>
         <small id="review-note"></small>

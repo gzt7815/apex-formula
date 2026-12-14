@@ -222,6 +222,7 @@ export function lobby(input,start) {
   function show(id,focus){
     if(id==='garage'&&page!=='garage')parent=(page==='school'||page==='settings'&&parent==='school')?'school':'drive';
     if(id==='settings'&&page!=='settings')parent=page==='school'?'school':'drive';
+    if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
     document.title='APEX Formula · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
@@ -287,7 +288,7 @@ export function lobby(input,start) {
   function launch(challenge=null){
     removeEventListener('keydown',enter);
     clearInterval(timer);input.change=()=>{};
-    view.dispose();
+    settings.leave();view.dispose();
     depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active));
   }
   $('launch').onclick=()=>launch();

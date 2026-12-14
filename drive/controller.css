@@ -1,0 +1,60 @@
+/* Single synchronized controller for live driving, instruction and playback. */
+#driver-pad{position:absolute;z-index:2;top:47%;transform:translateY(-50%);right:var(--edge);width:clamp(180px,19.4vw,320px);pointer-events:none}
+.controller{--mint:#71f4ca;--salmon:#ff816b;pointer-events:none;background:linear-gradient(145deg,#091321aa,#0c192794);color:#f5f9ff;border:1px solid #ecf5ff38;border-radius:11px;padding:10px 13px;box-shadow:0 4px 14px #0b192722;text-shadow:0 1px 3px #0c1219;line-height:1.3;font:650 12px system-ui;overflow:hidden;font-variant-numeric:tabular-nums}
+.ctrl-title,.triggers,.shoulders,.sticks,.triggers div{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.ctrl-title{margin-bottom:6px}
+.ctrl-title b{font-size:11px;font-weight:650;white-space:nowrap}
+.ctrl-title span{min-height:1.3em;color:#ffdc8e;text-align:right;font-weight:800;overflow-wrap:anywhere}
+.triggers{gap:12px}
+.triggers div{flex:1;gap:5px}
+.triggers .ctrl-lt{color:var(--salmon)}
+.triggers .ctrl-rt{color:var(--mint)}
+.triggers i{flex:1;height:5px;border-radius:2px;background:linear-gradient(to right,currentColor var(--amount),#e7f3ff40 var(--amount))}
+.triggers span{min-width:32px;text-align:right}
+.shoulders{justify-content:space-around;margin-top:5px}
+.shoulders span{background:#03090954;color:#e4edfa;padding:2px 8px;font-weight:700;font-size:11px;border-radius:4px}
+.shoulders .lit{background:#ffd579;color:#0f1e2b;text-shadow:none;box-shadow:0 0 10px #ffc354b3}
+.sticks{font-size:11px;color:#e0f9ff}
+.sticks span:last-child{text-align:right}
+.handset{width:100%;margin-top:0;filter:drop-shadow(0 6px 6px #020c1866)}
+.handset canvas{width:100%;height:auto;display:block}
+#driver-pad .handset{opacity:.82}
+#review-pad .controller{background:none;box-shadow:none;border:none;padding:8px 0}
+#review-pad .handset{max-width:226px;margin:auto}
+#review-pad .ctrl-title b{font-size:12px}
+#pad-preview{min-width:0;width:100%;align-self:center}
+#pad-preview .controller{padding:12px 17px}
+#pad-preview .handset{max-width:295px;margin:auto}
+#pref-pages [data-pref-page=controls]{grid-template-columns:minmax(0,1fr) minmax(205px,36%);column-gap:22px}
+[data-pref-page=controls] #pad-preview{grid-row:1/7;grid-column:2}
+#control-map{column-gap:14px}
+#control-map div{font-size:13px}
+#pad-monitor{font-size:12px}
+@media(min-width:1500px){.controller,.sticks,.shoulders span,.ctrl-title b{font-size:14px}}
+@media(max-width:1080px){
+ #pref-pages [data-pref-page=controls]{grid-template-columns:minmax(0,1fr)}
+ [data-pref-page=controls] #pad-preview{grid-column:1;grid-row:auto;width:min(100%,310px);justify-self:center}
+}
+@media(max-width:910px),(max-height:580px){
+ #driver-pad{width:174px;right:10px}
+ .controller{padding:7px 9px;font-size:11px;border-radius:8px}
+ .controller .triggers{gap:7px}.triggers div{gap:3px}
+ .controller .sticks,.controller .shoulders span,.controller .ctrl-title b{font-size:10px}
+ .controller .triggers span{min-width:28px}
+}
+@media(max-width:635px){
+ #driver-pad{width:min(42vw,171px);right:8px;top:33%;transform:none}
+ #driver-pad .controller{padding:6px 7px}
+ #driver-pad .shoulders span{padding:1px 5px}
+ #driver-pad .ctrl-title{margin-bottom:3px}
+ #driver-pad .sticks{font-size:10px}
+ #driver-pad .triggers{gap:6px}
+ #driver-pad .triggers span{min-width:24px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #driver-pad{top:48%;width:clamp(133px,22vw,180px)}
+ #driver-pad .shoulders span{padding:1px 4px}
+ #driver-pad .controller{padding:5px 7px}
+ #driver-pad .ctrl-title{margin-bottom:1px}
+ #driver-pad .handset{width:min(100%,31vh);margin:auto}
+}
