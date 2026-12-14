@@ -45,7 +45,10 @@ export function lessonPlan(line,track,car=null) {
       let end=i+1;
       while(end<i+n && ref[ix(end+1)]<=ref[ix(end)] && (!standing || end+1<n))end++;
       if(standing && end>=n || ref[i]-ref[ix(end)]<3.2)continue;
-      const start=points[i],min=points[ix(end)];
+      // Account for pedal anticipation on heavy stops. A short balance
+      // correction in a chicane should not inherit the straight-line lead.
+      const lead=pace?Math.round(ref[i]*.12*unit((ref[i]-ref[ix(end)]-10)/20)/step):0;
+      const start=points[Math.max(0,i-lead)],min=points[ix(end)];
       const turn=track.next(Math.max(0,min.d-8));
       const gears=[];
       for(let j=i;j<=end;j++){

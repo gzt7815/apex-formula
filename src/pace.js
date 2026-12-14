@@ -1,7 +1,7 @@
 import {entrySpeed} from './assists.js';
 import {CAR,clamp,unit} from './spec.js';
 
-const attack=Object.freeze({lateral:1.01,braking:1.27,smoothing:19,preview:.26,blend:.55,span:.35,understeer:.026});
+const attack=Object.freeze({lateral:1.02,braking:1.28,smoothing:19,preview:.26,blend:.55,span:.33,understeer:.028});
 const reserve=Object.freeze({...attack,lateral:.88,braking:1.12,understeer:.021});
 export function paceSettings(vehicle){
   const s=vehicle.setup;
@@ -64,7 +64,9 @@ export function reachable(line,track,speed,vehicle,standing){
     const j=(i-1)%n,p=line.points[j],v=ref[j];
     const power=542000+97000*unit((88.5-v)/16);
     const friction=(track.inDRS(p.d)?.84:1)*drag*v*v+320;
-    const accel=Math.min(11.8,(power/Math.max(v,1)-friction)/mass)-9.81*p.slope;
+    const load=Math.min(.97,Math.abs(p.curvature)*v*v/(15+.0055*v*v));
+    const drive=Math.min(11.8,(power/Math.max(v,1)-friction)/mass);
+    const accel=drive*Math.sqrt(1-load*load)-9.81*p.slope;
     ref[i%n]=Math.min(speed[i%n],Math.sqrt(Math.max(0,v*v+2*p.ds*accel)));
   }
   return ref;

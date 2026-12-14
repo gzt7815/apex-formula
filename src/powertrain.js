@@ -194,7 +194,11 @@ export function powertrain(s, controls, aids) {
     s.setup.engineBrake * transmission * coupling * reserve * s.aids.rearBrake;
   const torque = drive - s.engineBrakeTorque;
   // Viscous limited-slip coupling transfers torque from the faster wheel.
-  const lock = torque > 0 ? s.setup.diffPower : s.setup.diffCoast;
+  // The rev limiter can cut engine torque when just the unloaded wheel
+  // spins. Keep the on-throttle differential map across these brief cuts.
+  // A real lift or brake command returns the car to its coast map.
+  const limiter = cut < 1 && s.throttle > .12 && s.brake < .04 && s.fuel > 0 && transmission > 0;
+  const lock = torque > 0 || limiter ? s.setup.diffPower : s.setup.diffCoast;
   s.diffTorque = lock * clamp((left.omega - right.omega) * (9 + drive * .0025),
     -100 - drive * .27, 100 + drive * .27);
   left.driveTorque = torque * .5 - s.diffTorque;

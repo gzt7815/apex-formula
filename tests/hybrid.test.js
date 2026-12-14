@@ -117,6 +117,7 @@ test('差速器对分离路面重新分配扭矩，发动机制动改变松油�
     speed:17, setup:{ diffPower }, assists:{ traction:'off' }
   }), .2, { throttle:.7 }, { grip:[1,1,.35,1] });
   const open = split(0), coupled = split(1.4);
+  console.log('Split drive',open.diffTorque,coupled.diffTorque,open.rpm,coupled.rpm);
   assert.ok(Math.abs(open.diffTorque) === 0 && coupled.diffTorque > 0);
   assert.ok(coupled.wheels[3].driveTorque > coupled.wheels[2].driveTorque);
   const coast = engineBrake => run(new FormulaCar({ speed:48, setup:{ engineBrake } }), .5);
