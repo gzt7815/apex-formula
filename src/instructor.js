@@ -116,9 +116,9 @@ export function lessonAt(session){
 
 // Road-relative feedback on the selected racing line. Compute the change
 // in tangent over a short preview in metres, with a longer damping horizon.
-export function lineSteering(session){
+export function lineSteering(session,tune){
   const {state:s,pose:p,track,line}=session;
-  const speed=s.speed,look=clamp(speed*.215,3,16);
+  const speed=s.speed,look=clamp(speed*(tune?.preview??.215),3,tune?42:16);
   const {step}=line;
   const a=line.at(p.d),b=line.at(p.d+step);
   const f=(p.d-a.d)/step;
@@ -126,11 +126,16 @@ export function lineSteering(session){
   const heading=a.direction+f*angle(b.direction-a.direction);
   const future=line.at(p.d+look+step*.5);
   const arc=Math.max(step,wrap(future.d-p.d,track.length)*(1-p.k*offset));
-  const k=.5*(a.curvature+angle(future.direction-heading)/arc);
-  const span=clamp(speed*.44,7.5,31);
+  const blend=tune?.blend??.5;
+  const k=a.curvature*(1-blend)+blend*angle(future.direction-heading)/arc;
+  const span=clamp(speed*(tune?.span??.44),7.5,31);
   const err=angle(s.heading-heading)+clamp(s.sideslip,-.14,.14);
   const desired=k+clamp(-2.1*err/span-1.7*(p.offset-offset)/(span*span),-.038,.038);
-  const delta=Math.atan(CAR.wheelbase*desired)+.032*(speed*desired-s.yawRate);
+  // Extra front slip is needed under lateral load. Feed it in with the
+  // curvature demand, before a position error builds up at the exit.
+  const load=clamp(speed*speed*desired/(16+.0056*speed*speed),-.98,.98);
+  const slip=(tune?.understeer??0)*load*Math.abs(load);
+  const delta=Math.atan(CAR.wheelbase*desired)+slip+.032*(speed*desired-s.yawRate);
   const range=rackTravel(s);
   return clamp(delta/range,-1,1);
 }

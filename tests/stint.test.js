@@ -71,8 +71,10 @@ test('连续十分钟加减速和转向，轮胎、刹车、燃油、回收和�
   const surface=new TrackSurface({length:4800,trackTemp:41});
   const road={surface,lap:1,roughness:.04,abrasion:1.15};
   const controls={};
-  const snapshots=[],temperatures=[];
-  let minTread=Infinity,peakTread=-Infinity;
+  const snapshots=[];
+  // A warmed front tyre can cool on the straight even while the driven
+  // rears heat up. Check each axle in the phase that actually loads it.
+  let minTread=Infinity,brakeStart=0,frontRise=0,rearOnLaunch=0;
   let previousFuel=s.fuel, previousWear=0, maxTemp=0, maxBrake=0, previousLap=1;
   for (let i=0;i<600/DT;i++) {
     const phase=(i%3600)*DT;
@@ -87,12 +89,13 @@ test('连续十分钟加减速和转向，轮胎、刹车、燃油、回收和�
     assert.ok(s.wheels[1].wear>=previousWear);
     previousWear=s.wheels[1].wear;
     previousFuel=s.fuel;
-    maxTemp=Math.max(maxTemp,s.wheels[1].tireTemp);
     for(const wheel of s.wheels){
       minTread=Math.min(minTread,wheel.tireTemp);
-      peakTread=Math.max(peakTread,wheel.tireTemp);
+      maxTemp=Math.max(maxTemp,wheel.tireTemp);
     }
-    if(i%240===0 && i<3600)temperatures.push(s.wheels.map(w=>Math.round(w.tireTemp*10)/10));
+    if(i===2/DT)rearOnLaunch=Math.min(s.wheels[2].tireTemp,s.wheels[3].tireTemp);
+    if(i===9/DT)brakeStart=s.wheels[1].tireTemp;
+    if(i===11/DT)frontRise=s.wheels[1].tireTemp-brakeStart;
     maxBrake=Math.max(maxBrake,s.wheels[1].brakeTemp);
     if (s.lap!==previousLap) {
       snapshots.push([s.lap,Math.round(s.fuel*10)/10,Math.round(previousWear*1000)/10]);
@@ -101,8 +104,9 @@ test('连续十分钟加减速和转向，轮胎、刹车、燃油、回收和�
   }
   console.log('十分钟循环台架，非赛道圈速',{distance:s.distance,maxTemp,maxBrake,engine:s.engineTemp,
     fuel:s.fuel,wear:previousWear,lapFuelWear:snapshots});
-  console.log('Ten minute tyre range',minTread,peakTread,JSON.stringify(temperatures));
-  assert.ok(minTread>30 && peakTread<180 && peakTread-minTread>5);
+  console.log('Tyre trace',{minTread,maxTemp,rearOnLaunch,brakeStart,frontRise});
+  assert.ok(minTread>30 && maxTemp<180 && maxTemp-minTread>5);
+  assert.ok(rearOnLaunch>95 && brakeStart<95 && frontRise>0,'rear drive heat, front cooling then braking heat');
   assert.ok(snapshots.length>=4 && s.fuel>0 && s.fuel<48 && previousWear>.05 && previousWear<1);
   assert.ok(Number.isFinite(s.engineTemp) && Number.isFinite(s.heading) && maxBrake>480 && maxTemp>95);
 });

@@ -47,12 +47,12 @@ function solveOffsets(track,emphasis) {
   // A higher-order curvature penalty trades isolated peaks for sustained
   // arcs in fast, wide corners. Warm start from the L2 solution, then
   // normalise the step by local stiffness (short radii would diverge).
-  const passes=emphasis?820:370;
+  const passes=emphasis?2130:370;
   for(let pass=0;pass<passes;pass++){
     const weight=pass<370?0:emphasis;
     for(const p of nodes) {
       p.px=p.x-p.s*p.trial;p.py=p.y+p.c*p.trial;
-      p.g=(p.weight*p.trial-p.goal)*(pass<55?.2:pass<105?.012:weight?.00004:.0003);
+      p.g=(p.weight*p.trial-p.goal)*(pass<55?.2:pass<105?.012:weight?.00001:.0003);
       p.stiffness=1;
     }
     for(let i=0;i<n;i++){
