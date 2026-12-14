@@ -46,7 +46,10 @@ function instruments(session,input) {
     labels();update();
   });
   const prefix='apex.'+track.id+'.'+(session.vehicle.id==='apex'?'':session.vehicle.id+'.')+'best.';
-  const key=()=>prefix+session.mode+'.'+[session.car.assists.braking,session.car.assists.abs,session.car.assists.traction,session.car.assists.stability].join('.');
+  const key=()=>{
+    const aids=session.studentAids??session.car.assists;
+    return prefix+session.mode+'.'+[aids.braking,aids.abs,aids.traction,aids.stability].join('.');
+  };
   const explain=str=>input.active?str.replace('按 R 或点右上角复位','按 '+input.keys.reset+' 复位').replace('按 R','按 '+input.keys.reset)
     .replace('请升挡','按 '+input.keys.up+' 升挡').replace('先制动减速','先按 '+input.keys.brake+' 减速'):str;
   function labels(){
@@ -82,7 +85,8 @@ function instruments(session,input) {
     const {state:s,pose:p,elapsed,invalid}=session;
     const sector=track.sector(p.d);
     if(!session.challenge && session.lap>lap && session.last) {
-      message('上一圈  '+stamp(session.last.time)+(session.last.valid?'':'  ·  无效圈'),4);
+      const label=session.lesson==='demo'?(lap===1?'示范起步圈':'示范飞驰圈'):'上一圈';
+      message(label+'  '+stamp(session.last.time)+(session.last.valid?'':session.assisted?'  ·  不计成绩':'  ·  无效圈'),4);
       if(session.best && session.best!==saved){
         saved=session.best;
         try {localStorage.setItem(key(),saved);} catch {}
@@ -91,9 +95,11 @@ function instruments(session,input) {
     lap=session.lap;
     write('lap','LAP '+two(lap));
     write('time',stamp(elapsed-session.lapStart));
-    write('valid',session.challenge?'练习计时':session.assisted?'教学圈 · 不计成绩':invalid?'本圈无效':'最佳圈速');
+    const demo=session.lesson==='demo';
+    write('valid',session.challenge?'练习计时':demo?(session.last?'教练上圈 · 不计成绩':'示范圈 · 不计成绩'):
+      session.assisted?'教学圈 · 不计成绩':invalid?'本圈无效':'最佳圈速');
     $('valid').style.color=invalid?'#ffa176':'';
-    write('best',session.challenge?'—':stamp(session.best));
+    write('best',session.challenge?'—':stamp(demo?session.last?.time:session.best));
     sectors.forEach((el,i)=>el.classList.toggle('on',i<sector));
     write('section','S'+sector);
     write('meters',(p.d/1000).toFixed(2)+' / '+(track.length/1000).toFixed(2)+' KM');

@@ -3,6 +3,7 @@ import {angle,wrap} from './circuit.js';
 import {entrySpeed} from './assists.js';
 import {roadRPM} from './powertrain.js';
 import {lineColor} from './racing-line.js';
+import {paceCurve,demandAt,pacePedals} from './pace.js';
 
 export const lessons={free:'自由驾驶',demo:'教练示范',follow:'循线辅助',coach:'自主练习'};
 export const lessonNotes={
@@ -12,11 +13,9 @@ export const lessonNotes={
   coach:'看路面刹车标记，跟随提示练习。辅助按所选等级生效。'
 };
 
-// A conservative dry lap, constrained by bends on both sides of a straight.
-// The speed is a target for the pedals, never a change to the car state.
-export function lessonPlan(line,track) {
-  const {points,step}=line,n=points.length;
-  const ix=i=>(i%n+n)%n;
+// Preserve the larger margin of a learner on an unfamiliar approach.
+function practiceSpeeds(points,ix) {
+  const n=points.length;
   const speed=points.map(p=>Math.min(86,.9*p.limit,.97*entrySpeed(p.safeRadius)));
   for(let i=2*n-1;i>=0;i--){
     const k=ix(i),p=points[k];
@@ -26,6 +25,15 @@ export function lessonPlan(line,track) {
     const j=ix(i-1);
     speed[ix(i)]=Math.min(speed[ix(i)],Math.sqrt(speed[j]**2+2*points[j].ds*(6.2-9.81*points[j].slope)));
   }
+  return speed;
+}
+
+export function lessonPlan(line,track,car=null) {
+  const {points,step}=line,n=points.length;
+  const ix=i=>(i%n+n)%n;
+  const pace=!!car;
+  const speed=pace?paceCurve(line,car,car.custom?
+    {lateral:.81,braking:1.08,smoothing:22}:{lateral:.95,braking:1.2,smoothing:36}):practiceSpeeds(points,ix);
   const at=d=>ix(Math.round(wrap(d,track.length)/step));
   function markers(standing) {
     const zones=[];
@@ -49,7 +57,8 @@ export function lessonPlan(line,track) {
     }
     return zones;
   }
-  return {zones:markers(false),launch:markers(true),speed,at,demand:d=>speed[at(d)]};
+  const demand=pace?d=>demandAt(line,speed,d):d=>speed[at(d)];
+  return {zones:markers(false),launch:markers(true),speed,at,demand,pace};
 }
 
 export function lessonZones(game){
@@ -76,7 +85,7 @@ export function guideColor(game,p,distance) {
   }
   // Keep overspeed warnings outside the reference zones, even if the
   // player reached the straight faster than the demonstration car.
-  const excess=s.speed-p.target;
+  const excess=s.speed-(game.plan.pace?game.plan.demand(p.d):p.target);
   return excess>4?'#ff382c':excess>1 || (distance<24 && s.aids.autoBrake>.05)?'#ffbd23':'#3ce997';
 }
 
@@ -129,6 +138,7 @@ export function lineSteering(session){
 export function instructor(session,input){
   const {state:s,pose:p,plan}=session;
   const speed=s.speed,steer=lineSteering(session);
+  if(plan.pace&&session.lesson==='demo')return pacePedals(session,steer);
   const follow=session.lesson==='follow';
   if(follow && session.car.assists.braking!=='full')return {...input,axis:null,steer};
   const v=plan.demand(p.d),next=plan.demand(p.d+Math.max(3,speed*.16));

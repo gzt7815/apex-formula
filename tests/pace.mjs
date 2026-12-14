@@ -33,7 +33,7 @@ function straight(){
   report('300-100',{m:car.state.distance,s:car.state.time,g:peak/9.81});
 }
 
-function stint(name,options=null,vehicle=garage[0],laps=2){
+function stint(name,options=null,vehicle=garage[0],laps=2,track=venue('spa')){
   const game=new DrivingSession(options?.mode??'beginner',track,vehicle);
   const {line}=game;
   const drive=options?()=>pacePedals(game,lineSteering(game),options):()=>({throttle:1});
@@ -94,20 +94,18 @@ function stint(name,options=null,vehicle=garage[0],laps=2){
     const result={lap,time,split,sectorSpeed,vmax,mins,peak,worst,mean:time?error*DT/time:null,
       out,first,hits:game.hits,stop:complete?0:round(game.pose.d),lat:lat/9.81,long:long/9.81,gas,brake,drs,brakes,grip,heat,core,wear,slip,firstSlide};
     report(name,result);
-    if(!options&&lap===2)report('turns [apex,road R,line R,line kmh,plan kmh]',grades);
+    if(name==='instructor'&&lap===2)report('turns [apex,road R,line R,line kmh,plan kmh]',grades);
     if(options?.detail)report('tyres '+name,tyre);
+    if(name==='instructor'&&lap===2)report('markers',game.plan.zones.map(z=>[z.turn,round(z.start),round(z.speed*3.6)]));
     if(!options)assert.ok(complete&&out===0&&!game.hits&&!game.last.valid);
     if(!complete||game.hits||out)break;
   }
 }
 report('sectors',track.sectors);
 straight();
-stint('instructor');
-const trial={lateral:.91,braking:1.16,smoothing:39};
-stint('pace',trial,garage[0],7);
-for(const [lateral,braking,smoothing] of [
-  [.76,1.02,0],[.85,1.15,60],[.92,1.21,50],[.93,1.24,28],[.95,1.20,36],
-  [.97,1.23,33],[.99,1.25,24],[1.02,1.28,21],[.94,1.32,22]
-])stint([lateral,braking,smoothing].join('/'),{lateral,braking,smoothing,detail:lateral===.95});
-for(const car of garage.slice(1))stint(car.id,trial,car,2);
-for(const mode of ['standard','manual'])stint(mode,{...trial,mode});
+stint('instructor',null,garage[0],7);
+for(const car of garage.slice(1))stint(car.id,null,car,2);
+for(const [lateral,braking,smoothing] of [[.99,1.25,24],[1.02,1.28,21],[1.06,1.31,16],[1.08,1.36,18]])
+  stint([lateral,braking,smoothing].join('/'),{lateral,braking,smoothing});
+for(const id of ['yunling','monza','spielberg','silverstone','interlagos','shanghai'])
+  for(const lateral of [.86,.95])stint(id+lateral,{lateral,braking:lateral+.25,smoothing:31},garage[0],2,venue(id));

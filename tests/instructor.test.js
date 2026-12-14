@@ -34,6 +34,27 @@ for(const v of venues)test(v.name+' · 教练示范靠轮胎循线通过整圈�
   assert.ok(brakes>200 && shifts>=3 && error/count<.55 && peak<2.5);
 });
 
+test('示范在关闭牵引力辅助的手动档案里仍能起步，重开后接管恢复自定义设置',()=>{
+  const g=new DrivingSession('manual',venue('spa'));
+  g.setAid('stability','light');
+  g.setAid('braking','medium');
+  const student={...g.car.assists};
+  for(const restart of [false,true]){
+    g.setLesson('demo');
+    if(restart)g.restart();
+    assert.equal(g.gearbox,'auto');
+    assert.equal(g.plan.pace,true);
+    for(let i=0;i<5*240;i++)g.step({throttle:1});
+    assert.ok(g.state.speed>45&&!g.hits);
+    g.step({brake:.3});
+    assert.equal(g.lesson,'coach');
+    assert.equal(g.plan.pace,false);
+    assert.equal(g.gearbox,'manual');
+    assert.deepEqual(g.car.assists,student);
+    assert.equal(g.best,null);
+  }
+});
+
 test('红牛环 T1 的箭头、刹车牌与直线制动指令一致，低速通过时不再催刹车',()=>{
   const game=new DrivingSession('standard',venue('spielberg'));
   game.setLesson('coach');

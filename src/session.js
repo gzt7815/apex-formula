@@ -81,12 +81,16 @@ export class DrivingSession {
   get assisted(){return this.lesson==='demo' || this.lesson==='follow';}
   setLesson(lesson) {
     if(!Object.hasOwn(lessons,lesson))throw RangeError('Unknown lesson');
-    if(lesson!=='free')this.plan??=lessonPlan(this.line,this.track);
+    const pace=lesson==='demo'&&!this.challenge&&this.track.id==='spa';
+    if(lesson!=='free' && this.plan?.pace!==pace)
+      this.plan=lessonPlan(this.line,this.track,pace?this.vehicle:null);
     if(this.started && lesson!==this.lesson)this.invalid=true;
     this.exitHold=null;
     this.rack=0;
     if(this.lesson==='demo' && lesson!=='demo' && this.studentGear){
-      this.setGearbox(this.studentGear);this.studentGear=null;
+      this.car.setAssists(this.studentAids);
+      this.setGearbox(this.studentGear);
+      this.studentGear=this.studentAids=null;
     }
     this.lesson=lesson;
     this.lastHandover=null;
@@ -94,7 +98,11 @@ export class DrivingSession {
     if(this.assisted) {
       this.invalid=true;
       if(lesson==='demo'){
+        // The demonstration is a separate driver. Do not silently turn off
+        // its clutch/traction help when the student normally drives unaided.
+        this.studentAids??=this.car.assists;
         this.studentGear??=this.gearbox;
+        this.car.setAssists('beginner');
         this.setGearbox('auto');
       }
     }
@@ -104,7 +112,7 @@ export class DrivingSession {
     this.training=drill?new AcademyRun(this.challenge,drill):null;
     this.car=new FormulaCar({speed:drill?.speed??0,assists:this.mode, fuel:24,setup:this.vehicle.setup,brakeBias:this.vehicle.bias});
     this.telemetry=drill?new DrivingData(this):null;
-    this.car.setAssists(this.overrides);
+    this.car.setAssists(this.lesson==='demo'?'beginner':this.overrides);
     this.state.rackScale=this.rackScale;
     this.setGearbox(this.gearbox);
     // Separate the two tyre paths. In a wide central strip, the second

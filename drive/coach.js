@@ -59,7 +59,7 @@ export function mountLessonUI(session,input,change) {
     const pad=input.active,touch=!pad && matchMedia('(pointer:coarse)').matches;
     const steer=turn.side>0?(pad?'左摇杆向左':touch?'点左转':'A 左转'):(pad?'左摇杆向右':touch?'点右转':'D 右转');
     const gas=touch?'油门':k.gas,brake=touch?'制动':k.brake;
-    const lead=demo?'示范':lesson==='follow'?'循线':'练习';
+    const lead=demo?(session.lap===1?'示范 · 起步圈':'示范 · 飞驰圈'):lesson==='follow'?'循线':'练习';
     let head='',tip='',badge='目标 '+gear+' 挡';
     if(!started){
       head=demo?'轻点 '+gas+' 观看示范':'按 '+gas+' 起步';
