@@ -164,6 +164,10 @@ try {
         if(a.left<0||a.top<0||a.right>innerWidth||a.bottom>innerHeight||!a.width)issues.push(key);
         if(['KeyW','KeyX','ShiftLeft'].includes(key)&&a.left<innerWidth/2)issues.push('wrong side '+key);
         if(key==='KeyS'&&a.right>innerWidth/2)issues.push('wrong side brake');
+        if(key==='KeyW'||key==='KeyS'){
+          if(a.width<76||a.height<80)issues.push('small pedal '+key);
+          if(innerWidth===844&&innerHeight===390&&(a.width<120||a.height<96))issues.push('small landscape pedal '+key);
+        }
         if(key?.startsWith('Key')&&(a.width<44||a.height<44))issues.push('small '+key);
         for(const {key:other,box:b} of zones.slice(i+1))
           if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)issues.push([key,other]);
@@ -172,7 +176,7 @@ try {
     });
     assert.deepEqual(collisions,[],width+'×'+height+' '+JSON.stringify(collisions));
   }
-  console.log('正式站 · 九种横竖屏的触控键与仪表不重叠');
+  console.log('正式站 · 九种横竖屏的油门和刹车尺寸达标，触控键与仪表不重叠');
   for(const id of ['#chart','#prompt','#call','#rev','.paddle','#sound'])
     assert.equal(await page.locator(id).first().isVisible(),false,id);
   await page.tap('#tilt');
@@ -327,12 +331,13 @@ try {
   assert.ok(await plan.isVisible('#touch-steer'));
   console.log('手机体感 · 授权拒绝、授权重试、俯视镜头双向补偿、信号丢失回正');
   const phone=await plan.context().newCDPSession(plan);
-  const point=async code=>{
+  const point=async (code,fromTop)=>{
     const b=await plan.locator('#touch [data-input="'+code+'"]').boundingBox();
-    return {id:1,x:b.x+b.width/2,y:b.y+b.height/2};
+    return {id:1,x:b.x+b.width/2,y:b.y+(fromTop??b.height/2)};
   };
   const slide=(type,...touchPoints)=>phone.send('Input.dispatchTouchEvent',{type,touchPoints});
-  const pedal=await point('KeyW'),boost=await point('ShiftLeft'),brake=await point('KeyS');
+  // Press inside the added strip above the old pedal hit areas.
+  const pedal=await point('KeyW',10),boost=await point('ShiftLeft'),brake=await point('KeyS',10);
   await slide('touchStart',pedal);
   await slide('touchMove',boost);
   await plan.waitForSelector('#touch-systems[data-boost]');

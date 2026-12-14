@@ -5,7 +5,8 @@
   --right:max(var(--inset),env(safe-area-inset-right));
   --base:max(10px,env(safe-area-inset-bottom));
   --safe-top:max(7px,env(safe-area-inset-top));
-  --pedal:clamp(64px,20vh,96px);
+  --pedal-width:clamp(76px,22.5vw,122px);
+  --pedal:clamp(80px,25vh,116px);
   --key:clamp(46px,7.6vw,62px);
   --row:clamp(44px,11vh,52px);
   --gap:clamp(6px,1.2vw,10px);
@@ -55,21 +56,25 @@
   background:#7df4c9;color:#08281f;border-color:#cdffee
 }
 #touch .pedal{
-  --paint:#fd755c;width:clamp(70px,21vw,111px);height:var(--pedal);
+  --paint:#fd755c;width:var(--pedal-width);height:var(--pedal);
   align-content:center;gap:8px;letter-spacing:.12em;font:800 15px/1 system-ui;
   border-radius:15px 15px 9px 9px;border-color:#ffffff69;border-bottom:4px solid var(--paint);
-  background:linear-gradient(165deg,#48242ace,#181722cf);
+  background:linear-gradient(165deg,#48242a90,#181722a1);
+  text-shadow:0 1px 3px #080c14cc;
 }
 #touch .pedal i{
   width:32px;height:13px;transform:skew(-15deg);
   background:repeating-linear-gradient(90deg,var(--paint) 0 4px,transparent 4px 7px)
 }
-#touch [data-input=KeyW]{--paint:#ff9c51;background:linear-gradient(165deg,#b64d11d9,#54280cce)}
+#touch [data-input=KeyW]{--paint:#ff9c51;background:linear-gradient(165deg,#b64d1199,#54280ca1)}
 #touch .paddle{position:absolute;bottom:calc(100% + var(--gap)*2 + var(--row));font-size:24px}
 #touch [data-input=KeyE]{right:0}
 #touch [data-input=KeyQ]{left:0}
 #touch button.held{background:#e6f3ff;color:#0b1622;border-color:#fff}
-#touch .pedal.held{background:var(--paint);color:#161619;border-bottom-color:#fff9}
+#touch .pedal.held{
+  background:color-mix(in srgb,var(--paint) 76%,transparent);
+  color:#161619;text-shadow:none;border-bottom-color:#fff9
+}
 #touch .pedal.held i{--paint:#211616}
 
 /* A single low strip leaves the vanishing point and racing line open. */
