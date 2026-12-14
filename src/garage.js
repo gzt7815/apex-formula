@@ -9,7 +9,7 @@ export const garage=[
   {id:'vanta',name:'VANTA 35',number:'35',paint:0xe1ebf3,trim:0x4fc066,accent:'#c6eddf',role:'路肩适应型',note:'弹簧更软，车底留有额外间隙。适合起伏和路肩较多的赛段。',setup:{frontWing:1.06,rearWing:1.14,spring:.89,damping:.94,rideFront:.039,rideRear:.06,diffPower:.86,diffCoast:1.06},bias:.568,wing:1.12,pod:1.04,nose:1.02}
 ];
 export const levels={
-  beginner:['入门辅助','直道对准赛车线，按住对应方向过弯。强防甩尾、自动制动和开翼。'],
+  beginner:['入门辅助','直道对准赛车线，入弯推摇杆或按方向键，出弯回中。强防甩尾、自动制动和开翼。'],
   training:['练习','自己转向，强防甩尾和牵引力控制，部分辅助制动。'],
   standard:['标准驾驶','自己刹车和转向，中等防甩尾和牵引力控制，保留 ABS。'],
   advanced:['进阶','关闭防抱死，中等牵引力控制，默认手动换挡。'],

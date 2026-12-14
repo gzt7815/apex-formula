@@ -21,6 +21,7 @@ export function driverProfile(raw={}) {
   }
   const member=(obj,v,otherwise)=>typeof v==='string'&&Object.hasOwn(obj,v)?v:otherwise;
   return {mode,overrides,guide:member(guides,r.guide,'full'),
+    response:r.response==='direct'?'direct':'smooth',
     steering:[1,1.1,1.2].includes(r.steering)?r.steering:1.1,
     quality:member(qualityNames,r.quality,'native'),sound:r.sound!==false,
     pad:member(padNames,r.pad,'auto'),camera:[0,1,2,3].includes(r.camera)?r.camera:0,
@@ -40,6 +41,7 @@ export function setDriver(session,profile){
   session.gearChosen=false;
   session.setMode(p.mode);
   session.setSteering(p.steering);
+  session.response=p.response;
   session.guide=p.guide;
   session.setGearbox(drivingAids(p).gearbox);
   for(const [key,v] of Object.entries(p.overrides))if(key!=='gearbox')session.setAid(key,v);

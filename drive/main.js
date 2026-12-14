@@ -185,6 +185,7 @@ function start(input,config){
   }
   const road=$('road');
   let view=createView(road,session.track,recoverGraphics,session.vehicle);
+  road.dataset.response=profile.response;
   if(road.dataset.renderer==='plan') labelPlanView();
   else if(profile.quality!=='native')view.setQuality(profile.quality);
   function labelPlanView(){
@@ -612,7 +613,7 @@ function start(input,config){
     // must not override a lesson with a stale trigger or stick position.
     const usePad=input.active && !padNeedsNeutral;
     const controls={
-      axis:!digital && usePad && pad.steer ? null : digital,
+      axis:!digital && usePad ? null : digital,
       steer:usePad?pad.steer:0,
       hardware:usePad?driver.visual:null,
       keyMask:(held('KeyQ')?16:0)|(held('KeyE')?32:0)|(held('KeyX')?1:0),

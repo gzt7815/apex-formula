@@ -1,0 +1,99 @@
+import {DT, unit, clamp, approach, rackTravel} from './spec.js';
+import {angle, HALF} from './circuit.js';
+import {lineSteering} from './instructor.js';
+
+// A new approaching turn takes priority over an exit cue on short links.
+export const RELEASE_SECONDS=1.45;
+
+function ramp(x) {
+  x=unit(x);
+  return x*x*(3-2*x);
+}
+
+export function resetSteering(session) {
+  const s=session.state;
+  session.rack=clamp(s.steerAngle/rackTravel(s),-1,1);
+  session.rackRate=0;
+  session.exitHold=null;
+}
+
+// Use the same line as the instructor. The beginner still has to pick a
+// direction; only the explicit follow mode takes a corner on its own.
+function guided(session,axis,demand,analog) {
+  const {state:s,pose:p,track,training}=session,speed=s.speed;
+  const straightDrill=training && !training.plan.turn && !training.plan.iconic &&
+    training.plan.length<track.length-1;
+  if(session.mode!=='beginner'||straightDrill||speed<=5||
+     Math.abs(angle(s.heading-p.heading))>=.53||Math.abs(p.offset)>=(p.edge??HALF)+2){
+    session.exitHold=null;
+    return demand;
+  }
+  const turn=track.next(p.d),inTurn=track.inBend(p.d);
+  const amount=Math.abs(axis),side=Math.sign(axis);
+  if(amount>.065) {
+    session.exitHold=side===turn.side && p.d>=(turn.start+turn.end)/2 &&
+      turn.end-p.d<Math.min(32,speed*.87)?turn:null;
+    session.holdUntil=s.time+.88;
+  }
+  const holding=session.exitHold===turn && s.time<session.holdUntil;
+  const entering=side===turn.side && (inTurn || track.gap(p.d,turn)<speed*1.72);
+  const leaving=side && !inTurn && track.turns.some(b=>b.side===side &&
+    p.d>=b.end && p.d-b.end<speed*RELEASE_SECONDS);
+  if(!analog) return entering || leaving || !axis && (!inTurn||holding)?lineSteering(session):demand;
+
+  // Neutral on a stick is still analogue. Hand back a straight progressively
+  // and let the driver trim the assisted arc or deliberately countersteer.
+  if(inTurn && !holding && !entering)return demand;
+  const line=lineSteering(session);
+  const neutral=(!inTurn || holding)?line:0;
+  const take=ramp(amount/.13);
+  const trim=clamp(demand-line,-.22,.22)*.13;
+  const target=entering||leaving ? line+trim : demand;
+  return neutral+(target-neutral)*take;
+}
+
+// Critically damped response integrated on the 240 Hz physics clock.
+// No render-frame lerp. Unwinding and countersteering are deliberately
+// faster, without storing an extra steering command behind the rack.
+function glide(session,target,rate,frequency) {
+  const error=target-session.rack;
+  const desired=clamp(error*frequency*.5,-rate,rate);
+  const gain=1-Math.exp(-2*frequency*DT);
+  session.rackRate+=(desired-session.rackRate)*gain;
+  const step=session.rackRate*DT;
+  if(Math.abs(error)<.00025 || (step*error>0 && Math.abs(step)>=Math.abs(error))){
+    session.rack=target;
+    session.rackRate=0;
+  }else if(step*error>0)session.rack+=step;
+  return session.rack;
+}
+
+export function keySteer(session,axis) {
+  const speed=session.state.speed;
+  const rack=.083+.375/(1+(speed/13)**2);
+  const lock=clamp((3.58*16/(speed*speed+128)+.024)/rack,.19,1);
+  const demand=guided(session,axis,axis*lock,false);
+  const unwind=!axis || demand*session.rack<0;
+  const rate=unwind?6:1.15+1.6*lock;
+  if(session.response==='direct'){
+    session.rack=approach(session.rack,demand,DT*rate);
+    return session.rack;
+  }
+  const guiding=session.mode==='beginner' && demand!==axis*lock;
+  return glide(session,demand,rate,unwind?86:guiding?82:46);
+}
+
+export function padSteer(session,raw) {
+  const s=session.state;
+  const stick=Number.isFinite(raw)?clamp(raw,-1,1):0;
+  const direct=session.response==='direct';
+  // Slightly lengthen the useful middle of the stick on fast straights.
+  // Preserve the centre calibration and both full-lock endpoints.
+  const fast=ramp((s.speed-15)/49);
+  const demand=direct?stick:stick*(1-.23*fast*(1-stick*stick));
+  const target=guided(session,stick,demand,true);
+  if(direct)return session.rack=target;
+  const reverse=target*session.rack<0;
+  const unwind=reverse || Math.abs(target)<Math.abs(session.rack);
+  return glide(session,target,unwind?8:5.7-fast*.9,reverse?92:unwind?75:52);
+}

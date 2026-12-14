@@ -9,12 +9,23 @@ import { applyImpact, feedback, newDamage } from './events.js';
 
 const finite = x => Number.isFinite(x) ? x : 0;
 
+// Preserve rapid lift-off and full brake application while taking the edge
+// off small trigger steps and the last few percent of pedal travel.
+function pedal(value,target,limit,hz) {
+  const error=target-value;
+  if(Math.abs(error)<.0005)return target;
+  return approach(value,target,Math.min(limit*DT,Math.abs(error)*(1-Math.exp(-hz*DT))));
+}
+
 function pedalsAndSteering(s, input, assists, road) {
   planBraking(s, road.corners, assists.braking, s.surfaceGrip);
   const brake = Math.max(unit(finite(input.brake)), s.aids.autoBrake);
   const throttle = Math.min(unit(finite(input.throttle)), s.aids.throttleLimit);
-  s.brake = approach(s.brake, brake, DT * 14);
-  s.throttle = approach(s.throttle, throttle * (1 - s.brake), DT * 11);
+  s.brake = input.smooth?pedal(s.brake,brake,14,brake>s.brake?112:72):approach(s.brake,brake,DT*14);
+  const gas=throttle*(1-s.brake);
+  const rise=input.hardware?8.8:6.8;
+  s.throttle = input.smooth?pedal(s.throttle,gas,gas>s.throttle?rise:11,gas>s.throttle?47:88):
+    approach(s.throttle,gas,DT*11);
   steerRack(s,stabilize(s,clamp(finite(input.steer),-1,1),assists.stability,unit(finite(input.brake))));
 }
 

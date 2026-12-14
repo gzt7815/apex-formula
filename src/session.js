@@ -1,61 +1,22 @@
 import { FormulaCar, steerRack } from './vehicle.js';
-import { CAR, DT, clamp, unit, approach, PRESETS, rackTravel } from './spec.js';
+import { CAR, DT, clamp, unit, PRESETS } from './spec.js';
 import { garage } from './garage.js';
 import { racingLine } from './racing-line.js';
-import { Circuit, angle, wrap, HALF } from './circuit.js';
+import { Circuit, wrap, HALF } from './circuit.js';
 import { TrackSurface } from './track.js';
 import { ChaseRig } from './chase.js';
 import { Spray } from './spray.js';
 import { DriverFeedback } from './feedback.js';
 import { selectGear } from './powertrain.js';
 import { contact, rebound } from './barriers.js';
-import { instructor, lessons, lessonPlan, lineSteering } from './instructor.js';
+import { instructor, lessons, lessonPlan } from './instructor.js';
 import { AcademyRun, trainingPlan } from './academy.js';
 import { AcademyRivals } from './academy-rivals.js';
 import { controlFrame, emptyPad } from './control-trace.js';
 import { DrivingData } from './coach-data.js';
 
-// Allow enough time to read the exit cue even at low frame rates. A new
-// approaching turn takes priority on short links between bends.
-export const RELEASE_SECONDS=1.45;
-
-// A key is an on/off switch. Limit the rack rate for taps, and give a
-// sustained press progressively more lock. Analogue input bypasses this.
-export function keySteer(session,axis) {
-  const {state:s, pose:p, track, mode} = session;
-  const speed=s.speed;
-  const rack=.083+.375/(1+(speed/13)**2);
-  const lock=clamp((3.58*16/(speed*speed+128)+.024)/rack,.19,1);
-  const beginner=mode==='beginner';
-  let demand=axis*lock;
-  const heading=angle(s.heading-p.heading);
-  if(beginner && speed>5 && Math.abs(heading)<.53 && Math.abs(p.offset)<(p.edge??HALF)+2) {
-    const upcoming=track.next(p.d),gap=track.gap(p.d,upcoming);
-    const inTurn=track.inBend(p.d);
-    // A lesson that evaluates straight-line following has a moving car ahead
-    // instead of an open lap. Leave lateral choice to its driver.
-    const straightDrill=session.training && !session.training.plan.turn &&
-      !session.training.plan.iconic && session.training.plan.length<track.length-1;
-    if(axis) {
-      session.exitHold=axis===upcoming.side && p.d>=(upcoming.start+upcoming.end)/2 &&
-        upcoming.end-p.d<Math.min(32,speed*.87) ? upcoming : null;
-      session.holdUntil=s.time+.88;
-    } else if(session.exitHold===upcoming && s.time<session.holdUntil)axis=upcoming.side;
-    const entering=axis===upcoming.side && (inTurn || gap<speed*1.72);
-    const releasing=axis && !inTurn && track.turns.some(b=>b.side===axis &&
-      p.d>=b.end && p.d-b.end<speed*RELEASE_SECONDS);
-    // Neutral used to steer towards zero track offset. Follow the same
-    // tangent, curvature and lateral error as the arrows and instructor,
-    // regardless of whether the overlay is visible. A turn still needs
-    // the player's direction in this mode. Full steering is the follow mode.
-    if(!straightDrill && (entering || releasing || !axis && !inTurn)){
-      demand=lineSteering(session);
-    }
-  }
-  const rate=(!axis || demand*session.rack<0) ? 6 : (1.15+1.6*lock);
-  session.rack=approach(session.rack,demand,DT*rate);
-  return session.rack;
-}
+import {keySteer, padSteer, resetSteering} from './steering.js';
+export {keySteer, RELEASE_SECONDS} from './steering.js';
 
 export class DrivingSession {
   constructor(mode='beginner',track=new Circuit(),vehicle=garage[0],challenge=null) {
@@ -65,6 +26,7 @@ export class DrivingSession {
     this.lesson=challenge?'coach':'free';
     if(challenge)this.plan=lessonPlan(this.line,track);
     this.rackScale=1.1;
+    this.response='smooth';
     this.guide='full';
     this.vehicle=vehicle;
     this.mode=mode;
@@ -85,8 +47,7 @@ export class DrivingSession {
     // Short academy exercises still keep their own learning targets.
     if(lesson!=='free')this.plan??=lessonPlan(this.line,this.track,this.challenge?null:this.vehicle);
     if(this.started && lesson!==this.lesson)this.invalid=true;
-    this.exitHold=null;
-    this.rack=0;
+    resetSteering(this);
     if(this.lesson==='demo' && lesson!=='demo' && this.studentGear){
       this.car.setAssists(this.studentAids);
       this.setGearbox(this.studentGear);
@@ -144,7 +105,7 @@ export class DrivingSession {
     this.resetPresentation();
   }
   resetPresentation() {
-    this.exitHold=null;
+    resetSteering(this);
     this.nearWall=false;
     this.autoShiftTime=-1;
     this.lastCommand={...emptyPad};
@@ -166,8 +127,7 @@ export class DrivingSession {
     else if(!this.gearChosen) this.gearbox=PRESETS[mode].gearbox;
     this.setGearbox(this.gearbox);
     this.mode=mode;
-    this.rack=0;
-    this.exitHold=null;
+    resetSteering(this);
   }
   setAid(name,value) {
     this.car.setAssists({[name]:value});
@@ -284,8 +244,12 @@ export class DrivingSession {
     controlFrame(coach?input:raw,coach,this.lastCommand);
     if(paddle) this.gearChosen=true;
     if(paddle && this.gearbox!=='manual') this.setGearbox('manual');
-    if(input.axis==null) this.exitHold=null;
-    const steer=input.axis!=null ? keySteer(this,input.axis) : input.steer;
+    // Physical commands pass through the driver response once. Replays,
+    // the instructor and explicit steering targets already provide rack inputs.
+    const pad=!this.assisted && !coach && input.hardware && input.axis==null;
+    const keys=!this.assisted && !coach && input.axis!=null;
+    const steer=pad?padSteer(this,input.steer):keys?keySteer(this,input.axis):input.steer;
+    if(!keys && !pad)this.exitHold=null;
     if(!this.started && !(input.throttle>0)) {
       steerRack(this.state,steer);
       if(paddle && !this.challenge) {
@@ -300,7 +264,8 @@ export class DrivingSession {
     const priorDrs=state.drs,drsPressed=!!input.drs&&!state.drsButton;
     this.rivals?.step(DT,this.pose,state);
     this.surface.advance();
-    this.car.step({...input,steer},this.sample());
+    const smooth=this.response==='smooth' && (keys||pad);
+    this.car.step({...input,steer,smooth},this.sample());
     this.elapsed+=DT;
     if(state.gear!==priorGear && this.gearbox==='auto'){
       this.autoShiftTime=this.elapsed;this.autoShiftUp=state.gear>priorGear;
