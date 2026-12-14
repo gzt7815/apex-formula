@@ -10,7 +10,7 @@ const names={soft:'S',medium:'M',hard:'H'};
 function gapTo(race,a,b){
   const left=a.distance-b.distance;
   if(left>=race.length)return '+'+Math.floor(left/race.length)+' 圈';
-  const t=race.interval(a,b);
+  const t=race.liveInterval(a,b);
   return t>0?'+'+t.toFixed(2):Math.max(0,Math.round(left))+' m';
 }
 
@@ -24,7 +24,7 @@ export function standings(session,stamp) {
   put('race-venue',session.track.name);
   put('pause-title',!finished?'比赛暂停':race.retired?'燃油耗尽':p.order===1?'赢得比赛':'比赛结束');
   put('pause-kind',finished?'CHEQUERED FLAG':'GRAND PRIX');
-  put('race-summary','P'+p.order+'　/　'+race.opts.size+'　　 '+p.completed+' 圈 · '+stamp(p.finished??race.elapsed)+' · 进站 '+p.stops+' 次');
+  put('race-summary','P'+p.order+'　/　'+race.opts.size+'　　 '+(finished?p.completed+' 圈':'第 '+Math.min(p.completed+1,race.opts.laps)+' 圈')+' · '+stamp(p.finished??race.elapsed)+' · 进站 '+p.stops+' 次');
   put('backHome','返回竞赛');
   const rows=race.order.map(c=>{
     const row=document.createElement('tr');
@@ -41,8 +41,8 @@ export function standings(session,stamp) {
     return row;
   });
   $('race-list').replaceChildren(...rows);
-  put('race-caption',finished?'按你结束比赛时的位置排序。未冲线的车显示最后通过计时点的差距。':
-    '同一计时点比较时间差。起步时先显示米数。进站圈与出站圈不计最佳圈。');
+  put('race-caption',finished?'按你结束比赛时的位置排序。未冲线的车显示当前里程处的估算差距。':
+    '按相同里程估算与领跑车的时间差。起步时显示米数。进出站圈均不计最佳圈。');
 }
 
 export function raceHUD(session,input) {
@@ -98,7 +98,8 @@ export function raceHUD(session,input) {
     const label=compoundLabel[p.next];
     const pc=$('pit-call');
     pc.setAttribute('aria-pressed',String(!!p.requested));
-    put('pit-call',(touch?'':pad?'↓  ':'I  ')+(p.requested?'取消进站':touch?'进站':'预约进站'));
+    put('pit-call',(touch?'':pad?'↓  ':'I  ')+(p.requested?touch?'取消':'取消进站':touch?'进站':'预约进站'));
+    pc.setAttribute('aria-label',p.requested?'取消进站':'预约进站');
     put('pit-cycle',(touch?'':pad?'↑  ':'T  ')+label);
     $('pit-cycle').dataset.compound=p.next;
     $('pit-cycle').setAttribute('aria-label','下次换胎 · '+label);

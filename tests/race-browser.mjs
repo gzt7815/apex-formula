@@ -128,8 +128,12 @@ try{
   assert.equal(await m.getAttribute('#road','data-renderer'),'plan');
   await m.tap('#pit-call');await m.tap('#pit-cycle');
   assert.equal(await m.getAttribute('#pit-call','aria-pressed'),'true');
-  for(const [width,height] of [[844,390],[740,360],[667,375],[390,844],[320,664]]){
+  for(const [width,height] of [[844,390],[740,360],[667,375],[568,320],[511,310],[390,844],[320,664]]){
     await m.setViewportSize({width,height});
+    if(width>=511&&width<=715){
+      const pit=await m.locator('#race-pits').boundingBox();
+      assert.ok(pit.y>=height*.58,'small landscape pit group below sightline');
+    }
     await separate(m,['#timing','.tools','#race-lights','#race-pits','#dash','#touch-systems','#touch-steer','.pedal[data-input=KeyW]','.pedal[data-input=KeyS]']);
   }
   await m.tap('#pause');await m.waitForSelector('#race-board');

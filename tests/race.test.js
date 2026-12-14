@@ -117,6 +117,21 @@ test('发车和冲线 · 反向跨线不加圈，落后一圈的车在领跑车�
   assert.equal(r.order[0],front);
 });
 
+test('实时差距在相邻计时点之间插值，出站圈不计对手最佳成绩',()=>{
+  const g=new RaceSession('standard',venue('spa'),garage[0],{size:4,grid:'front'});
+  const r=g.race,[a,b,c]=r.cars;
+  a.distance=160;r.elapsed=3;r.crossed(a,159,DT);
+  a.distance=176;r.elapsed=4;r.crossed(a,175,DT);
+  r.elapsed=5;b.distance=172;c.distance=168;
+  assert.equal(r.liveInterval(a,b),1.25);
+  assert.equal(r.liveInterval(a,c),1.5);
+  a.pit={};a.distance=r.length;r.elapsed=130;r.crossed(a,a.distance-.05,DT);
+  a.pit=null;a.distance=r.length*2;r.elapsed=260;r.crossed(a,a.distance-.05,DT);
+  assert.equal(a.best,null);
+  a.distance=r.length*3;r.elapsed=370;r.crossed(a,a.distance-.05,DT);
+  assert.equal(a.best,110);
+});
+
 test('同点计时和碰撞 · 前车挡路时改线，两车并排不作追尾',()=>{
   const g=new RaceSession('standard',venue('monza'),garage[0],{size:4,grid:'front'});
   const r=g.race,p=r.player,c=r.cars[0];

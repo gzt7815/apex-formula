@@ -314,7 +314,8 @@ export class RaceTraffic {
     if(old>=end||d<end)return;
     const t=this.elapsed-dt*(d-end)/(d-old);
     c.completed++;c.last=t-c.lapStart;c.lapStart=t;
-    if(!c.pit)c.best=Math.min(c.best??Infinity,c.last);
+    if(!c.pit&&!c.outLap)c.best=Math.min(c.best??Infinity,c.last);
+    c.outLap=!!c.pit;
     if(c.completed>=this.opts.laps && !this.winner)this.winner=c;
     if(this.winner&&c.finished==null)c.finished=t;
   }
@@ -458,6 +459,20 @@ export class RaceTraffic {
       (a.finished!=null&&b.finished!=null?a.finished-b.finished:b.distance-a.distance)||a.grid-b.grid);
     for(let i=0;i<this.order.length;i++)this.order[i].order=i+1;
     if(this.elapsed>0&&this.player.order<before)this.passes+=before-this.player.order;
+  }
+  // Compare the trailing car's current station to the time the leading
+  // car passed it, instead of comparing two different, stale timing gates.
+  liveInterval(a,b) {
+    if(!a||!b||a.distance-b.distance>=this.length)return null;
+    if(b.finished!=null||a.distance<=b.distance)return this.interval(a,b);
+    const k=Math.floor(b.distance/16),n=a.times.length;
+    const i=((k%n)+n)%n,j=(i+1)%n;
+    if(a.stamps[i]!==k)return null;
+    const from=a.times[i],reached=a.stamps[j]===k+1;
+    const to=reached?a.times[j]:a.finished??this.elapsed;
+    const span=reached?16:a.distance-16*k;
+    const at=from+(to-from)*unit((b.distance-16*k)/Math.max(span,.001));
+    return Math.max(0,this.elapsed-at);
   }
   interval(a,b) {
     if(!a||!b)return null;

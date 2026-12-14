@@ -173,6 +173,22 @@
     right:var(--right)
   }
 }
+/* Between the right pedal and the dashboard the lane remains visible,
+   even with the entry countdown open on a small landscape phone. */
+@media(min-width:511px) and (max-width:715px) and (orientation:landscape){
+  #hud[data-touch][data-race]{
+    --pit-edge:calc(var(--right) + max(clamp(70px,21vw,111px),2*var(--key) + var(--gap)) + var(--gap))
+  }
+  #hud[data-touch][data-race] #race-pits{
+    bottom:var(--base);right:var(--pit-edge);width:113px;padding:4px;gap:3px
+  }
+  #hud[data-touch][data-race][data-camera] #dash{
+    width:132px;left:min(50%,calc(100vw - var(--pit-edge) - 184px))
+  }
+  #hud[data-touch][data-race] #pit-fuel{display:none}
+  #hud[data-touch][data-race] #pit-actions button{min-width:0;padding:0 2px;font-size:11px;height:44px}
+  #hud[data-touch][data-race] #pit-radio{font-size:10px}
+}
 @media(max-width:375px){
   #hud[data-touch][data-race] #time{display:none}
   #hud[data-touch][data-race] #race-interval{display:none}
