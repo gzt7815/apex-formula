@@ -3,7 +3,7 @@ import {CAR,clamp,unit} from './spec.js';
 
 const attack=Object.freeze({lateral:1.01,braking:1.27,smoothing:19,preview:.26,blend:.55,span:.43,understeer:.03});
 const reserve=Object.freeze({...attack,lateral:.88,braking:1.12,understeer:.021});
-export const paceSettings=vehicle=>vehicle.custom?reserve:attack;
+export const paceSettings=vehicle=>vehicle.modifiedChassis||vehicle.fuel>40?reserve:attack;
 
 // Build a closed-loop velocity envelope from the drivable line, in metres.
 // The centre-line fallback for a novice who misses an apex is inappropriate

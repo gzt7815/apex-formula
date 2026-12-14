@@ -30,6 +30,22 @@ test('原厂值无损往返，六车各预设都改变实际气动力或机械�
   assert.equal(aero.size,6);
 });
 
+test('轻油软胎和长距离设置进入同一台车的质量、抓地与重开状态',()=>{
+  const base=garage[0],t=venue('spa');
+  const fast=prepareCar(base,planFor(base,'qualifying'));
+  const race=prepareCar(base,{compound:2,fuel:62});
+  const a=new DrivingSession('manual',t,fast),b=new DrivingSession('manual',t,race);
+  assert.equal(a.state.mass,808);
+  assert.equal(b.state.mass,862);
+  assert.equal(a.state.compound,'soft');
+  assert.equal(b.state.compound,'hard');
+  assert.ok(a.state.wheels[0].tireGrip>b.state.wheels[0].tireGrip);
+  a.step({throttle:1});a.restart();
+  assert.equal(a.state.fuel,8);
+  assert.equal(a.state.compound,'soft');
+  assert.equal(fast.modifiedChassis,false);
+});
+
 test('调校随车和赛道读取，坏数据独立回退，重启与恢复不改变调校',()=>{
   const store=new Map();
   const db={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)};

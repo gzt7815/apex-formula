@@ -1,9 +1,9 @@
-import { groups,fields,presets,baseline,planFor,prepareCar,loadTune,saveTune } from '../src/setup.js';
+import { groups,fields,presets,baseline,planFor,prepareCar,loadTune,saveTune,compoundLabel } from '../src/setup.js';
 
 const $=id=>document.getElementById(id);
 const same=(a,b)=>Object.keys(a).every(k=>a[k]===b[k]);
 const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
-const format=(k,v)=>v.toFixed(fields[k][3]===.01?2:fields[k][3]===.1?1:0)+fields[k][5];
+const format=(k,v)=>k==='compound'?compoundLabel(v):v.toFixed(fields[k][3]===.01?2:fields[k][3]===.1?1:0)+fields[k][5];
 const keyFor=(car,track)=>car.id+'/'+track.id;
 
 export function setupDesk(apply){
@@ -71,7 +71,10 @@ export function setupDesk(apply){
   for(const [id,p] of Object.entries(presets)){
     const b=document.createElement('button');
     b.dataset.setup=id;b.textContent=p.name;
-    b.onclick=()=>{current=planFor(selected,id);update();};
+    b.onclick=()=>{
+      current=planFor(selected,id);
+      if(id==='qualifying')display(groups.find(g=>g.id==='stint'));else update();
+    };
     $('tune-presets').append(b);
   }
   $('tune-undo').onclick=()=>{current={...starting};update();};

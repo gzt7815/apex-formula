@@ -5,6 +5,7 @@ import {FormulaCar} from '../src/vehicle.js';
 import {garage} from '../src/garage.js';
 import {lineSteering} from '../src/instructor.js';
 import {paceSettings} from '../src/pace.js';
+import {prepareCar,planFor} from '../src/setup.js';
 import {paceCurve,pacePedals,demandAt} from '../src/pace.js';
 import {DT} from '../src/spec.js';
 
@@ -26,6 +27,7 @@ function straight(){
     if(s.speed*3.6>=checkpoints[0])acceleration[checkpoints.shift()]=[s.time,s.distance];
   }
   report('straight',{acceleration,kph:s.speed*3.6,power:power*.001,ice:ice*.001,gear:s.gear});
+  assert.ok(ice>550000&&ice<560000&&power<=ice+120001);
   car.reset(300/3.6);
   let peak=0;
   while(car.state.speed>100/3.6 && car.state.time<10){
@@ -117,10 +119,15 @@ straight();
 stint('instructor',null,garage[0],7,track);
 for(const car of garage.slice(1))stint(car.id,null,car,3,track);
 const base=paceSettings(garage[0]);
-for(const compound of ['soft','medium','hard'])
-  stint(compound,base,{...garage[0],compound,fuel:8},2,track);
-for(const deploy of [58,65,70,75,80,88,95])stint('k'+deploy,{...base,deploy},garage[0],2,track);
-for(const [lateral,braking,understeer] of [
-  [1.04,1.31,.032],[1.06,1.31,.036],[1.08,1.31,.04],[1.09,1.33,.038],
-  [1.04,1.39,.032],[1.04,1.47,.032],[1.01,1.5,.032]
-])stint([lateral,braking,understeer].join('/'),{...base,lateral,braking,understeer},garage[0],2,track);
+const qualifying=prepareCar(garage[0],planFor(garage[0],'qualifying'));
+stint('qualifying',null,qualifying,3,track);
+for(const compound of ['medium','hard'])stint(compound,null,{...garage[0],compound,fuel:8},2,track);
+for(const name of ['speed','grip','stable','kerbs'])
+  stint(name,null,prepareCar(garage[0],planFor(garage[0],name)),2,track);
+for(const [lateral,braking,understeer,span] of [
+  [1.01,1.27,.026,.35],[1.02,1.32,.028,.33],[1.02,1.35,.032,.34],
+  [1.025,1.3,.026,.36],[1.035,1.3,.031,.35],[1.045,1.28,.032,.32],
+  [1.035,1.36,.035,.34],[1.04,1.4,.035,.31]
+])for(const car of [garage[0],qualifying])
+  stint([car.compound??'medium',lateral,braking,understeer,span].join('/'),
+    {...base,lateral,braking,understeer,span},car,2,track);

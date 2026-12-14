@@ -3,15 +3,21 @@ import { setupFor,clamp } from './spec.js';
 // UI units are mm, degrees or percentages. The physics engine always receives
 // metres and dimensionless factors, plus brake bias as a separate fraction.
 // Ranges deliberately leave room above and below the factory configurations.
+const compounds=['soft','medium','hard'];
+export const tyreName={soft:'软胎',medium:'中性胎',hard:'硬胎'};
+export const compoundLabel=index=>tyreName[compounds[index]];
 export const groups=[
   {id:'aero',name:'空气动力',note:'高速弯推头，先试着提高前翼。直道尾速不足，再少量降低两翼。',keys:['frontWing','rearWing','rideFront','rideRear']},
   {id:'brakes',name:'制动与差速器',note:'降挡时车尾不稳，先减小发动机制动。每趟只改一项，比较同一弯。',keys:['bias','brakePressure','engineBrake','diffCoast','diffPower']},
   {id:'suspension',name:'悬架与车轮',note:'碰路肩跳动明显，先试软一点的弹簧。高速触底时要留意离地间隙。',keys:['spring','damping','rollFront','camberFront','camberRear']},
-  {id:'alignment',name:'前束与冷却',note:'前束改变左右轮的初始指向。散热设置影响持续高负荷时的温度。',keys:['toeFront','toeRear','radiator']}
+  {id:'alignment',name:'前束与冷却',note:'前束改变左右轮的初始指向。散热设置影响持续高负荷时的温度。',keys:['toeFront','toeRear','radiator']},
+  {id:'stint',name:'轮胎与燃油',note:'轻油软胎适合短距离冲刺。起步圈跑完，第二圈再比飞驰圈速。燃油不足时需要重新起跑。',keys:['compound','fuel']}
 ];
 
 // [label, minimum, maximum, step, multiplier, suffix, higher setting]
 export const fields={
+  compound:['干地轮胎',0,2,1,1,'','软胎抓地强但磨损快，硬胎适合长距离'],
+  fuel:['起步燃油',6,90,1,1,' kg','少带油能减轻车重，也会缩短续航'],
   frontWing:['前翼负载',74,130,1,100,'%','增加前轮下压力，也增加阻力'],
   rearWing:['尾翼负载',70,138,1,100,'%','后轴更稳，直道阻力更大'],
   rideFront:['前离地间隙',28,48,1,1000,' mm','更不易触底，车底气流会改变'],
@@ -32,6 +38,7 @@ export const fields={
 };
 export const presets={
   stock:{name:'原厂',changes:{}},
+  qualifying:{name:'轻油软胎',changes:{compound:-1,fuel:-16}},
   speed:{name:'长直道',changes:{frontWing:-9,rearWing:-14,diffCoast:5}},
   grip:{name:'连续弯',changes:{frontWing:11,rearWing:12,damping:4}},
   stable:{name:'稳入弯',changes:{bias:1,engineBrake:-15,brakePressure:-3,diffCoast:10,rearWing:5}},
@@ -42,7 +49,7 @@ const quantize=(k,value)=>{
   return Number((lo+Math.round((clamp(value,lo,hi)-lo)/step)*step).toFixed(3));
 };
 export function baseline(car){
-  const base={...setupFor(car.setup),bias:car.bias};
+  const base={...setupFor(car.setup),bias:car.bias,compound:1,fuel:24};
   return Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,quantize(k,base[k]*f[4])]));
 }
 export function planFor(car,preset='stock'){
@@ -76,7 +83,7 @@ export function saveTune(car,track,values,storage){
 }
 export function prepareCar(car,values){
   const base=baseline(car);
-  const {bias,...tune}=sanitize(car,values);
+  const {bias,fuel,compound,...tune}=sanitize(car,values);
   const setup={...car.setup};
   let changed=bias!==base.bias;
   for(const [k,v] of Object.entries(tune)){
@@ -84,8 +91,8 @@ export function prepareCar(car,values){
     changed=true;
     setup[k]=v/fields[k][4];
   }
-  if(!changed)return car;
-  return {...car,custom:true,bias:bias/100,setup:setupFor(setup),
+  if(!changed && fuel===base.fuel && compound===base.compound)return car;
+  return {...car,custom:true,modifiedChassis:changed,fuel,compound:compounds[compound],bias:bias/100,setup:setupFor(setup),
     wing:car.wing+(tune.rearWing-base.rearWing)*.006,
     nose:(car.nose??1)+(tune.frontWing-base.frontWing)*.0025};
 }

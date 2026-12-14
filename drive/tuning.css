@@ -8,7 +8,7 @@
 #tune-groups span{color:var(--team);font:700 13px Raj,system-ui}
 #tune-note{font:500 14px/1.65 system-ui;color:#b3c2d1;padding:13px 0;margin:14px 0 0;border-top:1px solid var(--hair)}
 #tune-note[data-warn=true]{color:#ffb689}
-#tune-presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-bottom:5px}
+#tune-presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-bottom:5px}
 #tune-presets button{padding:8px 5px;text-align:center;font-size:.95em}
 #tune-fields{gap:0}
 #tune-fields label{display:grid;grid-template-columns:minmax(182px,1.22fr) minmax(80px,1fr) minmax(83px,auto);gap:20px;align-items:center;padding:clamp(8px,1.45vh,18px) 2px;border-bottom:1px solid var(--hair)}
@@ -43,7 +43,7 @@
  #tune-layout{grid-template-columns:minmax(0,1fr);gap:8px}
  #tune-note{margin:8px 0 0;border:0;padding:0;font-size:12px}
  #tune-count{margin:0 0 8px;font-size:13px}
- #tune-groups{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #tune-groups{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
  #tune-groups button{padding:7px;font-size:12px}
  #tune-presets button{font-size:12px;min-height:35px}
  #tune-layout #tune-actions button{font-size:13px;padding:7px 10px;min-height:41px;gap:10px}
@@ -51,7 +51,7 @@
 @media(max-width:570px){
  #tune-groups{grid-template-columns:1fr 1fr}
  #tune-groups button{min-height:34px}
- #tune-presets{gap:4px;margin:0}
+ #tune-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
  #tune-presets button{font-size:11px;padding:5px 1px}
  #tune-fields label{grid-template-columns:1fr auto;gap:2px 9px;align-items:start;padding:7px 0 2px}
  #tune-fields input{grid-column:1/-1;grid-row:2;height:28px}

@@ -73,6 +73,9 @@ try {
       assert.match(await page.textContent('#tune-status'),/已保存/);
       await page.click('#tune-open');
       assert.equal(await page.inputValue('#setup-frontWing'),lower);
+      await page.click('[data-setup=qualifying]');
+      assert.equal(await page.inputValue('#setup-fuel'),'8');
+      assert.equal(await page.getAttribute('#setup-compound','aria-valuetext'),'软胎');
       await page.click('[data-setup=stock]');
       await page.click('#tune-save');
       assert.match(await page.textContent('#tune-type'),/原厂/);

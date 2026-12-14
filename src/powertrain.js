@@ -135,7 +135,11 @@ export function powertrain(s, controls, aids) {
     ? Math.min(.00045, supply) : 0;
   s.engineDerate = (1 - .55 * unit((s.engineTemp - 115) / 29)) * (1 - s.damage.engine);
   const available = Math.min(C.power - K_WATTS, (supply - idle) * FUEL_J_PER_KG * ICE_EFF);
-  const ice = Math.min(410, available / crank) * throttle * s.engineDerate * reduction;
+  // Keep the launch torque. Above 7600 rpm allow the turbo engine to
+  // reach its fuel-flow ceiling (~552 kW) before the normal upshift.
+  // Previously a flat 410 Nm capped it near 524 kW even at 12200 rpm.
+  const torqueLimit = 410 + 67 * unit((s.rpm - 7600) / 2800);
+  const ice = Math.min(torqueLimit, available / crank) * throttle * s.engineDerate * reduction;
   const map = deployment(s, controls, aids.ers);
   const energy = s.charge * STORE;
   const allowance = Math.min(energy, OUT_PER_LAP - s.ersOut);
