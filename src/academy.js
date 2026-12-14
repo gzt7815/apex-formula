@@ -115,7 +115,7 @@ export class AcademyRun {
       this.stage=t.up>=2?'已经达标':'升挡时机';
       this.cue=t.up>=2?'保持路线，活用你刚找到的升挡节奏。':
         s.rpm>=CAR.shiftRPM-640?'现在升一挡。拨一次，等下一次转速爬升。':'油门保持。等转速灯接近点亮，再升一挡。';
-      this.metric=t.up+' / 2 次有效升挡';
+      this.metric=t.up>2?'升挡达标 · '+t.up+' 次':t.up+' / 2 次有效升挡';
     } else if(id==='fast'||id==='esses') {
       if(inside(first)&&steering*first.side>.065)t.steer1+=dt;
       if(inside(second)&&steering*second.side>.065)t.steer2+=dt;
@@ -137,7 +137,7 @@ export class AcademyRun {
       this.cue=station>=first.start?'松掉重刹，过两个反向弯。出弯再加油。':
         t.brakeTime>.2?'保持制动，车速落下后分次拨低挡。':
         until>5?'距刹车点 '+until+' m，车身保持正直。':'先踩刹车，再逐级降挡。';
-      this.metric=t.down+' / 2 次有效降挡';
+      this.metric=t.down>=2?'降挡达标 · '+t.down+' 次':t.down+' / 2 次有效降挡';
     } else if(id==='lap'||id==='race') {
       this.stage=id==='race'?'四车竞速':'完整飞驰圈';
       this.cue=id==='race'?'刹车前和前车留好距离。并排时各留一条车道。':'提前看下一个刹车点。保持四轮不要全部越过白线。';

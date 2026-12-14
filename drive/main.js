@@ -12,6 +12,8 @@ import { soundEngine } from './sound.js';
 import { nextChallenge } from '../src/academy.js';
 import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { mountLessonUI } from './coach.js';
+import { liveTip } from '../src/coach-data.js';
+import { coachRun,showReview } from './review.js';
 
 const $=id=>document.getElementById(id);
 const write=(id,value)=>{if($(id).textContent!==String(value)) $(id).textContent=value;};
@@ -54,7 +56,7 @@ function instruments(session,input) {
     $('bindings').innerHTML=pairs.map(([a,t])=>'<kbd>'+a+'</kbd>'+t).join(' ');
     write('keyHelp',pairs.map(([a,t])=>a+' '+t).join('　')+'\n'+
       k.reset+' 复位　'+k.gear+' 换挡模式　'+k.drs+' 开翼　'+k.boost+' 超车\n'+
-      k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停'+(input.active?'\n十字键 选择　'+k.go+' 确认　'+k.back+' 返回':''));
+      k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停'+(input.active?'\n左摇杆 / 十字键 选择　'+k.go+' 确认　'+k.back+' 返回':''));
     for(const [id,action] of Object.entries({sound:'audio',camera:'camera',recover:'reset',pause:'pause'})){
       const el=$(id);
       el.title=el.getAttribute('aria-label')+' '+k[action];
@@ -198,6 +200,13 @@ function start(input,config){
   let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
   let padNeedsNeutral=!!config.handoff;
   let academyDemo=null;
+  const benchmark=coachRun(session);
+  let lastReview=null,demoRate=1;
+  function cycleSpeed(){
+    demoRate=demoRate===1?.5:demoRate===.5?.25:1;
+    write('demo-speed',demoRate+'×');
+  }
+  $('demo-speed').onclick=cycleSpeed;
   const watchedKey='apex.academy.demo.'+config.challenge?.id;
   const contextNotice=document.createElement('p');
   contextNotice.id='graphics-recovery';
@@ -232,7 +241,8 @@ function start(input,config){
       if(sound)audio.unlock();
       dirty=true;
     }
-    $('resume').blur();
+    if(on && input.active)$('resume').focus({preventScroll:true});
+    else $('resume').blur();
     hud.update();
   }
   $('pause').onclick=()=>pause(true);
@@ -286,7 +296,13 @@ function start(input,config){
     for(const el of $('hud').children)if(el!==overlay)el.inert=open;
   }
   function resetTraining(){
-    trainingReport=null;lastSteer=0;padNeedsNeutral=true;
+    trainingReport=null;lastSteer=0;
+    // A skipped demo should only lock out inputs already held at handover.
+    const p=input.poll();
+    padNeedsNeutral=!!(p.steer||p.throttle||p.brake||p.overtake||p.drs||p.upshift||p.downshift);
+    write('review-stars','');write('review-course','');
+    $('review-data').hidden=true;
+    $('review-loading').hidden=false;
     setResult(false);
     session.restart();dirty=true;
     hud.message('',0);
@@ -314,6 +330,7 @@ function start(input,config){
     $('academy-demo').dataset.state='playing';
     $('academy-demo-replay').hidden=true;
     write('academy-demo-try','跳过示范');
+    $('demo-speed').hidden=false;
     hud.update();
     updateTraining();
   }
@@ -349,7 +366,7 @@ function start(input,config){
     write('academy-screen-title',run.challenge.name);
     write('academy-screen-stage',run.stage);
     write('academy-metric',session.started?run.metric:padNeedsNeutral?'松开扳机并回中':key.gas+' 开始');
-    let cue=run.cue;
+    let cue=liveTip(session,key)||run.cue;
     if(run.challenge.id==='upshift') cue=cue.replace('现在升一挡','按 '+key.up+' 升一挡');
     if(run.challenge.id==='brake') cue=cue.replace('先踩刹车','先按 '+key.brake+' 制动')
       .replace('分次拨低挡','分次按 '+key.down+' 降挡');
@@ -367,6 +384,8 @@ function start(input,config){
       $('academy-distance').value=mark.progress;
       if(mark.done && !academyDemo.finished){
         academyDemo.finished=true;
+        if(mark.ok)benchmark.remember();
+        $('demo-speed').hidden=true;
         $('academy-demo').dataset.state='done';
         $('academy-demo-replay').hidden=false;
         write('academy-demo-try','自己开一遍');
@@ -385,6 +404,11 @@ function start(input,config){
     $('academy-next').hidden=!report.ok||!nextLesson;
     write('academy-result-title',report.ok?'练习通过':'本次未通过');
     write('academy-result-copy',(report.ok?report.reason+' · '+stamp(report.elapsed):report.reason));
+    $('academy-result').scrollTop=0;
+    benchmark.get().then(ref=>{
+      if(trainingReport!==report)return;
+      lastReview=showReview(session,ref,lastReview);
+    });
     if(report.ok){
       try {
         const storage='apex.academy.'+run.challenge.id;
@@ -439,6 +463,7 @@ function start(input,config){
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
     if(paused) return;
     if(academyDemo){
+      if(e.code==='KeyV' && !e.repeat)cycleSpeed();
       if(driveKeys.includes(e.code) && !(e.code==='Space'&&e.target.tagName==='BUTTON'))e.preventDefault();
       if(!e.repeat)$({KeyC:'camera',KeyM:'sound',KeyR:'recover'}[e.code])?.click();
       return;
@@ -477,21 +502,35 @@ function start(input,config){
   function advance() {
     if(document.hidden || view.lost?.()) return;
     const pad=input.poll();
-    if(trainingReport){if(input.active)input.navigate($('academy-result'),$('academy-retry'),()=>home(config.challenge?.id));return;}
+    if(trainingReport){
+      if(input.active){
+        if(input.press(4)||input.press(5)){
+          const c=$('trace-cursor');
+          c.value=Number(c.value)+(input.press(4)?-1:1)*Math.max(1,Math.round(c.max/60));
+          c.oninput?.();
+        }else input.navigate($('academy-result'),$('academy-retry'),()=>home(config.challenge?.id));
+      }
+      return;
+    }
     if(input.press(9)){pause(!paused,false);return;}
     if(paused){
       if(input.active) input.navigate($('menu'),$('resume'),()=>pause(false,false));
       return;
     }
     if(academyDemo){
-      if(input.active&&(input.press(0)||input.press(1))){takeAcademyWheel();return;}
+      if(input.active){
+        const demo=academyDemo;
+        input.navigate($('academy-demo'),$('academy-demo-try'),()=>takeAcademyWheel());
+        if(demo!==academyDemo)return;
+      }
+      if(input.press(3))cycleSpeed();
       if(input.press(2))$('camera').click();
       if(input.press(14))$('sound').click();
       if(academyDemo.finished)return;
       const now=performance.now();
       const seconds=lastSample?Math.min(.1,(now-lastSample)/1000):0;
       lastSample=now;
-      clock.advance(seconds,()=>{
+      clock.advance(seconds*demoRate,()=>{
         const demoInput=academyDemoControls(session);
         lastSteer=demoInput.axis??demoInput.steer??0;
         return demoInput;

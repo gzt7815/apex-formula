@@ -63,7 +63,14 @@ async function finishFollow(phone){
     });
     await new Promise(r=>setTimeout(r,130));
   }
-  await phone.waitForSelector('#academy-result',{timeout:4500});
+  try {await phone.waitForSelector('#academy-result',{timeout:4500});}
+  catch(e){console.error('Follow state:',await phone.locator('#hud').innerText(),errors);throw e;}
+  await phone.waitForSelector('#review-data');
+  await phone.locator('[data-channel="gear"]').click();
+  assert.match(await phone.textContent('#trace-own'),/挡/);
+  assert.match(await phone.textContent('#trace-other'),/挡/);
+  assert.match(await phone.textContent('#review-stars'),/★/);
+  assert.ok(await phone.locator('#academy-result').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   assert.match(await phone.textContent('#academy-result-title'),/练习通过/);
 }
 try {
@@ -184,6 +191,17 @@ try {
   const demo=await trainingPage({fallback:true});
   await choose(demo,'classic-drs','controls',true);
   await demo.waitForSelector('#academy-demo[data-state="playing"]');
+  await demo.locator('#demo-speed').click();
+  assert.equal(await demo.textContent('#demo-speed'),'0.5×');
+  await demo.keyboard.press('v');
+  assert.equal(await demo.textContent('#demo-speed'),'0.25×');
+  await demo.keyboard.press('v');
+  for(const [width,height] of [[390,844],[736,375],[1000,690]]){
+    await demo.setViewportSize({width,height});
+    assert.ok(await demo.locator('#academy-demo button:visible').evaluateAll(bs=>bs.every(b=>
+      b.scrollHeight<=b.clientHeight+1 && b.scrollWidth<=b.clientWidth+1 &&
+      b.getBoundingClientRect().right<=b.closest('aside').getBoundingClientRect().right)));
+  }
   await demo.waitForFunction(()=>document.querySelector('#academy-distance').value>.05,{},{timeout:9000});
   assert.match(await demo.textContent('#academy-demo-state'),/不计成绩/);
   await demo.waitForSelector('#academy-demo[data-state="done"]',{timeout:22000});

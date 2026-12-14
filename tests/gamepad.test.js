@@ -49,6 +49,19 @@ test('手柄 · 两支扳机独立保留模拟量，并支持自定义响应曲�
   });
 });
 
+test('手柄 · 菜单与可视化保留左右摇杆、扳机原始量和肩键状态，断开时清空',()=>{
+  const driver=new GamepadDriver();
+  const p=pad({axes:[.45,-.88,.2,.73],rt:.35,lt:.5,lb:1});
+  const controls=driver.read(p);
+  assert.ok(Math.abs(controls.steer)<.45);
+  assert.deepEqual(driver.visual,{x:.45,y:-.88,rx:.2,ry:.73,lt:.5,rt:.35,buttons:16});
+  assert.equal(driver.fresh,true);
+  assert.equal(driver.read(p).downshift,false);
+  assert.equal(driver.fresh,false);
+  driver.read(null);
+  assert.equal(driver.visual,null);
+});
+
 test('手柄 · 换挡只在按下时触发，按住、临界抖动或双肩键冲突均不重复触发', () => {
   const driver = new GamepadDriver();
   driver.read(pad());

@@ -6,6 +6,7 @@ import {venues,venue} from '../src/venues.js';
 import {FormulaCar} from '../src/vehicle.js';
 import {challengeFor,challenges,groups} from '../src/academy.js';
 import {lessons,lessonNotes} from '../src/instructor.js';
+import {techniqueTargets} from '../src/coach-data.js';
 
 export const guides={full:'全程',corners:'仅弯道',off:'关闭'};
 export const cycle=(obj,key)=>{
@@ -169,6 +170,7 @@ export function lobby(input,start) {
     $('academy-venue').textContent=layout.name+'  ·  '+(item.tag??(item.manual?'手动拨挡':'滚动出发'));
     $('academy-name').textContent=item.name;
     $('academy-goal').textContent=item.skill;
+    $('academy-criteria').textContent=techniqueTargets(item);
     for(const b of $('academy-lessons').children)b.setAttribute('aria-pressed',String(b.dataset.challenge===item.id));
   }
   function completed(item){
@@ -182,7 +184,10 @@ export function lobby(input,start) {
     const items=challenges.filter(v=>v.group===value);
     $('academy-group-note').textContent=g.subtitle+' · 已通过 '+items.filter(completed).length+' / '+items.length;
     for(const item of items){
-      const b=button('academy-lessons',item.name+(completed(item)?'<span aria-label="已通过">✓</span>':''),()=>selectChallenge(item));
+      let score=0;
+      try{score=Number(localStorage.getItem('apex.medals.'+item.id));}catch{}
+      const badge=score>=1&&score<=3?'★'.repeat(score):'✓';
+      const b=button('academy-lessons',item.name+(completed(item)?'<span aria-label="已通过">'+badge+'</span>':''),()=>selectChallenge(item));
       b.dataset.challenge=item.id;
     }
     selectChallenge(items.includes(selection)?selection:items[0]);
@@ -205,9 +210,9 @@ export function lobby(input,start) {
   $('gallery').onclick=()=>{location.hash='showroom';};
   input.change=()=>{
     const k=input.keys;
-    $('device').textContent=input.active?'手柄已接管':'键盘 / 触控';
+    $('device').textContent=input.driver.unsupported?'手柄未映射 · 请切到 XInput':input.active?'手柄已接管':'键盘 / 触控';
     $('goKey').textContent=k.go+'　→';
-    $('homeHelp').textContent=input.active?'十字键 选择　'+k.go+' 确认　'+k.pause+' 开始驾驶':'Tab 选择　Enter 确认　Esc 暂停';
+    $('homeHelp').textContent=input.active?'左摇杆 / 十字键 选择　'+k.go+' 确认　'+k.pause+' 开始驾驶':'Tab 选择　Enter 确认　Esc 暂停';
   };
   input.change();
   setup();active('tracks',trackIndex);chooseCar(carIndex);

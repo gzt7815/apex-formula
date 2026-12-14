@@ -10,12 +10,13 @@ try {
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
     await page.addInitScript(()=>{
-      let polls=0,value=-1,connected=true;
+      let polls=0,value=-1,connected=true,x=0,y=0;
+      window.stick=(a,b)=>{x=a;y=b;return polls;};
       window.fakePad=(key)=>{value=key;connected=key!==-2;return polls;};
       window.samples=()=>polls;
       Object.defineProperty(navigator,'getGamepads',{value:()=>{
         polls++;
-        return connected?[{connected:true,index:0,id:'Xbox Standard',mapping:'standard',axes:[0,0],
+        return connected?[{connected:true,index:0,id:'Xbox Standard',mapping:'standard',axes:[x,y],
           buttons:Array.from({length:17},(_,i)=>({value:i===value?1:0}))}]:[];
       }});
     });
@@ -26,6 +27,27 @@ try {
     const press=async key=>{await sample(key);await sample(-1);};
     await openSite(page);
     await page.waitForSelector('#home');
+    if(i===1){
+      const stick=async(x,y)=>{
+        const n=await page.evaluate(([a,b])=>window.stick(a,b),[x,y]);
+        await page.waitForFunction(old=>window.samples()>=old+2,n);
+      };
+      await stick(0,-.84);
+      await stick(0,0);
+      assert.equal(await page.getAttribute('body','data-controller'),'pad');
+      assert.ok(await page.evaluate(()=>document.querySelector('#home').contains(document.activeElement)));
+      await page.locator('#cars button').first().focus();
+      await stick(.89,0);await stick(0,0);
+      assert.equal(await page.locator('#cars button').nth(1).evaluate(el=>el===document.activeElement),true);
+      await press(0);
+      assert.equal(await page.locator('#cars button').nth(1).getAttribute('aria-pressed'),'true');
+      await page.locator('#academy-open').focus();
+      await press(0);
+      await page.waitForSelector('#academy-portal');
+      await press(1);
+      await page.waitForSelector('#academy-portal',{state:'hidden'});
+      console.log('CONTROL vertical-only activation, horizontal stick selection, A confirm and B return');
+    }
     await page.locator('#cars button').nth(i%3).click();
     await page.locator('#tracks button').nth(i).click();
     await page.click('#levelChoice');

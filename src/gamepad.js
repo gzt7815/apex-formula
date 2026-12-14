@@ -7,6 +7,7 @@ function usable(pad) {
     && pad.axes?.length > 0 && pad.buttons?.length > RT;
 }
 
+const axis=value=>Number.isFinite(value)?Math.min(1,Math.max(-1,value)):0;
 function strength(button) {
   const value = button?.value ?? (button?.pressed ? 1 : 0);
   return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
@@ -41,6 +42,9 @@ export class GamepadDriver {
   buttons=0;
   edges=0;
   model='';
+  visual=null;
+  fresh=false;
+  unsupported=false;
 
   constructor({
     steerDeadzone = 0.05, triggerDeadzone = 0.01,
@@ -53,7 +57,9 @@ export class GamepadDriver {
 
   /** A null sample clears all inputs. A held paddle must be released on reconnect. */
   read(pad) {
+    this.fresh=false;
     if (!usable(pad)) {
+      this.visual=null;
       this.buttons=this.edges=0;
       this.model='';
       this.#index = this.#id = undefined;
@@ -71,6 +77,12 @@ export class GamepadDriver {
       if(strength(pad.buttons[i])>.54) buttons|=1<<i;
     this.edges=same?buttons & ~this.buttons:0;
     this.buttons=buttons;
+    this.fresh=!same;
+    const v=this.visual??={};
+    v.buttons=buttons;
+    v.x=axis(pad.axes[0]);v.y=axis(pad.axes[1]);
+    v.rx=axis(pad.axes[2]);v.ry=axis(pad.axes[3]);
+    v.lt=strength(pad.buttons[LT]);v.rt=strength(pad.buttons[RT]);
     // Separate make/break thresholds prevent a noisy shoulder button from double shifting.
     const up = strength(pad.buttons[RB]) >= (same && this.#up ? 0.35 : 0.55);
     const down = strength(pad.buttons[LB]) >= (same && this.#down ? 0.35 : 0.55);
@@ -133,6 +145,7 @@ export class GamepadDriver {
       if (error.name !== 'SecurityError') throw error;
       return this.read(null);
     }
+    this.unsupported=pads.some(p=>p?.connected!==false&&!!p&&!usable(p))&&!pads.some(usable);
     const slot = index ?? this.#index;
     return this.read(slot == null ? pads.find(usable) : pads[slot]);
   }
