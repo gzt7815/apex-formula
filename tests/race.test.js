@@ -158,7 +158,8 @@ test('被套圈车在直道让行，刹车辅助只对同一路径上的前车�
   Object.assign(c,{distance:199,offset:0,speed:49});
   r.plan(c);
   assert.equal(c.yieldTo,p);
-  assert.ok(Math.abs(c.line)>1.1);
+  assert.ok(c.yieldSide*(c.line-p.offset)>2.6);
+  assert.ok(c.yieldSide*(c.line-r.lineAt(c.distance+c.speed*.2))>3.1);
   p.distance=r.length+223;r.plan(c);
   assert.equal(c.yieldTo,null);
   const ref=r.lineAt.bind(r);

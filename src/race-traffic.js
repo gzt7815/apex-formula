@@ -196,10 +196,10 @@ export class RaceTraffic {
     const laneAt=d=>this.lineAt(d)+playerLane;
     const clear=side*(c.offset-laneAt(c.distance));
     if(clear<3||side*(c.line-laneAt(c.distance+Math.max(2,c.speed*.2)))<2.8)return 0;
-    const preview=clamp((gap+9)*Math.max(c.speed,12)/Math.max(8,p.speed-c.speed),36,145);
+    const preview=clamp((gap+14)*Math.max(c.speed,12)/Math.max(7,p.speed-c.speed),54,196);
     for(let ds=0;ds<preview;ds+=16){
       const d=c.distance+ds;
-      if(this.track.halfWidth(d)-1.33-side*laneAt(d)<3.15)return 0;
+      if(this.track.halfWidth(d)-1.35-side*laneAt(d)<3.42)return 0;
     }
     return across;
   }
@@ -218,7 +218,7 @@ export class RaceTraffic {
     const onGrid=1-smoothStep(d-c.start,13,93);
     goal=lerp(goal,c.initial,onGrid);
     let front=null,headway=135,min=-room,max=room;
-    let lapping=null,blueGap=135;
+    let lapping=null,blueGap=135,backOut=Infinity;
     let leftClear=true,rightClear=true,avoid=null,nearest=Infinity;
     for(const o of this.entries){
       if(o===c || o.finished!=null || o.pit && Math.abs(o.offset)>room+3 ||
@@ -241,6 +241,28 @@ export class RaceTraffic {
         // Once alongside, protect the other lane until the rear axle clears it.
         if(across>1.12)max=Math.min(max,o.offset-2.55);
         else if(across< -1.12)min=Math.max(min,o.offset+2.55);
+      }
+      // In an overlap the outside lane can disappear before the next
+      // apex. Watch the approaching axle, not only the centre at this tick.
+      if(o.player&&!o.pit&&o.speed>8&&gap>-14&&gap<16&&Math.abs(across)>1.28){
+        const side=-Math.sign(across);
+        const offset=o.offset-this.lineAt(o.distance);
+        const heading=Math.sin(o.heading-o.roadHeading);
+        const forecast=t=>{
+          const path=this.lineAt(o.distance+o.speed*t);
+          const direct=o.offset+clamp(heading*o.speed*t,-3.4,3.4);
+          return Math.abs(offset)<1.6?lerp(path+offset,direct,.23):direct;
+        };
+        const margin=2.72+Math.min(.42,1.6*Math.abs(heading));
+        const parallel=forecast(.23)+side*margin;
+        if(side>0)min=Math.max(min,Math.min(room,parallel));
+        else max=Math.min(max,Math.max(-room,parallel));
+        if(gap>-7&&gap<12 && room-side*forecast(.68)<margin+.42){
+          // Lift while the passing car is still alongside. Use the normal
+          // acceleration/braking limits, never move either car to another lane.
+          const deficit=Math.max(0,9-gap);
+          if(gap>=0||v<o.speed+2)backOut=Math.min(backOut,Math.max(5,o.speed-1.4*deficit));
+        }
       }
       if(gap>-12&&gap<18) {
         if(across>1&&across<4.86)leftClear=false;
@@ -314,7 +336,11 @@ export class RaceTraffic {
     if(c.yieldTo&&!avoid){
       const side=c.yieldSide;
       const left=station(c.distance-c.yieldTo.distance,this.length);
-      const targetLane=clamp(this.lineAt(d+look)+side*4.45,-room,room);
+      // A driver using the middle of the straight also needs a real
+      // corridor. Moving four metres off the ideal line can land on them.
+      const other=c.yieldTo;
+      const edge=Math.max(2.68,side*this.lineAt(d+look)+4.45,side*other.offset+3.38);
+      const targetLane=side*Math.min(room,edge);
       const overlapping=left<13&&left> -11;
       const enough=side*(targetLane-this.lineAt(d+look))>3.2;
       if(enough||overlapping){
@@ -323,7 +349,16 @@ export class RaceTraffic {
           const parallel=c.yieldTo.offset+side*3.1;
           if(side*(parallel-goal)>0)goal=parallel;
         }
-        if(left>0&&left<98&&Math.abs(point.curvature)<.0048)target*=.90;
+        if(left>0&&left<98&&Math.abs(point.curvature)<.0048)target*=.89;
+        if(left<25&&left>-9&&side*(c.offset-other.offset)>2.58){
+          let closes=false;
+          for(const t of [.32,.64,1,1.42]){
+            const at=other.distance+other.speed*t;
+            if(this.track.halfWidth(at)-1.36-side*this.lineAt(at)<3.24){closes=true;break;}
+          }
+          const dv=closes?clamp((left+10)*.97,3,18):clamp((left+9)*.48,2,9);
+          target=Math.min(target,Math.max(6,other.speed-dv));
+        }
       }
       c.attack=0;
     }
@@ -347,7 +382,7 @@ export class RaceTraffic {
     c.evading=avoid&&nearest>0&&nearest<14&&Math.abs(avoid.offset-c.offset)<2.66;
     c.line=clamp(goal,-room,room);
     c.curve=point.curvature;
-    c.velocity=target;
+    c.velocity=Math.min(target,backOut);
   }
 
   move(c,dt) {
@@ -533,6 +568,7 @@ export class RaceTraffic {
     const old=p.previousDistance??p.start;
     p.speed=s.speed;p.distance=game.distance;p.offset=road.offset;
     p.heading=s.heading;p.roadHeading=road.heading;
+    p.braking=s.brake>.04;
     p.x=s.x;p.y=s.y;p.z=road.z;p.d=road.d;p.k=road.k;
     p.wear=tyreWear(s);p.fuel=s.fuel;p.compound=s.compound;
     if(dt>0&&p.distance>old)this.crossed(p,old,dt);
