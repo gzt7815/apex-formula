@@ -391,7 +391,9 @@ export class RaceTraffic {
       const skew=Math.abs(Math.sin(s.heading-p.heading));
       const half=2.042+1.5*skew;
       if(Math.abs(along)*span>=5.33 || Math.abs(across)>half || Math.abs(c.z-p.z)>2){
-        c.contact=false;
+        // A separation impulse places the cars only millimetres apart.
+        // Rearm sound, penalties and alerts only after a real gap opens.
+        if(Math.abs(along)*span>5.96||Math.abs(across)>half+.32||Math.abs(c.z-p.z)>2.25)c.contact=false;
         continue;
       }
       const forward=along>=0,closing=(s.speed-c.speed)*(forward?1:-1);

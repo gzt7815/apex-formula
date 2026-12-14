@@ -655,8 +655,11 @@ function start(input,config){
       return;
     }
     if(session.race){
-      if(input.press(12))$('pit-cycle').click();
-      if(input.press(13))$('pit-call').click();
+      // Some browsers first expose the controller on this very press.
+      // Accept it on the grid, never arm a pit on a reconnect at speed.
+      const first=driver.fresh&&session.race.phase==='grid'?driver.buttons:0;
+      if(input.press(12)||(first&(1<<12)))$('pit-cycle').click();
+      if(input.press(13)||(first&(1<<13)))$('pit-call').click();
     }else if(input.press(12)&&!academyDemo?.finished)flipPad();
     if(academyDemo){
       if(input.active){
