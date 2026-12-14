@@ -179,23 +179,45 @@ try {
   console.log('正式站 · 九种横竖屏的油门和刹车尺寸达标，触控键与仪表不重叠');
   for(const id of ['#chart','#prompt','#call','#rev','.paddle','#sound'])
     assert.equal(await page.locator(id).first().isVisible(),false,id);
+  // Keep one sensor stream running. After rotating the viewport, allow the
+  // renderer to present a fresh level view before moving away from centre.
+  await page.evaluate(()=>{
+    window.phoneGamma=0;window.neutralSamples=0;
+    window.phoneSignal=setInterval(()=>{
+      dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:60,gamma:window.phoneGamma}));
+      if(document.getElementById('hud').dataset.tilt==='active'&&window.phoneGamma===0)
+        window.neutralSamples++;
+    },30);
+  });
   await page.tap('#tilt');
-  const turn=gamma=>page.evaluate(g=>{
-    clearInterval(window.phoneSignal);
-    const send=()=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:60,gamma:g}));
-    window.phoneSignal=setInterval(send,30);send();
-  },gamma);
-  await turn(0);
   await page.waitForSelector('#hud[data-tilt=active]');
   assert.equal(await page.isVisible('#touch-steer'),false);
-  const gas=page.locator('[data-input=KeyW]'),upright=await gas.boundingBox();
-  await turn(-25);
-  await page.waitForFunction(()=>window.cameraRoll>.19&&window.cameraRoll<.29);
-  assert.deepEqual(await gas.boundingBox(),upright);
-  await turn(25);
-  await page.waitForFunction(()=>window.cameraRoll<-.19&&window.cameraRoll>-.29);
+  const expectRoll=async direction=>{
+    try{
+      await page.waitForFunction(d=>{
+        const roll=window.cameraRoll;
+        return document.getElementById('hud').dataset.tilt==='active'&&Number.isFinite(roll)&&
+          (d===0?Math.abs(roll)<.01:roll*d>.19&&roll*d<.29);
+      },direction);
+    }finally{
+      console.log('WebGL tilt',direction,await page.evaluate(()=>({
+        roll:window.cameraRoll,tilt:document.getElementById('hud').dataset.tilt,
+        orientation:screen.orientation.angle,renderer:document.getElementById('road').dataset.renderer
+      })));
+    }
+  };
+  await page.waitForFunction(()=>window.neutralSamples>=3);
+  await page.evaluate(()=>{window.cameraRoll=NaN;});
   await page.tap('#tilt');
-  await page.waitForFunction(()=>Math.abs(window.cameraRoll)<.01);
+  await expectRoll(0);
+  const gas=page.locator('[data-input=KeyW]'),upright=await gas.boundingBox();
+  for(const direction of [1,-1]){
+    await page.evaluate(d=>{window.phoneGamma=-25*d;},direction);
+    await expectRoll(direction);
+    assert.deepEqual(await gas.boundingBox(),upright);
+  }
+  await page.tap('#tilt');
+  await expectRoll(0);
   await page.evaluate(()=>clearInterval(window.phoneSignal));
   await page.tap('#pause');
   await page.tap('#tilt-mode');
