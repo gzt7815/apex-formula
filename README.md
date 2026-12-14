@@ -82,8 +82,13 @@
 | 分站 | 标定依据 | 游戏内地形及参照物 |
 | --- | --- | --- |
 | 上海 | [赛道宽度](https://auto.sina.com.cn/news/2003-06-06/38463.shtml)、[FIA 纵坡](https://www.fia.com/sites/default/files/media_kit_-_chinese_gp.pdf#page=14)、[组合路肩](https://www.fia.com/system/files/decision-document/2025_chinese_grand_prix_-_race_directors_event_notes_v2.pdf#page=7) | 高差约 7.4 米，T2 坡顶、T12–13 逐渐变化的倾斜弯道、跨线廊桥、[灯笼式主看台与荷叶顶侧看台](https://english.jiading.gov.cn/2013-07/12/c_709347.htm) |
-| 蒙扎 | [赛道宽度](https://www.monzanet.it/en/circuit/)、[赛道官方弯道介绍](https://www.monzanet.it/tracciato-pista-monza/) | 高差约 12.8 米，Lesmo 到 Ascari 之间的低点、旧高速环线下穿段、公园阔叶林和三色看台 |
+| 蒙扎 | [赛道宽度](https://www.monzanet.it/en/circuit/)、[赛道官方弯道介绍](https://www.monzanet.it/tracciato-pista-monza/) | 高差约 12.8 米，Lesmo 到 Ascari 之间的低点、旧高速环线下穿段、公园阔叶林、[悬挑领奖台和玻璃包厢](https://www.monzanet.it/en/evento/monza-circuit-experience-5-2/2025-12-13/)、[看台分布](https://www.monzanet.it/wp-content/uploads/2025/05/GP_F1_2025_LISTINO_PREZZI_05_12-1.pdf) |
 | 红牛环 | [赛道官方坡度](https://www.redbullring.com/en/events-tickets/formula-1/formula-1-circuit/)、[FIA 赛道资料](https://api.fia.com/sites/default/files/spg2024_0060_f1_mediakit_2024_eng_a4_300dpi_240625_view_tisc_0.pdf#page=3) | 沿用 4.318 公里布局，高差约 65 米，T3 前爬坡、T4 反向横坡、山坡针叶林、[钢牛和翼形屋顶](https://www.redbullring.com/en/history/) |
+| 斯帕 | [耐力赛看台和山顶看台](https://www.spa-francorchamps.be/en/news/325_the-endurance-grandstand-and-terraces-are-open-to-the-public)、[三号弯铺装区](https://www.spa-francorchamps.be/en/news/248_workingprogress)、[比赛照片](https://www.raceteq.com/articles/2025/07/2025-belgian-f1-gp-gallery) | La Source 下坡段看台与维修区、Raidillon 山顶看台、红黄路肩和左侧沥青缓冲区。铺装区越线同样影响有效圈 |
+| 银石 | [分站图](https://www.silverstone.co.uk/sites/default/files/pdf/British%20Grand%20Prix%202025%20Map.pdf)、[Wing 大楼](https://www.silverstone.co.uk/news/silverstones-75-year-journey-f1-1950-vs-2025)、[酒店连桥](https://www.silverstone.co.uk/news/silverstone-bridges-gap-connect-trackside-hotel-international-conference-and-exhibition-centre) | 主直道多折屋顶、80 米跨线廊桥和酒店、平缓的远景 |
+| 英特拉格斯 | [赛事看台分区](https://f1saopaulo.com.br/en/stands/)、[旗帜](https://f1saopaulo.com.br/en/noticias/for-the-world-to-see-interlagos-raises-the-flags-of-sao-paulo-and-brazil-in-f1/) | 左侧车库、塞纳 S 弯和上坡段看台、城市轮廓 |
+
+发车格、车库和看台沿赛道分段落地。天空、山脊、城市剪影、建筑和观众均为游戏内生成。路面保留沿参考走线绘制的旧胎迹和固定日照产生的阴影。旧胎迹只作视觉提示，当圈抓地力由物理系统另行计算。
 
 - [FIA 蒙扎赛前资料](https://www.fia.com/sites/default/files/2017_italian_preview.pdf#page=1)记录了 4、8、11 号弯的吸能模块。
 - [FIA 奥地利赛前资料](https://www.fia.com/sites/default/files/2017_austrian_preview.pdf#page=1)记录了 4、7、8 号弯的轮胎墙。按 [2024 年赛道调整说明](https://www.fia.com/news/f1-ringing-changes-how-fia-finding-limit-red-bull-ring-thanks-key-circuit-updates)，9、10 号弯出口左侧路肩后接 2.5 米砂石带，1、3、4、6 号弯也缩短了白线到砂石的距离。

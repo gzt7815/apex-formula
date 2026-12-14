@@ -1,28 +1,18 @@
 import {Color,Vector3} from 'three';
-import {protection} from '../src/barriers.js';
+import {standBase,terraceGroups} from '../src/trackside.js';
 import {title,texture} from '../model/parts/studio.js';
 import {seated} from './landscape.js';
 
 const tau=Math.PI*2,white='#f6f5ec',red='#ed353a',steel='#a6b4bf',navy='#182945';
 const sites={
-  shanghai:{name:'SHANGHAI',accent:'#d52b35',flag:[red,red,red],
-    stands:[[309,437,1],[4332,4588,1],[4760,4888,1],[4944,5120,-1]]},
-  monza:{name:'MONZA',accent:'#008e60',flag:['#008650',white,red],
-    stands:[[430,606,1],[1772,1852,-1],[3470,3614,-1],[4640,4816,1],[5290,5514,1]]},
-  spielberg:{name:'SPIELBERG',accent:'#285cb6',flag:[red,white,red],
-    stands:[[425,825,1],[1180,1276,1],[2010,2106,1],[3790,3918,1]]},
-  // Signage palettes only. The new layouts share the generic paddock until
-  // their venue-specific buildings and locations have been surveyed.
+  shanghai:{name:'SHANGHAI',accent:'#d52b35',flag:[red,red,red]},
+  monza:{name:'MONZA',accent:'#008e60',flag:['#008650',white,red]},
+  spielberg:{name:'SPIELBERG',accent:'#285cb6',flag:[red,white,red]},
   silverstone:{name:'SILVERSTONE',accent:'#3377cd',flag:['#2357a1',white,red]},
   spa:{name:'SPA-FRANCORCHAMPS',accent:'#efc652',flag:['#131719','#f0d343',red]},
   interlagos:{name:'INTERLAGOS',accent:'#3aa65e',flag:['#249550','#efc542','#305caf']},
 };
 export const livery=id=>sites[id]?.accent??'#ff641b';
-export function occupied(id,d,s){
-  return sites[id]?.stands?.some(([a,b,side])=>s===side && d>a-10 && d<b+10)
-    || (id==='spielberg' && s<0 && d<765)
-    || (id==='monza' && Math.abs(d-3240)<26);
-}
 export function gantry(id){
   const site=sites[id]??{name:(id||'APEX').toUpperCase(),accent:livery(id),flag:[navy,white,navy]};
   return texture(2048,256,(g,w,h)=>{
@@ -41,10 +31,10 @@ export function gantry(id){
 
 // Approximate placements in metres along the game route. Map into the
 // local road frame once so even inclined sections share a single draw call.
-export function landmarks(scene,track,Batch,solid,loc,rng,fans) {
+export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial) {
   const site=sites[track.id];
-  if(!site?.stands)return;
-  const b=new Batch();
+  if(!site)return;
+  let b=new Batch();
   function frame(d){
     const q=track.at(d);
     const point=(x,y,z)=>loc(q,y,z,x);
@@ -73,44 +63,62 @@ export function landmarks(scene,track,Batch,solid,loc,rng,fans) {
     }
     return {point,face,box,tube};
   }
-  // Raked terraces, coloured seating, spectators and local flags.
-  for(const [start,end,side] of site.stands)for(let d=start+8;d<end;d+=16) {
-    const {point,face,box,tube}=frame(d);
-    const setback=Math.max(...[-9,0,9].map(x=>protection(track,d+x,side).width))+4;
-    const y=v=>side*(setback+v);
-    const p=track.at(d,y(12)),other=track.project(p.x,p.y);
-    if(Math.abs(other.offset)<protection(track,other.d,Math.sign(other.offset)).width+6) continue;
-    box(0,y(5),-6,16,10,8,'#75818c');
-    for(let j=0;j<11;j++){
-      const z=2+j*.56,offset=y(j*.9);
-      box(0,offset,1.8,16,.93,z-1.55,j%3?site.accent:navy);
-      for(let x=-7.3;x<7.4;x+=.69) {
-        if(rng()<.19)continue;
-        seated(fans,(u,h)=>point(x+u,offset,z+.25+h),rng);
+  // Keep each stand and its crowd in a local bounding volume. The camera
+  // and the much smaller mirrors can cull all the other corners at once.
+  for(const {start,side,kind,rows} of terraceGroups(track)){
+    const fans=new Batch();
+    for(const {d,setback} of rows){
+      const {point,face,box,tube}=frame(d);
+      const y=v=>side*(setback+v);
+      box(0,y(5),-6,16,10,8,'#75818c');
+      for(let j=0;j<11;j++){
+        const z=2+j*.56,offset=y(j*.9);
+        box(0,offset,1.8,16,.93,z-1.55,j%3?site.accent:navy);
+        for(let x=-7.3;x<7.4;x+=.69) {
+          if(rng()<.19)continue;
+          seated(fans,(u,h)=>point(x+u,offset,z+.25+h),rng);
+        }
+      }
+      const high=track.id==='shanghai',open=kind==='terrace' || track.id==='spielberg' && start<1000;
+      const roof=high?13:open?8:kind==='raidillon'?14:11;
+      for(const x of [-7,7]) {
+        box(x,y(9),0,.23,.28,roof,steel);
+        if(!open)tube([x,y(9),8],[x,y(.2),roof],.14,.085,white,4);
+      }
+      if(high) {
+        // Radial membrane roofs on the auxiliary stands.
+        const ring=(i,r,z)=>[r*Math.cos(i*tau/22),y(5+r*Math.sin(i*tau/22)),z+.45*Math.cos(i*tau/11)];
+        tube([0,y(5),0],[0,y(5),15],.31,.18,steel);
+        for(let i=0;i<22;i++)face(ring(i,.15,15),ring(i+1,.15,15),ring(i+1,8.8,12),ring(i,8.8,12),i%2?white:'#d5dae1');
+      }else if(!open) {
+        box(0,y(4.7),roof,16.1,12,.35,white);
+        box(0,y(-1.35),roof-.22,16,.16,.5,site.accent);
+        if(kind==='raidillon'||kind==='endurance'){
+          const upper=kind==='raidillon';
+          if(upper){
+            box(0,y(6.25),8.86,16,6.2,.38,steel);
+            box(0,y(6.25),9.24,16,6.15,3.75,'#344859');
+            for(let i=-7;i<8;i+=2)box(i,y(3.1),9.32,.115,.22,3.65,steel);
+          }
+          for(let i=-8;i<8;i+=4){
+            tube([i,y(-1.2),roof],[i+2,y(-1.2),roof-.84],.089,.089,steel,4);
+            tube([i+2,y(-1.2),roof-.84],[i+4,y(-1.2),roof],.089,.089,steel,4);
+          }
+          box(0,y(-1.24),roof-.9,16,.19,.15,navy);
+        }
+      }
+      if((d-start)%48===8 && track.id!=='interlagos' && track.id!=='silverstone') {
+        box(-7,y(9),roof,.08,.08,5,white);
+        for(let i=0;i<3;i++) {
+          if(track.id==='monza'||track.id==='spa')box(-6.45+1.1*i,y(9),roof+3,1.1,.07,2,site.flag[side>0?2-i:i]);
+          else box(-5.4,y(9),roof+3+.67*i,3.2,.07,.67,site.flag[i]);
+        }
+        if(high)box(-6.43,y(8.95),roof+4.15,.5,.13,.5,'#ffdc50');
       }
     }
-    const high=track.id==='shanghai',open=track.id==='spielberg' && start<1000,roof=high?13:open?8:11;
-    for(const x of [-7,7]) {
-      box(x,y(9),0,.23,.28,roof,steel);
-      if(!open)tube([x,y(9),8],[x,y(.2),roof],.14,.085,white,4);
-    }
-    if(high) {
-      // Radial membrane roofs on the auxiliary stands.
-      const ring=(i,r,z)=>[r*Math.cos(i*tau/22),y(5+r*Math.sin(i*tau/22)),z+.45*Math.cos(i*tau/11)];
-      tube([0,y(5),0],[0,y(5),15],.31,.18,steel);
-      for(let i=0;i<22;i++)face(ring(i,.15,15),ring(i+1,.15,15),ring(i+1,8.8,12),ring(i,8.8,12),i%2?white:'#d5dae1');
-    }else if(track.id==='monza' || start>1000) {
-      box(0,y(4.7),roof,16.1,12,.35,white);
-      box(0,y(-1.35),roof-.22,16,.16,.5,site.accent);
-    }
-    if((d-start)%48===8) {
-      box(-7,y(9),roof,.08,.08,5,white);
-      for(let i=0;i<3;i++) {
-        if(track.id==='monza')box(-6.45+1.1*i,y(9),roof+3,1.1,.07,2,site.flag[i]);
-        else box(-5.4,y(9),roof+3+.67*i,3.2,.07,.67,site.flag[i]);
-      }
-      if(high)box(-6.43,y(8.95),roof+4.15,.5,.13,.5,'#ffdc50');
-    }
+    fans.mesh(scene,spectatorMaterial);
+    b.mesh(scene,solid);
+    b=new Batch();
   }
 
   if(track.id==='shanghai') {
@@ -214,6 +222,83 @@ export function landmarks(scene,track,Batch,solid,loc,rng,fans) {
     }
     limb([4,0,10.7],[7,.4,13],.24,.09);
     limb([7,.4,13],[8,1,12.1],.09,.28);
+  }
+  if(track.id==='spa'){
+    // The old downhill pit lane between La Source and Eau Rouge. Follow
+    // the grade with short bays so the far end cannot float above the dip.
+    for(let d=522;d<890;d+=16){
+      const setback=standBase(track,d,-1);
+      if(!setback)continue;
+      const {box,face}=frame(d),y=-setback;
+      box(0,y-2.9,-4,16,8.4,9,'#8e999c');
+      box(0,y+1.4,.04,15.42,.17,3.42,'#293342');
+      box(0,y+1.4,3.57,16,.43,.59,'#db3730');
+      for(let x=-7.5;x<8;x+=4)box(x,y+1.52,0,.38,.29,4,white);
+      box(0,y-2,4.86,16,10.4,.32,white);
+      for(let x=-7.2;x<8;x+=1.6)box(x,y+2.75,5.11,.08,.09,1.07,steel);
+      box(0,y+2.75,6.12,16,.08,.09,navy);
+      if(d%32===10){
+        box(0,y-2,5.21,14,5.19,1.92,'#456076');
+        face([-7.5,y-5,7.08],[7.5,y-5,7.08],[7.5,y+2,7.42],[-7.5,y+2,7.42],white);
+      }
+    }
+  }
+
+  if(track.id==='silverstone'){
+    // Articulated roof of the Wing beside the Hamilton Straight.
+    // Asymmetric folds and exposed steel ties share the garage station.
+    const knots=[[-40,12.2],[15,15.6],[36,12.8],[87,17.8],[108,13.1],[153,19.5],[174,12.4]];
+    const p=(x,y,z)=>loc(track.at(x),y,z);
+    const quad=(a,c,d,e,tint)=>b.quad(p(...a),p(...c),p(...d),p(...e),tint);
+    for(let j=1;j<knots.length;j++){
+      const [a,h]=knots[j-1],[c,k]=knots[j];
+      const count=Math.ceil((c-a)/3.4);
+      const vertex=(i,y,s,t=0)=>[a+(c-a)*i/count,y,h+(k-h)*i/count+s+t];
+      for(let i=0;i<count;i++){
+        const u=(y,z)=>vertex(i,y,z),v=(y,z)=>vertex(i+1,y,z);
+        quad(u(-32,2),v(-32,2),v(-12,.2),u(-12,.2),j%2?'#a3b4c2':white);
+        quad(u(-12,.2),v(-12,.2),v(-12,-.39),u(-12,-.39),'#cad2da');
+        quad(u(-12,-.39),v(-12,-.39),v(-14.8,-.83),u(-14.8,-.83),'#2f3a46');
+        const A=u(-14.8,-.83),B=v(-14.8,-.83);
+        quad([A[0],-14.8,10.3],[B[0],-14.8,10.3],B,A,i%2?'#405d74':'#4c6b84');
+        quad([A[0],-14.72,10.3],[A[0]+.12,-14.72,10.3],[A[0]+.12,-14.72,A[2]],A,steel);
+        if(i%2===0){
+          const {tube}=frame(A[0]);
+          tube([0,-14.8,9.8],[0,-12,A[2]+.6],.13,.1,steel,5);
+        }
+      }
+    }
+    // Glass link across the straight to the hotel. Eighty metres end to end.
+    const {box,tube}=frame(108);
+    box(0,0,11.36,5,80,.62,'#72828e');
+    box(0,0,12,4.45,80,3.75,'#354c62');
+    box(0,0,15.77,5.3,80,.42,white);
+    for(let y=-40;y<40;y+=2.5){
+      box(-2.26,y+1.2,12,.17,2.35,3.64,y%5?'#496b83':'#4c718c');
+      tube([-2.46,y,12],[-2.46,y+2.5,15.8],.095,.095,'#839aad',5);
+    }
+    for(const y of [-17,17])box(0,y,0,1.2,1.2,11.5,steel);
+    box(0,37,-2,84,14,21,'#838a90');
+    for(let k=0;k<5;k++){
+      box(0,29.75,4+k*3,84,.6,2.6,'#374b59');
+      box(0,29.4,4+k*3,84,1,.22,white);
+      for(let x=-41;x<42;x+=4)box(x,29.35,4+k*3,.19,.5,2.95,steel);
+    }
+  }
+
+  if(track.id==='interlagos'){
+    // Flags high on the outside of the uphill approach.
+    const {tube,face}=frame(182);
+    tube([0,-31,-6],[0,-31,23.2],.25,.083,steel,9);
+    const flag=(u,v,t=0)=>[-u*9.4,-30.8+1.05*Math.sin(7*u)*u+t,22.95-5.85*v-.51*u];
+    for(let i=0;i<24;i++){
+      const a=i/24,c=(i+1)/24;
+      face(flag(a,0),flag(c,0),flag(c,1),flag(a,1),'#168954');
+      const gap=x=>Math.abs(x-.5)*.88+.068;
+      face(flag(a,gap(a),.036),flag(c,gap(c),.036),flag(c,1-gap(c),.036),flag(a,1-gap(a),.036),'#efd655');
+      const disc=x=>flag(.5+.126*Math.cos(x*tau),.5+.2*Math.sin(x*tau),.095);
+      face(flag(.5,.5,.095),disc(a),disc(c),flag(.5,.5,.095),'#164991');
+    }
   }
   b.mesh(scene,solid);
 }

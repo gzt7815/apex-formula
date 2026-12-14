@@ -78,6 +78,7 @@ export function roadLight(track,line){
     shade(starter-1.15,8.57,3.76,-25,16,'#68778a');
     shade(starter-1.6,8.57,.18,-25,16,'#8598af');
     shade(starter-2,5,1.8,-2.6,2.6,'#79899e');
+    if(track.id==='silverstone')shade(105.4,16.2,5.3,-40,40,'#758596');
     if(track.id==='monza'){
       shade(84,10,5.6,-30,16,'#707e90');
       shade(69,6,8.6,-17,-3,'#788798');

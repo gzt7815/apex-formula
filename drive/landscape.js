@@ -4,7 +4,8 @@ import {unit} from '../src/spec.js';
 // Seated figures share an alpha-tested sheet. Render them on the actual
 // terraces to keep parallax and aisles visible from the driver's seat.
 export function spectators(id,random) {
-  const local={shanghai:'#df343a',monza:'#e42b32',spielberg:'#eb7027'}[id]??'#ff7c36';
+  const local={shanghai:'#df343a',monza:'#e42b32',spielberg:'#eb7027',spa:'#f49a2a',
+    interlagos:'#fed144',silverstone:'#466991'}[id]??'#ff7c36';
   const palettes=[local,'#243453','#5594c3','#e7e6de',local,'#171f2c','#f4be29','#79949e'];
   return texture(2048,256,g=>{
     const oval=(x,y,a,b,color)=>{

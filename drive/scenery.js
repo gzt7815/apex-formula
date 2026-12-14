@@ -7,7 +7,8 @@ import { foliage, ground, spectators } from './landscape.js';
 import { panorama } from './horizon.js';
 import { paddock } from './paddock.js';
 import { landscapeFloor, shoulderLimit } from '../src/terrain.js';
-import { landmarks, livery, occupied } from './landmarks.js';
+import { landmarks, livery } from './landmarks.js';
+import { occupied } from '../src/trackside.js';
 
 const tau=Math.PI*2;
 const ink='#15202d',orange='#ff641b',white='#f4f5ef';
@@ -344,7 +345,8 @@ export function buildScenery(scene,track,route) {
         const kerb=track.kerbSpec(midpoint,side);
         if(kerb) {
           const width=kerb.width,top=kerb.rise*(1-kerb.rib);
-          const col=track.id==='monza'?['#dd2926',white,'#008357'][i%3]:i%2?'#e82f27':white;
+          const col=track.id==='monza'?['#dd2926',white,'#008357'][i%3]:
+            i%2?'#e82f27':track.id==='spa'?'#fbd049':white;
           band(paintwork,0,width/6,.008,col,1,top);
           band(paintwork,width/6,width*.62,top,col);
           band(paintwork,width*.62,width*.84,top,kerb.second?'#f2bf35':col,1,top+(kerb.second||0));
@@ -366,7 +368,15 @@ export function buildScenery(scene,track,route) {
           target.quad(loc(q,side*left,-.011),loc(q,side*w,-.011),
             loc(r,side*v,-.011),loc(r,side*right,-.011),
             grit?'#f4dcb6':paved?'#d9dce2':turf,Math.max(.1,(w+v-left-right)/8),(i+1)/4,0,i/4);
-          if(paved && left+.18<w && right+.18<v)
+          if(runoff.raidillon) {
+            const a=2.16;
+            band(paintwork,kerb?.width??0,a,.01,'#1d8667');
+            for(let j=0;j<3;j++) {
+              const l=Math.min(w-edge,a+j*1.8);
+              band(paintwork,l,Math.min(w-edge,a+(j+1)*1.8),.014,
+                ['#df3026','#edbe3a','#313640'][j],1,.014,Math.min(v-next,a+(j+1)*1.8));
+            }
+          }else if(paved && left+.18<w && right+.18<v)
             paintwork.quad(loc(q,side*left),loc(q,side*(left+.18)),
               loc(r,side*(right+.18)),loc(r,side*right),track.id==='monza'?'#f4c439':white);
         }
@@ -435,7 +445,8 @@ export function buildScenery(scene,track,route) {
   }
   const fans=new Batch();
   paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc);
-  landmarks(scene,track,Batch,solid,loc,randomSource(3737),fans);
-  fans.mesh(scene,mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true}));
+  const crowd=mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true});
+  fans.mesh(scene,crowd);
+  landmarks(scene,track,Batch,solid,loc,randomSource(3737),crowd);
   return {sky,updateWalls:deflect(chunks,track),sunlight:light.finish()};
 }

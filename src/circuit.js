@@ -193,6 +193,7 @@ export class Circuit {
   apron(distance,side=0) {
     const d=wrap(distance,this.length);
     const edge=this.halfWidth(d),kerb=this.kerbSpec(d,side);
+    if(this.id==='spa' && side===1 && this.runoff(d,side).raidillon)return edge+2.16;
     if(kerb) return edge+kerb.width+(this.gravelStrip(d,side)?0:.77);
     return edge+(Math.min(d,this.length-d)<210?.78:0);
   }
@@ -202,6 +203,13 @@ export class Circuit {
     if(!this.line) return {start:GRAVEL,material:'gravel'};
     const step=this.length/Math.ceil(this.length/2);
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
+    // The enlarged tarmac on the left of Raidillon has painted stripes.
+    // Its station limits are estimates. Keep the original white-line limits.
+    if(this.id==='spa' && side===1) {
+      const raidillon=this.turns[2];
+      if(d>=raidillon.start-14 && d<=raidillon.end+31)
+        return {start:this.halfWidth(d)+2.16,material:'asphalt',raidillon:true};
+    }
     for(const t of this.turns){
       if(side===t.side || d<t.start-34 || d>t.end+64)continue;
       if(this.id==='monza' && (t.label==='01' || t.label==='04')){

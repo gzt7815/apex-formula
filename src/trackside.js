@@ -1,0 +1,46 @@
+import {protection} from './barriers.js';
+
+// Approximate venue landmarks, measured along our in-game route from the
+// control line, not survey or ticketing coordinates. Positive is driver's left.
+export const stands={
+  shanghai:[[309,437,1],[4332,4588,1],[4760,4888,1],[4944,5120,-1]],
+  monza:[[430,606,1],[1772,1852,-1],[3470,3614,-1],[4640,4816,1],[5290,5514,1]],
+  spielberg:[[425,825,1],[1180,1276,1],[2010,2106,1],[3790,3918,1]],
+  spa:[[262,390,1],[508,700,1,'terrace'],[700,940,1,'endurance'],
+    [1145,1273,1,'raidillon'],[2326,2438,1],[3810,3970,-1,'terrace'],[6680,6760,-1]],
+  silverstone:[[230,374,1],[787,915,1],[1868,1980,-1],[2195,2355,1],
+    [2900,3076,1],[3605,3749,-1],[3855,3983,-1],[4950,5094,1],[5506,5666,1]],
+  interlagos:[[170,298,-1],[298,394,-1],[472,584,-1],[790,918,-1],
+    [1110,1334,-1,'terrace'],[3870,4046,-1,'terrace'],[4080,4144,-1]]
+};
+
+export function occupied(id,d,side) {
+  return stands[id]?.some(([a,b,s])=>s===side && d>a-10 && d<b+10)
+    || (id==='spielberg' && side<0 && d<765)
+    || (id==='spa' && side<0 && d>485 && d<1005)
+    || (id==='monza' && Math.abs(d-3240)<26);
+}
+
+// Use the footprint of each module, including the cantilever and the
+// supporting columns. A grandstand on one bend must not cross a nearby bend.
+export function standBase(track,d,side){
+  const y=Math.max(...[-9,0,9].map(x=>protection(track,d+x,side).width))+4;
+  const q=track.at(d);
+  for(const dx of [-8.5,0,8.5])for(const dy of [-1.65,5,11.75]){
+    const s=(y+dy)*side;
+    const p=track.project(q.x+dx*q.c-s*q.s,q.y+dx*q.s+s*q.c);
+    if(Math.abs(p.offset)<protection(track,p.d,Math.sign(p.offset)).width+1)return null;
+  }
+  return y;
+}
+
+export function terraceGroups(track){
+  return (stands[track.id]??[]).map(([start,end,side,kind])=>{
+    const rows=[];
+    for(let d=start+8;d<end;d+=16){
+      const setback=standBase(track,d,side);
+      if(setback)rows.push({d,setback});
+    }
+    return {start,end,side,kind,rows};
+  });
+}
