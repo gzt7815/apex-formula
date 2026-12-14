@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {texture} from '../model/parts/studio.js';
 import {unit} from '../src/spec.js';
+import {skylineSlope} from '../src/relief.js';
 import {sun} from '../src/lighting.js';
 
 const tau=Math.PI*2;
@@ -79,7 +80,8 @@ function skyline(g,w,rng,top,id){
   }
 }
 
-function ranges(g,w,h,id,rng,noise,[rise,relief,trees]) {
+function ranges(g,w,h,track,rng,noise,[rise,relief,trees]) {
+  const id=track.id;
   const city=id==='interlagos'||id==='shanghai';
   for(let layer=0;layer<4;layer++){
     const tops=new Float32Array(w+1);
@@ -88,7 +90,11 @@ function ranges(g,w,h,id,rng,noise,[rise,relief,trees]) {
       const u=x===w?0:x/w;
       let a=0;
       for(let i=0;i<7;i++)a+=(noise(u,layer*19+i*1.6,10*(1<<i))-.5)*1.65**(1-i);
-      tops[x]=base+a*relief*scale;
+      const ridge=skylineSlope(track,u,layer);
+      // The sky cylinder has radius 310 and height 487. Retain only small
+      // procedural tree-line irregularities over the measured bearings.
+      tops[x]=ridge==null?base+a*relief*scale:
+        512-Math.max(-.018,ridge)*1024*310/487+(layer===3?10:0)+a*(trees*.37+.47);
     }
     const haze=g.createLinearGradient(0,base-42,0,542);
     haze.addColorStop(0,['#94afc9','#7797ac','#537889','#416360'][layer]);
@@ -122,7 +128,7 @@ export function panorama(scene,rng,track) {
     }
     g.globalAlpha=1;
     clouds(g,w,noise,profile[3]);
-    ranges(g,w,h,track.id,rng,noise,profile);
+    ranges(g,w,h,track,rng,noise,profile);
   });
   sky.wrapS=T.RepeatWrapping;
   sky.anisotropy=1;

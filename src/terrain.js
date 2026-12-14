@@ -1,3 +1,5 @@
+import {relief} from './relief.js';
+
 // Visual terrain only. Heights are relative to each circuit's timing line,
 // so a fixed negative scenery height is not below every asphalt surface.
 export function landscapeFloor(track) {
@@ -6,7 +8,7 @@ export function landscapeFloor(track) {
   let lowest=Infinity;
   for(const {z,cross,edge} of sections)
     lowest=Math.min(lowest,z-Math.abs(cross)*Math.max(45,edge));
-  return Math.floor(lowest-6);
+  return Math.floor(Math.min(lowest,relief(track)?.low??lowest)-6);
 }
 
 // Do not let a sloping roadside skirt extend farther than the surveyed

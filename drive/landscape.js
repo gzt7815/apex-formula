@@ -1,3 +1,5 @@
+import {Color} from 'three';
+import {relief,sceneryHeight} from '../src/relief.js';
 import {texture} from '../model/parts/studio.js';
 import {unit} from '../src/spec.js';
 
@@ -99,7 +101,8 @@ export function foliage(id,random) {
 // Roadside geometry takes precedence within the paved and braking areas.
 export function ground(scene,track,Batch,material) {
   if(!track.line) return;
-  const mountain=track.id==='spielberg',park=track.id==='monza',step=14;
+  const mountain=track.id==='spielberg',park=track.id==='monza',step=14,site=relief(track);
+  const turf=new Color();
   let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
   const path=[];
   for(let i=0;i<track.length;i+=6){
@@ -109,7 +112,7 @@ export function ground(scene,track,Batch,material) {
   const nx=Math.ceil((c-a+840)/step),ny=Math.ceil((d-b+840)/step);
   a-=420;b-=420;
   const field=Array.from({length:nx*ny},(_,i)=>({
-    x:a+(i%nx)*step,y:b+Math.floor(i/nx)*step,top:Infinity,z:0,weight:0
+    x:a+(i%nx)*step,y:b+Math.floor(i/nx)*step,top:Infinity,near:Infinity,z:0,weight:0
   }));
   for(const p of path){
     const i=Math.floor((p.x-a)/step),j=Math.floor((p.y-b)/step);
@@ -118,17 +121,11 @@ export function ground(scene,track,Batch,material) {
       const r2=dx*dx+dy*dy;
       if(r2>165**2) continue;
       const weight=(1-r2/165**2)**2/(r2+700);
-      point.z+=weight*p.z;point.weight+=weight;
+      point.z+=weight*p.z;point.weight+=weight;point.near=Math.min(point.near,r2);
       if(r2<56**2)point.top=Math.min(point.top,p.z-1.15);
     }
   }
-  for(const f of field) {
-    const wave=Math.cos(f.x/106+f.y/140)+.65*Math.sin(f.y/71)+.23*Math.cos(f.x/41);
-    const height=mountain?32+17*wave:park?2+1.7*wave:-1;
-    const density=unit(f.weight*6500);
-    const h=height*(1-density)+density*(f.weight?f.z/f.weight-1.7:0);
-    f.pt=[f.x,Math.min(f.top,h),-f.y];
-  }
+  for(const f of field)f.pt=[f.x,sceneryHeight(site,f),-f.y];
   // Shared edge vertices keep the same elevation and UV phase. A single
   // circuit-wide mesh would submit the entire terrain even to a small mirror.
   const size=20;
@@ -136,9 +133,22 @@ export function ground(scene,track,Batch,material) {
     const batch=new Batch(),endX=Math.min(x+size,nx-1),endY=Math.min(y+size,ny-1);
     for(let j=y;j<endY;j++)for(let i=x;i<endX;i++){
       const k=i+j*nx,pt=l=>field[k+l].pt;
-      const color=park?'#537044':mountain?['#829953','#92a859','#749249'][Math.floor((i+2*j)/9)%3]:'#8fa962';
-      batch.quad(pt(0),pt(1),pt(nx+1),pt(nx),color,2,2);
+      const grade=((pt(1)[1]-pt(0)[1])*.46+(pt(nx)[1]-pt(0)[1])*.54)/step;
+      const slope=unit(.5-grade*1.35);
+      const color=park?'#537044':mountain?'#8ca052':track.id==='spa'?'#64834a':
+        track.id==='silverstone'?'#97a75c':'#8fa962';
+      turf.set(color).multiplyScalar(.75+slope*.46+.047*Math.sin(i*.7+j*.11));
+      batch.quad(pt(0),pt(1),pt(nx+1),pt(nx),turf,2,2);
     }
     batch.mesh(scene,material);
   }
+  // Sample the submitted triangles, including their diagonal, to sink the
+  // foundations of mapped structures and the base of every tree into ground.
+  return (x,y)=>{
+    const u=(x-a)/step,v=(y-b)/step,i=Math.floor(u),j=Math.floor(v);
+    if(i<0||j<0||i>=nx-1||j>=ny-1)return site.at(x,y);
+    const at=k=>field[i+j*nx+k].pt[1],p=u-i,q=v-j;
+    return p>q?(1-p)*at(0)+(p-q)*at(1)+q*at(nx+1):
+      (1-q)*at(0)+(q-p)*at(nx)+p*at(nx+1);
+  };
 }

@@ -91,7 +91,8 @@ function sampleRoute(config) {
     const u=Math.max(0,d/step),i=Math.floor(u);
     return (arc[i]+(u-i)*(arc[i+1]-arc[i]))*scale;
   };
-  return {line,step,measure};
+  const geo={lon:lon+base.x/mx,lat:lat+base.y/111319,mx,c,s,scale};
+  return {line,step,measure,geo};
 }
 
 // Stay on this stretch's side of the perpendicular bisector of the
@@ -124,7 +125,8 @@ class GrandPrix extends Circuit {
   constructor(config) {
     super();
     Object.assign(this,config);
-    const {line,step,measure}=sampleRoute(config);
+    const {line,step,measure,geo}=sampleRoute(config);
+    this.geo=geo;
     this.line=line;
     this.step=step;
     this.clearance=clearances(line,step);

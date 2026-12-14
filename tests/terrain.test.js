@@ -3,6 +3,33 @@ import assert from 'node:assert/strict';
 import { venue, venues } from '../src/venues.js';
 import { protection } from '../src/barriers.js';
 import { landscapeFloor, shoulderLimit } from '../src/terrain.js';
+import { relief,fromWGS84,toWGS84,skylineSlope,sceneryHeight } from '../src/relief.js';
+
+test('六站 WGS84 地形与路线共用坐标，天际线闭合，近处地形在路面下方',()=>{
+  const summary=[];
+  for(const {id,source} of venues){
+    const t=venue(id),dem=relief(t);
+    if(!source){assert.equal(dem,null);continue;}
+    assert.ok(Number.isFinite(dem.datum));
+    const floor=landscapeFloor(t);
+    let min=Infinity,max=-Infinity;
+    for(let d=0;d<t.length;d+=12){
+      const p=t.at(d),a=toWGS84(t,p.x,p.y),b=fromWGS84(t,a.lon,a.lat);
+      assert.ok(Math.hypot(b.x-p.x,b.y-p.y)<1e-6);
+      assert.ok(dem.covers(p.x,p.y),id+' outside raster at '+d);
+      const z=dem.at(p.x,p.y);min=Math.min(min,z);max=Math.max(max,z);
+      assert.ok(z>floor&&Math.abs(z-p.z)<125);
+      const near=sceneryHeight(dem,{x:p.x,y:p.y,z:p.z,near:10,weight:1,top:p.z-1.15});
+      assert.ok(near<p.z-1);
+    }
+    for(let layer=0;layer<4;layer++){
+      assert.ok(Math.abs(skylineSlope(t,0,layer)-skylineSlope(t,1,layer))<1e-6);
+      for(let i=0;i<512;i++)assert.ok(Math.abs(skylineSlope(t,i/512,layer))<.65);
+    }
+    summary.push([id,Math.round(dem.datum),Math.round(min),Math.round(max)]);
+  }
+  console.log('WGS84 elevation reference and route sample range',JSON.stringify(summary));
+});
 
 test('地表底板低于全程的路面及其斜肩，斯帕和英特拉格斯的谷底也留有余量',()=>{
   const rows=[];
