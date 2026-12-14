@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCar } from '../model/car.js';
+import { compoundInk } from '../model/parts/wheels.js';
 import { groundShadow, sun } from './shadow.js';
 import { cockpitSeat } from './cockpit.js';
 import { fitDriver } from '../model/parts/driver.js';
@@ -38,44 +39,68 @@ function batchFixed(root,pivots) {
   }
 }
 
-// Spatially average the tread along its direction of travel at high wheel
-// speed. Each contact band has its own angular speed and dirt pickup.
-function treadShader(mesh) {
-  const motion={value:0}, dirt={value:0};
-  const contact={value:new T.Vector4()};
-  mesh.material=mesh.material.clone();
-  mesh.material.onBeforeCompile=shader=>{
-    shader.uniforms.motion=motion;
-    shader.uniforms.contact=contact;
-    shader.vertexShader='uniform vec4 contact;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-      vec3 transformed=vec3(position);
-      float height=dot(position.xy,contact.xy);
-      float patchLoad=smoothstep(.25,.35,-height);
-      transformed.xy+=contact.xy*max(0.,-height-contact.z);
-      transformed.z+=patchLoad*(contact.w+sign(position.z)*(.36-contact.z)*.32);
-    `);
-    shader.uniforms.dirt=dirt;
-    shader.fragmentShader='uniform float motion, dirt;\n'+shader.fragmentShader.replace(
-      '#include <map_fragment>',`
-      vec2 stepUV=vec2(.046*motion,0.);
-      vec3 band=texture2D(map,vMapUv).rgb;
-      band+=texture2D(map,vMapUv+stepUV).rgb+texture2D(map,vMapUv-stepUV).rgb;
-      float edge=smoothstep(.26,.43,abs(vMapUv.y-.5));
-      band=mix(band/3.,vec3(.017,.016,.016)+.006*edge,.84*motion);
-      diffuseColor.rgb*=mix(band,vec3(.23,.15,.067),.66*dirt);
-    `);
-  };
+// Crown and sidewall share a contact patch. The shoulder follows the
+// loaded tyre even where it crosses a material seam. All values originate
+// in the corresponding wheel, including the angle stored at lock-up.
+function treadShader(band,wall,ink) {
+  const motion={value:0},dirt={value:0};
+  const contact={value:new T.Vector4()},damage={value:new T.Vector4()};
+  const compound={value:new T.Color(ink)};
+  const deform=`
+    vec3 transformed=vec3(position);
+    float height=dot(position.xy,contact.xy);
+    float patchLoad=smoothstep(.25,.35,-height);
+    transformed.xy+=contact.xy*max(0.,-height-contact.z);
+    transformed.z+=patchLoad*(contact.w+sign(position.z)*(.36-contact.z)*.32);
+  `;
+  const crown=`
+    vec4 texel=texture2D(map,vMapUv);
+    float shoulder=abs(vMapUv.y-.5);
+    float edge=smoothstep(.36,.46,shoulder);
+    float scuffs=1.-texel.a;
+    float wear=smoothstep(.01,.92,damage.x);
+    float blisters=smoothstep(.0,.44,damage.y);
+    float scar=1.-smoothstep(.014,.037,abs(fract(vMapUv.x-damage.w+.5)-.5));
+    float wornPatch=scar*(1.-edge)*smoothstep(.001,.24,damage.z);
+    vec3 band=texel.rgb;
+    band*=1.+wear*(.42-.22*edge)+blisters*.4;
+    band*=1.-smoothstep(.8-.66*wear-.2*blisters,1.,scuffs)*(.13+.58*wear+.42*blisters);
+    band+=wornPatch*vec3(.038,.034,.032)*(1.-.7*scuffs);
+    float polish=.019+.004*edge-.007*smoothstep(.46,.5,shoulder);
+    vec3 rolling=vec3(polish)*vec3(1.01,1.,1.04)*(1.+.18*wear);
+    band=mix(band,rolling,motion*.93);
+    diffuseColor.rgb*=mix(band,vec3(.23,.15,.067),.66*dirt);
+  `;
+  const side=`
+    vec3 rubber=texture2D(map,vMapUv).rgb;
+    float r=length(vMapUv-.5);
+    float mark=smoothstep(.392,.407,r)*(1.-smoothstep(.422,.438,r));
+    vec3 blurred=mix(vec3(.018,.017,.019),tyreInk*.67,mark);
+    diffuseColor.rgb*=mix(mix(rubber,blurred,.86*motion),vec3(.13,.084,.032),.25*dirt);
+  `;
+  for(const mesh of [band,wall]){
+    const isWall=mesh===wall;
+    mesh.material=mesh.material.clone();
+    mesh.material.customProgramCacheKey=()=>isWall?'wheel-wall':'wheel-crown';
+    mesh.material.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,{motion,dirt,contact,damage,tyreInk:compound});
+      shader.vertexShader='uniform vec4 contact;\n'+shader.vertexShader.replace('#include <begin_vertex>',deform);
+      shader.fragmentShader='uniform float motion, dirt; uniform vec4 damage; uniform vec3 tyreInk;\n'+
+        shader.fragmentShader.replace('#include <map_fragment>',isWall?side:crown);
+    };
+  }
   return (w,compression)=>{
-    const side=w.y>0?1:-1,spin=side*w.rotation;
+    const sign=w.y>0?1:-1,spin=sign*w.rotation;
     contact.value.set(Math.sin(spin),Math.cos(spin),CAR.radius-compression,
-      side*clamp(w.fy/600000,-.014,.014));
-    motion.value=clamp((Math.abs(w.omega)-10)/83,0,1);
+      sign*clamp(w.fy/600000,-.014,.014));
+    motion.value=clamp((Math.abs(w.omega)-8)/78,0,1);
+    damage.value.set(w.wear,w.blister,w.flatSpot,.75-sign*w.flatAngle/(2*Math.PI));
     dirt.value=w.dirt;
   };
 }
 
 // The single-sample clear coat is analytic: horizon, sky and a broad band
-// of paintRay light. It follows the world normal, without another scene pass.
+// of reflected light. It follows the world normal, without another scene pass.
 function lacquer(shader){
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 eyeDir=normalize(vViewPosition);
@@ -86,8 +111,8 @@ function lacquer(shader){
     float skyStripe=smoothstep(.22,.30,slope)*(1.-smoothstep(.30,.47,slope));
     coat+=vec3(1.,.97,.94)*skyStripe*(.75+.32*paintRay.z);
     float cosine=clamp(dot(eyeDir,normal),0.,1.);
-    float fresnel=.044+.55*pow(1.-cosine,5.);
-    outgoingLight=mix(outgoingLight*.89,coat,fresnel);
+    float fresnel=.023+.5*pow(1.-cosine,5.);
+    outgoingLight=mix(outgoingLight*.96,coat,fresnel);
     #include <opaque_fragment>
   `);
 }
@@ -111,7 +136,8 @@ export function mountCar(scene,vehicle) {
     base.add(steer);
     steer.add(upright,roll);
     roll.add(wheel); // mirrored wheel sits inside the rolling axle
-    return {steer,roll,band:wheel.getObjectByName('Contact band')};
+    const wall=wheel.children.find(o=>o.material?.name==='Tyre sidewall');
+    return {steer,roll,wall,band:wheel.getObjectByName('Contact band')};
   });
   const flap=body.getObjectByName('DRS hinge');
   const controls=body.getObjectByName('Display and controls');
@@ -123,7 +149,8 @@ export function mountCar(scene,vehicle) {
     if(!m?.isMeshStandardMaterial) return;
     if(!converted.has(m)) {
       const fast=new T.MeshPhongMaterial({color:m.color,map:m.map,side:m.side,
-        specular:new T.Color().setScalar(m.roughness>.79?.006:m.roughness>.6?.017:.052+.26*(1-m.roughness)),
+        specular:new T.Color().setScalar(m.isMeshPhysicalMaterial?.047:m.roughness>.79?.006:
+          m.roughness>.6?.025:.026+.19*m.metalness),
         shininess:Math.max(4,96*(1-m.roughness)),transparent:m.transparent,
         depthWrite:m.depthWrite,alphaTest:m.alphaTest,emissive:m.emissive,
         forceSinglePass:m.transparent,
@@ -140,9 +167,9 @@ export function mountCar(scene,vehicle) {
   // on each assembly. Draw the nearby opaque shell before the landscape.
   batchFixed(controls,new Set());
   batchFixed(pilot.head,new Set());
-  for(const {steer,roll,band} of wheels){
+  for(const {steer,roll,band,wall} of wheels){
     batchFixed(steer,new Set([roll]));
-    batchFixed(roll,new Set([band]));
+    batchFixed(roll,new Set([band,wall]));
   }
   base.traverse(obj=>{if(obj.isMesh&&!obj.material.transparent)obj.renderOrder=-4;});
   controls.traverse(obj=>{if(obj.isMesh)obj.renderOrder=-7;});
@@ -156,7 +183,8 @@ export function mountCar(scene,vehicle) {
     soft.transparent=true;soft.depthWrite=false;soft.opacity=.25;
     cover.push({node,original,soft});
   });
-  for(const wheel of wheels) wheel.tread=treadShader(wheel.band);
+  for(const wheel of wheels)wheel.tread=treadShader(wheel.band,wheel.wall,
+    compoundInk[vehicle.compound]??compoundInk.medium);
   const place=(s,p,cockpit=false)=>{
     if(cockpit!==inside){
       inside=cockpit;
@@ -311,14 +339,14 @@ export function createView(container,track,onLost,vehicle,chase='close') {
       // Keep the rear contact patches above the dashboard, including
       // full-lock hairpins and the extra vertical crop on narrow screens.
       const fit=clamp((1.32-camera.aspect)*1.2,0,1);
-      const back=onboard?-.24:close?4.98+.19*zoom+1.93*fit:(high?10.9:8.28)+zoom*.16+1.7*narrow;
-      const up=onboard?1.16:close?1.62+.52*fit:(high?4.14:2.68)+narrow*.36;
+      const back=onboard?-.24:close?5.20+.15*zoom+1.93*fit:(high?10.9:8.28)+zoom*.16+1.7*narrow;
+      const up=onboard?1.16:close?1.56+.57*fit:(high?4.14:2.68)+narrow*.36;
       const height=p.z+up-back*Math.tan(pitch);
       camera.position.set(s.x-back*Math.cos(yaw),height,-s.y+back*Math.sin(yaw));
-      const down=(onboard?.076:high?.266:close?.182:.199)+.027*narrow-pitch;
+      const down=(onboard?.076:high?.266:close?.196:.199)+.027*narrow-pitch;
       camera.lookAt(camera.position.x+Math.cos(yaw),height-Math.tan(down),camera.position.z-Math.sin(yaw));
       camera.rotateZ(-rig.cross*(onboard?.88:high?.2:.46));
-      camera.fov=(onboard?68:high?54:close?49.2+fit*6:47)+2.3*zoom+9*narrow;
+      camera.fov=(onboard?68:high?54:close?49.8+fit*6:47)+2.3*zoom+9*narrow;
     }
     camera.updateProjectionMatrix();
     sky.position.copy(camera.position);

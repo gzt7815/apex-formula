@@ -45,6 +45,7 @@ export function createCar({driving=false,vehicle}={}) {
   car.name = 'APEX 27 - SF-25 exterior study';
   const m = palette();
   m.number=vehicle?.number ?? '27';
+  m.compound=vehicle?.compound??'medium';
   if(vehicle) {
     car.name=vehicle.name;
     m.orange.color.setHex(vehicle.paint);

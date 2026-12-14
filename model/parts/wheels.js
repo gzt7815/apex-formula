@@ -38,7 +38,9 @@ function word(g,text,angle,span,height,ink) {
   }
 }
 
-function sidewall() {
+export const compoundInk={soft:'#ff3844',medium:'#ffda34',hard:'#f8f6ed',inter:'#47d35c',wet:'#419aff'};
+
+function sidewall(compound) {
   const map=texture(1536,1536,(g,w,h)=>{
     g.scale(w/1024,h/1024);
     g.translate(512,512);
@@ -53,7 +55,7 @@ function sidewall() {
       ring(r,'#171718',1.5);
       ring(r+1.5,'#353537',1);
     }
-    const ink='#ffe243';
+    const ink=compoundInk[compound]??compoundInk.medium;
     word(g,'VECTOR',0,.736,48,ink);
     word(g,'R·ZERO',Math.PI,1.045,57,ink);
     // Interrupted compound arcs with mould alignment indicators.
@@ -66,7 +68,7 @@ function sidewall() {
         g.strokeStyle=ink;g.lineWidth=2.4;
         g.beginPath();g.arc(425,0,12,0,tau);g.stroke();
         g.fillStyle=ink;g.font='bold 17px Arial';g.textAlign='center';
-        g.fillText('R',425,6);g.restore();
+        g.fillText(compound[0].toUpperCase(),425,6);g.restore();
       }
       g.restore();
     }
@@ -85,7 +87,9 @@ function sidewall() {
       g.fillStyle='#171717';g.fillRect(-32+j*2.3,402,1.8-j%4*.42,15);
     }
   });
-  return material(0xffffff,.64,.015,{map});
+  const wall=material(0xffffff,.64,.015,{map});
+  wall.name='Tyre sidewall';
+  return wall;
 }
 
 function rubber(driving) {
@@ -94,38 +98,87 @@ function rubber(driving) {
     const rand=()=>((n=n*16807%2147483647)/2147483647);
     const pixels=g.createImageData(w,h);
     for(let j=0;j<h;j++) {
-      const base=26+rand()*4+1.2*Math.sin(j*.24);
+      const edge=Math.abs(2*(j+.5)/h-1);
+      const base=32+rand()*5+1.5*Math.sin(j*.24)-6*edge**5+3*Math.cos(j*.11);
       for(let i=0;i<w;i++) {
         const d=4*(j*w+i);
-        const c=base+rand()*6+1.2*Math.sin(i*.054+j*.25);
-        pixels.data[d]=c; pixels.data[d+1]=c; pixels.data[d+2]=c+2;pixels.data[d+3]=255;
+        const c=base+rand()*9+1.7*Math.sin(i*.054+j*.25);
+        pixels.data[d]=c;pixels.data[d+1]=c;pixels.data[d+2]=c+1;pixels.data[d+3]=255;
       }
     }
     g.putImageData(pixels,0,0);
-    for(let j=0;j<900;j++) {
-      g.fillStyle=rand()<.5?'#b5afaa0f':'#0000002d';
-      g.fillRect(rand()*w,rand()*h,rand()*38+.3,.25+rand()*.7);
+    for(let j=0;j<2100;j++){
+      g.fillStyle=rand()<.5?'#c4b7a50c':'#00000027';
+      g.fillRect(rand()*w,rand()*h,rand()*48+.5,.2+rand()*.8);
     }
-    for(const y of [52,104,152,204]) for(let i=0;i<10;i++) {
-      g.fillStyle='#0a0a0c'; g.beginPath();g.arc(w*(i+.5)/10,y,1.2,0,tau);g.fill();
+    // Mould seams, tread-depth dimples and wax-pencil witness strokes.
+    for(const y of [19,234]){
+      g.fillStyle='#0a090935';g.fillRect(0,y,w,1.6);
+      g.fillStyle='#dad3c913';g.fillRect(0,y+1.7,w,.8);
     }
-    // Chalk witness marks and unequal scuffs on the shoulders of a slick.
-    // From directly behind the car the sidewall lettering is invisible.
-    if(driving) {
-      for(const [x,y,length] of [[54,20,74],[458,216,63],[744,20,38]]) {
-        g.fillStyle='#ada783';
-        g.fillRect(x,y,length,20);
-        g.fillStyle='#777264';
-        g.fillRect(x+length+10,y,11,20);
+    for(const y of [52,104,152,204])for(let i=0;i<10;i++){
+      const x=w*(i+.5)/10;
+      g.fillStyle='#837c7244';g.beginPath();g.ellipse(x,y+1,1.25,1.7,0,0,tau);g.fill();
+      g.fillStyle='#0e0e11';g.beginPath();g.ellipse(x,y,1.25,1.65,0,0,tau);g.fill();
+    }
+    for(const [x,y,len] of [[63,24,32],[456,216,28],[740,30,19]]){
+      g.strokeStyle='#d2bc8155';
+      for(let i=0;i<8;i++){
+        const dy=rand()*8;
+        g.lineWidth=.5+rand();g.beginPath();g.moveTo(x+rand()*6,y+dy);
+        g.lineTo(x+len-rand()*8,y+dy-3);g.stroke();
       }
-      for(let i=0;i<110;i++) {
-        g.fillStyle='#78747547';
-        g.fillRect(rand()*w,rand()*h,12+rand()*55,rand()*6);
-      }
+    }
+    // Use the alpha channel as a threshold map. The live wheel controls
+    // how much marbling and blistering is visible, without a texture upload.
+    if(driving)g.globalCompositeOperation='destination-out';
+    for(let i=0;i<1530;i++){
+      const x=w*rand(),y=h*rand(),r=.32+rand()**4*2.16;
+      g.strokeStyle=driving?'rgba(0,0,0,'+(.13+rand()*.84)+')':'#100f0d4f';
+      g.lineCap='round';g.lineWidth=r;
+      g.beginPath();g.moveTo(x,y);
+      g.quadraticCurveTo(x+r,y+(rand()-.5)*r*4,x+r*(1+rand()*2.4),y+(rand()-.5)*r*5);
+      g.stroke();
     }
   });
   m.wrapS=T.RepeatWrapping;
-  return material(0xffffff,.68,.02,{map:m,bumpMap:m,bumpScale:.0011});
+  return material(0xffffff,.63,.02,{map:m,bumpMap:m,bumpScale:.0011});
+}
+
+// A radial material carries the small vents and machined rings in the
+// driving LOD. Keep a faceted centre lock proud of the recessed dish.
+function hubFace(m) {
+  return material(0xffffff,.45,.26,{map:texture(512,512,(g,w,h)=>{
+    g.translate(w/2,h/2);
+    const ring=(r,c,width)=>{
+      g.beginPath();g.arc(0,0,r,0,tau);g.strokeStyle=c;g.lineWidth=width;g.stroke();
+    };
+    const disc=(r,c,x=0,y=0)=>{
+      g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle=c;g.fill();
+    };
+    const paint='#'+m.orange.color.getHexString();
+    disc(257,'#16191e');
+    for(const [r,c,w] of [[250,'#656873',2],[245,'#30343b',6],[237,'#0b0e12',5],
+      [228,paint,3],[210,'#06080c',6],[206,'#525659',2]])ring(r,c,w);
+    disc(203,paint);
+    const light=g.createRadialGradient(0,0,60,0,0,206);
+    for(const [f,c] of [[0,'#000000be'],[.16,'#0000008d'],[.29,'#ffffff22'],[.83,'#ffffff00'],[1,'#17080055']])
+      light.addColorStop(f,c);
+    disc(204,light);ring(101,'#f8f7ec',4);ring(94,'#0d1116',3);
+    for(let i=0;i<9;i++){
+      g.rotate(tau/9);
+      disc(14,'#ffffff87',0,-175);
+      disc(13.5,'#090b0e',0,-177);
+      disc(11,'#111419',0,-175);
+      disc(3.4,'#16191f',0,-116);disc(1.7,'#8f9296',0,-115);
+    }
+    disc(21,'#171d23',0,165);disc(7.8,'#96969e',0,165);disc(4.7,'#101418',0,165);
+    disc(68,'#0b0e14');ring(64,'#5c6064',3);ring(56,'#272f3b',10);
+    for(let i=0;i<12;i++){
+      g.rotate(tau/12);
+      g.fillStyle='#9c8a71';g.fillRect(-3.8,40,7.6,10);
+    }
+  })});
 }
 
 function ring(o,m,r,t,z) {
@@ -165,12 +218,11 @@ function tyre(o,{half:w,tread:t,bead:b},tread,wall) {
 function cover(o,m,{bead:b}) {
   const z=b+.002;
   if(o.userData.driving) {
-    // The back of each disc is hidden by its drum at driving distance.
-    rod(o,m.dark,[0,0,-b],[0,0,z-.01],.244,.244,56);
-    rod(o,m.orange,[0,0,z-.01],[0,0,z],.219,.219,56);
-    rod(o,m.satin,[0,0,z],[0,0,z+.003],.092,.092,36);
-    rod(o,m.gold,[0,0,z+.003],[0,0,z+.007],.037,.037,16);
-    box(o,m.satin,[.15,0,z+.001],[.095,.023,.003]);
+    m.face??=hubFace(m);
+    rod(o,m.dark,[0,0,-b],[0,0,z-.006],.244,.242,80);
+    solid(o,new T.CircleGeometry(.243,56),m.face,[0,0,z-.005]);
+    rod(o,m.gold,[0,0,z-.004],[0,0,z+.004],.043,.039,16);
+    rod(o,m.dark,[0,0,z+.003],[0,0,z+.006],.026,.024,32);
     return;
   }
   rod(o,m.dark,[0,0,-b],[0,0,b-.050],.233,.233,80);
@@ -219,7 +271,6 @@ function cover(o,m,{bead:b}) {
 function brakes(o,m,at,front) {
   const scale=front?1:.84;
   rod(o,m.carbon,at(0,R,-.023),at(0,R,.033),.221,.205,60);
-  if(o.userData.driving) return;
   rod(o,m.dark,at(0,R,.033),at(0,R,.042),.195,.176,60);
   rod(o,m.satin,at(0,R,.04),at(0,R,.057),.105,.075,32);
   const scoop=(a,size,x)=>{
@@ -333,7 +384,7 @@ function suspension(o,m,at,front,mark) {
 }
 
 export function runningGear(car,m) {
-  const tread=rubber(car.userData.driving),wall=sidewall();
+  const tread=rubber(car.userData.driving),wall=sidewall(m.compound);
   const badge=label((g,w,h)=>{
     g.beginPath();g.arc(w/2,h/2,w*.47,0,tau);g.fillStyle='#f1f1ee';g.fill();
     g.beginPath();g.arc(w/2,h/2,w*.432,0,tau);g.fillStyle='#202529';g.fill();

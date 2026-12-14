@@ -47,6 +47,25 @@ try {
     assert.equal(await page.textContent('#quality b'),text);
   }
   await page.click('#preferences-back');
+  await page.evaluate(()=>{
+    const gl=WebGL2RenderingContext.prototype,names=new WeakMap();
+    window.rubber={contact:0,wear:0,invalid:0};
+    const location=gl.getUniformLocation,vector=gl.uniform4f;
+    gl.getUniformLocation=function(program,name){
+      const key=location.call(this,program,name);
+      if(key && (name==='contact'||name==='damage'))names.set(key,name);
+      return key;
+    };
+    gl.uniform4f=function(key,x,y,z,w){
+      const name=names.get(key);
+      if(name){
+        if(!Number.isFinite(x+y+z+w))window.rubber.invalid++;
+        if(name==='contact' && z>.34 && z<.36)window.rubber.contact++;
+        if(name==='damage' && x>0)window.rubber.wear++;
+      }
+      return vector.call(this,key,x,y,z,w);
+    };
+  });
   await page.click('#launch');
   await page.waitForSelector('#hud',{timeout:60000});
   await page.waitForSelector('#road canvas');
@@ -76,6 +95,7 @@ try {
   const start=Date.now();
   await page.keyboard.down('w');
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent>=30,null,{timeout:60000});
+  await page.waitForFunction(()=>window.rubber.contact>=4 && window.rubber.wear>=4);
   await page.keyboard.up('w');
   console.log('Chrome startup to displayed 30 km/h, wall ms',Date.now()-start);
   await page.keyboard.press('Escape');
@@ -120,6 +140,8 @@ try {
   await page.keyboard.press('c');
   await page.waitForSelector('#road[data-camera="chase"]');
   assert.equal(await page.evaluate(()=>window.invalidTransforms),0);
+  assert.equal(await page.evaluate(()=>window.rubber.invalid),0);
+  console.log('TYRES live wear and shoulder compression',await page.evaluate(()=>window.rubber));
   console.log('COCKPIT driver view, live steering wheel LCD, switch labels, finite transforms, high camera, return to chase');
   await page.click('#pause');
   await page.click('#restart');

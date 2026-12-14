@@ -201,6 +201,12 @@ export function rearWing(car,m) {
     const hinge=flap(s<0?0:1,.834);
     rod(o,m.satin,hinge,tip(.174,.851),.009);
     oval(o,m.titanium,hinge,[.009,.009,.006]);
+    for(const t of [.14,.42,.72,.93]){
+      const p=edge(t,.953,.006);
+      rod(o,m.titanium,p,[p[0],p[1],p[2]+s*.002],.004,.0035,12);
+    }
+    const base=edge(.91,.41);
+    path(o,m.satin,[base,[base[0]+.02,base[1]-.018,s*.47],[-2.53,.462,s*.43]],.007);
     for(const k of [.207,.397]){
       rod(o,m.satin,main(.5+s*k/1.206,.89),flap(.5+s*k/.93,.127),.0038);
     }
@@ -363,15 +369,32 @@ function diffuser(o,m) {
   box(o,m.hole,[-2.786,.226,0],[.006,.114,.091]);
   for(let col=-1;col<=1;col++) for(let row=-2;row<=2;row++) {
     const p=[-2.791,.226+.02*row,.024*col];
+    rod(o,m.dark,[p[0]+.002,p[1],p[2]],p,.0098,.009,16);
     rod(o,m.lamp,p,[p[0]-.004,p[1],p[2]],.0073,.0065,12);
   }
   for(const s of S) for(const side of S) {
     const [x,y,z]=[-2.785,.226+s*.064,side*.041];
     rod(o,m.titanium,[x,y,z],[x-.003,y,z],.0034,.0031,8);
   }
-  rod(o,m.titanium,[-2.029,.482,0],[-2.641,.506,0],.074,.056,48);
-  rod(o,m.steel,[-2.633,.506,0],[-2.649,.506,0],.057,.056,48);
-  rod(o,m.hole,[-2.649,.506,0],[-2.65,.506,0],.052,.052,48);
+  // Open bore, rolled lip and two heat-stained welds. A dark recessed
+  // throat remains visible when looking into the pipe at an oblique angle.
+  const lip=(metal,x0,x1,r0,r1)=>{
+    patch(o,metal,2,72,(u,v)=>{
+      const x=mix(x0,x1,u),r=mix(r0,r1,u);
+      return [x,.482-(x+2.029)*.0392+r*Math.cos(v*tau),r*Math.sin(v*tau)];
+    },true);
+  };
+  lip(m.titanium,-2.029,-2.636,.074,.056);
+  for(const x of [-2.486,-2.583]){
+    const r=.074+.0296*(x+2.029);
+    lip(m.gold,x+.009,x-.009,r+.0009,r+.0007);
+    lip(m.steel,x+.002,x-.002,r+.0015,r+.0011);
+  }
+  lip(m.steel,-2.634,-2.647,.057,.056);
+  lip(m.titanium,-2.647,-2.65,.056,.053);
+  lip(m.dark,-2.65,-2.622,.053,.054);
+  lip(m.hole,-2.622,-2.502,.054,.047);
+  rod(o,m.hole,[-2.501,.5005,0],[-2.504,.5005,0],.047,.048,48);
 }
 
 export function floor(car,m) {

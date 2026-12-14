@@ -154,12 +154,12 @@ export function cockpitSeat(base,body,controls,vehicle){
     },
     render(renderer,scene,camera,s,rig,force){
       display(s);
-      eye.set(-.091,.773,0);
+      eye.set(-.106,.758,0);
       body.localToWorld(eye);
       camera.position.copy(eye);
       // The camera rides with the chassis. The view follows the track's
       // slope and banking with the existing filtered horizon, never the stick.
-      const tilt=.165-rig.pitch;
+      const tilt=.144-rig.pitch;
       camera.lookAt(eye.x+Math.cos(s.heading),eye.y-Math.tan(tilt),eye.z-Math.sin(s.heading));
       camera.rotateZ(-rig.cross);
       camera.near=.036;

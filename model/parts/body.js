@@ -285,15 +285,10 @@ export function sidepods(car,m) {
     joined(o,128,u=>{
       const x=mix(-1.711,.181,u);
       const rise=4.62+1.39/(1+Math.exp(-(x+1.051)*7));
-      return [0,rise-.024-.099*Math.sin(u*Math.PI),rise,12];
-    },[[m.orange,58],[m.pearl,2],[m.carbon,52]],
+      const fade=Math.max(0,Math.min(1,(-x-.52)/.33,(x+1.706)/.27));
+      return [0,1.05-.48*fade,1.061+.69*fade,rise-.024-.099*Math.sin(u*Math.PI),rise,12];
+    },[[m.orange,13],[m.carbon,15],[m.orange,44],[m.pearl,2],[m.carbon,52]],
       (u,t)=>flank(mix(-1.711,.181,u),t,s),true);
-    // Carbon gutter on the descending shoulder. The channel narrows at
-    // the gearbox, exposing the curved trailing edge of the undercut.
-    patch(o,m.carbon,71,14,(u,v)=>{
-      const x=mix(-1.659,-.718,u);
-      return flank(x,mix(.58,1.32+.418*u,v),s,.003);
-    });
     patch(o,mark,48,14,(u,v)=>{
       const x=-.417+(u-.5)*.731*s;
       return flank(x,mix(5.271,3.311,v),s,.0031);
