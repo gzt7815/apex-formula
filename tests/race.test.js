@@ -180,6 +180,23 @@ test('被套圈车在直道让行，刹车辅助只对同一路径上的前车�
   assert.equal(s.aids.autoBrake,0);assert.equal(s.aids.traffic,false);
 });
 
+test('发卡弯制动后放弃尚未并排的进攻，保留已经并排的车道',()=>{
+  const g=new RaceSession('standard',venue('spa'),garage[0],{size:4,grid:'front'});
+  const r=g.race,p=r.player,c=r.cars[0];
+  r.elapsed=60;
+  const bend=g.track.turns[0];
+  Object.assign(c,{distance:bend.start-9,offset:1.8,speed:34,focus:p,side:-1,hold:62});
+  Object.assign(p,{distance:bend.start+2,offset:3.2,speed:21});
+  r.plan(c);
+  assert.equal(c.focus,null);
+  assert.ok(c.velocity<p.speed);
+  Object.assign(c,{offset:-1.55,focus:p,side:-1});
+  Object.assign(p,{distance:c.distance+1,offset:1.6});
+  r.plan(c);
+  assert.equal(c.focus,p);
+  assert.ok(c.line<=p.offset-2.55);
+});
+
 test('同点计时和碰撞 · 前车挡路时改线，两车并排不作追尾',()=>{
   const g=new RaceSession('standard',venue('monza'),garage[0],{size:4,grid:'front'});
   const r=g.race,p=r.player,c=r.cars[0];

@@ -213,6 +213,13 @@ export class RaceTraffic {
     const following=Math.max(17,v*.62),look=Math.max(2,v*.2);
     let goal=clamp(this.lineAt(d+look)+c.bias,-room,room);
     const reference=demandAt(this.line,this.reference,d+v*.12);
+    // A late dive into a hairpin needs room through the apex. Once the
+    // braking run begins, a following car that hasn't established overlap
+    // must stay behind through turn-in, even as the lead changes offset.
+    const corner=this.track.next(point.d);
+    const gapToEntry=this.track.gap(point.d,corner);
+    const tightEntry=corner.radius<76 && (gapToEntry>0||point.d<corner.apex+5) &&
+      gapToEntry<Math.max(24,.64*v+(v*v-18*18)/38);
     const grip=1+(c.compound==='soft'?.031:c.compound==='hard'?-.024:0)
       -.106*c.wear-.22*unit((c.wear-.71)/.29)**2;
     let target=reference*c.pace*grip*(1-.00049*c.fuel);
@@ -235,7 +242,8 @@ export class RaceTraffic {
          gap<nearest && (o.player || gap>0&&Math.abs(across)<2.7)){
         avoid=o;nearest=gap;
       }
-      let shared=Math.abs(across)<2.62;
+      const staggered=o.player&&tightEntry&&o.speed>4.9&&gap>3.65&&gap<Math.max(23,v*1.1);
+      let shared=staggered||Math.abs(across)<2.62;
       if(o.player&&!o.pit&&o.speed>5&&gap>0&&gap<60&&!shared&&Math.abs(across)<5.6){
         // Do not gain a run at the player's rear axle because two cars
         // on the same curving lane have different offsets for a moment.
@@ -284,14 +292,14 @@ export class RaceTraffic {
       }
     }
     const inReach=front&&headway<following && (v>front.speed-.28||front.speed<target-2.6);
-    if(!c.yieldTo && inReach && c.hold<this.elapsed && (Math.abs(point.curvature)<.009 || front.speed<13)) {
+    const late=front&&front.player&&tightEntry&&front.speed>4.9;
+    if(!c.yieldTo && inReach && !late && c.hold<this.elapsed && (Math.abs(point.curvature)<.009 || front.speed<13)) {
       const left=room-front.offset>=3.04&&leftClear;
       const right=room+front.offset>=3.04&&rightClear;
       if(left||right) {
         // Take the open side. When two are free, prefer the inside of the
         // next bend, leaving a margin for the braking car to turn in.
-        const next=this.track.next(point.d);
-        const choice=this.track.gap(point.d,next)<160?next.side:leftOf(front);
+        const choice=gapToEntry<160?corner.side:leftOf(front);
         c.side=left&&right?choice:left?1:-1;
         c.focus=front;
         c.hold=this.elapsed+1.72;
@@ -300,7 +308,8 @@ export class RaceTraffic {
     c.attack=0;
     if(c.focus) {
       const gap=station(c.focus.distance-d,this.length);
-      if(gap< -8.6||gap>82||this.elapsed>c.hold&&gap>9||c.focus.finished!=null) {
+      const abort=c.focus.player&&tightEntry&&c.focus.speed>4.9&&gap>3.65;
+      if(abort||gap< -8.6||gap>82||this.elapsed>c.hold&&gap>9||c.focus.finished!=null) {
         c.side=0;c.focus=null;c.hold=this.elapsed+.22;
       }else{
         goal=c.focus.offset+c.side*3.22;
@@ -383,7 +392,7 @@ export class RaceTraffic {
     else goal=clamp(goal,min,max);
     c.tow=front?unit(1-headway/135)*unit(1-Math.abs(front.offset-c.offset)/2.6):0;
     if(front){
-      const desired=10.3+.12*v;
+      const desired=(tightEntry&&front.player?12.6:10.3)+.12*v;
       const margin=headway-desired;
       const safe=margin>=0?Math.sqrt(front.speed**2+30*margin):Math.max(0,front.speed+margin*1.64);
       const escape=front.speed<5 && Math.abs(goal-front.offset)>2.65;
