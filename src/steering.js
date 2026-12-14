@@ -36,15 +36,26 @@ function guided(session,axis,demand,analog) {
     session.holdUntil=s.time+.88;
   }
   const holding=session.exitHold===turn && s.time<session.holdUntil;
-  const entering=side===turn.side && (inTurn || track.gap(p.d,turn)<speed*1.72);
+  const seconds=track.gap(p.d,turn)/speed;
+  const entering=side===turn.side && (inTurn || seconds<1.72);
   const leaving=side && !inTurn && track.turns.some(b=>b.side===side &&
     p.d>=b.end && p.d-b.end<speed*RELEASE_SECONDS);
-  if(!analog) return entering || leaving || !axis && (!inTurn||holding)?lineSteering(session):demand;
+  const smooth=session.response==='smooth';
+  const room=(p.edge??HALF)-Math.abs(p.offset);
+  // Retain normal correction close to a verge, on the brakes and before
+  // the next turn. Neutral input must not snap a car across an open straight.
+  const rejoin=smooth && !inTurn?ramp((seconds-1.28)/1.15)*ramp((room-.92)/1.7)*
+    ramp(1-Math.abs(p.k)/.003)*ramp(1-s.brake*2):0;
+  const cue=()=>{
+    const target=lineSteering(session,null,rejoin);
+    return smooth?demand+(target-demand)*ramp((speed-5)/7):target;
+  };
+  if(!analog) return entering || leaving || !axis && (!inTurn||holding)?cue():demand;
 
   // Neutral on a stick is still analogue. Hand back a straight progressively
   // and let the driver trim the assisted arc or deliberately countersteer.
   if(inTurn && !holding && !entering)return demand;
-  const line=lineSteering(session);
+  const line=cue();
   const neutral=(!inTurn || holding)?line:0;
   const take=ramp(amount/.13);
   const trim=clamp(demand-line,-.22,.22)*.13;

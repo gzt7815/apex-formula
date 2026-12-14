@@ -122,7 +122,7 @@ export function lessonAt(session){
 
 // Road-relative feedback on the selected racing line. Compute the change
 // in tangent over a short preview in metres, with a longer damping horizon.
-export function lineSteering(session,tune){
+export function lineSteering(session,tune,rejoin=0){
   const {state:s,pose:p,track,line}=session;
   const speed=s.speed,look=clamp(speed*(tune?.preview??.215),3,tune?42:16);
   const {step}=line;
@@ -134,8 +134,12 @@ export function lineSteering(session,tune){
   const arc=Math.max(step,wrap(future.d-p.d,track.length)*(1-p.k*offset));
   const blend=tune?.blend??.5;
   const k=a.curvature*(1-blend)+blend*angle(future.direction-heading)/arc;
-  const span=clamp(speed*(tune?.span??.44),7.5,31);
   const err=angle(s.heading-heading)+clamp(s.sideslip,-.14,.14);
+  // On a quiet straight, give a displaced car space to return to the
+  // groove. Restore the normal controller for a car pointing off course.
+  const base=clamp(speed*(tune?.span??.44),7.5,31);
+  const slack=rejoin*unit((Math.abs(p.offset-offset)-.08)/1.25)*unit(1-Math.abs(err)/.11);
+  const span=base+Math.min(31,speed*.44)*slack;
   const desired=k+clamp(-2.1*err/span-1.7*(p.offset-offset)/(span*span),-.038,.038);
   // Extra front slip is needed under lateral load. Feed it in with the
   // curvature demand, before a position error builds up at the exit.

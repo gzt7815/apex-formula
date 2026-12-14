@@ -102,6 +102,36 @@ test('控制响应 · 摇杆死区边界不切换到键盘，不因轻微漂移�
   assert.ok(Math.abs(a.pose.offset-a.line.at(a.pose.d).offset)<.8);
 });
 
+test('控制响应 · 松开方向后在长直道柔和回线，制动点前完成修正',()=>{
+  const track=venue('monza');
+  for(const speed of [39,62,78])for(const keys of [false,true]){
+    function sample(response) {
+      const g=start(speed,response,'beginner',track),pad=controller(),d=136;
+      // A parallel car 2.6 m to the inside of the intended approach.
+      const ref=g.line.at(d),p=track.at(d,ref.offset-2.6);
+      Object.assign(g.state,{x:p.x,y:p.y,heading:ref.direction});
+      g.pose=p;g.resetPresentation();
+      let lateral=0,jerk=0,peak=0;
+      for(let i=0;i<660;i++){
+        const ay=g.state.ay;
+        g.step(keys?{axis:0,throttle:.45}:pad(0,.45));
+        if(i<135){
+          lateral=Math.max(lateral,Math.abs(g.state.ay));
+          jerk=Math.max(jerk,Math.abs(g.state.ay-ay)/DT);
+        }
+        peak=Math.max(peak,g.pose.offset-g.line.at(g.pose.d).offset);
+      }
+      assert.ok(!g.hits && !g.invalid);
+      return {lateral,jerk,peak,error:Math.abs(g.pose.offset-g.line.at(g.pose.d).offset)};
+    }
+    const direct=sample('direct'),smooth=sample('smooth');
+    const report=JSON.stringify({speed,keys,direct,smooth},(_,v)=>typeof v==='number'?+v.toFixed(3):v);
+    console.log('REJOIN',report);
+    assert.ok(smooth.lateral<direct.lateral*.8 && smooth.jerk<direct.jerk*.8,report);
+    assert.ok(smooth.peak<.65 && smooth.error<.36,report);
+  }
+});
+
 test('控制响应 · 红牛环、斯帕和蒙扎入门，用半幅模拟摇杆跑完整圈',()=>{
   for(const id of ['spielberg','spa','monza']){
     const g=new DrivingSession('beginner',venue(id)),pad=controller();
