@@ -8,6 +8,7 @@ import {showingDemo} from './control-trace.js';
 // gearbox continue to issue their own commands on the physics clock.
 export function brakeCue(game){
   const {pose:p,state:s,challenge:c,training:run,feedback}=game;
+  if(game.race&&(game.race.phase!=='running'||game.race.player.pit))return null;
   if(game.projection===false||!game.started||s.speed<5||run?.result||
     Math.cos(s.heading-p.heading)<.45||feedback.current && feedback.priority>=4 && feedback.priority!==8)return null;
   const l=lessonAt(game);

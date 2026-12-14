@@ -1,0 +1,194 @@
+/* Grand Prix uses the main garage and the same driver profile. */
+#home #sections{gap:clamp(3px,.7vw,18px)}
+#home #sections button{padding-inline:clamp(9px,1vw,21px)}
+#race-event{
+  display:grid;grid-template-columns:minmax(0,1.42fr) minmax(314px,1fr);align-items:center;
+  gap:clamp(32px,7vw,112px);max-width:1310px
+}
+.race-left,.race-right,#race-fields{display:grid;min-width:0}
+#race-event h2{margin:12px 0 0;font-size:clamp(32px,3.45vw,62px)}
+#home #race-track{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;justify-items:start;
+  padding:16px 20px;margin-block:clamp(14px,2.35vh,27px);color:#c7d5e5;letter-spacing:.04em;font-size:13px;
+  background:radial-gradient(ellipse at 45% 25%,#2f4558a1,transparent 75%),#111b27;
+  overflow:hidden;border-radius:12px;isolation:isolate
+}
+#home #race-track:before{
+  content:"";position:absolute;inset:0;z-index:-1;opacity:.55;
+  background:linear-gradient(#92bbd113 1px,transparent 1px),linear-gradient(90deg,#92bbd113 1px,transparent 1px);
+  background-size:30px 30px;mask-image:radial-gradient(ellipse at center,black 35%,transparent 76%)
+}
+#home #race-track:is(:focus-visible,:hover){border-color:#ffae7d}
+#race-track span:last-child{color:#ffad7e;justify-self:end}
+#race-map{grid-row:2;grid-column:1/-1;height:clamp(174px,32vh,392px);width:100%;padding:14px;filter:drop-shadow(0 8px 7px #080d12aa)}
+#home #race-map svg .map-rail{stroke:#7393af36;stroke-width:15px}
+#home #race-map svg path:not(.map-rail){stroke-width:4px}
+.race-facts{display:grid;grid-template-columns:repeat(3,1fr);font:550 12px system-ui;letter-spacing:.075em;color:var(--muted)}
+.race-facts span+span{padding-left:clamp(13px,2.2vw,34px);border-left:1px solid var(--hair)}
+#home button.race-field b{font:650 1em system-ui}
+#race-lights strong{font:700 1em system-ui}
+.race-facts strong{display:block;font:700 clamp(25px,2.15vw,36px)/1.15 Raj,system-ui;color:#fff;letter-spacing:0}
+.race-right,#race-fields{gap:clamp(5px,.8vh,12px)}
+.race-right .eyebrow{margin-bottom:8px}
+#home button.race-field{
+  display:flex;gap:11px;align-items:center;width:100%;justify-content:flex-start;
+  border-radius:6px;color:#aec0d1;min-height:clamp(45px,6.45vh,66px);padding-block:7px
+}
+#home button.race-field b{color:#f4f7fb;letter-spacing:.025em;margin-left:auto;text-align:end}
+#home button.race-field span{color:#ffb280;font-size:19px;line-height:1}
+#race-strategy{color:#b4c6da;font:520 .94em/1.65 system-ui;margin:8px 0 0;text-wrap:pretty}
+[data-compound=soft]{--rubber:#ff6966}
+[data-compound=medium]{--rubber:#ffdc51}
+[data-compound=hard]{--rubber:#eff4fb}
+#race-compound b:before{
+  content:"";display:inline-block;border-radius:50%;width:.65em;height:.65em;border:2px solid var(--rubber);
+  margin-right:9px;vertical-align:-.03em
+}
+#race-key{font:650 .88em Raj,system-ui}
+@media(min-width:741px) and (max-width:988px){
+  #home #sections button{padding-inline:7px;font-size:13px}
+  #race-event{gap:24px;grid-template-columns:1fr 1fr}
+  #home #race-track{padding:13px;letter-spacing:0;font-size:12px}
+  #home .pit-nav{grid-template-columns:auto 1fr auto}
+  #home #sections{justify-content:center}
+}
+@media(min-width:741px) and (max-height:680px){
+  #home button.race-field{min-height:41px;padding-block:6px}
+  .race-right,#race-fields{gap:4px}
+  #race-map{height:29vh}
+}
+@media(max-width:740px){
+  #home #sections{grid-template-columns:repeat(3,1.12fr) .73fr .73fr;gap:1px}
+  #home #sections button{padding-inline:0;font-size:clamp(12px,3.52vw,14px);text-align:center}
+  #race-event{grid-template-columns:minmax(0,1fr);gap:20px}
+  #race-event h2{font-size:26px;margin-top:7px}
+  #home #race-track{font-size:12px;padding:12px 13px;margin-block:10px;letter-spacing:0}
+  #race-map{height:clamp(88px,15vh,168px);padding:6px 0}
+  .race-facts strong{font-size:22px}
+  .race-facts{font-size:11px}
+  #home button.race-field{padding:8px 13px;min-height:43px}
+  #race-strategy{font-size:12px;margin:4px 0}
+  .race-right .eyebrow{margin-bottom:4px}
+}
+
+/* Two lines of live timing. No tower over the horizon while driving. */
+#hud:not([data-race]) #race-rank{display:none}
+#race-rank{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 12px 5px;font-weight:600;font-size:12px;background:#8ca6bc13;color:#cddbe9;white-space:nowrap}
+#race-position{font:700 17px Raj,system-ui;color:#fff}
+#hud[data-race][data-focus] #timing{width:max(166px,12.2vw)}
+#hud[data-race][data-focus] #lap{font:700 16px Raj,system-ui}
+#hud[data-race][data-focus] .time{height:33px;padding-block:2px;gap:6px}
+#hud[data-race][data-focus] #message:not(:empty){top:calc(var(--safe-top) + 72px)}
+#hud[data-race] #recover:disabled{opacity:.45}
+#race-lights{
+  position:absolute;top:var(--safe-top,3vh);left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;
+  padding:10px 20px 9px;color:white;line-height:1.35;font-size:14px;white-space:nowrap;
+  background:linear-gradient(150deg,#0b1520ed,#0f1823e0);
+  border-radius:8px;border:1px solid #ffffff35;box-shadow:0 4px 10px #0003
+}
+#race-lights div{display:flex;gap:9px}
+#race-lights i{width:20px;height:20px;border-radius:50%;background:#4b2330;box-shadow:inset 0 2px 4px #01030d,0 1px 0 #fff4}
+#race-lights i.lit{background:#ff342b;box-shadow:0 0 16px #f62b23aa,inset 0 2px 4px #ff8570}
+#race-radar i{
+  position:absolute;top:56%;transform:translateY(-50%);font:700 clamp(36px,4vw,68px)/.82 system-ui;color:#ffb961;
+  text-shadow:0 0 13px #ff4a1e,0 1px 4px #1a0c02;
+}
+#race-radar i:first-child{left:4vw}
+#race-radar i:last-child{right:4vw}
+#race-pits{
+  position:absolute;bottom:var(--low);right:max(var(--edge),env(safe-area-inset-right));
+  display:flex;flex-direction:column;gap:7px;min-width:186px;padding:10px;
+  background:linear-gradient(135deg,#09121ece,#091320eb);border:1px solid #c1e1ff25;
+  border-radius:8px;font-size:13px;font-variant-numeric:tabular-nums
+}
+#pit-state{display:flex;align-items:center;gap:8px;color:#d4e1f0}
+#pit-rubber{display:grid;place-items:center;width:22px;height:22px;border:2px solid var(--rubber);border-radius:50%;color:var(--rubber);font:800 13px system-ui}
+#pit-fuel{margin-left:auto;font:600 14px Raj,system-ui}
+#pit-wear.worn{color:#ff9a74}
+#pit-actions{display:grid;grid-template-columns:1.38fr 1fr;gap:6px}
+#pit-actions button{display:flex;align-items:center;justify-content:center;gap:6px;white-space:pre;
+  background:#daeaff0c;box-shadow:none;width:auto;padding:0 10px;height:33px;font-size:12px;border-radius:4px}
+#pit-actions button:is(:hover,:focus-visible){background:#ffffff24}
+#pit-actions #pit-call[aria-pressed=true]{background:#8ce5d4;color:#041c19}
+#pit-actions #pit-cycle{color:var(--rubber)}
+#pit-actions button:disabled{opacity:.42;cursor:default}
+#pit-radio{color:#a6f7e3;font-size:12px;font-variant-numeric:tabular-nums}
+#race-overlay[data-pitting] #pit-actions{display:none}
+#race-overlay[data-pitting] #pit-radio{font-size:14px}
+#hud[data-inlane] #message{display:none}
+@media(max-width:880px),(max-height:550px){
+  #hud[data-race][data-focus] #timing{width:149px}
+  #hud[data-race][data-focus] #lap{font-size:14px}
+  #race-rank{padding:2px 9px;font-size:11px}
+  #race-position{font-size:15px}
+  #race-pits{font-size:12px;min-width:156px;padding:6px;gap:4px}
+  #pit-actions button{font-size:11px;padding:0 7px}
+  #race-lights{font-size:12px;padding:6px 11px}
+  #race-lights i{width:16px;height:16px}
+}
+@media(max-width:650px){
+  #race-lights{top:calc(var(--safe-top,12px) + 65px)}
+  #hud[data-race]:not([data-touch]) #race-pits{bottom:calc(var(--low) + 150px);right:12px}
+  #hud[data-race][data-focus]{--signal-top:calc(var(--safe-top) + 65px)}
+  #hud[data-race][data-focus] #message:not(:empty){top:calc(var(--signal-top) + 53px)}
+}
+#hud[data-touch][data-race] header{align-items:flex-start}
+#hud[data-touch][data-race] #timing{width:auto}
+#hud[data-touch][data-race] .time{height:27px}
+#hud[data-touch][data-race] #lap{display:block}
+#hud[data-touch][data-race] #race-rank{padding:1px 8px}
+#hud[data-touch][data-race] #race-pits{
+  bottom:var(--base);right:calc(var(--right) + clamp(70px,21vw,111px) + var(--gap));
+  min-width:0;font-size:11px;padding:4px;gap:4px
+}
+#hud[data-touch][data-race] #pit-fuel{font-size:12px}
+#hud[data-touch][data-race] #pit-state{gap:4px}
+#hud[data-touch][data-race] #pit-rubber{width:17px;height:17px;font-size:10px}
+#hud[data-touch][data-race] #pit-actions{grid-template-columns:1fr 1fr;gap:4px}
+#hud[data-touch][data-race] #pit-actions button{min-width:54px;height:41px;padding:0 5px;font-size:12px}
+#hud[data-touch][data-race] #pit-radio{font-size:11px}
+@media(max-width:715px){
+  #hud[data-touch][data-race] #race-pits{
+    bottom:calc(var(--base) + var(--gap)*2 + var(--pedal) + var(--row));
+    right:var(--right)
+  }
+}
+@media(max-width:375px){
+  #hud[data-touch][data-race] #time{display:none}
+  #hud[data-touch][data-race] #race-interval{display:none}
+  #hud[data-touch][data-race] #race-position{font-size:14px}
+  #hud[data-touch][data-race] #race-rank{padding:1px 6px}
+}
+
+/* Expanded classification is intentionally restricted to pause/finish. */
+#menu[data-competition]{grid-template-columns:minmax(0,620px) minmax(298px,410px);place-content:safe center;gap:18px;padding:22px}
+#race-board{
+  background:linear-gradient(139deg,#162638f7,#0c1623f7);border:1px solid #bfdeff30;
+  border-radius:11px;min-width:0;width:100%;padding:clamp(15px,1.8vw,28px);align-self:center;touch-action:pan-y
+}
+#race-summary{font:700 clamp(16px,1.6vw,23px)/1.25 Raj,system-ui;margin:12px 0 18px}
+#race-board table{border-collapse:collapse;width:100%;text-align:right;font:600 clamp(12px,1.02vw,15px)/1.14 Raj,system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+#race-board td,#race-board th{padding:clamp(5px,1vh,10px) 6px;border-bottom:1px solid #cadff11c}
+#race-board th{font:600 11px system-ui;color:#a6b8cb;background:#09121f85}
+#race-board :is(td,th):nth-child(2){text-align:left}
+#race-board td i{display:inline-block;width:4px;height:.85em;margin-right:7px;transform:skewX(-10deg)}
+#race-board .my-rank{background:#ff914015;color:#ffb486;box-shadow:inset 3px 0 #ff853e}
+#menu #race-caption{font-size:12px;margin-top:13px}
+#menu[data-results] :is(#coach-open,#controls-open,#session-keys,#pause-profile,#incident,.mobile.options){display:none!important}
+@media(min-width:741px) and (max-width:970px){
+  #menu[data-competition]{padding:12px;gap:10px;grid-template-columns:minmax(0,1fr) 300px}
+  #race-board td,#race-board th{padding-inline:4px}
+}
+@media(max-width:740px){
+  #menu[data-competition]{padding:12px;gap:13px;grid-template-columns:minmax(0,464px)}
+  #menu[data-competition]:not([data-results]) #race-board{order:1}
+  #race-board{padding:13px 11px}
+  #race-board td,#race-board th{padding-inline:3px}
+  #race-board td i{margin-right:4px}
+  #race-summary{font-size:15px}
+}
+@media(max-width:440px){
+  #race-board :is(th,td):nth-child(5){display:none}
+  #race-board .eyebrow{letter-spacing:.04em;font-size:10px}
+}

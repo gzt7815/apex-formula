@@ -1,0 +1,131 @@
+import {station} from '../src/pit-lane.js';
+import {compoundLabel,changeSeconds} from '../src/pit-service.js';
+
+const $=id=>document.getElementById(id);
+const put=(id,text)=>{
+  const el=$(id);
+  if(el.textContent!==text)el.textContent=text;
+};
+const names={soft:'S',medium:'M',hard:'H'};
+function gapTo(race,a,b){
+  const left=a.distance-b.distance;
+  if(left>=race.length)return '+'+Math.floor(left/race.length)+' 圈';
+  const t=race.interval(a,b);
+  return t>0?'+'+t.toFixed(2):Math.max(0,Math.round(left))+' m';
+}
+
+export function standings(session,stamp) {
+  const race=session.race,p=race.player,leader=race.order[0];
+  const finished=race.phase==='finished';
+  $('race-board').hidden=false;
+  $('menu').toggleAttribute('data-results',finished);
+  $('resume').hidden=finished;
+  $('review-open').classList.toggle('ignite',finished);
+  put('race-venue',session.track.name);
+  put('pause-title',!finished?'比赛暂停':race.retired?'燃油耗尽':p.order===1?'赢得比赛':'比赛结束');
+  put('pause-kind',finished?'CHEQUERED FLAG':'GRAND PRIX');
+  put('race-summary','P'+p.order+'　/　'+race.opts.size+'　　 '+p.completed+' 圈 · '+stamp(p.finished??race.elapsed)+' · 进站 '+p.stops+' 次');
+  put('backHome','返回竞赛');
+  const rows=race.order.map(c=>{
+    const row=document.createElement('tr');
+    if(c.player)row.className='my-rank';
+    const time=c.player&&race.retired?'退赛':c===leader?stamp(c.finished??race.elapsed):
+      c.finished!=null && c.completed===leader.completed?'+'+(c.finished-leader.finished).toFixed(3):
+      gapTo(race,leader,c);
+    for(const t of [c.order,c.name,c.completed,c.stops,stamp(c.best),time]){
+      const cell=document.createElement('td');cell.textContent=t;row.append(cell);
+    }
+    const label=document.createElement('i');label.style.background=c.color;
+    row.children[1].prepend(label);
+    if(c.pit)row.children[1].append(' · PIT');
+    return row;
+  });
+  $('race-list').replaceChildren(...rows);
+  put('race-caption',finished?'按你结束比赛时的位置排序。未冲线的车显示最后通过计时点的差距。':
+    '同一计时点比较时间差。起步时先显示米数。进站圈与出站圈不计最佳圈。');
+}
+
+export function raceHUD(session,input) {
+  if(!session.race)return null;
+  const root=$('race-overlay'),lamps=[...$('race-lights').querySelectorAll('i')];
+  const [left,right]=$('race-radar').children;
+  $('hud').setAttribute('data-race','');
+  $('menu').setAttribute('data-competition','');
+  $('road').dataset.rivals=String(session.race.cars.length);
+  root.hidden=false;
+  const dots=session.race.cars.map(c=>{
+    const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('r',Math.round(Math.max(20,session.track.length/184)));
+    dot.setAttribute('fill',c.color);
+    dot.setAttribute('stroke','#161924');
+    dot.setAttribute('stroke-width','7');
+    $('dot').before(dot);
+    return dot;
+  });
+  function update(){
+    const r=session.race,p=r.player,stop=p.pit,rank=p.order;
+    const grid=r.phase==='grid',lights=r.phase==='lights',start=grid||lights;
+    const pad=input.active,touch=input.touch;
+    if(root.dataset.phase!==r.phase)root.dataset.phase=r.phase;
+    root.toggleAttribute('data-pitting',!!stop);
+    $('hud').toggleAttribute('data-inlane',!!stop);
+    $('gearbox').disabled=!!stop;
+    $('recover').disabled=!!stop||r.phase!=='running';
+    $('pit-call').disabled=!!stop||(!p.requested&&!r.nextStop(p))||r.phase==='finished';
+    $('pit-cycle').disabled=$('pit-call').disabled;
+    $('prompt').hidden=true;
+    if(start||stop)$('call').hidden=true;
+    const other=r.order[rank-2];
+    put('race-position','P'+rank+' / '+r.opts.size);
+    put('race-interval',r.winner?'已出方格旗':start?'发车位':other?gapTo(r,other,p):'领跑');
+    $('race-lights').hidden=!start;
+    if(start){
+      lamps.forEach((el,i)=>el.classList.toggle('lit',i<r.lights));
+      put('race-command',grid?'按住 '+(touch?'油门':input.keys.gas)+' 准备发车':'保持油门 · 灯灭起跑');
+    }
+    let l=false,h=false;
+    r.cars.forEach((c,i)=>{
+      const dot=dots[i];
+      dot.setAttribute('cx',c.x);dot.setAttribute('cy',-c.y);
+      dot.setAttribute('visibility',c.hidden?'hidden':'visible');
+      if(c.hidden||c.pit||stop||start)return;
+      const gap=station(c.distance-p.distance,r.length);
+      if(gap< -7.8||gap>3.7||Math.abs(c.offset-p.offset)>5.3)return;
+      if(c.offset>p.offset+.8)l=true;
+      if(c.offset<p.offset-.8)h=true;
+    });
+    left.hidden=!l;right.hidden=!h;
+    const label=compoundLabel[p.next];
+    const pc=$('pit-call');
+    pc.setAttribute('aria-pressed',String(!!p.requested));
+    put('pit-call',(touch?'':pad?'↓  ':'I  ')+(p.requested?'取消进站':touch?'进站':'预约进站'));
+    put('pit-cycle',(touch?'':pad?'↑  ':'T  ')+label);
+    $('pit-cycle').dataset.compound=p.next;
+    $('pit-cycle').setAttribute('aria-label','下次换胎 · '+label);
+    put('pit-rubber',names[p.compound]);
+    $('pit-rubber').dataset.compound=p.compound;
+    const wear=Math.round(p.wear*100);
+    put('pit-wear','磨耗 '+wear+'%');
+    $('pit-wear').classList.toggle('worn',wear>64);
+    put('pit-fuel',p.fuel.toFixed(1)+' kg');
+    let note='';
+    if(stop){
+      const phase=stop.phase;
+      note=phase==='entry'?'自动进站 · 正在减速':
+        phase==='service'?(stop.fitted?'已换'+compoundLabel[p.compound]:'换'+compoundLabel[stop.compound])+' · '+Math.max(0,changeSeconds-stop.wait).toFixed(1)+' s':
+        phase==='lane'?'限速 80 · 距车位 '+Math.max(0,Math.ceil(stop.box-stop.x))+' m':
+        phase==='out'?'出站 · 限速 80':'准备接管 · '+Math.ceil(stop.cfg.exit-stop.x)+' m';
+    }else if(r.alert?.until>r.elapsed)note=r.alert.text;
+    else if(p.requested){
+      const gap=Math.ceil(p.requested+r.layout.entry-p.distance);
+      note=(r.layout.side>0?'左侧':'右侧')+'进站 · '+Math.max(0,gap)+' m';
+    }else if(r.ghostUntil>r.elapsed)note='复位保护 · 留意来车';
+    else if(wear>64&&!pc.disabled)note='轮胎磨耗偏高 · 建议进站';
+    else if(pc.disabled&&r.phase==='running'&&!r.winner)note='最后一圈';
+    $('pit-radio').hidden=!note;
+    put('pit-radio',note);
+  }
+  $('pit-call').onclick=()=>{session.race.request();update();};
+  $('pit-cycle').onclick=()=>{session.race.tyre();update();};
+  return update;
+}

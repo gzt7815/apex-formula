@@ -11,6 +11,7 @@ import {techniqueTargets} from '../src/coach-data.js';
 import {readProfile,drivingAids} from '../src/preferences.js';
 import {preferences} from './settings.js';
 import {setupDesk} from './tuning.js';
+import {raceSetup} from './race-setup.js';
 export const cycle=(obj,key)=>{
   const list=Object.keys(obj);
   return list[(list.indexOf(key)+1)%list.length];
@@ -101,7 +102,7 @@ export function lobby(input,start) {
   input.configure(profile);
   const home=$('home'),loading=$('loading');
   let car=garage.find(v=>v.id===params.get('car'))??garage[0];
-  let track=venue(venues.find(v=>v.id===params.get('track'))?.id??venues[0].id);
+  let track=venue(venues.find(v=>v.id===params.get('track'))?.id??(params.has('race')?'monza':venues[0].id));
   let lesson=Object.hasOwn(lessons,params.get('activity'))?params.get('activity'):'free';
   const desk=setupDesk((chosen,saved)=>{
     car=chosen;
@@ -115,12 +116,13 @@ export function lobby(input,start) {
     clean.searchParams.delete('drive');
     history.replaceState(null,'',clean);
   }
-  function depart(challenge,course,handoff=false){
+  function depart(challenge,course,handoff=false,race=null){
     home.remove();
     loading.hidden=false;
     loading.textContent='正在载入'+course.name+'…';
-    start({car:desk.configured(car,course),track:course,freeTrack:track.id,mode:profile.mode,profile,challenge,
-      lesson:challenge?'coach':lesson,activity:lesson,handoff});
+    const configured=desk.configured(car,course);
+    start({car:race?{...configured,compound:race.compound}:configured,track:course,freeTrack:track.id,
+      mode:profile.mode,profile,challenge,race,lesson:challenge?'coach':race?'free':lesson,activity:lesson,handoff});
   }
   const check=params.get('benchmark');
   if(check==='screen'||check==='1'){
@@ -143,7 +145,8 @@ export function lobby(input,start) {
   let page='',parent='drive',previewCar=car;
   const nav=[...$('sections').children];
   const maps=new Map(tracks.map(t=>[t.id,courseMap(t)]));
-  const headings={tuning:'车辆调校',drive:'驾驶大厅',school:'驾驶学院',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶模式'};
+  const race=raceSetup(input,params,()=>track,()=>desk.configured(car,track),maps,meta);
+  const headings={race:'人机竞赛',tuning:'车辆调校',drive:'驾驶大厅',school:'驾驶学院',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶模式'};
   const press=(b,value)=>b.setAttribute('aria-pressed',String(value));
   function button(parent,text,fn){
     const b=document.createElement('button');
@@ -183,7 +186,7 @@ export function lobby(input,start) {
   tracks.forEach(v=>{
     const loc=meta(v);
     const b=button('tracks','<small>'+loc.place+'</small>'+maps.get(v.id)+'<b>'+v.name+'</b><span>'+(v.length/1000).toFixed(3)+' km　·　'+v.turnCount+' 弯</span>',()=>{
-      track=v;event();show('drive',$('track-open'));
+      track=v;event();back();
     });
     b.title=loc.description;b.dataset.track=v.id;
     b.style.setProperty('--course',loc.theme);
@@ -235,6 +238,7 @@ export function lobby(input,start) {
   const settings=preferences(input,profile,()=>input.change());
   function primary(){
     if(page==='drive')return $('launch');
+    if(page==='race')return $('race-launch');
     if(page==='school')return $('academy-launch');
     if(page==='garage')return $('car-apply');
     if(page==='tuning')return $('tune-groups').querySelector('[aria-pressed=true]');
@@ -242,13 +246,15 @@ export function lobby(input,start) {
     return $(page).querySelector('[aria-pressed=true]');
   }
   function show(id,focus){
-    if(id==='garage'&&page!=='garage'&&page!=='tuning')parent=(page==='school'||page==='settings'&&parent==='school')?'school':'drive';
-    if(id==='settings'&&page!=='settings')parent=page==='school'?'school':'drive';
+    if((id==='garage' && page!=='tuning' && page!=='garage')||id==='settings'&&page!=='settings'||id==='tracks'){
+      if(!['garage','settings','tracks','tuning'].includes(page))parent=['school','race'].includes(page)?page:'drive';
+      if(id==='tracks')$('tracks-back').textContent=parent==='race'?'←　返回竞赛':'←　返回大厅';
+    }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
     document.title='APEX Formula · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
-    for(const b of nav)press(b,b.dataset.page===(id==='tuning'?'garage':id==='tracks'||id==='lessons'?'drive':id));
+    for(const b of nav)press(b,b.dataset.page===(id==='tuning'?'garage':id==='tracks'?parent:id==='lessons'?'drive':id));
     if(id==='school'){
       $('school-car').textContent=car.name+'　更换赛车 ↗';
       showGroup(group);
@@ -266,15 +272,17 @@ export function lobby(input,start) {
   }
   function back(){
     if(page==='tuning'){show('garage',$('tune-open'));return;}
-    if(page==='tracks'||page==='lessons')show('drive',$(page==='tracks'?'track-open':'lesson-open'));
-    else if(page==='garage'||page==='settings')show(parent,$(page==='garage'?(parent==='school'?'school-car':'choose-car'):'settings-open'));
-    else if(page!=='drive')show('drive',$('academy-open'));
+    if(page==='tracks')show(parent,$(parent==='race'?'race-track':'track-open'));
+    else if(page==='lessons')show('drive',$('lesson-open'));
+    else if(page==='garage'||page==='settings')show(parent,$(page==='garage'?
+      (parent==='school'?'school-car':parent==='race'?'race-car':'choose-car'):'settings-open'));
+    else if(page!=='drive')show('drive',$(page==='race'?'race-open':'academy-open'));
   }
   for(const b of nav)b.onclick=()=>show(b.dataset.page);
   for(const b of home.querySelectorAll('.pit-back'))b.onclick=back;
-  $('track-open').onclick=()=>show('tracks');
+  $('track-open').onclick=$('race-track').onclick=()=>show('tracks');
   $('lesson-open').onclick=()=>show('lessons');
-  $('choose-car').onclick=$('school-car').onclick=()=>show('garage');
+  $('choose-car').onclick=$('school-car').onclick=$('race-car').onclick=()=>show('garage');
   $('tune-open').onclick=()=>show('tuning');
   $('car-apply').onclick=()=>{car=previewCar;back();};
   $('gallery').onclick=()=>{location.hash='showroom';};
@@ -288,6 +296,7 @@ export function lobby(input,start) {
     $('pit-context').textContent=page==='school'?'教练示范不计成绩':page==='drive'?'APEX　/　个人练习':headings[page];
     settings.keys();
     if(page==='school')selectChallenge(selection);
+    if(page==='race')race.update();
   };
   $('graphics-check').onclick=()=>{
     const url=new URL(location.href);
@@ -296,7 +305,7 @@ export function lobby(input,start) {
     location.assign(url);
   };
   event();
-  show(requested||params.has('academy')?'school':'drive');
+  show(requested||params.has('academy')?'school':params.has('race')?'race':'drive');
   if(params.get('settings')==='display'){
     show('settings');document.querySelector('[data-pref="display"]').click();
     $('graphics-check').focus();
@@ -309,7 +318,7 @@ export function lobby(input,start) {
     const pad=input.poll();
     if(page==='settings')settings.monitor(pad);
     if(!input.active)return;
-    if(input.press(9)&&['drive','school'].includes(page)){primary().click();return;}
+    if(input.press(9)&&['drive','school','race'].includes(page)){primary().click();return;}
     if(input.press(4)||input.press(5)){
       if(page==='tuning'){desk.page(input.press(4)?-1:1);return;}
       const i=nav.findIndex(b=>b.getAttribute('aria-pressed')==='true');
@@ -325,12 +334,13 @@ export function lobby(input,start) {
     input.arrow(e,home,primary());
   }
   addEventListener('keydown',enter);
-  function launch(challenge=null){
+  function launch(challenge=null,event=null){
     removeEventListener('keydown',enter);
     clearInterval(timer);input.change=()=>{};
     settings.leave();view.dispose();
-    depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active));
+    depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event);
   }
   $('launch').onclick=()=>launch();
+  $('race-launch').onclick=()=>launch(null,race.save());
   $('academy-launch').onclick=()=>launch(selection);
 }

@@ -22,7 +22,7 @@ export function mountLine(scene) {
   }
   return game=>{
     count=0;
-    if(game.guide!=='off') {
+    if(game.guide!=='off'&&!game.guided) {
       const {points,step}=game.line;
       const start=2*Math.floor(game.pose.d/step/2);
       for(let j=-1;j<61;j++) {

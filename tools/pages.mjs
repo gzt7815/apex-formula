@@ -26,7 +26,7 @@ const {outputFiles}=await build({stdin:{resolveDir:process.cwd(),contents:`
   } else import('./drive/main.js');`},
   bundle:true,write:false,minify:true,format:'iife',legalComments:'none',target:'es2022'});
 const html=(await read('drive/index.html')).replace('REVISION',sha)
-  .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',(await Promise.all(['style','home','controller','review','tuning','graphics-check','projection','mobile'].map(name=>read('drive/'+name+'.css')))).join('\n'))
+  .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',(await Promise.all(['style','home','controller','review','tuning','graphics-check','projection','mobile','race'].map(name=>read('drive/'+name+'.css')))).join('\n'))
   .replace('/*BUNDLE*/',()=>outputFiles[0].text)
   .replace('</body>',()=>'<script type="text/plain" id="licenses">'+credits.join('\n')+'</script></body>');
 await mkdir('dist',{recursive:true});

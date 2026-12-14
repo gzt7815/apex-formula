@@ -40,6 +40,8 @@ try {
       await page.waitForSelector('#lesson-picker');
       await press(1);
       await page.waitForSelector('#entry');
+      await press(5);await page.waitForSelector('#race-event');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'race-launch');
       await press(5);await page.waitForSelector('#academy-portal');
       await press(5);await page.waitForSelector('#fleet');
       await stick(.89,0);await stick(0,0);

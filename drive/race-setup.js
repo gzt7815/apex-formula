@@ -1,0 +1,68 @@
+import {raceOptions,raceLevels,gridChoices,raceLengths} from '../src/race-traffic.js';
+import {compounds,compoundLabel} from '../src/pit-service.js';
+import {activeLane} from '../src/pit-lane.js';
+
+const $=id=>document.getElementById(id);
+const key='apex.grand-prix';
+function read(){
+  try{return JSON.parse(localStorage.getItem(key))??{};}catch{return {};}
+}
+
+export function raceSetup(input,params,getTrack,getCar,maps,meta) {
+  const stored=read(),pick={};
+  for(const field of ['distance','level','grid','size','compound'])
+    pick[field]=(params.has('race')?params.get(field):null)??stored[field];
+  function current() {
+    const v=getCar();
+    const compound=compounds.includes(pick.compound)?pick.compound:v.compound??'medium';
+    return {...raceOptions(getTrack(),pick),compound};
+  }
+  const fields=[
+    ['distance','赛程',raceLengths,(v,c)=>v.endsWith('%')?(v==='100%'?'完整正赛':v)+' · '+c.laps+' 圈':v+' 圈'],
+    ['size','参赛车辆数',[4,8,12],n=>n+' 辆'],
+    ['level','对手水平',Object.keys(raceLevels),v=>raceLevels[v]],
+    ['grid','起跑位置',Object.keys(gridChoices),v=>gridChoices[v]],
+    ['compound','起步轮胎',compounds,v=>compoundLabel[v]]
+  ];
+  const buttons=fields.map(([field,name,values])=>{
+    const button=document.createElement('button');
+    button.className='race-field';button.id='race-'+field;
+    button.innerHTML=name+'<b></b><span>›</span>';
+    button.onclick=()=>{
+      const i=values.indexOf(current()[field]);
+      pick[field]=values[(i+1)%values.length];update();
+    };
+    $('race-fields').append(button);
+    return button;
+  });
+  function update(){
+    const track=getTrack(),car=getCar(),choice=current();
+    const {laps,metres,slot,wearScale,size}=choice;
+    $('race-car').querySelector('b').textContent=car.name;
+    $('race-name').textContent=track.name;
+    $('race-location').textContent=meta(track).place+'　/　'+(track.length/1000).toFixed(3)+' KM';
+    if($('race-map').dataset.track!==track.id){
+      $('race-map').dataset.track=track.id;
+      $('race-map').innerHTML=maps.get(track.id);
+    }
+    $('race-km').textContent=(metres/1000).toFixed(2);
+    $('race-bends').textContent=track.turnCount??track.turns.length;
+    $('race-start').textContent='P'+(slot+1);
+    $('race-key').textContent=input.touch?'→':input.keys.go+'　→';
+    buttons.forEach((b,i)=>{
+      const v=choice[fields[i][0]];
+      b.querySelector('b').textContent=fields[i][3](v,choice);
+      if(fields[i][0]==='compound')b.dataset.compound=v;
+    });
+    const side=activeLane(track).side>0?'左':'右';
+    $('race-strategy').textContent=(size-1)+' 名电脑对手 · '+laps+' 圈 · '+side+'侧进站。'+
+      (wearScale>1?'短赛磨耗 ×'+wearScale.toFixed(1)+'。':'正常磨耗。')+
+      '进站自选，预约后自动限速换胎。';
+  }
+  return {update,save(){
+    const {distance,level,grid,size,compound}=current();
+    const config={distance,level,grid,size,compound};
+    try{localStorage.setItem(key,JSON.stringify(config));}catch{}
+    return config;
+  }};
+}

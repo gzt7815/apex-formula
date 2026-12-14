@@ -1,0 +1,127 @@
+import {chromium} from 'playwright';
+import {openSite} from './live.mjs';
+import assert from 'node:assert/strict';
+
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
+const errors=[];
+async function pageFor(mobile=false){
+  const p=await browser.newPage({viewport:mobile?{width:844,height:390}:{width:1280,height:720},hasTouch:mobile});
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.addInitScript(fallback=>{
+    if(fallback){
+      const base=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...args){
+        return type.startsWith('webgl')?null:base.call(this,type,...args);
+      };
+    }
+    let key=-1,seen=0,on=false;
+    window.button=k=>{on=true;key=k;return seen;};
+    window.count=()=>seen;
+    Object.defineProperty(navigator,'getGamepads',{value:()=>{
+      seen++;
+      return on?[{index:0,id:'GameSir Standard',connected:true,mapping:'standard',axes:[0,0,0,0],
+        buttons:Array.from({length:17},(_,i)=>({value:i===key?1:0,pressed:i===key}))}]:[];
+    }});
+  },mobile);
+  return p;
+}
+async function press(p,key){
+  for(const n of [key,-1]){
+    const k=await p.evaluate(n=>window.button(n),n);
+    await p.waitForFunction(old=>window.count()>=old+3,k);
+  }
+}
+async function separate(p,selectors){
+  const problems=await p.evaluate(list=>{
+    const rects=list.map(id=>[id,document.querySelector(id).getBoundingClientRect()]);
+    const errors=[];
+    for(let i=0;i<rects.length;i++){
+      const [name,r]=rects[i];
+      if(r.width===0||r.left<-.1||r.right>innerWidth+.1||r.top<-.1||r.bottom>innerHeight+.1)errors.push(name+' outside');
+      for(const [b,t] of rects.slice(i+1)){
+        if(r.right>t.left+1 && t.right>r.left+1 && r.top<t.bottom-1 && t.top<r.bottom-1)errors.push([name,b]);
+      }
+    }
+    return errors;
+  },selectors);
+  assert.deepEqual(problems,[],JSON.stringify([p.viewportSize(),problems]));
+}
+try{
+  const p=await pageFor();
+  await openSite(p,'&race=1&track=monza&distance=100%25&size=12&grid=last&compound=soft');
+  await p.waitForSelector('#race-event');
+  assert.match(await p.textContent('#race-distance'),/53 圈/);
+  assert.match(await p.textContent('#race-location'),/意大利/);
+  await p.click('#race-track');await p.click('#tracks [data-track=spa]');
+  await p.waitForSelector('#race-event');
+  assert.match(await p.textContent('#race-distance'),/44 圈/);
+  await p.click('#race-car');await p.click('#car-apply');await p.waitForSelector('#race-event');
+  await p.click('#race-distance');
+  assert.match(await p.textContent('#race-distance'),/3 圈/);
+  await p.click('#race-launch');await p.waitForSelector('#hud:not([hidden]) #race-overlay[data-phase=grid]');
+  assert.equal(await p.getAttribute('#road','data-renderer'),'3d');
+  assert.equal(await p.getAttribute('#road','data-rivals'),'11');
+  assert.equal(await p.textContent('#race-position'),'P12 / 12');
+  assert.equal(await p.textContent('#pit-rubber'),'S');
+  assert.equal(await p.isVisible('#driver-pad'),false);
+  assert.equal(await p.isVisible('#projection'),false);
+  await separate(p,['#timing','.tools','#race-lights','#race-pits','#dash','#chart']);
+  await p.keyboard.press('i');
+  assert.equal(await p.getAttribute('#pit-call','aria-pressed'),'true');
+  const next=await p.getAttribute('#pit-cycle','data-compound');
+  await p.keyboard.press('t');
+  assert.notEqual(await p.getAttribute('#pit-cycle','data-compound'),next);
+  await p.keyboard.down('w');
+  await p.waitForSelector('#race-overlay[data-phase=lights]');
+  await p.waitForSelector('#race-overlay[data-phase=running]');
+  await p.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>42);
+  await p.keyboard.up('w');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#race-board');
+  assert.equal(await p.locator('#race-list tr').count(),12);
+  assert.equal(await p.locator('#race-list tr.my-rank').count(),1);
+  assert.equal(await p.isVisible('#coach-open'),false);
+  await p.click('#review-open');await p.waitForSelector('#review-close');
+  await p.click('#review-close');await p.waitForSelector('#race-board');
+  await p.click('#restart');await p.waitForSelector('#race-overlay[data-phase=grid]');
+  assert.equal(await p.getAttribute('#pit-call','aria-pressed'),'false');
+  await press(p,13);
+  assert.equal(await p.getAttribute('#pit-call','aria-pressed'),'true');
+  assert.match(await p.textContent('#pit-call'),/↓/);
+  await press(p,12);
+  assert.notEqual(await p.getAttribute('#pit-cycle','data-compound'),next);
+  await press(p,9);await p.waitForSelector('#race-board');
+  await p.click('#backHome');
+  await p.waitForSelector('#race-event');
+  assert.match(await p.textContent('#race-distance'),/3 圈/);
+  assert.equal(await p.textContent('#race-start'),'P12');
+  await p.close();
+
+  const m=await pageFor(true);
+  await openSite(m,'&race=1&track=interlagos&distance=100%25&size=4');
+  await m.waitForSelector('#race-event');
+  assert.match(await m.textContent('#race-strategy'),/左侧进站/);
+  for(const [width,height] of [[320,680],[390,844],[760,540],[844,390]]){
+    await m.setViewportSize({width,height});
+    assert.ok(await m.evaluate(()=>[...document.querySelectorAll('#sections button,.race-field,#race-launch')].every(el=>{
+      const rect=el.getBoundingClientRect();
+      return rect.left>=0&&rect.right<=innerWidth&&el.scrollWidth<=el.clientWidth+1;
+    })),'narrow menu '+width);
+  }
+  await m.tap('#race-launch');await m.waitForSelector('#hud[data-touch] #race-overlay[data-phase=grid]');
+  assert.equal(await m.getAttribute('#road','data-renderer'),'plan');
+  await m.tap('#pit-call');await m.tap('#pit-cycle');
+  assert.equal(await m.getAttribute('#pit-call','aria-pressed'),'true');
+  for(const [width,height] of [[844,390],[740,360],[667,375],[390,844],[320,664]]){
+    await m.setViewportSize({width,height});
+    await separate(m,['#timing','.tools','#race-lights','#race-pits','#dash','#touch-systems','#touch-steer','.pedal[data-input=KeyW]','.pedal[data-input=KeyS]']);
+  }
+  await m.tap('#pause');await m.waitForSelector('#race-board');
+  assert.equal(await m.locator('#race-list tr').count(),4);
+  await m.close();
+  assert.deepEqual(errors,[]);
+  console.log('Official races: Spa 12 cars, pad, review and restart; Interlagos touch, 320–1280px, isolated controls.');
+}finally{
+  if(errors.length)console.error('Race browser errors',errors);
+  await browser.close();
+}

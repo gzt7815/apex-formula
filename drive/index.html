@@ -14,6 +14,7 @@
     <div class="identity"><canvas id="brand" width="470" height="100" aria-label="APEX"></canvas> FORMULA</div>
     <div id="sections">
       <button id="drive-open" data-page="drive">驾驶大厅</button>
+      <button id="race-open" data-page="race">人机竞赛</button>
       <button id="academy-open" data-page="school">驾驶学院</button>
       <button id="garage-open" data-page="garage">车库</button>
       <button id="settings-open" data-page="settings">设置</button>
@@ -21,6 +22,27 @@
     <div id="device"></div>
   </nav>
   <div id="pit-content">
+    <article id="race-event" data-screen="race" class="full-page" hidden>
+      <div class="race-left">
+        <div class="eyebrow"><i></i>GRAND PRIX　 /　 单人竞赛</div>
+        <h2 id="race-name"></h2>
+        <button id="race-track" aria-label="选择竞赛赛道">
+          <span id="race-location"></span><span id="race-map"></span><span>更换赛道 ↗</span>
+        </button>
+        <div class="race-facts">
+          <span><strong id="race-km"></strong>里程 · KM</span>
+          <span><strong id="race-bends"></strong>每圈弯道</span>
+          <span><strong id="race-start"></strong>发车位</span>
+        </div>
+      </div>
+      <div class="race-right">
+        <div class="eyebrow">RACE SETUP　 /　 比赛设置</div>
+        <button class="race-field" id="race-car">参赛车辆 <b></b><span>↗</span></button>
+        <div id="race-fields"></div>
+        <p id="race-strategy"></p>
+        <button id="race-launch" class="ignite">前往发车格 <span id="race-key"></span></button>
+      </div>
+    </article>
     <article id="garage" data-screen="drive garage">
       <div class="eyebrow"><i></i><span id="team-name">APEX FORMULA</span></div>
       <h1 id="modelName"></h1>
@@ -75,7 +97,7 @@
       </div>
     </article>
     <article id="track-picker" class="full-page" data-screen="tracks" hidden>
-      <div class="pit-title"><div><div class="eyebrow">CIRCUITS</div><h2>选择赛道</h2></div><button class="pit-back">←　返回大厅</button></div>
+      <div class="pit-title"><div><div class="eyebrow">CIRCUITS</div><h2>选择赛道</h2></div><button class="pit-back" id="tracks-back">←　返回大厅</button></div>
       <div id="tracks"></div>
       <small>真实赛道基于公开路线，周边场景、高程与横坡为近似建模。</small>
     </article>
@@ -152,6 +174,7 @@
       <div class="bar"><canvas id="logo" width="470" height="100" aria-label="APEX"></canvas><span id="track">云岭试车场</span></div>
       <div class="time"><em id="lap">LAP 01</em><strong id="time">0:00.000</strong></div>
       <div class="record"><span id="valid">最佳圈速</span><b id="best">—:——.———</b></div>
+      <div id="race-rank"><em id="race-position"></em><span id="race-interval"></span></div>
       <div class="sectors"><i></i><i></i><i></i></div>
     </section>
     <div class="tools">
@@ -303,9 +326,30 @@
     <button class="pedal" data-input="KeyS"><i></i>刹车</button>
     <button class="pedal" data-input="KeyW"><i></i>油门</button>
   </div>
+  <div id="race-overlay" hidden>
+    <div id="race-lights" role="status">
+      <div><i></i><i></i><i></i><i></i><i></i></div>
+      <strong id="race-command"></strong>
+    </div>
+    <div id="race-radar" aria-label="并排车辆"><i hidden>‹</i><i hidden>›</i></div>
+    <div id="race-pits">
+      <div id="pit-state"><b id="pit-rubber"></b><span id="pit-wear"></span><span id="pit-fuel"></span></div>
+      <div id="pit-actions"><button id="pit-call" type="button"></button><button id="pit-cycle" type="button"></button></div>
+      <span id="pit-radio" role="status" hidden></span>
+    </div>
+  </div>
   <div id="menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+    <aside id="race-board" hidden aria-label="比赛排名">
+      <div class="eyebrow">CLASSIFICATION　 /　 <span id="race-venue"></span></div>
+      <div id="race-summary"></div>
+      <table>
+        <thead><tr><th>位次</th><th>车手</th><th>圈</th><th>进站</th><th>最佳圈</th><th>用时 / 差距</th></tr></thead>
+        <tbody id="race-list"></tbody>
+      </table>
+      <p id="race-caption"></p>
+    </aside>
     <section>
-      <div class="eyebrow"><i></i> SESSION PAUSED</div>
+      <div class="eyebrow"><i></i> <span id="pause-kind">SESSION PAUSED</span></div>
       <h1 id="pause-title">已暂停</h1>
       <p id="details"></p>
       <p id="incident" hidden></p>
