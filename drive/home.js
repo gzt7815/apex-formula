@@ -169,7 +169,8 @@ export function lobby(input,start) {
     b.style.setProperty('--course',loc.theme);
   });
   Object.entries(lessons).forEach(([id,label],i)=>{
-    const note=id==='free'?'按个人设置驾驶，挑战自己的最快圈速。':lessonNotes[id];
+    const note=id==='free'?'按个人设置驾驶，挑战自己的最快圈速。':id==='follow'?
+      '沿赛车线自动转向，自己控制油门。打方向可接管。':lessonNotes[id];
     button('lessons','<i>'+numbered(i+1)+'</i><b>'+label+'</b><span>'+note+'</span>',()=>{
       lesson=id;event();show('drive',$('lesson-open'));
     }).dataset.lesson=id;

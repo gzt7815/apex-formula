@@ -28,7 +28,8 @@ function drive(session,input,seconds) {
 
 test('键盘直道小幅修正与制动，换帧率不改变结果',()=>{
   function run(fps){
-    const session=new DrivingSession(),clock=new PhysicsClock(session);
+    const session=new DrivingSession('standard'),clock=new PhysicsClock(session);
+    session.setAid('drs',true);
     for(let i=0;i<fps*7;i++) clock.advance(1/fps,{throttle:1,axis:0});
     const speed=session.state.speed;
     assert.ok(speed>49 && session.state.drs);
@@ -112,17 +113,25 @@ test('入门键盘整圈，检查每个弯道和计时 · '+name,()=>{
 test('入门模式仍需玩家转向，标准模式不在弯前自动刹车',()=>{
   for(const mode of ['beginner','standard']){
     const game=new DrivingSession(mode);
-    let braking=false, drift=0;
+    let braking=false,drift=0,error=0,aligned=false;
     while(game.pose.d<810 && game.elapsed<25) {
       game.step({throttle:1,axis:0});
       braking ||= game.state.aids.autoBrake>0;
-      if(game.pose.d<=game.track.turns[0].start) drift=Math.max(drift,Math.abs(game.pose.offset));
+      if(game.pose.d<=game.track.turns[0].start){
+        drift=Math.max(drift,Math.abs(game.pose.offset));
+        if(game.pose.d>100 && game.pose.d<770){
+          error=Math.max(error,Math.abs(game.pose.offset-game.line.at(game.pose.d).offset));
+          aligned ||= Math.abs(game.pose.offset)>3;
+        }
+      }
     }
     console.log('Straight reference',JSON.stringify({mode,drift,heading:game.state.heading,kmh:game.state.speed*3.6}));
-    assert.ok(drift<.2 && game.pose.d>=810,mode+' uncommanded drift '+drift+' m');
+    assert.ok(game.pose.d>=810);
+    if(mode==='beginner')assert.ok(aligned&&error<1.2,'straight line deviation '+error);
+    else assert.ok(drift<.2,'unassisted drift '+drift+' m');
     assert.equal(braking,mode==='beginner');
-    assert.ok(Math.abs(game.state.heading)<.02);
-    drive(game,{throttle:1,axis:0},1.5);
+    if(mode==='standard')assert.ok(Math.abs(game.state.heading)<.02);
+    drive(game,{throttle:1,axis:0},3.5);
     assert.ok(game.invalid);
   }
 });

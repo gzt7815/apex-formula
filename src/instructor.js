@@ -107,10 +107,10 @@ export function lessonAt(session){
 
 // Road-relative feedback on the selected racing line. Compute the change
 // in tangent over a short preview in metres, with a longer damping horizon.
-export function instructor(session,input){
-  const {state:s,pose:p,track,line,plan}=session;
+export function lineSteering(session){
+  const {state:s,pose:p,track,line}=session;
   const speed=s.speed,look=clamp(speed*.215,3,16);
-  const {points,step}=line;
+  const {step}=line;
   const a=line.at(p.d),b=line.at(p.d+step);
   const f=(p.d-a.d)/step;
   const offset=a.offset+f*(b.offset-a.offset);
@@ -123,7 +123,12 @@ export function instructor(session,input){
   const desired=k+clamp(-2.1*err/span-1.7*(p.offset-offset)/(span*span),-.038,.038);
   const delta=Math.atan(CAR.wheelbase*desired)+.032*(speed*desired-s.yawRate);
   const range=rackTravel(s);
-  const steer=clamp(delta/range,-1,1);
+  return clamp(delta/range,-1,1);
+}
+
+export function instructor(session,input){
+  const {state:s,pose:p,plan}=session;
+  const speed=s.speed,steer=lineSteering(session);
   const follow=session.lesson==='follow';
   if(follow && session.car.assists.braking!=='full')return {...input,axis:null,steer};
   const v=plan.demand(p.d),next=plan.demand(p.d+Math.max(3,speed*.16));

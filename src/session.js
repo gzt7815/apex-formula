@@ -9,7 +9,7 @@ import { Spray } from './spray.js';
 import { DriverFeedback } from './feedback.js';
 import { selectGear } from './powertrain.js';
 import { contact, rebound } from './barriers.js';
-import { instructor, lessons, lessonPlan } from './instructor.js';
+import { instructor, lessons, lessonPlan, lineSteering } from './instructor.js';
 import { AcademyRun, trainingPlan } from './academy.js';
 import { AcademyRivals } from './academy-rivals.js';
 import { DrivingData } from './coach-data.js';
@@ -29,43 +29,26 @@ export function keySteer(session,axis) {
   let demand=axis*lock;
   const heading=angle(s.heading-p.heading);
   if(beginner && speed>5 && Math.abs(heading)<.53 && Math.abs(p.offset)<(p.edge??HALF)+2) {
-    const real=!!track.line;
-    const look=real?clamp(speed*.31,4.5,19):clamp(speed*.42,6,31);
-    const ahead=track.at(p.d+look);
-    const turn=angle(ahead.heading-p.heading);
-    const k=turn/look;
-    // Driver must select and hold the bend. A matching key requests a
-    // radius, with feedback for line error and tyre slip, through the rack.
-    // No steering into a bend from neutral, no edits to position or velocity.
-    const upcoming=track.next(p.d);
-    // A key springs straight back to zero. Allow the driver to start
-    // unwinding just before the exit cue, only on the turn they selected.
+    const upcoming=track.next(p.d),gap=track.gap(p.d,upcoming);
+    const inTurn=track.inBend(p.d);
+    // A lesson that evaluates straight-line following has a moving car ahead
+    // instead of an open lap. Leave lateral choice to its driver.
+    const straightDrill=session.training && !session.training.plan.turn &&
+      !session.training.plan.iconic && session.training.plan.length<track.length-1;
     if(axis) {
-      session.exitHold=real && axis===upcoming.side && p.d>=(upcoming.start+upcoming.end)/2 &&
+      session.exitHold=axis===upcoming.side && p.d>=(upcoming.start+upcoming.end)/2 &&
         upcoming.end-p.d<Math.min(32,speed*.87) ? upcoming : null;
       session.holdUntil=s.time+.88;
-    } else if(session.exitHold===upcoming && s.time<session.holdUntil) {
-      axis=upcoming.side;
-    }
-    const early=axis===upcoming.side && track.gap(p.d,upcoming)<speed*1.72;
-    const releasing=axis && !track.inBend(p.d) && track.turns.some(b=>b.side===axis &&
+    } else if(session.exitHold===upcoming && s.time<session.holdUntil)axis=upcoming.side;
+    const entering=axis===upcoming.side && (inTurn || gap<speed*1.72);
+    const releasing=axis && !inTurn && track.turns.some(b=>b.side===axis &&
       p.d>=b.end && p.d-b.end<speed*RELEASE_SECONDS);
-    if(axis && (axis*turn>.003 || axis*p.k>0 || early || releasing)) {
-      const target=session.line.at(p.d),future=session.line.at(p.d+look);
-      const margin=track.halfWidth(p.d)-Math.abs(p.offset);
-      const fraction=session.guide==='off'?0:(real?.66:.38)*clamp(margin/3.7,0,1);
-      const curvature=angle(future.direction-target.direction)/look;
-      const centre=.38*p.k+.62*(k*axis>0?k:0);
-      const curve=centre+fraction*(.38*target.curvature+.62*curvature-centre);
-      const error=heading+clamp(s.sideslip,-.12,.12)-fraction*angle(target.direction-target.heading);
-      const span=real?clamp(speed*.54,8,27):Math.max(12,speed*.61);
-      const correction=-1.9*error/span-1.6*(p.offset-fraction*target.offset)/(span*span);
-      const desired=curve+clamp(correction,-.013,.013);
-      const geometric=CAR.wheelbase*desired;
-      demand=clamp(((real?Math.atan(geometric):geometric)+.023*(speed*desired-s.yawRate))/rackTravel(s),-1,1);
-    } else if(!axis && !track.inBend(p.d) && Math.abs(heading)<.21) {
-      const span=Math.max(16,speed*.72);
-      demand=clamp(-CAR.wheelbase*(2.1*(heading+s.sideslip)/span+1.65*p.offset/span**2)/rackTravel(s),-.31,.31);
+    // Neutral used to steer towards zero track offset. Follow the same
+    // tangent, curvature and lateral error as the arrows and instructor,
+    // regardless of whether the overlay is visible. A turn still needs
+    // the player's direction in this mode. Full steering is the follow mode.
+    if(!straightDrill && (entering || releasing || !axis && !inTurn)){
+      demand=lineSteering(session);
     }
   }
   const rate=(!axis || demand*session.rack<0) ? 6 : (1.15+1.6*lock);
