@@ -186,8 +186,9 @@ export function cockpit(car,m) {
   box(padding,m.dark,[-.178,.461,0],[.044,.389,.233]).rotation.z=.32;
   oval(padding,m.dark,[-.238,.671,0],[.054,.097,.111]);
   steering(o,m);
-  path(o,m.carbon,[[.489,.665,0],[.428,.746,0],[.375,.857,0]],.016);
-  path(o,m.orange,[[.501,.664,0],[.439,.758,0],[.389,.863,0]],.011);
+  const pillar=group(o,'Halo centre pillar');
+  path(pillar,m.carbon,[[.489,.665,0],[.428,.746,0],[.375,.857,0]],.016);
+  path(pillar,m.orange,[[.501,.664,0],[.439,.758,0],[.389,.863,0]],.011);
   oval(o,m.orange,[.463,.669,0],[.084,.019,.067]);
 }
 

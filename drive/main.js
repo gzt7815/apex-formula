@@ -3,7 +3,7 @@ import { PhysicsClock } from '../src/index.js';
 import { devices } from './input.js';
 import { liveController } from './controller.js';
 import { lobby, mapPath, cycle } from './home.js';
-import { setDriver,guides } from '../src/preferences.js';
+import { setDriver,guides,cameraNames } from '../src/preferences.js';
 import { levels } from '../src/garage.js';
 import { CAR } from '../src/spec.js';
 import { entrySpeed } from '../src/assists.js';
@@ -181,7 +181,7 @@ function start(input,config){
     $('camera').title='切换俯视远近 '+input.keys.camera;
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
-  let paused=false,mode=0,sound=profile.sound,previous=0,dirty=true,drs=false,lastSample=0;
+  let paused=false,mode=road.dataset.renderer==='plan'?0:profile.camera,sound=profile.sound,previous=0,dirty=true,drs=false,lastSample=0;
   let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
   let padNeedsNeutral=!!config.handoff;
   let academyDemo=null;
@@ -204,7 +204,7 @@ function start(input,config){
     // No extra physics sample at loss. Keep the session, including its lap.
     pause(true,false);
     view=createPlanView(road,session.track);
-    mode=0;dirty=true;padNeedsNeutral=true;
+    mode=0;updateCamera();dirty=true;padNeedsNeutral=true;
     labelPlanView();
     contextNotice.hidden=false;
     contextNotice.textContent='三维画面已中断，已切换为轻量俯视。继续驾驶可从当前位置接着跑。';
@@ -459,7 +459,22 @@ function start(input,config){
     audio.mix(session.state,sound && session.started && !paused);
     $('sound').setAttribute('aria-pressed',sound);
   };
-  $('camera').onclick=()=>{mode=(mode+1)%3;dirty=true;};
+  function updateCamera(announce=false){
+    const light=road.dataset.renderer==='plan';
+    const id=light?'plan':['chase','roof','cockpit','high'][mode];
+    const label=light?['标准俯视','近距俯视','远距俯视'][mode]:cameraNames[mode]+'视角';
+    road.dataset.camera=$('hud').dataset.camera=id;
+    if(!light){
+      $('camera').setAttribute('aria-label','切换视角，当前为'+label);
+      $('camera').title='切换视角 '+input.keys.camera+' · '+label;
+    }
+    if(announce)hud.message(label,1.1);
+  }
+  updateCamera();
+  $('camera').onclick=()=>{
+    mode=(mode+1)%(road.dataset.renderer==='plan'?3:cameraNames.length);
+    updateCamera(true);dirty=true;
+  };
   $('recover').onclick=()=>{
     if(academyDemo){replayAcademyDemo();return;}
     if(config.challenge){resetTraining();return;}

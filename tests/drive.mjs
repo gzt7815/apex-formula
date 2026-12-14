@@ -88,6 +88,26 @@ try {
   await page.keyboard.up('s');
   await page.keyboard.press('r');
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent===0);
+  await page.evaluate(()=>{
+    window.cockpitLCD=[];
+    const fill=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(value,...args){
+      if(this.canvas.width===512&&this.canvas.height===288)window.cockpitLCD.push(value);
+      return fill.call(this,value,...args);
+    };
+  });
+  await page.keyboard.press('c');
+  await page.waitForSelector('#road[data-camera="cockpit"]');
+  await page.waitForFunction(()=>window.cockpitLCD.includes('ERS')&&window.cockpitLCD.includes('KM/H'));
+  await page.keyboard.down('w');
+  await page.waitForFunction(()=>window.cockpitLCD.some(v=>typeof v==='number'&&v>=12&&v<100));
+  await page.keyboard.up('w');
+  assert.match(await page.getAttribute('#camera','aria-label'),/座舱/);
+  await page.click('#camera');
+  await page.waitForSelector('#road[data-camera="high"]');
+  await page.keyboard.press('c');
+  await page.waitForSelector('#road[data-camera="chase"]');
+  console.log('COCKPIT driver view, live steering wheel LCD, high camera, return to chase');
   await page.click('#pause');
   await page.click('#restart');
   await page.setViewportSize({width:390,height:844});

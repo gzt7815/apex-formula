@@ -58,3 +58,24 @@
  #driver-pad .ctrl-title{margin-bottom:1px}
  #driver-pad .handset{width:min(100%,31vh);margin:auto}
 }
+
+/* In car, the wheel carries the main instruments. Keep speed and gear
+   readable at full lock without placing another dashboard over the wheel. */
+@media(min-width:760px) and (min-height:545px) and (pointer:fine){
+ #hud[data-camera=cockpit] #dash{width:172px;left:auto;right:var(--edge);bottom:var(--edge);transform:none;background:#07111fc2;padding:8px 12px;border-radius:7px}
+ #hud[data-camera=cockpit] .numbers{grid-template-columns:41px 1fr;gap:7px;align-items:center}
+ #hud[data-camera=cockpit] .numbers em{font-size:27px;line-height:26px}
+ #hud[data-camera=cockpit] .energy{display:none}
+ #hud[data-camera=cockpit] .velocity strong{font-size:30px}
+ #hud[data-camera=cockpit] .velocity div{font-size:11px;margin:0}
+ #hud[data-camera=cockpit] #rpm{font-size:13px}
+ #hud[data-camera=cockpit] #rev{gap:2px}
+ #hud[data-camera=cockpit] #rev i{height:4px}
+ #hud[data-camera=cockpit] #driver-pad{top:41.5%;width:clamp(180px,18vw,300px)}
+ #hud[data-camera=cockpit] #telemetry{min-width:195px;left:auto;justify-content:end}
+ #hud[data-camera=cockpit] #telemetry span{white-space:nowrap}
+}
+#hud[data-camera=cockpit] #prompt{top:auto;bottom:6.7%}
+@media(max-width:760px),(pointer:coarse),(max-height:544px){
+ #hud[data-camera=cockpit] #prompt{top:23%;bottom:auto}
+}

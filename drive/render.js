@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCar } from '../model/car.js';
 import { contacts } from '../model/contacts.js';
+import { cockpitSeat } from './cockpit.js';
 import { fitDriver } from '../model/parts/driver.js';
 import { buildScenery } from './scenery.js';
 import { mountSpray } from './spray.js';
@@ -117,9 +118,27 @@ export function mountCar(scene,vehicle) {
     }
     obj.material=converted.get(m);
   });
-  batchFixed(body,new Set([flap,controls,pilot.driver]));
+  const pillar=body.getObjectByName('Halo centre pillar');
+  batchFixed(body,new Set([flap,controls,pilot.driver,pillar]));
+  controls.rotation.order='ZXY';
+  let seat=null,inside=false;
+  const cover=[];
+  pillar.traverse(node=>{
+    if(!node.material)return;
+    const original=node.material;
+    const soft=original.clone();
+    soft.transparent=true;soft.depthWrite=false;soft.opacity=.25;
+    cover.push({node,original,soft});
+  });
   for(const wheel of wheels) wheel.tread=treadShader(wheel.band);
-  return (s,p)=>{
+  const place=(s,p,cockpit=false)=>{
+    if(cockpit!==inside){
+      inside=cockpit;
+      pilot.head.visible=!inside;
+      if(inside)seat??=cockpitSeat(base,body,controls,vehicle);
+      seat?.visibility(inside);
+      for(const p of cover)p.node.material=inside?p.soft:p.original;
+    }
     base.position.set(s.x,p.z+.003,-s.y);
     const a=s.heading-p.heading,c=Math.cos(a),sn=Math.sin(a),cross=p.cross??0;
     base.rotation.set(Math.atan(cross*c-p.slope*sn),s.heading,
@@ -138,7 +157,9 @@ export function mountCar(scene,vehicle) {
       wheel.roll.rotation.z=-w.rotation;
       wheel.tread(w,crush);
     });
+    return seat;
   };
+  return place;
 }
 
 // Three shared draws for the field: painted panels, running gear and rear
@@ -237,7 +258,8 @@ export function createView(container,track,onLost,vehicle) {
   resize();
   function draw(session,mode,_dt,_snap,rivals=session.rivals) {
     const {state:s,pose:p,rig}=session;
-    pose(s,p);
+    const cockpit=mode===2;
+    const seat=pose(s,p,cockpit);
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
     if(cars?.length)traffic??=mountRivals(scene);
     traffic?.(cars);
@@ -246,18 +268,23 @@ export function createView(container,track,onLost,vehicle) {
     line(session);
     boards(session);
     const {speed:zoom,pitch}=rig;
-    const onboard=mode===1,high=mode===2;
-    camera.near=onboard?.075:.45;
-    const yaw=onboard?s.heading:rig.yaw;
-    const narrow=clamp((.93-camera.aspect)*1.6,0,1);
-    const back=onboard?-.24:(high?10.9:8.28)+zoom*.16+1.7*narrow;
-    const up=onboard?1.16:(high?4.14:2.68)+narrow*.36;
-    const height=p.z+up-back*Math.tan(pitch);
-    camera.position.set(s.x-back*Math.cos(yaw),height,-s.y+back*Math.sin(yaw));
-    const down=(onboard?.076:high?.266:.199)+.027*narrow-pitch;
-    camera.lookAt(camera.position.x+Math.cos(yaw),height-Math.tan(down),camera.position.z-Math.sin(yaw));
-    camera.rotateZ(-rig.cross*(onboard?.88:high?.2:.46));
-    camera.fov=(onboard?68:high?54:47)+2.3*zoom+9*narrow;
+    const onboard=mode===1,high=mode===3;
+    if(cockpit){
+      sky.position.copy(camera.position);
+      seat.render(renderer,scene,camera,s,rig,_snap);
+    }else{
+      camera.near=onboard?.075:.45;
+      const yaw=onboard?s.heading:rig.yaw;
+      const narrow=clamp((.93-camera.aspect)*1.6,0,1);
+      const back=onboard?-.24:(high?10.9:8.28)+zoom*.16+1.7*narrow;
+      const up=onboard?1.16:(high?4.14:2.68)+narrow*.36;
+      const height=p.z+up-back*Math.tan(pitch);
+      camera.position.set(s.x-back*Math.cos(yaw),height,-s.y+back*Math.sin(yaw));
+      const down=(onboard?.076:high?.266:.199)+.027*narrow-pitch;
+      camera.lookAt(camera.position.x+Math.cos(yaw),height-Math.tan(down),camera.position.z-Math.sin(yaw));
+      camera.rotateZ(-rig.cross*(onboard?.88:high?.2:.46));
+      camera.fov=(onboard?68:high?54:47)+2.3*zoom+9*narrow;
+    }
     camera.updateProjectionMatrix();
     sky.position.copy(camera.position);
     renderer.render(scene,camera);

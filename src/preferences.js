@@ -5,6 +5,7 @@ import { PRESETS,settings } from './spec.js';
 export const preferenceKey='apex.driver';
 export const modes=['beginner','training','standard','advanced','manual'];
 export const guides={full:'全程',corners:'仅弯道',off:'关闭'};
+export const cameraNames=['追尾','车顶','座舱','高位追尾'];
 export const qualityNames={native:'原生',fine:'超采样',fast:'流畅'};
 export const padNames={auto:'教学及手柄驾驶',on:'始终显示',off:'隐藏'};
 export function driverProfile(raw={}) {

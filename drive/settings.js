@@ -1,7 +1,7 @@
 import {inputTester} from './controller.js';
 import { PRESETS, aidLevels } from '../src/spec.js';
 import { levels } from '../src/garage.js';
-import { drivingAids, guides, qualityNames, padNames, saveProfile } from '../src/preferences.js';
+import { drivingAids, guides, qualityNames, cameraNames, padNames, saveProfile } from '../src/preferences.js';
 
 const $=id=>document.getElementById(id);
 const next=(values,current)=>values[(values.indexOf(current)+1)%values.length];
@@ -83,6 +83,7 @@ export function preferences(input,profile,onChange) {
   add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent);
   add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'驾驶时按 H 或十字键 ↑ 临时切换');
   add('graphics-settings','quality','quality','画面采样',Object.keys(qualityNames),labels(qualityNames));
+  add('graphics-settings','camera-pref','camera','默认视角',[0,1,2,3],labels(cameraNames),'驾驶时可切换，轻量模式仅支持俯视');
   add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff);
   function keys(){
     const k=input.keys;

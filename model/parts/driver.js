@@ -45,7 +45,7 @@ export function fitDriver(body,controls,color) {
       upper(shoulder,elbow);lower(elbow,hand);
     };
   });
-  return {driver,pose(s){
+  return {driver,head,pose(s){
     head.rotation.set(-.0022*s.ay,.19*s.steerAngle,-.0019*s.ax);
     for(const arm of arms) arm();
   }};
