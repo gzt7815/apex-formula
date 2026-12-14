@@ -28,7 +28,7 @@ async function trainingPage({fallback=false,mobile=false}={}){
   return p;
 }
 async function choose(p,id,group='solo'){
-  if(group==='race')await p.locator('[data-group="race"]').click();
+  if(group!=='solo')await p.locator('[data-group="'+group+'"]').click();
   await p.locator('[data-challenge="'+id+'"]').click();
   await p.locator('#academy-launch').click();
   await p.waitForSelector('#academy-coach',{timeout:60000});
@@ -106,6 +106,78 @@ try {
   try {await race.waitForFunction(()=>document.querySelector('#academy-metric').textContent.includes('P4 / 4'));}
   finally {await race.keyboard.up('w');}
   await race.close();
+
+  const wing=await trainingPage({fallback:true});
+  await choose(wing,'classic-drs','controls');
+  assert.match(await wing.textContent('#academy-screen-title'),/DRS 开翼与关翼/);
+  await wing.keyboard.down('w');
+  try {
+    await wing.getByText('接近许可区',{exact:true}).waitFor({timeout:4000});
+    await wing.keyboard.press('x');
+    await wing.getByText('区外请求已拒绝',{exact:true}).waitFor({timeout:3500});
+    assert.equal(await wing.locator('#drs.open').count(),0);
+    await wing.locator('#drs.ready').waitFor({timeout:7000});
+    await wing.keyboard.press('x');
+    await wing.locator('#drs.open').waitFor({timeout:4500});
+    await wing.getByText('现在制动',{exact:true}).waitFor({timeout:7000});
+  } finally {await wing.keyboard.up('w');}
+  await wing.keyboard.down('s');
+  try {
+    await wing.waitForSelector('#academy-result',{timeout:5000});
+    assert.match(await wing.textContent('#academy-result-title'),/练习通过/);
+  } finally {await wing.keyboard.up('s');}
+  await wing.locator('#academy-next').click();
+  await wing.waitForSelector('#academy-coach',{timeout:60000});
+  assert.match(await wing.textContent('#academy-screen-title'),/电能释放与回收/);
+  await wing.close();
+
+  const touch=await trainingPage({fallback:true,mobile:true});
+  await choose(touch,'energy-deploy','controls');
+  const point=async(code,id)=>{
+    const box=await touch.locator('#touch [data-input="'+code+'"]').boundingBox();
+    assert.ok(box,'visible touch input '+code);
+    return {x:box.x+box.width/2,y:box.y+box.height/2,id};
+  };
+  const go=await point('KeyW',0), boost=await point('ShiftLeft',1), stop=await point('KeyS',2);
+  assert.notEqual(go.x,boost.x);
+  const cdp=await touch.context().newCDPSession(touch);
+  try {
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[go]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[go,boost]});
+    await touch.getByText('留意制动点',{exact:true}).waitFor({timeout:8000});
+    await touch.getByText('松开 BOOST · 制动',{exact:true}).waitFor({timeout:7000});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[stop]});
+    await touch.waitForSelector('#academy-result',{timeout:5000});
+    assert.match(await touch.textContent('#academy-result-title'),/练习通过/);
+  } finally {
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await cdp.detach();
+  }
+  await touch.close();
+  console.log('Official Academy controls: keyboard DRS refusal/open/brake closure and 390px two-finger Boost/regen');
+
+  for(const [id,label,place,mobile] of [
+    ['stowe','Stowe','银石',false],['senna-s','塞纳 S 弯','英特拉格斯',true],
+    ['eau-rouge','Eau Rouge','斯帕',false],['shanghai-spiral','上海螺旋弯','上海',true]
+  ]){
+    const corner=await trainingPage({mobile,fallback:mobile});
+    assert.equal(await corner.locator('#academy-groups button').count(),4);
+    await choose(corner,id,'iconic');
+    assert.ok((await corner.textContent('#academy-screen-title')).includes(label));
+    assert.ok((await corner.textContent('#track')).includes(place));
+    assert.equal(await corner.getAttribute('#road','data-rivals'),'0');
+    assert.equal(await corner.getAttribute('#road','data-renderer'),mobile?'plan':'3d');
+    assert.ok(Number(await corner.textContent('#speed'))>85);
+    await corner.keyboard.down('w');
+    try{
+      await corner.waitForFunction(()=>document.querySelector('#academy-distance').value>.021,{},{timeout:8000});
+      assert.match(await corner.textContent('#academy-metric'),/\d \/ \d · \d+ km\/h/);
+    }finally{await corner.keyboard.up('w');}
+    console.log('Official Academy iconic start:',id,place,mobile?'390px Canvas':'WebGL');
+    await corner.close();
+  }
+
   for (const [id,name] of [['silverstone','银石'],['spa','斯帕'],['interlagos','英特拉格斯']]){
     const course=await browser.newPage({viewport:{width:1024,height:700}});
     course.on('pageerror',e=>errors.push(e.message));

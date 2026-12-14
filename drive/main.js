@@ -140,6 +140,13 @@ function instruments(session,input) {
     $('brake').style.transform='scaleX('+s.brake+')';
     $('gas').style.transform='scaleX('+s.throttle+')';
     $('drs').className=s.drs?'open':s.drsAvailable?'ready':'';
+    const drsButton=$('touch-systems').querySelector('[data-input=KeyX]');
+    const wing=s.drs?'open':s.drsAvailable?'ready':'closed';
+    if(drsButton.dataset.drs!==wing){
+      drsButton.dataset.drs=wing;
+      drsButton.setAttribute('aria-pressed',String(s.drs));
+      drsButton.setAttribute('aria-label',s.drs?'DRS 已打开':s.drsAvailable?'DRS 可开启':'DRS 当前不可开启');
+    }
     lamps.forEach((el,i)=>el.style.background=s.rpm>6400+i*(CAR.shiftRPM-6400)/16 ?
       (i<6?'#49e9b4':i<12?'#ff5e36':'#928dff'):'');
     const b=track.next(p.d), gap=track.gap(p.d,b);
@@ -283,7 +290,8 @@ function start(input,config){
     if(!session.training)return;
     const run=session.training;
     const report=run.result;
-    const key=!input.active&&matchMedia('(pointer:coarse)').matches?{gas:'油门',brake:'制动',up:'＋',down:'−'}:input.keys;
+    const key=!input.active&&matchMedia('(pointer:coarse),(max-width:700px)').matches?
+      {gas:'油门',brake:'制动',up:'＋',down:'−',drs:'DRS',boost:'BOOST'}:input.keys;
     $('academy-coach').hidden=!!report;
     road.dataset.rivals=String(session.rivals?.cars.length??0);
     write('academy-screen-title',run.challenge.name);
@@ -293,8 +301,9 @@ function start(input,config){
     if(run.challenge.id==='upshift') cue=cue.replace('现在升一挡','按 '+key.up+' 升一挡');
     if(run.challenge.id==='brake') cue=cue.replace('先踩刹车','先按 '+key.brake+' 制动')
       .replace('分次拨低挡','分次按 '+key.down+' 降挡');
+    cue=cue.replaceAll('{drs}',key.drs).replaceAll('{boost}',key.boost).replaceAll('{brake}',key.brake);
     write('academy-cue',cue);
-    $('academy-stick').hidden=!['fast','esses','pass'].includes(run.challenge.id);
+    $('academy-stick').hidden=run.challenge.group!=='iconic'&&!['fast','esses','pass'].includes(run.challenge.id);
     // A positive steering command is left in the car; CSS grows rightward.
     $('academy-stick').style.setProperty('--position',(50-42*lastSteer)+'%');
     $('academy-distance').value=Math.max(0,Math.min(1,session.distance/run.plan.length));

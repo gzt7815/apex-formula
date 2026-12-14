@@ -109,6 +109,10 @@ export class DrivingSession {
       if(lesson==='demo')this.setGearbox('auto');
     }
   }
+  configureChallengeControls() {
+    if(this.challenge?.id==='brake')this.car.setAssists({braking:'off'});
+    if(this.challenge?.group==='controls')this.car.setAssists({braking:'off',drs:false,ers:false});
+  }
   restart() {
     const drill=this.challenge?trainingPlan(this.track,this.line,this.challenge):null;
     this.training=drill?new AcademyRun(this.challenge,drill):null;
@@ -120,7 +124,8 @@ export class DrivingSession {
     // tyre would see the rubber deposited by the first in this same tick.
     const fullWidth=this.track.sections?Math.max(...this.track.sections.map(section=>section.edge*2)):2*HALF;
     this.surface=new TrackSurface({length:this.track.length,width:fullWidth,strips:Math.ceil(fullWidth*.75),rubber:.18});
-    this.road={surface:this.surface,session:drill?.field?'race':'qualifying',height:[],material:[],corners:[]};
+    this.road={surface:this.surface,session:drill?.field?'race':'qualifying',
+      drsEnabled:this.challenge?.id!=='energy-deploy',height:[],material:[],corners:[]};
     this.distance=this.lapStart=this.rack=this.elapsed=0;
     this.lap=1;
     this.last=null;
@@ -131,7 +136,8 @@ export class DrivingSession {
     if(drill){
       Object.assign(this.state,{x:this.pose.x,y:this.pose.y,heading:this.pose.heading});
       if(this.challenge.manual)this.setGearbox('manual');
-      if(this.challenge.id==='brake') this.car.setAssists({braking:'off'});
+      if(this.challenge.id==='energy-deploy')this.state.charge=.65;
+      this.configureChallengeControls();
     }
     this.rivals=drill?.field?new AcademyRivals(this.track,{start:drill.start,speed:drill.leadSpeed,line:this.line,cars:[
       {id:'lead',gap:drill.leadGap,offset:0,pace:drill.leadSpeed,color:'#6ee7d1'},
@@ -162,12 +168,13 @@ export class DrivingSession {
     else if(this.lesson==='demo')this.gearbox='auto';
     else if(!this.gearChosen) this.gearbox=PRESETS[mode].gearbox;
     this.setGearbox(this.gearbox);
-    if(this.challenge?.id==='brake')this.car.setAssists({braking:'off'});
+    this.configureChallengeControls();
     this.mode=mode;
     this.rack=0;
     this.exitHold=null;
   }
   setAid(name,value) {
+    if(this.challenge?.group==='controls' && ['braking','drs','ers'].includes(name))return;
     this.car.setAssists({[name]:value});
     this.overrides[name]=value;
     if(this.started) this.invalid=true;
@@ -288,6 +295,7 @@ export class DrivingSession {
     this.started=true;
     const state=this.state, track=this.track;
     const old=this.pose.d,priorGear=state.gear,priorRPM=state.rpm;
+    const priorDrs=state.drs,drsPressed=!!input.drs&&!state.drsButton;
     this.rivals?.step(DT,this.pose,state);
     this.surface.advance();
     this.car.step({...input,steer},this.sample());
@@ -303,7 +311,7 @@ export class DrivingSession {
     // Keep a lap legal while any tread still overlaps the painted track.
     if(state.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+(w.front?.1525:.2025))) this.invalid=true;
     this.training?.step({pose:this.pose,state,input,elapsed:this.elapsed,distance:this.distance,
-      dt:DT,priorGear,priorRPM,invalid:this.invalid,hits:this.hits,field:this.rivals});
+      dt:DT,priorGear,priorRPM,priorDrs,drsPressed,invalid:this.invalid,hits:this.hits,field:this.rivals});
     // Unwrapped signed travel prevents reverse crossings or repeated resets
     // near the timing line from granting a lap or refreshing energy quotas.
     if(this.distance>=this.lap*track.length-1e-7 && delta>0) {

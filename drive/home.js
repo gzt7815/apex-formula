@@ -166,7 +166,7 @@ export function lobby(input,start) {
   function selectChallenge(item){
     selection=item;
     const layout=trainingTrack(item);
-    $('academy-venue').textContent=layout.name+'  ·  '+(item.manual?'手动拨挡':'滚动出发');
+    $('academy-venue').textContent=layout.name+'  ·  '+(item.tag??(item.manual?'手动拨挡':'滚动出发'));
     $('academy-name').textContent=item.name;
     $('academy-goal').textContent=item.skill;
     for(const b of $('academy-lessons').children)b.setAttribute('aria-pressed',String(b.dataset.challenge===item.id));

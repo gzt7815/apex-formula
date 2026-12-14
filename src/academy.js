@@ -1,8 +1,12 @@
 import { wrap } from './circuit.js';
 import { CAR, clamp } from './spec.js';
+import { controlChallenges, controlPlan, stepControl } from './academy-controls.js';
+import { iconicChallenges, iconicPlan, stepIconic } from './academy-iconic.js';
 
 export const groups = [
   {id:'solo',title:'单车飞驰圈',subtitle:'先练动作，再跑完整一圈'},
+  {id:'iconic',title:'经典弯角',subtitle:'截取真实赛道的一段，专门练入弯、换向和出弯'},
+  {id:'controls',title:'赛车控制',subtitle:'手动开合尾翼，比较电能释放和回收'},
   {id:'race',title:'多车竞赛',subtitle:'和练习车一起跑，学会留空间'}
 ];
 
@@ -12,6 +16,8 @@ export const challenges = [
   {id:'brake',group:'solo',name:'03 / 重刹与降挡',venue:'monza',skill:'看距离牌，先制动，车速降下来再拨挡。',ready:'在直线上先建立制动，再分两次降挡；不要一下拨到底。',result:'制动时完成两次有效降挡，然后出弯',manual:true},
   {id:'esses',group:'solo',name:'04 / 连续 S 弯',venue:'yunling',skill:'第一个弯为第二个弯留位置，换向先回中。',ready:'先给第一弯留出路宽，不急着补满油门。',result:'顺次完成反向两弯，出弯再加速'},
   {id:'lap',group:'solo',name:'05 / 完整飞驰圈',venue:null,skill:'把刹车点、入弯和出弯连起来，完成一个有效圈。',ready:'以滚动发车开始。先跑干净，再看圈速。',result:'完成一个没有越界或接触的计时圈'},
+  ...iconicChallenges,
+  ...controlChallenges,
   {id:'follow',group:'race',name:'01 / 稳定跟车',venue:'yunling',skill:'匀速跟住，别贴着车尾才减速。',ready:'跟住同一车道的前车。用收油调整间距，别贴太近。',result:'以 14–30 米的间距稳定跟车 3 秒'},
   {id:'draft',group:'race',name:'02 / 吸尾流',venue:'monza',skill:'在直线上对正前车，感受进入与离开尾流的变化。',ready:'进入前车正后方，保持安全距离，不要提前切出。',result:'在安全间距内持续利用尾流 2 秒'},
   {id:'pass',group:'race',name:'03 / 抽头超车',venue:'yunling',skill:'先借尾流接近，确认旁边有空间，再走另一侧。',ready:'先跟进尾流，再平顺移出。车身完全超过前车才算完成。',result:'保持间距、并排通过，再拉开至少 8 米'},
@@ -21,8 +27,10 @@ export const challenges = [
 export const challengeFor = id => challenges.find(c=>c.id===id) ?? null;
 export function nextChallenge(id) {
   if(id==='lap')return challengeFor('race');
-  const i=challenges.findIndex(c=>c.id===id);
-  return i<0?null:challenges[i+1]??null;
+  const current=challengeFor(id);
+  if(!current)return null;
+  const peers=challenges.filter(c=>c.group===current.group);
+  return peers[peers.indexOf(current)+1]??null;
 }
 const direction = turn => turn.side>0?'左':'右';
 const pedal = input => (input.throttle??0)>.2;
@@ -32,6 +40,8 @@ const steered = input => (input.axis??input.steer??0);
 // rolling start is staged once, then the ordinary 240 Hz car drives the task.
 export function trainingPlan(track,line,challenge) {
   const {id}=challenge;
+  if(challenge.group==='controls')return controlPlan(track,id);
+  if(challenge.group==='iconic')return iconicPlan(track,line,challenge);
   const first=track.turns[0];
   const to=d=>line.at(d).target;
   if(id==='lap')return {start:0,length:track.length,speed:35,timeLimit:720};
@@ -63,6 +73,8 @@ export class AcademyRun {
     this.plan=plan;
     this.result=null;
     this.trace={up:0,down:0,brakeTime:0,steer1:0,steer2:0,unwind:0,follow:0,draft:0,peak:0,drawn:false,clear:false};
+    if(challenge.group==='controls')Object.assign(this.trace,{denied:false,manualWing:false,wingTime:0,wingQualified:false,
+      closedByBrake:false,boostTime:0,boostQualified:false,regenTime:0});
     this.stage='准备';
     this.cue=challenge.ready;
     this.metric='踩油门开始';
@@ -72,7 +84,7 @@ export class AcademyRun {
     this.result={ok,reason,elapsed};
     this.cue=reason;
   }
-  step({pose,state,input,elapsed,distance,dt,priorGear,priorRPM,invalid,hits,field}) {
+  step({pose,state,input,elapsed,distance,dt,priorGear,priorRPM,priorDrs,drsPressed,invalid,hits,field}) {
     if(this.result)return;
     const p=this.plan,t=this.trace,id=this.challenge.id,s=state;
     const station=p.start+distance;
@@ -90,6 +102,13 @@ export class AcademyRun {
       this.finish(false,'这一趟没有到达考核点。用下方按钮回到同一个起点。',elapsed);
       return;
     }
+    if(this.challenge.group==='controls'){
+      const verdict=stepControl(this,{station,state:s,input,dt,priorDrs,drsPressed});
+      if(verdict.done)this.finish(true,this.challenge.result,elapsed);
+      else if(distance>=p.length)this.finish(false,verdict.fail,elapsed);
+      return;
+    }
+    if(p.iconic){stepIconic(this,{state:s,input,station,steer:steering,elapsed,distance,dt});return;}
     if(id==='upshift') {
       if(s.gear>priorGear && priorRPM>=CAR.shiftRPM-1800 && pedal(input))t.up++;
       this.stage=t.up>=2?'已经达标':'升挡时机';

@@ -101,7 +101,11 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
  #touch{position:absolute;left:max(var(--edge),env(safe-area-inset-left));bottom:var(--low);right:max(var(--edge),env(safe-area-inset-right));justify-content:space-between}
  #touch div{position:relative;gap:10px}
  #touch button{height:65px;width:clamp(51px,17vw,89px);background:#111b2eca;border:1px solid #fffa;font-size:15px;border-radius:12px}
- #touch div:first-child button{font:600 41px/1 Arial}
+ #touch div:nth-last-child(2) button{font:600 41px/1 Arial}
+ #touch #touch-systems{position:absolute;right:0;bottom:calc(100% + 8px);margin-right:57px;gap:5px}
+ #touch #touch-systems button{height:43px;width:clamp(44px,11vw,56px);border-color:#83a9be;font:750 11px/1 system-ui;letter-spacing:.02em}
+ #touch-systems [data-input=KeyX][data-drs=ready]{border-color:#8bdbf4;color:#b8efff}
+ #touch-systems [data-input=KeyX][data-drs=open]{border-color:#8de0a4;background:#183d38;color:#b6ffce}
  #touch button:is([data-input=KeyQ],[data-input=KeyE]){position:absolute;bottom:calc(100% + 8px);width:51px;height:43px;font:600 26px/1 Arial}
  #touch [data-input=KeyE]{right:0}
  #chart{bottom:calc(var(--low) + 140px)}
@@ -160,8 +164,10 @@ p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
 @media(max-width:700px) and (min-height:551px){
  #chart{top:32%;width:68px}
  #touch button:is([data-input=KeyQ],[data-input=KeyE]){width:44px}
+ #touch #touch-systems{margin-right:50px}
 }
 @media(max-width:360px) and (min-height:551px){
  #touch button:is([data-input=KeyQ],[data-input=KeyE]){width:39px}
+ #touch #touch-systems{margin-right:45px}
  #dash{transform:translateX(-50%) scale(.58)}
 }

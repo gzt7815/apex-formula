@@ -1,19 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AcademyRun, challenges, challengeFor, nextChallenge, trainingPlan } from '../src/academy.js';
+import { AcademyRun, groups, challenges, challengeFor, nextChallenge, trainingPlan } from '../src/academy.js';
 import { DrivingSession } from '../src/session.js';
 import { venue } from '../src/venues.js';
 import { CAR, DT, clamp, rackTravel } from '../src/spec.js';
 import { angle } from '../src/circuit.js';
+import { instructor } from '../src/instructor.js';
 
 const sample=(run,extra={})=>run.step({state:{speed:62,gear:3,tow:.5},input:{throttle:.4},priorGear:3,priorRPM:12600,
   pose:{d:0},distance:20,elapsed:1,dt:.1,invalid:false,hits:0,...extra});
 
-test('九个关卡分成单车和多车，滚动起点、长度及适用赛道合理',()=>{
-  assert.equal(challenges.length,9);
+test('分组、滚动起点、长度及适用赛道合理',()=>{
+  assert.equal(challenges.filter(c=>c.group==='solo').length,5);
+  assert.equal(challenges.filter(c=>c.group==='controls').length,2);
+  assert.equal(challenges.filter(c=>c.group==='iconic').length,4);
+  assert.equal(challenges.length,15);
+  assert.ok(groups.every(g=>challenges.some(c=>c.group===g.id)));
   assert.equal(new Set(challenges.map(c=>c.id)).size,challenges.length);
   assert.equal(challenges.filter(c=>c.group==='race').length,4);
-  const tracks=new Map(['yunling','monza','spielberg'].map(id=>[id,venue(id)]));
+  const tracks=new Map([...new Set(challenges.map(c=>c.venue??'yunling'))].map(id=>[id,venue(id)]));
   for(const c of challenges){
     const track=tracks.get(c.venue??'yunling'),s=new DrivingSession('beginner',track,undefined,c);
     const p=s.training.plan;
@@ -24,7 +29,16 @@ test('九个关卡分成单车和多车，滚动起点、长度及适用赛道�
     assert.equal(Boolean(s.rivals),c.group==='race');
     if(c.manual)assert.equal(s.gearbox,'manual');
     if(c.id==='esses')assert.notEqual(p.turn.side,p.second.side);
+    if(c.group==='iconic')for(const g of p.iconic.gates)assert.ok(g.from>=p.start && g.to>g.from && g.to<=p.start+p.length+1e-6,c.id+' '+g.stage);
     if(c.id==='brake')assert.equal(s.car.assists.braking,'off');
+    if(c.group==='controls'){
+      assert.equal(s.car.assists.drs,false);
+      assert.equal(s.car.assists.ers,false);
+      s.setMode('training');
+      assert.equal(s.car.assists.drs,false);
+      assert.equal(s.car.assists.ers,false);
+      s.setMode('beginner');
+    }
     const before=s.elapsed;
     s.step({});
     assert.equal(s.elapsed,before);
@@ -117,5 +131,86 @@ test('飞驰圈可一键转入首场竞赛，但各项练习仍可独立选择',
   assert.equal(nextChallenge('lap').id,'race');
   assert.equal(nextChallenge('follow').id,'draft');
   assert.equal(nextChallenge('race'),null);
+  assert.equal(nextChallenge('classic-drs').id,'energy-deploy');
+  assert.equal(nextChallenge('energy-deploy'),null);
+  assert.equal(nextChallenge('stowe').id,'senna-s');
+  assert.equal(nextChallenge('shanghai-spiral'),null);
   assert.equal(nextChallenge('not-a-lesson'),null);
+});
+
+test('正式站车辆物理 · DRS 区外不预开、区内手动开翼、制动时实际合翼',()=>{
+  const c=challengeFor('classic-drs'),game=new DrivingSession('beginner',venue(c.venue),undefined,c);
+  const p=game.training.plan,t=game.training.trace;
+  const go=(until, input={throttle:.65})=>{
+    for(let i=0;i<1800&&!until()&&!game.training.result;i++)game.step({axis:0,...input});
+    assert.ok(until(),JSON.stringify({station:game.pose.d,phase:game.training.stage,trace:t}));
+  };
+  game.step({axis:0,throttle:.6,drs:true});
+  assert.equal(t.denied,true);
+  assert.equal(game.state.drs,false);
+  go(()=>game.state.drsAvailable);
+  assert.equal(game.state.drs,false,'区外按键不会跨区生效');
+  game.step({axis:0,throttle:.6,drs:true});
+  assert.equal(game.state.drs,true);
+  go(()=>t.wingQualified && game.pose.d>=p.brakeAt-3);
+  go(()=>game.training.result?.ok===true,{brake:.6});
+  assert.ok(game.state.drsOpening<=.08 && game.state.inZone);
+  assert.equal(t.closedByBrake,true);
+  game.restart();
+  assert.equal(game.training.trace.denied,false);
+  assert.equal(game.state.drsOpening,0);
+});
+
+test('正式站车辆物理 · 电能释放与回收均要求实际电机功率',()=>{
+  const c=challengeFor('energy-deploy'),game=new DrivingSession('beginner',venue(c.venue),undefined,c);
+  const p=game.training.plan,t=game.training.trace;
+  for(let i=0;i<150;i++)game.step({axis:0,throttle:.72,drs:i===0});
+  assert.equal(t.boostTime,0);
+  assert.equal(game.state.drs,false);
+  for(let i=0;i<320&&!t.boostQualified;i++)game.step({axis:0,throttle:.72,overtake:true});
+  assert.ok(t.boostQualified && game.state.ersOut>0,'必须输出真实电能');
+  for(let i=0;i<1200 && game.pose.d<p.brakeAt;i++)game.step({axis:0,throttle:.3});
+  for(let i=0;i<16;i++)game.step({axis:0,brake:.45,overtake:true});
+  assert.equal(t.regenTime,0,'Boost 未松手，回收动作不计分，即使车辆已开始回收');
+  for(let i=0;i<220&&!game.training.result;i++)game.step({axis:0,brake:.45});
+  assert.equal(game.training.result?.ok,true,JSON.stringify(t));
+  assert.ok(game.state.ersPower<0 && game.state.ersIn>0,'必须回收真实电能');
+});
+
+test('踩错或省略关键动作不会被当作通过经典弯角',()=>{
+  const game=new DrivingSession('beginner',venue('silverstone'),undefined,challengeFor('stowe'));
+  const p=game.training.plan, at=(r,i,input)=>sample(r,{distance:(p.iconic.gates[i].from+p.iconic.gates[i].to)/2-p.start,input,dt:.2});
+  const drive=(braked=true)=>{
+    const r=new AcademyRun(game.challenge,p);
+    if(braked)at(r,0,{brake:.45});
+    at(r,1,{steer:-.28,throttle:.2});
+    at(r,2,{steer:0,throttle:.35});
+    sample(r,{distance:p.length+.1});
+    return r.result;
+  };
+  assert.equal(drive().ok,true);
+  assert.match(drive(false).reason,/入弯前少了制动/);
+});
+
+test('正式站车辆物理 · 四个经典弯角在合法滚动起点可完成',()=>{
+  const summary=[];
+  for(const c of challenges.filter(c=>c.group==='iconic')){
+    const game=new DrivingSession('beginner',venue(c.venue),undefined,c);
+    const p=game.training.plan;
+    for(let i=0;i<9800&&!game.training.result;i++){
+      const {state:s,pose:q}=game,base=instructor(game,{throttle:1});
+      const target=Math.min(game.plan.demand(q.d)*.84,56);
+      const error=target-s.speed;
+      let throttle=clamp(.30+error*.10,.04,.65),brake=clamp(-error*.095-.08,0,.48);
+      if(brake>.10)throttle=0;
+      const first=p.iconic.gates[0];
+      if(['stowe','senna-s'].includes(c.id) && q.d>=first.from && q.d<=first.to &&
+          (game.training.trace.gateTimes?.[0]??0)<.18){throttle=0;brake=Math.max(.29,brake);}
+      game.step({axis:null,steer:base.steer,throttle,brake});
+    }
+    summary.push({id:c.id,result:game.training.result,hits:game.hits,invalid:game.invalid,
+      gates:game.training.trace.gateTimes?.map(x=>Math.round(x*1000)),station:Math.round(game.pose.d)});
+  }
+  console.log('Official physical iconic sessions',JSON.stringify(summary));
+  assert.ok(summary.every(x=>x.result?.ok && !x.hits && !x.invalid),JSON.stringify(summary));
 });
