@@ -26,6 +26,7 @@ export function mountLessonUI(session,input,change) {
       for(const b of document.querySelectorAll('#modes button,#gearbox,#brakeAid,#stabilityAid,#absAid,#tractionAid'))b.disabled=demo ||
         (b.id==='gearbox' && !!session.challenge?.manual) || (b.id==='brakeAid' && session.challenge?.group==='controls');
       $('lineAid').disabled=session.assisted;
+      if(session.challenge?.id==='brake'||session.challenge?.group==='controls')$('brakeAid').disabled=true;
       $('hud').dataset.lesson=lesson;
       previous=lesson;
     }

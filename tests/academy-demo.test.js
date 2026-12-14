@@ -6,6 +6,7 @@ import { PhysicsClock } from '../src/clock.js';
 import { DrivingSession } from '../src/session.js';
 import { garage } from '../src/garage.js';
 import { venue, venues } from '../src/venues.js';
+import { evaluateRun,atDistance,techniqueTargets } from '../src/coach-data.js';
 
 function drive(c, place=c.venue??'yunling', vehicle=garage[0]) {
   const game=new DrivingSession('beginner',venue(place),vehicle,c);
@@ -51,6 +52,22 @@ function drive(c, place=c.venue??'yunling', vehicle=garage[0]) {
   if(c.id==='energy-deploy')assert.ok(boost>2500 && regen>1500 && game.state.ersOut>0 && game.state.ersIn>0,diagnostic);
   if(c.id==='classic-drs')assert.ok(wing>.75 && game.state.drsOpening<=.08 && game.training.trace.denied,diagnostic);
   if(c.id==='pass')assert.ok(game.training.trace.drawn && game.training.trace.clear,diagnostic);
+  const data=game.telemetry;
+  assert.ok(data.samples.length>=25 && data.samples.length<=Math.ceil(data.length/data.spacing)+3);
+  assert.ok(techniqueTargets(c).length>5);
+  for(let i=1;i<data.samples.length;i++){
+    assert.ok(data.samples[i].d>data.samples[i-1].d);
+    assert.ok(data.samples[i].t>data.samples[i-1].t);
+    assert.ok(Object.values(data.samples[i]).every(v=>typeof v==='boolean'||Number.isFinite(v)));
+  }
+  assert.equal(atDistance(data,data.path+5),null);
+  if(!status.clip){
+    const review=evaluateRun(game.training,data,data);
+    console.log('DEBRIEF',c.id,vehicle.id,review.stars,JSON.stringify(review.rows.map(r=>[r.name,r.value,r.met])));
+    assert.ok(review.stars>=1 && review.stars<=3 && review.rows.length>=3);
+    assert.ok(!/undefined|NaN|Infinity/.test(JSON.stringify(review)));
+    if(c.id==='brake')assert.ok(Math.abs(data.brakeAt-game.training.plan.brakeAt)<3);
+  }
   return diagnostic;
 }
 

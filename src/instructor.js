@@ -53,6 +53,10 @@ export function lessonPlan(line,track) {
 }
 
 export function lessonZones(game){
+  if(game.challenge?.id==='brake'){
+    const {brakeAt,turn}=game.training.plan;
+    return [{start:brakeAt,end:turn.start,turn:turn.label,side:turn.side,speed:game.plan.demand(turn.start)}];
+  }
   const control=game.challenge?.group==='controls'?game.training?.plan:null;
   if(control)return [{start:control.brakeAt,end:control.brakeAt+12,turn:'',side:1,speed:control.speed}];
   // Approaching the finish, the next board belongs to a flying lap.

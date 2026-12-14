@@ -141,9 +141,10 @@ export function academyDemoControls(session) {
   } else if (c.id==='brake') {
     pedals = speedPedals(s.speed,Math.min(session.plan.demand(p.d)*.86,78),.66);
     const board = plan.turn.start-p.d;
+    if(p.d<plan.brakeAt)return {axis:null,steer,throttle:.37,brake:0};
     // Build real brake pressure before the first paddle. Hold the speed
     // feedback, but start the straight-line squeeze near the distance board.
-    if (board>42 && board<215 && s.speed>45 && t.down<2) {
+    if (board>42 && s.speed>45 && t.down<2) {
       pedals={ throttle:0, brake:Math.max(.30,pedals.brake) };
     }
     if (t.brakeTime<=.24) return {axis:null,steer,...pedals};

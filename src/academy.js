@@ -53,7 +53,8 @@ export function trainingPlan(track,line,challenge) {
   if(id==='brake') {
     const second=track.turns[1];
     const start=Math.max(0,first.start-285);
-    return {start,length:second.end+36-start,speed:Math.min(79,Math.max(72,to(start))),timeLimit:36,turn:first,second};
+    return {start,length:second.end+36-start,speed:Math.min(79,Math.max(72,to(start))),timeLimit:36,turn:first,second,
+      brakeAt:first.start-215};
   }
   if(id==='fast'){
     const turn=track.turns.find((t,i)=>i>0 && t.radius>=135 && t.end-t.start>65)??first;
@@ -131,11 +132,11 @@ export class AcademyRun {
     } else if(id==='brake') {
       if(brake && station<first.start+12)t.brakeTime+=dt;
       if(s.gear<priorGear && s.brake>.13 && t.brakeTime>.23 && station<first.end)t.down++;
-      const boards=Math.max(0,Math.ceil((first.start-station)/5)*5);
-      this.stage=boards>140 && t.brakeTime===0?'看距离牌':station<first.start?'制动与降挡':'放松刹车入弯';
+      const until=Math.ceil(((p.brakeAt??first.start-150)-station)/5)*5;
+      this.stage=until>5 && t.brakeTime===0?'看距离牌':station<first.start?'制动与降挡':'放松刹车入弯';
       this.cue=station>=first.start?'松掉重刹，过两个反向弯。出弯再加油。':
         t.brakeTime>.2?'保持制动，车速落下后分次拨低挡。':
-        boards>150?'看距弯口 '+boards+' 米的距离牌，刹车前先摆直。':'先踩刹车，再逐级降挡。';
+        until>5?'距刹车点 '+until+' m，车身保持正直。':'先踩刹车，再逐级降挡。';
       this.metric=t.down+' / 2 次有效降挡';
     } else if(id==='lap'||id==='race') {
       this.stage=id==='race'?'四车竞速':'完整飞驰圈';

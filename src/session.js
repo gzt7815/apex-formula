@@ -12,6 +12,7 @@ import { contact, rebound } from './barriers.js';
 import { instructor, lessons, lessonPlan } from './instructor.js';
 import { AcademyRun, trainingPlan } from './academy.js';
 import { AcademyRivals } from './academy-rivals.js';
+import { DrivingData } from './coach-data.js';
 
 // Allow enough time to read the exit cue even at low frame rates. A new
 // approaching turn takes priority on short links between bends.
@@ -117,6 +118,7 @@ export class DrivingSession {
     const drill=this.challenge?trainingPlan(this.track,this.line,this.challenge):null;
     this.training=drill?new AcademyRun(this.challenge,drill):null;
     this.car=new FormulaCar({speed:drill?.speed??0,assists:this.mode, fuel:24,setup:this.vehicle.setup,brakeBias:this.vehicle.bias});
+    this.telemetry=drill?new DrivingData(this):null;
     this.car.setAssists(this.overrides);
     this.state.rackScale=this.rackScale;
     this.setGearbox(this.gearbox);
@@ -174,6 +176,7 @@ export class DrivingSession {
     this.exitHold=null;
   }
   setAid(name,value) {
+    if(this.challenge?.id==='brake' && name==='braking')return;
     if(this.challenge?.group==='controls' && ['braking','drs','ers'].includes(name))return;
     this.car.setAssists({[name]:value});
     this.overrides[name]=value;
@@ -286,7 +289,7 @@ export class DrivingSession {
     const steer=input.axis!=null ? keySteer(this,input.axis) : input.steer;
     if(!this.started && !(input.throttle>0)) {
       steerRack(this.state,steer);
-      if(paddle) {
+      if(paddle && !this.challenge) {
         selectGear(this.state,input.upshift,input.downshift,0,true);
         this.feedback.current=this.state.shiftRejected?(input.upshift?'已在最高挡':'已在最低挡'):'';
       }
@@ -312,6 +315,7 @@ export class DrivingSession {
     if(state.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+(w.front?.1525:.2025))) this.invalid=true;
     this.training?.step({pose:this.pose,state,input,elapsed:this.elapsed,distance:this.distance,
       dt:DT,priorGear,priorRPM,priorDrs,drsPressed,invalid:this.invalid,hits:this.hits,field:this.rivals});
+    this.telemetry?.capture(this,input,priorGear,priorRPM,DT);
     // Unwrapped signed travel prevents reverse crossings or repeated resets
     // near the timing line from granting a lap or refreshing energy quotas.
     if(this.distance>=this.lap*track.length-1e-7 && delta>0) {
