@@ -179,8 +179,7 @@ try {
   console.log('正式站 · 九种横竖屏的油门和刹车尺寸达标，触控键与仪表不重叠');
   for(const id of ['#chart','#prompt','#call','#rev','.paddle','#sound'])
     assert.equal(await page.locator(id).first().isVisible(),false,id);
-  // Keep one sensor stream running. After rotating the viewport, allow the
-  // renderer to present a fresh level view before moving away from centre.
+  // Keep one sensor stream running across calibration and both turns.
   await page.evaluate(()=>{
     window.phoneGamma=0;window.neutralSamples=0;
     window.phoneSignal=setInterval(()=>{
@@ -202,13 +201,14 @@ try {
     }finally{
       console.log('WebGL tilt',direction,await page.evaluate(()=>({
         roll:window.cameraRoll,tilt:document.getElementById('hud').dataset.tilt,
+        gamma:window.phoneGamma,paused:!document.getElementById('menu').hidden,
         orientation:screen.orientation.angle,renderer:document.getElementById('road').dataset.renderer
       })));
     }
   };
   await page.waitForFunction(()=>window.neutralSamples>=3);
-  await page.evaluate(()=>{window.cameraRoll=NaN;});
-  await page.tap('#tilt');
+  // An unchanged view matrix stays cached in WebGL while the car is at
+  // rest. Keep its last measured value until the view actually rotates.
   await expectRoll(0);
   const gas=page.locator('[data-input=KeyW]'),upright=await gas.boundingBox();
   for(const direction of [1,-1]){
