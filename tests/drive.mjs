@@ -145,6 +145,23 @@ try {
   console.log('COCKPIT driver view, live steering wheel LCD, switch labels, finite transforms, high camera, return to chase');
   await page.click('#pause');
   await page.click('#restart');
+  for(const [width,height] of [[320,568],[390,844],[424,579],[510,720],[511,820],[568,320],[650,390],[740,690]]){
+    await page.setViewportSize({width,height});
+    const collisions=await page.evaluate(()=>{
+      const zones=[...document.querySelectorAll('#dash,#touch button')].map(el=>({
+        key:el.id||el.dataset.input,box:el.getBoundingClientRect()
+      }));
+      const issues=[];
+      for(const [i,{key,box:a}] of zones.entries()){
+        if(a.left<0||a.top<0||a.right>innerWidth||a.bottom>innerHeight||!a.width)issues.push(key);
+        for(const {key:other,box:b} of zones.slice(i+1))
+          if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)issues.push([key,other]);
+      }
+      return issues;
+    });
+    assert.deepEqual(collisions,[],width+'×'+height+' '+JSON.stringify(collisions));
+  }
+  console.log('正式站 · 八种横竖屏的触控键与仪表不重叠');
   await page.setViewportSize({width:390,height:844});
   const rect=await page.locator('[data-input=KeyW]').boundingBox();
   assert.ok(rect && rect.x+rect.width<=390 && rect.y+rect.height<=844);
