@@ -155,10 +155,10 @@ export function oval(o,m,p,d) {
   const q=solid(o,o.userData.driving?new T.SphereGeometry(1,8,5):new T.SphereGeometry(1,24,16),m,p);
   q.scale.set(...d); return q;
 }
-export function path(o,m,pts,r,flat=1) {
+export function path(o,m,pts,r,flat=1,detail=0) {
   const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
   const driving=o.userData.driving;
-  const radial=driving?5:10;
+  const radial=detail||(driving?5:10);
   const mesh=solid(o,new T.TubeGeometry(curve,Math.max(4,pts.length*(driving?2:6)),r,radial,false),m);
   if(flat!==1) {
     const a=mesh.geometry.getAttribute('position');

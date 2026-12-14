@@ -89,7 +89,12 @@ try {
   await page.keyboard.press('r');
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent===0);
   await page.evaluate(()=>{
-    window.cockpitLCD=[];window.switches=[];
+    window.cockpitLCD=[];window.switches=[];window.invalidTransforms=0;
+    const send=WebGL2RenderingContext.prototype.uniformMatrix4fv;
+    WebGL2RenderingContext.prototype.uniformMatrix4fv=function(location,transpose,a,...rest){
+      if(!Number.isFinite(a[12]+a[13]+a[14]))window.invalidTransforms++;
+      return send.call(this,location,transpose,a,...rest);
+    };
     const fill=CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText=function(value,...args){
       if(this.canvas.width===512&&this.canvas.height===288)window.cockpitLCD.push(value);
@@ -109,7 +114,8 @@ try {
   await page.waitForSelector('#road[data-camera="high"]');
   await page.keyboard.press('c');
   await page.waitForSelector('#road[data-camera="chase"]');
-  console.log('COCKPIT driver view, live steering wheel LCD, high camera, return to chase');
+  assert.equal(await page.evaluate(()=>window.invalidTransforms),0);
+  console.log('COCKPIT driver view, live steering wheel LCD, switch labels, finite transforms, high camera, return to chase');
   await page.click('#pause');
   await page.click('#restart');
   await page.setViewportSize({width:390,height:844});

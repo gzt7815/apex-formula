@@ -165,19 +165,34 @@ function chart(data,ref,move) {
     const rows=[data,ref].filter(Boolean);
     const peak=Math.max(1,...rows.map(d=>d.samples.reduce((m,q)=>q.d>far?m:Math.max(m,Math.abs(q[k])),0)));
     const max=config.max||peak*1.04,min=config.min??-max;
-    const y=v=>h-12-(h-24)*(v-min)/(max-min);
+    const y=v=>h-12-(h-46)*(v-min)/(max-min);
     pen.clearRect(0,0,w,h);
     pen.lineWidth=1.5;
     for(let i=1;i<5;i++){
       pen.strokeStyle=i===2&&min<0?'#778395':'#253546';
       pen.beginPath();pen.moveTo(0,h*i/5);pen.lineTo(w,h*i/5);pen.stroke();
     }
+    // Group tightly spaced corners in the title band. Every apex keeps
+    // its own vertical marker and its own review event.
+    pen.font='600 19px system-ui';
+    const labels=[];
     for(const b of data.bends){
       const x=(b.apex-data.start)/far*w;
       if(x<0 || x>w)continue;
-      pen.fillStyle='#ffffff16';pen.fillRect(x-2,0,4,h);
-      pen.font='21px system-ui';pen.fillStyle='#99acbd';pen.fillText('T'+b.label,x+5,24);
+      pen.fillStyle='#ffffff16';pen.fillRect(x-1.5,31,3,h-31);
+      let first=b.label,start=x;
+      for(;;){
+        const caption='T'+first+(first===b.label?'':'–'+b.label);
+        const width=pen.measureText(caption).width;
+        const left=clamp((start+x-width)*.5,0,w-width);
+        if(!labels.length||labels.at(-1).end+10<=left){
+          labels.push({first,start,left,caption,end:left+width});break;
+        }
+        ({first,start}=labels.pop());
+      }
     }
+    pen.fillStyle='#b5c8d9';
+    for(const item of labels)pen.fillText(item.caption,item.left,22);
     function path(d,ghost) {
       if(!d)return;
       pen.lineJoin='round';pen.strokeStyle=ghost?'#ddedff':config.color;

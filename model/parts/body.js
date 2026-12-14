@@ -129,7 +129,9 @@ function steering(o,m) {
   const half=[[0,.073],[.074,.073],[.081,.064],[.107,.061],[.113,.049],
     [.107,.018],[.113,-.022],[.107,-.05],[.085,-.058],[.076,-.071],[0,-.074]];
   const rim=[...half,...half.slice(1,-1).reverse().map(([x,y])=>[-x,y])];
-  plate(c,m.carbon,rim,0,.031,.0035).geometry.rotateY(-Math.PI/2);
+  const panel=plate(c,m.carbon,rim,0,.031,.0035).geometry.rotateY(-Math.PI/2);
+  const uv=panel.attributes.uv;
+  for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*5,uv.getY(k)*5);
   box(c,m.hole,[-.02,.018,0],[.012,.077,.129]);
   box(c,m.satin,[-.027,.018,0],[.004,.066,.116]);
   for(const s of S) {
@@ -173,13 +175,7 @@ export function cockpit(car,m) {
     path(padding,m.ember,[[-.187,.632,s*.084],[-.136,.456,s*.081],[-.058,.34,s*.033]],.021,.62);
     box(padding,m.steel,[-.122,.428,s*.071],[.02,.055,.043]).rotation.z=.302;
     oval(padding,m.satin,[-.045,.351,s*.134],[.121,.164,.046]);
-    // Halo: short rear mounts and an arch descending from the leading hoop.
-    const hoop=[[-.173,.687,s*.243],[-.122,.754,s*.252],[-.011,.796,s*.263],
-      [.148,.83,s*.252],[.263,.849,s*.207],[.332,.854,s*.139],
-      [.37,.857,s*.074],[.378,.857,0]];
-    path(o,m.black,hoop,.028);
-    path(o,m.orange,hoop.map(([x,y,z])=>[x+.004,y+.015,z+s*.013]),.0135);
-    path(o,m.carbon,hoop.slice(1).map(([x,y,z])=>[x+.012,y-.019,z+s*.015]),.008,.59);
+    // The central arch below spans both rear mounts.
     oval(o,m.orange,[-.155,.69,s*.244],[.09,.049,.053]);
     patch(o,inset,21,5,(u,v)=>{
       const x=.068+s*(u-.5)*.126;
@@ -204,6 +200,15 @@ export function cockpit(car,m) {
   box(padding,m.dark,[-.178,.461,0],[.044,.389,.233]).rotation.z=.32;
   oval(padding,m.dark,[-.238,.671,0],[.054,.097,.111]);
   steering(o,m);
+  // Sweep one continuous section through the centre. The two halves used
+  // to meet with twisted tube normals right in the driver's field of view.
+  const rail=group(o,'Continuous halo fairing');
+  const half=[[-.173,.687,.243],[-.122,.754,.252],[-.011,.796,.263],
+    [.148,.83,.252],[.263,.849,.207],[.332,.854,.139],[.37,.857,.074]];
+  const hoop=[...half.map(([x,y,z])=>[x,y,-z]),[.378,.857,0],...half.reverse()];
+  path(rail,m.black,hoop,.027,1,18);
+  path(rail,m.orange,hoop.map(([x,y,z])=>[x+.004,y+.015,z*1.045]),.013,.94,10);
+  path(rail,m.carbon,hoop.slice(1,-1).map(([x,y,z])=>[x+.011,y-.018,z*1.056]),.008,.59,8);
   const pillar=group(o,'Halo centre pillar');
   path(pillar,m.carbon,[[.489,.665,0],[.428,.746,0],[.375,.857,0]],.016);
   path(pillar,m.orange,[[.501,.664,0],[.439,.758,0],[.389,.863,0]],.011);

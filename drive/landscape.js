@@ -128,11 +128,16 @@ export function ground(scene,track,Batch,material) {
     const h=height*(1-density)+density*(f.weight?f.z/f.weight-1.7:0);
     f.pt=[f.x,Math.min(f.top,h),-f.y];
   }
-  const batch=new Batch();
-  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
-    const k=i+j*nx,pt=l=>field[k+l].pt;
-    const color=park?'#537044':mountain?['#829953','#92a859','#749249'][Math.floor((i+2*j)/9)%3]:'#8fa962';
-    batch.quad(pt(0),pt(1),pt(nx+1),pt(nx),color,2,2);
+  // Shared edge vertices keep the same elevation and UV phase. A single
+  // circuit-wide mesh would submit the entire terrain even to a small mirror.
+  const size=20;
+  for(let y=0;y<ny-1;y+=size)for(let x=0;x<nx-1;x+=size){
+    const batch=new Batch(),endX=Math.min(x+size,nx-1),endY=Math.min(y+size,ny-1);
+    for(let j=y;j<endY;j++)for(let i=x;i<endX;i++){
+      const k=i+j*nx,pt=l=>field[k+l].pt;
+      const color=park?'#537044':mountain?['#829953','#92a859','#749249'][Math.floor((i+2*j)/9)%3]:'#8fa962';
+      batch.quad(pt(0),pt(1),pt(nx+1),pt(nx),color,2,2);
+    }
+    batch.mesh(scene,material);
   }
-  batch.mesh(scene,material);
 }

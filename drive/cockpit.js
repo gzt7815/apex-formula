@@ -4,7 +4,7 @@ import { group,texture } from '../model/parts/studio.js';
 
 // The cockpit is mounted on the very same column, mirrors and chassis as
 // the exterior. Local X goes forward, Y is up and positive Z is right.
-const panel=(parent,map,w,h,x,y,z=0)=>{
+const panel=(parent,map,w,h,x,y=0,z=0)=>{
   const face=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,toneMapped:false}));
   face.position.set(x,y,z);face.rotation.y=-Math.PI/2;
   parent.add(face);
@@ -83,7 +83,7 @@ function legends(controls) {
       const captions=s<0?['N','P','−']:['DRS','OT','+'];
       for(let i=0;i<3;i++){
         const [x,y]=at(s*(.088+(i===1?.003:0)),.045-.029*i);
-        print(captions[i],x,y,captions[i].length>1?17:30);
+        print(captions[i],x,y,captions[i].length>1?20:34);
       }
     }
     for(let k=-1;k<=1;k++){
@@ -102,7 +102,7 @@ function legends(controls) {
       g.beginPath();g.arc(x,h,6,0,Math.PI*2);g.strokeStyle='#101828';g.lineWidth=3;g.stroke();
     }
   });
-  const print=panel(controls,face,1024/4480,640/4480,-.032);
+  const print=panel(controls,face,1024/4480,640/4480,-.032,0);
   print.name='Control legends';
   print.material.transparent=true;
   print.material.depthWrite=false;

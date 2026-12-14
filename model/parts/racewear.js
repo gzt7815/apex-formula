@@ -63,8 +63,8 @@ function backhand(color){
       g.fillStyle='#ffffff33';g.fillRect(x+6,107+Math.abs(1.5-j)*14,27,3);
     }
     g.fillStyle=black;
-    g.beginPath();g.roundRect(162,189,188,80,17);g.fill();
-    apex(g,256,229,161,40,white);
+    g.beginPath();g.roundRect(185,190,142,68,13);g.fill();
+    apex(g,256,224,123,34,white);
     stitch(g,[[184,295],[256,320],[321,295]],2,white);
     g.fillStyle='#242c38';g.fillRect(0,420,w,57);
     stitch(g,[[0,429],[w,429]]);stitch(g,[[0,465],[w,465]]);
@@ -83,7 +83,7 @@ function section(o,mat,length,around,fn,side=1){
   return skin;
 }
 
-function fingers(o,side,top,pad,ink,seam){
+function fingers(o,side,top,pad,ink,thumbPanel){
   const hand=(x,y,z)=>[x,y,z*side];
   const profile=spline([
     [-.058,-.032,.142,.003,.006],[-.052,-.036,.142,.017,.022],
@@ -106,20 +106,34 @@ function fingers(o,side,top,pad,ink,seam){
     path(o,ink,seamLine,.0013);
   }
   // The thumb approaches the inboard switch from below, clear of the LCD.
-  const thumb=[[-.043,-.011,.139],[-.047,.006,.126],[-.045,.022,.114],
-    [-.042,.024,.105],[-.036,.021,.098]];
-  path(o,pad,thumb.map(p=>hand(...p)),.014);
-  oval(o,ink,hand(-.037,.022,.099),[.014,.0145,.014]);
-  path(o,seam,[hand(-.060,.003,.126),hand(-.059,.011,.121),
-    hand(-.057,.02,.11),hand(-.052,.021,.103)],.0011);
+  const thumb=[[-.043,-.011,.139],[-.047,.006,.129],[-.044,.021,.119],
+    [-.039,.023,.112],[-.024,.017,.106]];
+  const part=path(o,thumbPanel,thumb.map(p=>hand(...p)),.014,.95,18);
+  const geo=part.geometry;
+  const spine=geo.parameters.path;
+  const p=geo.attributes.position,uv=geo.attributes.uv;
+  const a=new T.Vector3(),q=new T.Vector3();
+  for(let i=0;i<p.count;i++){
+    const t=uv.getX(i);
+    spine.getPointAt(t,q);
+    a.fromBufferAttribute(p,i).lerp(q,.12*t+.86*Math.pow(t,16));
+    p.setXYZ(i,a.x,a.y,a.z);
+  }
+  geo.computeVertexNormals();
 }
 
 export function racingKit(controls,driver,color){
   const top=backhand(color),sleeves=raceSuit(color);
-  const pad=material(color,.83,0),ink=material(0x171d27,.94,0),seam=material(0xdce5e9,.86,0);
+  const pad=material(color,.83,0),ink=material(0x171d27,.94,0);
+  const thumbPanel=material(0xffffff,.86,0,{map:texture(256,128,(g,w,h)=>{
+    g.fillStyle=paint(color);g.fillRect(0,0,w,h);
+    g.fillStyle=black;g.fillRect(173,0,w,h);
+    g.fillStyle=edge;g.fillRect(166,0,3,h);
+    stitch(g,[[180,0],[180,h]],1);
+  })});
   const gloves=group(controls,'Contoured gloves');
   gloves.userData.driving=false;
-  for(const side of S)fingers(gloves,side,top,pad,ink,seam);
+  for(const side of S)fingers(gloves,side,top,pad,ink,thumbPanel);
   const lower=group(driver,'Sleeved forearms');
   lower.userData.driving=false;
   const fit=spline([[0,.035],[.09,.045],[.24,.048],[.45,.044],[.69,.038],
