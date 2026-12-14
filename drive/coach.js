@@ -53,9 +53,9 @@ export function mountLessonUI(session,input,change) {
     const manual=session.gearbox==='manual';
     const kmh=Math.round(z.speed*3.6);
     const inZone=phase==='release'||phase==='brake'||phase==='balance';
-    const pad=input.active,touch=input.touch,tilt=touch&&$('hud').dataset.tilt==='active';
-    const steer=turn.side>0?(pad?'左摇杆向左':tilt?'向左转动手机':touch?'点左转':'A 左转'):
-      (pad?'左摇杆向右':tilt?'向右转动手机':touch?'点右转':'D 右转');
+    const pad=input.active,touch=input.touch,tiltSteering=touch&&$('hud').dataset.tilt==='active';
+    const steer=turn.side>0?(pad?'左摇杆向左':tiltSteering?'向左转动手机':touch?'点左转':'A 左转'):
+      (pad?'左摇杆向右':tiltSteering?'向右转动手机':touch?'点右转':'D 右转');
     const gas=touch?'油门':k.gas,brake=touch?'刹车':k.brake;
     const lead=demo?(session.lap===1?'示范 · 起步圈':'示范 · 飞驰圈'):lesson==='follow'?'循线':'练习';
     let head='',tip='',badge='目标 '+gear+' 挡';
