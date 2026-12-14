@@ -10,6 +10,7 @@ import { evaluateRun,atDistance,techniqueTargets } from '../src/coach-data.js';
 
 function drive(c, place=c.venue??'yunling', vehicle=garage[0]) {
   const game=new DrivingSession('beginner',venue(place),vehicle,c);
+  game.demonstrating=true;
   const clock=new PhysicsClock(game);
   let status=academyDemoStatus(game);
   const start=game.pose.d;
@@ -58,7 +59,13 @@ function drive(c, place=c.venue??'yunling', vehicle=garage[0]) {
   for(let i=1;i<data.samples.length;i++){
     assert.ok(data.samples[i].d>data.samples[i-1].d);
     assert.ok(data.samples[i].t>data.samples[i-1].t);
-    assert.ok(Object.values(data.samples[i]).every(v=>typeof v==='boolean'||Number.isFinite(v)));
+    const {hand,...telemetry}=data.samples[i];
+    assert.ok(Object.values(telemetry).every(v=>typeof v==='boolean'||Number.isFinite(v)));
+    assert.equal(hand.source,'coach');
+    assert.ok([hand.x,hand.y,hand.rx,hand.ry].every(v=>Math.abs(v)<=1));
+    assert.ok([hand.lt,hand.rt].every(v=>v>=0&&v<=1));
+    assert.ok(Number.isInteger(hand.buttons)&&hand.buttons>=0&&hand.buttons<(1<<17));
+    assert.notEqual(hand,data.samples[i-1].hand);
   }
   assert.equal(atDistance(data,data.path+5),null);
   if(!status.clip){

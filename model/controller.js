@@ -59,13 +59,9 @@ function model(gl,canvas){
   };
   const body=(z,depth,bevel,color)=>{
     const geo=new T.ExtrudeGeometry(contour(new T.Shape()),{depth,bevelSegments:8,bevelSize:bevel,bevelThickness:bevel,curveSegments:18});
-    const attr=geo.attributes.position;
-    // Round the face into the grips. Retain a flat, recessed button deck.
-    for(let i=0;i<attr.count;i++){
-      const x=attr.getX(i),y=attr.getY(i),tip=Math.max(0,-y-14)/40;
-      attr.setZ(i,attr.getZ(i)-tip*tip*10-1.38*(x/76)**2);
-    }
-    geo.computeVertexNormals();return mesh(geo,material(color,.51,.15),0,0,z);
+    // The large front triangles must remain coplanar. The rounded contour
+    // and eight bevel rings form the grip without diagonal lighting seams.
+    return mesh(geo,material(color,.51,.15),0,0,z);
   };
   body(-10,5,6,0x596a87);
   body(-4,1,6.1,0x33455b);
