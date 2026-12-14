@@ -164,17 +164,31 @@ try {
       await page.click('#lessonMenu [data-lesson=demo]');
       await sample(6);
       await page.click('#restart');
+      await page.evaluate(()=>{
+        const box=document.querySelector('#projection'),seen=window.observedStops=[];
+        const observe=new MutationObserver(()=>{
+          if(box.hidden||box.dataset.phase===seen.at(-1)?.phase)return;
+          seen.push({phase:box.dataset.phase,target:document.querySelector('#brake-gear').textContent,
+            hiddenCoach:!document.querySelector('#coach').offsetWidth,
+            pad:!!document.querySelector('#driver-pad').offsetWidth,visible:!!box.offsetWidth,
+            text:box.innerText,time:document.querySelector('#time').textContent});
+        });
+        observe.observe(box,{attributes:true,attributeFilter:['data-phase','hidden']});
+      });
       await page.keyboard.down('w');
       await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>60);
       await page.keyboard.up('w');
       assert.match(await page.textContent('#course'),/示范/);
       await sample(-1);
-      await page.waitForSelector('#projection[data-phase=prepare]',{timeout:25000});
-      await page.waitForFunction(()=>document.querySelector('#brake-path').getAttribute('d')?.includes('L'),null,{timeout:7000});
-      assert.match(await page.textContent('#brake-gear'),/^[1-8]$/);
-      assert.equal(await page.isVisible('#coach'),false);
-      await page.waitForSelector('#projection[data-phase=brake]',{timeout:10000});
-      assert.equal(await page.isVisible('#driver-pad'),true);
+      try{
+        await page.waitForFunction(()=>window.observedStops.some(e=>e.phase==='brake'),null,{polling:40,timeout:32000});
+      }finally{console.log('LIVE projection phases',JSON.stringify(await page.evaluate(()=>window.observedStops)));}
+      const stops=await page.evaluate(()=>window.observedStops);
+      const prepare=stops.find(e=>e.phase==='prepare'),brake=stops.find(e=>e.phase==='brake');
+      assert.ok(prepare?.visible&&brake.visible&&prepare.hiddenCoach&&brake.hiddenCoach);
+      assert.ok(brake.pad);assert.equal(brake.target,prepare.target);
+      assert.match(prepare.target,/^[1-8]$/);
+      assert.match(await page.getAttribute('#brake-path','d'),/L/);
       await page.keyboard.press('Escape');
       assert.equal(await page.isVisible('#projection'),false);
       await page.click('#lessonMenu [data-lesson=follow]');

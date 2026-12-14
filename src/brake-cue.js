@@ -23,8 +23,11 @@ export function brakeCue(game){
     // The control exercises ask for brake pressure to close DRS or start
     // regeneration. They have no target corner speed or gear.
     if(c.id==='classic-drs'?!run.trace.wingQualified:!run.trace.boostQualified)return null;
-    if(!gap)phase='brake';
+    // The wing exercise accepts braking up to eight metres before the
+    // stripe. Its coach already starts to squeeze the pedal in that window.
+    if(!gap || gap<=8&&braking)phase='brake';
   }else if(gap){
+    if(braking&&gap<Math.max(6,s.speed*.17))phase='brake';
     // A much slower approach should not get a countdown to heavy braking.
     if(s.speed*s.speed+10*gap<=(z.speed+3)**2)return null;
   }else if(s.speed<=z.speed+3){
@@ -39,7 +42,7 @@ export function brakeCue(game){
     if(need>=distance && Math.abs(p.k)<=.006)phase='brake';
   }
   if(phase==='balance' && braking)phase='release';
-  const remaining=gap?gap/Math.max(55,s.speed*2.7):distance/Math.max(1,span);
+  const remaining=phase==='prepare'?gap/Math.max(55,s.speed*2.7):distance/Math.max(1,span);
   const manual=!demo && (game.gearbox==='manual'||drill);
   const dropping=!controls&&s.gear>gear;
   // Distinguish the eventual corner gear from the next *single* safe

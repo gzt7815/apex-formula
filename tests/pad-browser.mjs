@@ -42,14 +42,34 @@ try{
   };
   await noLivePad();
   assert.equal(await p.getAttribute('#road','data-response'),'smooth');
-  await send({7:.67,axes:[-.24,.07,0,0]});
-  await p.waitForFunction(()=>Number(document.getElementById('speed').textContent)>36);
+  // A remote WebGL frame can take longer than first gear. Sample the HUD
+  // from the page and send the next physical button on that same update.
+  await p.evaluate(()=>{
+    const speed=document.querySelector('#speed'),gear=document.querySelector('#gear');
+    const trace=window.padGears=[];
+    let stage=0;
+    const observe=new MutationObserver(()=>{
+      const row={speed:Number(speed.textContent),gear:Number(gear.textContent),
+        mode:document.querySelector('#shiftMode').textContent,pad:!document.querySelector('#driver-pad').hidden};
+      if(!stage&&row.speed>36){
+        stage=1;trace.push(row);window.pilot({6:.32,5:1});
+      }else if(stage===1&&row.mode==='手动'&&row.gear===trace[0].gear+1){
+        stage=2;trace.push(row);window.pilot({});
+        setTimeout(()=>{stage=3;window.pilot({6:.53,4:1});},145);
+      }else if(stage===3&&row.gear===trace[0].gear){
+        trace.push(row);observe.disconnect();window.pilot({});
+      }
+    });
+    for(const el of [speed,gear,document.querySelector('#time')])observe.observe(el,{childList:true});
+    window.pilot({7:.67,axes:[-.24,.07,0,0]});
+  });
+  try{await p.waitForFunction(()=>window.padGears.length===3,null,{polling:32,timeout:16000});}
+  catch(e){console.error('Paddles',await p.evaluate(()=>[window.padGears,document.querySelector('#hud').innerText]));throw e;}
+  const gears=await p.evaluate(()=>window.padGears);
+  console.log('CONTROL paddles',JSON.stringify(gears));
+  assert.ok(gears.every(g=>!g.pad));
   assert.match(await p.textContent('#keyHelp'),/RT.*LT/);
   await noLivePad();
-  await send({6:.32,5:1});
-  await p.waitForFunction(()=>document.querySelector('#gear').textContent==='2');
-  await send({});await send({6:.53,4:1});
-  await p.waitForFunction(()=>document.querySelector('#gear').textContent==='1');
   await send({});await p.keyboard.press('h');
   await noLivePad();
   await send({12:1});await noLivePad();

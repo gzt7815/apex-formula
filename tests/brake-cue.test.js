@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DrivingSession} from '../src/session.js';
 import {venue} from '../src/venues.js';
+import {CAR} from '../src/spec.js';
 import {challengeFor} from '../src/academy.js';
 import {academyDemoControls,academyDemoStatus} from '../src/academy-demo.js';
 import {lessonZones,gearFor} from '../src/instructor.js';
@@ -10,6 +11,7 @@ import {brakeCue,brakeMarker} from '../src/brake-cue.js';
 function place(g,d,v){
   g.pose=g.track.at(d);
   Object.assign(g.state,{heading:g.pose.heading,speed:v,u:v});
+  for(const w of g.state.wheels)w.omega=v/CAR.radius;
   g.started=true;
 }
 
@@ -93,7 +95,7 @@ test('弯前投影 · 学院按课程要求提示，直线操作不虚构弯道�
       seen.add(cue.phase);
     }
     if(id==='brake')assert.ok(seen.has('prepare')&&seen.has('brake'));
-    else if(course.group==='controls')assert.ok(seen.size);
+    else if(course.group==='controls')assert.ok(seen.has('brake'));
     else assert.equal(seen.size,0);
     console.log('Projected academy',id,[...seen]);
   }
