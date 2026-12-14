@@ -116,12 +116,12 @@ export function updateTires(s) {
     // into the tread and tears rubber away faster than ordinary cornering.
     const sliding = unit((Math.abs(w.slip) - .12) / .4);
     const scrub = unit(-w.slip / .10);
-    const treadHeat = (.18 + .14 * Math.max(scrub, sliding)) * slip + .29 * flex;
+    const treadHeat = (.18 + .23 * Math.max(scrub, sliding)) * slip + .29 * flex;
     const contact = unit(w.load / 1200);
     // Ventilation grows with road speed. At speed the inner liner and
     // rim also lose heat to the air flowing past the brake ducts.
-    const flow = unit((v - 54) / 32);
-    const toAir = 3 + v * (.17 + .24 * flow) + water * (12 + .78 * v);
+    const flow = unit((v - 66) / 24);
+    const toAir = 3 + v * (.17 + .20 * flow) + water * (12 + .78 * v);
     const toRoad = contact * (4 + v * .058);
     const ambient = toAir * air + toRoad * road;
     const coreFlux = 84 * (w.tireTemp - w.coreTemp);
@@ -136,7 +136,7 @@ export function updateTires(s) {
     w.tempOuter = clamp(w.tempOuter + k * (input + treadHeat * (shoulder - bias) - loss * w.tempOuter), -50, 320);
     w.tireTemp = (w.tempInner + w.tempMiddle + w.tempOuter) / 3;
     w.coreTemp = clamp(w.coreTemp + DT * (coreFlux + rimHeat + .70 * flex
-      - (2 + (.035 + .24 * flow) * v) * (w.coreTemp - air)) / (w.front ? 8100 : 9500), -50, 260);
+      - (2 + (.06 + .29 * flow) * v) * (w.coreTemp - air)) / (w.front ? 8100 : 9500), -50, 260);
     w.pressure = Math.max(0, w.fill * (w.coreTemp + K) - ATM);
 
     const dirty = w.material === 'grass' || w.material === 'gravel';

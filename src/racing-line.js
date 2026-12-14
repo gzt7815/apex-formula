@@ -4,7 +4,7 @@ import { entrySpeed } from './assists.js';
 
 // Optimise a closed chain in track-normal coordinates. Each knot can
 // move only inside the white lines, leaving a car width plus a margin.
-function solveOffsets(track) {
+function solveOffsets(track,emphasis) {
   const n=Math.ceil(track.length/7),step=track.length/n;
   const nodes=Array.from({length:n},(_,i)=>{
     const p=track.at(i*step);
@@ -44,10 +44,16 @@ function solveOffsets(track) {
   // Minimise integrated squared curvature. Each chord's gradient includes
   // both heading change and length, so shrinking a hairpin isn't rewarded.
   // Accelerated projected descent on the cyclic chain, no fixed first knot.
-  for(let pass=0;pass<370;pass++){
+  // A higher-order curvature penalty trades isolated peaks for sustained
+  // arcs in fast, wide corners. Warm start from the L2 solution, then
+  // normalise the step by local stiffness (short radii would diverge).
+  const passes=emphasis?820:370;
+  for(let pass=0;pass<passes;pass++){
+    const weight=pass<370?0:emphasis;
     for(const p of nodes) {
       p.px=p.x-p.s*p.trial;p.py=p.y+p.c*p.trial;
-      p.g=(p.weight*p.trial-p.goal)*(pass<55?.2:pass<105?.012:.0003);
+      p.g=(p.weight*p.trial-p.goal)*(pass<55?.2:pass<105?.012:weight?.00004:.0003);
+      p.stiffness=1;
     }
     for(let i=0;i<n;i++){
       const a=nodes[i],b=nodes[(i+1)%n];
@@ -58,7 +64,14 @@ function solveOffsets(track) {
     for(let i=0;i<n;i++){
       const a=nodes[(i+n-1)%n],b=nodes[i],c=nodes[(i+1)%n];
       const dot=a.u*b.u+a.v*b.v, span=a.length+b.length;
-      const w=2*step/span,shrink=(1-dot)/span;
+      const q=weight*8*Math.max(0,1-dot)/(span*span);
+      const w=2*step/span*(1+q),shrink=(1-dot)/span*(1+1.5*q)/(1+q);
+      if(weight){
+        const stiffness=1+3*q;
+        a.stiffness=Math.max(a.stiffness,stiffness);
+        b.stiffness=Math.max(b.stiffness,stiffness);
+        c.stiffness=Math.max(c.stiffness,stiffness);
+      }
       const ux=w*((dot*a.u-b.u)/a.length-shrink*a.u);
       const uy=w*((dot*a.v-b.v)/a.length-shrink*a.v);
       const vx=w*((dot*b.u-a.u)/b.length-shrink*b.u);
@@ -67,9 +80,10 @@ function solveOffsets(track) {
       b.g+=b.c*(uy-vy)-b.s*(ux-vx);
       c.g+=c.c*vy-c.s*vx;
     }
-    const momentum=pass<340?Math.min(.975,pass/(pass+4)):0;
+    const k=weight?pass-370:pass;
+    const momentum=(pass<340||weight&&pass<passes-45)?Math.min(.975,k/(k+4)):0;
     for(const p of nodes) {
-      const x=clamp(p.trial-step*step*.026*p.g,-p.room,p.room);
+      const x=clamp(p.trial-step*step*.026*p.g/p.stiffness,-p.room,p.room);
       p.trial=clamp(x+momentum*(x-p.value),-p.room,p.room);
       p.value=x;
     }
@@ -84,9 +98,9 @@ function solveOffsets(track) {
   };
 }
 
-export function racingLine(track,vehicle) {
+export function racingLine(track,vehicle,emphasis=0) {
   const n=Math.ceil(track.length/2),step=track.length/n;
-  const idx=i=>(i%n+n)%n,offset=solveOffsets(track);
+  const idx=i=>(i%n+n)%n,offset=solveOffsets(track,emphasis);
   const points=Array.from({length:n},(_,i)=>track.at(i*step,offset(i*step)));
   const aero=1+.095*((vehicle?.setup.rearWing??1)-1);
   for(let i=0;i<n;i++) {

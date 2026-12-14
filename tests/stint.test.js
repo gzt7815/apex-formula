@@ -71,7 +71,8 @@ test('连续十分钟加减速和转向，轮胎、刹车、燃油、回收和�
   const surface=new TrackSurface({length:4800,trackTemp:41});
   const road={surface,lap:1,roughness:.04,abrasion:1.15};
   const controls={};
-  const snapshots=[];
+  const snapshots=[],temperatures=[];
+  let minTread=Infinity,peakTread=-Infinity;
   let previousFuel=s.fuel, previousWear=0, maxTemp=0, maxBrake=0, previousLap=1;
   for (let i=0;i<600/DT;i++) {
     const phase=(i%3600)*DT;
@@ -87,6 +88,11 @@ test('连续十分钟加减速和转向，轮胎、刹车、燃油、回收和�
     previousWear=s.wheels[1].wear;
     previousFuel=s.fuel;
     maxTemp=Math.max(maxTemp,s.wheels[1].tireTemp);
+    for(const wheel of s.wheels){
+      minTread=Math.min(minTread,wheel.tireTemp);
+      peakTread=Math.max(peakTread,wheel.tireTemp);
+    }
+    if(i%240===0 && i<3600)temperatures.push(s.wheels.map(w=>Math.round(w.tireTemp*10)/10));
     maxBrake=Math.max(maxBrake,s.wheels[1].brakeTemp);
     if (s.lap!==previousLap) {
       snapshots.push([s.lap,Math.round(s.fuel*10)/10,Math.round(previousWear*1000)/10]);
@@ -95,6 +101,8 @@ test('连续十分钟加减速和转向，轮胎、刹车、燃油、回收和�
   }
   console.log('十分钟循环台架，非赛道圈速',{distance:s.distance,maxTemp,maxBrake,engine:s.engineTemp,
     fuel:s.fuel,wear:previousWear,lapFuelWear:snapshots});
+  console.log('Ten minute tyre range',minTread,peakTread,JSON.stringify(temperatures));
+  assert.ok(minTread>30 && peakTread<180 && peakTread-minTread>5);
   assert.ok(snapshots.length>=4 && s.fuel>0 && s.fuel<48 && previousWear>.05 && previousWear<1);
   assert.ok(Number.isFinite(s.engineTemp) && Number.isFinite(s.heading) && maxBrake>480 && maxTemp>95);
 });
