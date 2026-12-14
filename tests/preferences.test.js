@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {driverProfile, readProfile, saveProfile, drivingAids, setDriver} from '../src/preferences.js';
+import {DrivingSession} from '../src/session.js';
+import {academyDemoControls} from '../src/academy-demo.js';
+import {challenges,AcademyRun,challengeFor} from '../src/academy.js';
+import {venue} from '../src/venues.js';
+
+test('驾驶偏好 · 局部损坏的存档独立回退，不能覆盖整套设置',()=>{
+  const profile=driverProfile({mode:'advanced',steering:1.2,overrides:{traction:'trace',braking:'fake',abs:true,unknown:2},
+    deadzone:.12,quality:'fine',guide:'corners',vibration:-1,pad:'on'});
+  assert.deepEqual(profile.overrides,{abs:true,traction:'trace'});
+  assert.equal(profile.vibration,.72);
+  const store={setItem(key,value){this[key]=value;},getItem(key){return this[key];}};
+  assert.ok(saveProfile(profile,store));
+  assert.deepEqual(readProfile(store),profile);
+  assert.equal(saveProfile(profile,{}),false);
+  assert.deepEqual(readProfile({}),driverProfile());
+});
+
+test('驾驶偏好 · 自由练习、所有课程、教练交接、重试共用个人设置',()=>{
+  const p=driverProfile({mode:'standard',steering:1.2,overrides:{braking:'medium',traction:'trace',abs:false,
+    stability:'light',gearbox:'auto',drs:true,ers:false},guide:'corners'});
+  const original=structuredClone(p);
+  const check=s=>{
+    assert.deepEqual(s.car.assists,drivingAids(p));
+    assert.equal(s.guide,'corners');assert.equal(s.rackScale,1.2);
+    assert.equal(s.mode,'standard');assert.equal(s.gearbox,'auto');
+  };
+  for(const course of [null,...challenges]){
+    const s=new DrivingSession('beginner',venue(course?.venue??'yunling'),undefined,course);
+    setDriver(s,p);check(s);
+    if(course){
+      s.step(academyDemoControls(s));
+      setDriver(s,p);s.restart();check(s);
+    }
+    s.restart();check(s);
+  }
+  assert.deepEqual(p,original);
+});
+
+test('驾驶偏好 · 开启自动换挡也不能代做升降挡判定',()=>{
+  const up=new AcademyRun(challengeFor('upshift'),{start:0,length:640,timeLimit:35});
+  const down=new AcademyRun(challengeFor('brake'),{start:0,length:250,timeLimit:28,turn:{start:150,end:200}});
+  for(let i=0;i<4;i++){
+    const base={priorGear:4,manual:false,pose:{d:0},elapsed:1,dt:.3,distance:30,hits:0,invalid:false,priorRPM:12000};
+    up.step({...base,state:{gear:5,speed:55,rpm:11500},input:{throttle:.5}});
+    down.step({...base,state:{gear:3,speed:45,brake:.6},input:{brake:.6}});
+  }
+  assert.equal(up.trace.up,0);assert.equal(down.trace.down,0);
+});

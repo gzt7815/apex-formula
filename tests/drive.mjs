@@ -13,6 +13,17 @@ try {
   const trackIds=await page.locator('#tracks button').evaluateAll(buttons=>buttons.map(b=>b.dataset.track));
   assert.deepEqual(trackIds,['yunling','shanghai','monza','spielberg','silverstone','spa','interlagos']);
   assert.equal(await page.locator('#cars button').count(),3);
+  assert.ok(await page.locator('#launch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+  await page.click('#settings-open');
+  await page.click('[data-mode="standard"]');
+  assert.equal(await page.textContent('#levelName'),'标准驾驶');
+  await page.click('[data-mode="beginner"]');
+  await page.click('[data-pref="display"]');
+  for(const text of ['超采样','流畅','原生']){
+    await page.click('#quality');
+    assert.equal(await page.textContent('#quality b'),text);
+  }
+  await page.click('#preferences-back');
   await page.click('#launch');
   await page.waitForSelector('#hud',{timeout:60000});
   await page.waitForSelector('#road canvas');
@@ -46,13 +57,9 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForSelector('#menu');
   const paused=await page.textContent('#time');
-  await page.click('[data-mode="standard"]');
+  assert.equal(await page.locator('#menu #modes,#menu #aids,#menu #quality').count(),0);
+  await page.click('#controls-open');
   assert.equal(await page.textContent('#time'),paused);
-  await page.click('#quality');
-  assert.equal(await page.locator('#road').getAttribute('data-quality'),'fine');
-  await page.click('#quality');
-  assert.equal(await page.locator('#road').getAttribute('data-quality'),'fast');
-  await page.click('#quality');
   assert.equal(await page.locator('#road').getAttribute('data-quality'),'native');
   await page.click('#resume');
   await page.keyboard.press('c');
@@ -80,7 +87,7 @@ try {
   console.log('线上驾驶、刹车、暂停、设置、复位及触屏油门通过',paused);
   await page.setViewportSize({width:1100,height:650});
   await page.click('#pause');
-  await page.click('[data-mode="beginner"]');
+  assert.match(await page.textContent('#pause-profile'),/入门辅助/);
   await page.click('#restart');
   await page.keyboard.press('c');
   const readInstruments=()=>page.evaluate(()=>Object.fromEntries(

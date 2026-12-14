@@ -27,18 +27,14 @@ test('分组、滚动起点、长度及适用赛道合理',()=>{
     assert.equal(s.state.x,s.pose.x);
     assert.equal(s.state.y,s.pose.y);
     assert.equal(Boolean(s.rivals),c.group==='race');
-    if(c.manual)assert.equal(s.gearbox,'manual');
+    assert.equal(s.gearbox,'auto');
     if(c.id==='esses')assert.notEqual(p.turn.side,p.second.side);
     if(c.group==='iconic')for(const g of p.iconic.gates)assert.ok(g.from>=p.start && g.to>g.from && g.to<=p.start+p.length+1e-6,c.id+' '+g.stage);
-    if(c.id==='brake')assert.equal(s.car.assists.braking,'off');
-    if(c.group==='controls'){
-      assert.equal(s.car.assists.drs,false);
-      assert.equal(s.car.assists.ers,false);
-      s.setMode('training');
-      assert.equal(s.car.assists.drs,false);
-      assert.equal(s.car.assists.ers,false);
-      s.setMode('beginner');
-    }
+    assert.equal(s.car.assists.braking,'full');
+    assert.equal(s.car.assists.drs,true);
+    assert.equal(s.car.assists.ers,true);
+    s.setMode('training');assert.equal(s.car.assists.braking,'medium');
+    s.setMode('beginner');
     const before=s.elapsed;
     s.step({});
     assert.equal(s.elapsed,before);

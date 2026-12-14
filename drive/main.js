@@ -1,9 +1,10 @@
 import { DrivingSession, RELEASE_SECONDS } from '../src/session.js';
 import { PhysicsClock } from '../src/index.js';
 import { devices } from './input.js';
-import { lobby, mapPath, cycle, guides } from './home.js';
+import { lobby, mapPath, cycle } from './home.js';
+import { setDriver,guides } from '../src/preferences.js';
 import { levels } from '../src/garage.js';
-import { CAR, aidLevels } from '../src/spec.js';
+import { CAR } from '../src/spec.js';
 import { entrySpeed } from '../src/assists.js';
 import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
@@ -35,14 +36,11 @@ function instruments(session,input) {
   $('progress').setAttribute('pathLength',track.length);
   const lamps=Array.from({length:16},()=>$('rev').appendChild(document.createElement('i')));
   const sectors=document.querySelectorAll('.sectors i');
-  const modes=Object.keys(levels).map(mode=>{
-    const b=document.createElement('button');
-    b.dataset.mode=mode;b.textContent=levels[mode][0];$('modes').append(b);return b;
-  });
+
   let notice='',until=0,lap=1,saved=null;
   const coach=mountLessonUI(session,input,lesson=>{
     if(session.challenge)return;
-    if(lesson==='demo')select('beginner');
+
     session.setLesson(lesson);
     labels();update();
   });
@@ -77,27 +75,7 @@ function instruments(session,input) {
   function message(value,duration=2.2) {
     notice=value;until=session.elapsed+duration;
   }
-  function select(mode) {
-    session.setMode(mode);
-    modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-    labels();loadBest();
-  }
-  modes.forEach(b=>b.onclick=()=>{
-    if(session.mode!==b.dataset.mode || Object.keys(session.overrides).length) {
-      select(b.dataset.mode);
-      if(session.started) session.invalid=true;
-      update();
-    }
-  });
-  select(session.mode);
-  const strengths={off:'关',medium:'中',full:'强'};
-  for(const [id,name] of [['brakeAid','braking'],['tractionAid','traction'],['absAid','abs'],['stabilityAid','stability']]){
-    $(id).onclick=()=>{
-      const v=session.car.assists[name];
-      session.setAid(name,name==='abs'?!v:cycle(name==='braking'?strengths:aidLevels,v));
-      loadBest();update();
-    };
-  }
+  labels();loadBest();
   input.change=()=>{labels();update();};
   function update(){
     const {state:s,pose:p,elapsed,invalid}=session;
@@ -124,20 +102,12 @@ function instruments(session,input) {
     write('gear',s.gear);write('speed',Math.round(3.6*s.speed));
     const manual=session.gearbox==='manual';
     write('rpm',Math.round(s.rpm));
-    write('gearbox',manual?'手动换挡':'自动换挡');
+    write('gearbox',manual?'本次切回自动挡':'本次用手动挡');
     write('shiftMode',manual?'手动':'自动');
     $('dash').classList.toggle('shift',s.gear<8 && s.rpm>=CAR.shiftRPM-280);
     $('incident').hidden=!session.feedback.last;
     if(session.feedback.last) write('incident','最近提示　'+explain(session.feedback.last));
-    const assists=session.car.assists;
-    write('brakeAid','辅助制动 · '+strengths[assists.braking]);
-    write('tractionAid','牵引力控制 · '+aidLevels[assists.traction]);
-    write('stabilityAid','防甩尾 · '+aidLevels[assists.stability]);
-    write('steeringAid','转向幅度 · '+Math.round(session.rackScale*100)+'%');
     $('stability').hidden=!s.aids.stabilizing;
-    write('absAid','防抱死 · '+(assists.abs?'开':'关'));
-    write('lineAid','赛车线 · '+guides[session.guide]);
-    write('help',Object.keys(session.overrides).length?'已自定义辅助。重新选择等级可恢复预设。':levels[session.mode][1]);
     write('charge',Math.round(s.charge*100)+'%');
     $('power').firstElementChild.style.transform='scaleX('+s.charge+')';
     $('brake').style.transform='scaleX('+s.brake+')';
@@ -183,20 +153,34 @@ function instruments(session,input) {
 function start(input,config){
   document.title='APEX Formula · '+config.track.name;
   const session=new DrivingSession(config.mode,config.track,config.car,config.challenge),clock=new PhysicsClock(session);
-  session.guide=config.guide;
+  const {profile}=config;
+  setDriver(session,profile);
+  write('pause-profile','个人设置 · '+levels[profile.mode][0]+(Object.keys(profile.overrides).length?'（自定义）':'')+'　/　在首页设置中调整');
   if(!config.challenge && config.lesson) session.setLesson(config.lesson);
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
-  if(navigator.userActivation?.isActive)audio.unlock();
+  if(profile.sound && navigator.userActivation?.isActive)audio.unlock();
+  $('sound').setAttribute('aria-pressed',profile.sound);
+  $('coach-open').hidden=!!config.challenge;
+  for(const [name,section] of [['coach-open','session-coach'],['controls-open','session-keys']]){
+    const b=$(name),panel=$(section);
+    b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',section);
+    b.onclick=()=>{
+      panel.hidden=!panel.hidden;
+      b.setAttribute('aria-expanded',String(!panel.hidden));b.lastElementChild.textContent=panel.hidden?'＋':'−';
+      if(!panel.hidden)panel.scrollIntoView({block:'nearest'});
+    };
+  }
   const road=$('road');
   let view=createView(road,session.track,recoverGraphics,session.vehicle);
   if(road.dataset.renderer==='plan') labelPlanView();
+  else if(profile.quality!=='native')view.setQuality(profile.quality);
   function labelPlanView(){
     $('track').textContent=session.track.name+' · 轻量';
-    $('quality').hidden=true;
+
     $('camera').title='切换俯视远近 '+input.keys.camera;
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
-  let paused=false,mode=0,sound=true,previous=0,dirty=true,drs=false,lastSample=0;
+  let paused=false,mode=0,sound=profile.sound,previous=0,dirty=true,drs=false,lastSample=0;
   let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
   let padNeedsNeutral=!!config.handoff;
   let academyDemo=null;
@@ -246,34 +230,26 @@ function start(input,config){
     hud.update();
   }
   $('pause').onclick=()=>pause(true);
-  $('steeringAid').onclick=()=>{
-    session.setSteering(session.rackScale===1.2?1:session.rackScale===1?1.1:1.2);
-    hud.update();
-  };
-  $('gearbox').disabled=!!config.challenge?.manual;
+
   $('gearbox').onclick=()=>{
-    if(config.challenge?.manual || session.lesson==='demo')return;
+    if(academyDemo || session.lesson==='demo')return;
     session.gearChosen=true;
     session.setGearbox(session.gearbox==='auto'?'manual':'auto');
     session.feedback.current='';
     hud.update();
   };
-  $('quality').onclick=()=>{
-    const next={native:'fine',fine:'fast',fast:'native'}[road.dataset.quality];
-    view.setQuality(next);
-    write('quality','画质 · '+({native:'原生',fine:'超采样',fast:'流畅'}[next]));
-    dirty=true;
-  };
+
   $('resume').onclick=()=>pause(false);
   function home(challenge,drive=false){
     const next=new URL(location.href);
     next.searchParams.delete('lesson');
     next.searchParams.delete('academy');
     next.searchParams.delete('drive');
+    next.searchParams.set('car',config.car.id);
+    next.searchParams.set('track',config.freeTrack??config.track.id);
+    next.searchParams.set('activity',config.activity??'free');
     if(challenge){
       next.searchParams.set('lesson',challenge);
-      next.searchParams.set('car',config.car.id);
-      next.searchParams.set('track',config.freeTrack??config.track.id);
       if(drive)next.searchParams.set('drive','1');
     }
     if(next.href===location.href)location.reload();
@@ -304,6 +280,7 @@ function start(input,config){
     $('review-data').hidden=true;
     $('review-loading').hidden=false;
     setResult(false);
+    setDriver(session,profile);
     session.restart();dirty=true;
     hud.message('',0);
     pause(false,false);
@@ -312,20 +289,18 @@ function start(input,config){
   function toggleAcademyDemo(active){
     $('hud').toggleAttribute('data-academy-demo',active);
     $('touch').inert=active;
-    // Choose aids for your own attempt, not halfway through watching one.
-    for(const el of document.querySelectorAll('#modes,#aids,#gearbox'))el.inert=active;
+    // The playback controls the transmission during demonstrations.
+    $('gearbox').inert=active;
   }
   function startAcademyDemo(){
     if(!session.training)return;
-    const guide=session.guide;
-    const personal={mode:session.mode,gearbox:session.gearbox,overrides:{...session.overrides}};
     resetTraining();
-    if(session.mode!=='beginner')session.setMode('beginner');
-    if(!session.challenge.manual && session.gearbox!=='auto')session.setGearbox('auto');
+    session.setMode('beginner');
+    session.setGearbox(config.challenge.manual?'manual':'auto');
+    session.setSteering(1.1);
     session.guide='full';
-    session.overrides={};
     session.restart();
-    academyDemo={personal,finished:false,guide};
+    academyDemo={finished:false};
     toggleAcademyDemo(true);
     $('academy-demo').dataset.state='playing';
     $('academy-demo-replay').hidden=true;
@@ -342,13 +317,8 @@ function start(input,config){
   function takeAcademyWheel(remember=true){
     if(!academyDemo)return;
     if(remember)try{localStorage.setItem(watchedKey,'1');}catch{}
-    const {personal,guide}=academyDemo;
     academyDemo=null;
     toggleAcademyDemo(false);
-    session.setMode(personal.mode);
-    session.setGearbox(personal.gearbox);
-    session.overrides=personal.overrides;
-    session.guide=guide;
     resetTraining();
     road.setAttribute('tabindex','-1');
     road.focus({preventScroll:true});
@@ -367,6 +337,10 @@ function start(input,config){
     write('academy-screen-stage',run.stage);
     write('academy-metric',session.started?run.metric:padNeedsNeutral?'松开扳机并回中':key.gas+' 开始');
     let cue=liveTip(session,key)||run.cue;
+    if(!academyDemo && run.challenge.manual && session.gearbox==='auto'){
+      const control=run.challenge.id==='brake'?key.down:key.up;
+      cue='当前自动挡。用 '+control+' 接管，只有手动换挡计分。'+cue;
+    }
     if(run.challenge.id==='upshift') cue=cue.replace('现在升一挡','按 '+key.up+' 升一挡');
     if(run.challenge.id==='brake') cue=cue.replace('先踩刹车','先按 '+key.brake+' 制动')
       .replace('分次拨低挡','分次按 '+key.down+' 降挡');
@@ -418,7 +392,7 @@ function start(input,config){
     }
     (report.ok&&nextLesson?$('academy-next'):$('academy-retry')).focus();
   }
-  $('lineAid').onclick=()=>{
+  function cycleLine(){
     if(session.assisted)return;
     session.guide=cycle(guides,session.guide);
     input.change();
@@ -435,6 +409,7 @@ function start(input,config){
   $('restart').onclick=()=>{
     if(academyDemo){replayAcademyDemo();return;}
     if(config.challenge){resetTraining();return;}
+    if(session.lesson!=='demo')setDriver(session,profile);
     session.restart();hud.message('',0);
     pause(false);
   };
@@ -459,10 +434,15 @@ function start(input,config){
   const driveKeys=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyX','KeyQ','KeyE'];
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey) return;
-    if(trainingReport){if(e.code==='Escape')home(config.challenge?.id);return;}
+    if(trainingReport){
+      if(e.code==='Escape')home(config.challenge?.id);
+      else input.arrow(e,$('academy-result'),$('academy-retry'));
+      return;
+    }
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
-    if(paused) return;
+    if(paused){input.arrow(e,$('menu'),$('resume'));return;}
     if(academyDemo){
+      input.arrow(e,$('academy-demo'),$('academy-demo-try'));
       if(e.code==='KeyV' && !e.repeat)cycleSpeed();
       if(driveKeys.includes(e.code) && !(e.code==='Space'&&e.target.tagName==='BUTTON'))e.preventDefault();
       if(!e.repeat)$({KeyC:'camera',KeyM:'sound',KeyR:'recover'}[e.code])?.click();
@@ -477,7 +457,8 @@ function start(input,config){
         if(sound) audio.unlock();
       }
     }
-    if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover',KeyG:'gearbox',KeyL:'lineAid'}[e.code])?.click();
+    if(!e.repeat && e.code==='KeyL')cycleLine();
+    if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover',KeyG:'gearbox'}[e.code])?.click();
   });
   addEventListener('keyup',e=>{if(keys.has(e.code)) advance();keys.delete(e.code);});
   for(const b of document.querySelectorAll('[data-input]')){
@@ -542,7 +523,7 @@ function start(input,config){
     if(input.press(2)) $('camera').click();
     if(input.press(8)) $('gearbox').click();
     if(input.press(14)) $('sound').click();
-    if(input.press(15)) $('lineAid').click();
+    if(input.press(15))cycleLine();
     const now=performance.now();
     let seconds=lastSample?Math.min(.5,(now-lastSample)/1000):0;
     lastSample=now;
@@ -586,7 +567,7 @@ function start(input,config){
     }
     if(session.training?.result){updateTraining();return;}
     if(session.started) {
-      driver.feedback(session.state,.72,now);
+      driver.feedback(session.state,profile.vibration,now);
       audio.mix(session.state,sound);
     }
   }

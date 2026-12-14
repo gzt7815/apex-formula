@@ -12,7 +12,8 @@ test('蒙扎训练 · 红牌与考核共用制动位置，课前拨挡和制动�
   g.step({downshift:true});
   assert.equal(g.state.gear,gear);
   g.setAid('braking','full');
-  assert.equal(g.car.assists.braking,'off');
+  assert.equal(g.car.assists.braking,'full');
+  assert.equal(g.training.trace.down,0);
   assert.equal(lessonZones(g)[0].start,g.training.plan.brakeAt);
   const data=g.telemetry;
   for(let i=0;i<250;i++)g.step({throttle:i<2?.5:0,brake:i>=2?.55:0});

@@ -55,6 +55,10 @@ export class GamepadDriver {
     this.#brake = response(triggerDeadzone, brakeExponent);
   }
 
+  configure({deadzone,steeringCurve}){
+    this.#steer=response(deadzone,steeringCurve);
+  }
+
   /** A null sample clears all inputs. A held paddle must be released on reconnect. */
   read(pad) {
     this.fresh=false;

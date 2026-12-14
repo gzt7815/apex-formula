@@ -1,14 +1,15 @@
 import * as T from 'three';
 import {mountCar} from './render.js';
 import {apex} from '../model/parts/studio.js';
-import {garage,levels} from '../src/garage.js';
+import {garage} from '../src/garage.js';
 import {venues,venue} from '../src/venues.js';
 import {FormulaCar} from '../src/vehicle.js';
 import {challengeFor,challenges,groups} from '../src/academy.js';
 import {lessons,lessonNotes} from '../src/instructor.js';
 import {techniqueTargets} from '../src/coach-data.js';
 
-export const guides={full:'全程',corners:'仅弯道',off:'关闭'};
+import {readProfile,drivingAids} from '../src/preferences.js';
+import {preferences} from './settings.js';
 export const cycle=(obj,key)=>{
   const list=Object.keys(obj);
   return list[(list.indexOf(key)+1)%list.length];
@@ -83,161 +84,210 @@ function preview(canvas) {
   }};
 }
 
+const numbered=n=>String(n).padStart(2,'0');
+function courseMap(track) {
+  const {d,viewBox}=mapPath(track);
+  const start=track.at(0);
+  const r=Math.max(...viewBox.split(' ').slice(2).map(Number))*.023;
+  return '<svg aria-hidden="true" viewBox="'+viewBox+'"><path class="map-rail" d="'+d+'"/><path d="'+d+
+    '"/><circle fill="currentColor" cx="'+start.x+'" cy="'+(-start.y)+'" r="'+r+'"/></svg>';
+}
+
 export function lobby(input,start) {
   const params=new URLSearchParams(location.search);
   const requested=challengeFor(params.get('lesson'));
-  const carIndex=Math.max(0,garage.findIndex(v=>v.id===params.get('car')));
-  const trackIndex=Math.max(0,venues.findIndex(v=>v.id===params.get('track')));
-  const freeTrack=venues[trackIndex].id;
-  const home=$('home');
-  const loading=$('loading');
+  const profile=readProfile();
+  input.configure(profile);
+  const home=$('home'),loading=$('loading');
+  let car=garage.find(v=>v.id===params.get('car'))??garage[0];
+  let track=venue(venues.find(v=>v.id===params.get('track'))?.id??venues[0].id);
+  let lesson=Object.hasOwn(lessons,params.get('activity'))?params.get('activity'):'free';
   const ride=params.get('drive')==='1';
   if(params.has('drive')){
     const clean=new URL(location.href);
     clean.searchParams.delete('drive');
     history.replaceState(null,'',clean);
   }
-  // A result button can go straight to the next rolling start. Refresh and
-  // shared lesson URLs still return to the brief rather than starting a run.
-  if(requested&&ride){
-    const course=venue(requested.venue??freeTrack);
+  function depart(challenge,course,handoff=false){
     home.remove();
     loading.hidden=false;
     loading.textContent='正在载入'+course.name+'…';
-    start({car:garage[carIndex],track:course,freeTrack,mode:'beginner',guide:'full',challenge:requested,lesson:'coach',handoff:true});
+    start({car,track:course,freeTrack:track.id,mode:profile.mode,profile,challenge,
+      lesson:challenge?'coach':lesson,activity:lesson,handoff});
+  }
+  if(requested&&ride){
+    depart(requested,venue(requested.venue??track.id),true);
     return;
   }
-  const tracks=venues.map(v=>venue(v.id));
+  const tracks=venues.map(v=>v.id===track.id?track:venue(v.id));
+  const byId=id=>tracks.find(v=>v.id===id)??track;
+  const meta=t=>venues.find(v=>v.id===t.id);
   home.hidden=false;
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
-  let car=garage[carIndex],track=tracks[trackIndex],mode='beginner',guide='full',lesson='free';
-  let selection=requested??challenges[0],group=selection.group,school=false;
   const view=preview($('display'));
+  let selection=requested??challenges[0],group=selection.group;
+  let page='',parent='drive',previewCar=car;
+  const nav=[...$('sections').children];
+  const maps=new Map(tracks.map(t=>[t.id,courseMap(t)]));
+  const headings={drive:'驾驶大厅',school:'驾驶学院',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶模式'};
+  const press=(b,value)=>b.setAttribute('aria-pressed',String(value));
   function button(parent,text,fn){
     const b=document.createElement('button');
     b.innerHTML=text;b.onclick=fn;
-    $(parent).append(b);
-    return b;
+    $(parent).append(b);return b;
   }
-  function active(id,n) {
-    Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+  function chooseCar(v){
+    const changed=previewCar!==v||!$('modelName').textContent;
+    previewCar=v;
+    home.style.setProperty('--team',v.accent);
+    $('modelName').textContent=v.name;
+    $('carNumber').textContent=v.number;
+    $('team-name').textContent='FORMULA   /   '+v.role;
+    $('carNote').textContent=v.note;
+    for(const b of $('cars').children)press(b,b.dataset.car===v.id);
+    if(changed)view.show(v);
   }
-  function chooseCar(i){
-    car=garage[i];
-    home.style.setProperty('--team',car.accent);
-    $('modelName').textContent=car.name;
-    $('carNumber').textContent=car.number;
-    $('carNote').innerHTML='<b>'+car.role+'</b>'+car.note;
-    active('cars',i);
-    view.show(car);
-  }
-  garage.forEach((v,i)=>{
-    const b=button('cars','<b>'+v.name+'</b><span>'+v.role+'</span>',()=>chooseCar(i));
-    b.style.setProperty('--team',v.accent);
+  garage.forEach(v=>{
+    const b=button('cars','<strong>'+v.name+'</strong><small>'+v.role+'</small>',()=>chooseCar(v));
+    b.style.setProperty('--paint',v.accent);b.dataset.car=v.id;
   });
-  tracks.forEach((v,i)=>{
-    const {d,viewBox}=mapPath(v);
-    const svg='<svg aria-hidden="true" viewBox="'+viewBox+'"><path d="'+d+'"/></svg>';
-    const title=svg+'<span>'+v.name+'</span><small>'+(v.length/1000).toFixed(3)+' km　'+v.turnCount+' 弯</small>';
-    const b=button('tracks',title,()=>{track=v;active('tracks',i);});
-    b.title=venues[i].place+' · '+venues[i].description;
-    b.dataset.track=v.id;
-  });
-  for(const [name,label] of Object.entries(lessons))button('lessons',label,()=>{
-    lesson=name;
-    if(lesson!=='free')guide='full';
-    setup();
-  }).dataset.lesson=name;
-  function setup(){
-    active('lessons',Object.keys(lessons).indexOf(lesson));
-    $('lessonNote').textContent=lessonNotes[lesson];
-    $('lineChoice').disabled=lesson==='demo'||lesson==='follow';
-    $('levelChoice').disabled=lesson==='demo';
-    $('levelName').textContent=levels[mode][0];
-    $('levelNote').textContent=levels[mode][1];
-    if(lesson==='demo'){
-      $('levelName').textContent='教练接管';
-      $('levelNote').textContent='自动转向、制动和换挡，示范圈不计成绩。';
-    }
-    $('lineName').textContent=guides[guide];
+  function event(){
+    $('track-ink').innerHTML=maps.get(track.id);
+    $('track-place').textContent=meta(track).place;
+    $('track-name').textContent=track.name;
+    $('track-note').textContent=(track.length/1000).toFixed(3)+' km　/　'+track.turnCount+' 弯';
+    $('lesson-name').textContent=lessons[lesson];
+    for(const b of $('tracks').children)press(b,b.dataset.track===track.id);
+    for(const b of $('lessons').children)press(b,b.dataset.lesson===lesson);
   }
-  $('levelChoice').onclick=()=>{mode=cycle(levels,mode);setup();};
-  $('lineChoice').onclick=()=>{guide=cycle(guides,guide);setup();};
-  function trainingTrack(item){return tracks.find(t=>t.id===item.venue)??track;}
+  tracks.forEach(v=>{
+    const loc=meta(v);
+    const b=button('tracks','<small>'+loc.place+'</small>'+maps.get(v.id)+'<b>'+v.name+'</b><span>'+(v.length/1000).toFixed(3)+' km　·　'+v.turnCount+' 弯</span>',()=>{
+      track=v;event();show('drive',$('track-open'));
+    });
+    b.title=loc.description;b.dataset.track=v.id;
+    b.style.setProperty('--course',loc.theme);
+  });
+  Object.entries(lessons).forEach(([id,label],i)=>{
+    const note=id==='free'?'按个人设置驾驶，挑战自己的最快圈速。':lessonNotes[id];
+    button('lessons','<i>'+numbered(i+1)+'</i><b>'+label+'</b><span>'+note+'</span>',()=>{
+      lesson=id;event();show('drive',$('lesson-open'));
+    }).dataset.lesson=id;
+  });
   function selectChallenge(item){
     selection=item;
-    const layout=trainingTrack(item);
-    $('academy-venue').textContent=layout.name+'  ·  '+(item.tag??(item.manual?'手动拨挡':'滚动出发'));
-    $('academy-name').textContent=item.name;
+    const layout=byId(item.venue);
+    const aids=drivingAids(profile);
+    $('academy-route').innerHTML=maps.get(layout.id);
+    $('academy-venue').textContent=layout.name+'  ·  '+(item.tag??'滚动出发');
+    $('academy-name').textContent=item.name.replace(/^\d+ \/ /,'');
     $('academy-goal').textContent=item.skill;
     $('academy-criteria').textContent=techniqueTargets(item);
-    for(const b of $('academy-lessons').children)b.setAttribute('aria-pressed',String(b.dataset.challenge===item.id));
+    const k=input.keys;
+    const tip=item.manual&&aids.gearbox==='auto'?'拨片可接管换挡。只计你亲自完成的操作。':
+      item.id==='classic-drs'&&aids.drs?'自动开翼已开。进入许可区后按 '+k.drs+' 确认。':'';
+    $('academy-require').textContent=tip;$('academy-require').hidden=!tip;
+    for(const b of $('academy-lessons').children)press(b,b.dataset.challenge===item.id);
   }
   function completed(item){
     try{return !!localStorage.getItem('apex.academy.'+item.id);}catch{return false;}
   }
-  function showGroup(value,focus=false){
+  function showGroup(value){
     group=value;
-    for(const b of $('academy-groups').children)b.setAttribute('aria-pressed',String(b.dataset.group===value));
+    for(const b of $('academy-groups').children)press(b,b.dataset.group===value);
     const g=groups.find(v=>v.id===value);
     $('academy-lessons').replaceChildren();
     const items=challenges.filter(v=>v.group===value);
     $('academy-group-note').textContent=g.subtitle+' · 已通过 '+items.filter(completed).length+' / '+items.length;
-    for(const item of items){
+    for(const [i,item] of items.entries()){
       let score=0;
       try{score=Number(localStorage.getItem('apex.medals.'+item.id));}catch{}
       const badge=score>=1&&score<=3?'★'.repeat(score):'✓';
-      const b=button('academy-lessons',item.name+(completed(item)?'<span aria-label="已通过">'+badge+'</span>':''),()=>selectChallenge(item));
+      const b=button('academy-lessons','<i>'+numbered(i+1)+'</i><b>'+item.name.replace(/^\d+ \/ /,'')+'</b>'+
+        (completed(item)?'<span aria-label="已通过">'+badge+'</span>':'<span aria-hidden="true">›</span>'),()=>selectChallenge(item));
       b.dataset.challenge=item.id;
     }
-    selectChallenge(items.includes(selection)?selection:items[0]);
-    if(focus)$('academy-groups').querySelector('[data-group="'+value+'"]').focus();
+    selectChallenge(items.includes(selection)?selection:items.find(v=>!completed(v))??items[0]);
   }
-  groups.forEach(g=>{
-    const b=button('academy-groups',g.title,()=>showGroup(g.id,true));
-    b.dataset.group=g.id;
-  });
-  function showAcademy(value){
-    school=value;
-    $('entry').hidden=value;
-    $('academy-portal').hidden=!value;
-    $('academy-open').setAttribute('aria-expanded',String(value));
-    $('academy-open').textContent=value?'自由驾驶':'驾驶学院';
-    if(value)showGroup(group);
+  for(const g of groups)button('academy-groups',g.title,()=>showGroup(g.id)).dataset.group=g.id;
+  const settings=preferences(input,profile,()=>input.change());
+  function primary(){
+    if(page==='drive')return $('launch');
+    if(page==='school')return $('academy-launch');
+    if(page==='garage')return $('car-apply');
+    if(page==='settings')return $('settings-nav').querySelector('[aria-pressed=true]');
+    return $(page).querySelector('[aria-pressed=true]');
   }
-  $('academy-open').onclick=()=>showAcademy(!school);
-  if(requested || params.has('academy'))showAcademy(true);
+  function show(id,focus){
+    if(id==='garage'&&page!=='garage')parent=(page==='school'||page==='settings'&&parent==='school')?'school':'drive';
+    if(id==='settings'&&page!=='settings')parent=page==='school'?'school':'drive';
+    page=home.dataset.page=id;
+    document.title='APEX Formula · '+headings[id];
+    for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
+    for(const b of nav)press(b,b.dataset.page===(id==='tracks'||id==='lessons'?'drive':id));
+    if(id==='school'){
+      $('school-car').textContent=car.name+'　更换赛车 ↗';
+      showGroup(group);
+    }
+    chooseCar(car);
+    home.scrollTop=0;
+    input.change();
+    const target=focus??(id==='garage'?$('cars').querySelector('[aria-pressed=true]'):
+      id==='school'?$('academy-lessons').querySelector('[aria-pressed=true]'):primary());
+    if(input.active||focus||(document.activeElement!==document.body&&document.activeElement.closest('[hidden]'))){
+      target?.focus({preventScroll:true});
+      if(input.active)target?.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+  }
+  function back(){
+    if(page==='tracks'||page==='lessons')show('drive',$(page==='tracks'?'track-open':'lesson-open'));
+    else if(page==='garage'||page==='settings')show(parent,$(page==='garage'?(parent==='school'?'school-car':'choose-car'):'settings-open'));
+    else if(page!=='drive')show('drive',$('academy-open'));
+  }
+  for(const b of nav)b.onclick=()=>show(b.dataset.page);
+  for(const b of home.querySelectorAll('.pit-back'))b.onclick=back;
+  $('track-open').onclick=()=>show('tracks');
+  $('lesson-open').onclick=()=>show('lessons');
+  $('choose-car').onclick=$('school-car').onclick=()=>show('garage');
+  $('car-apply').onclick=()=>{car=previewCar;back();};
   $('gallery').onclick=()=>{location.hash='showroom';};
   input.change=()=>{
     const k=input.keys;
-    $('device').textContent=input.driver.unsupported?'手柄未映射 · 请切到 XInput':input.active?'手柄已接管':'键盘 / 触控';
-    $('goKey').textContent=k.go+'　→';
-    $('homeHelp').textContent=input.active?'左摇杆 / 十字键 选择　'+k.go+' 确认　'+k.pause+' 开始驾驶':'Tab 选择　Enter 确认　Esc 暂停';
+    $('device').textContent=input.driver.unsupported?'请切到 XInput':input.active?'手柄已连接':matchMedia('(pointer:coarse)').matches?'触控':'键盘 / 鼠标';
+    $('goKey').textContent=$('learnKey').textContent=k.go+'　→';
+    $('homeHelp').textContent=input.active?'左摇杆 选择　'+k.go+' 确认　'+k.back+' 返回　'+k.down+' / '+k.up+' 切页':'方向键 选择　Enter 确认　Esc 返回';
+    $('pit-context').textContent=page==='school'?'教练示范不计成绩':page==='drive'?'APEX　/　个人练习':headings[page];
+    settings.keys();
+    if(page==='school')selectChallenge(selection);
   };
-  input.change();
-  setup();active('tracks',trackIndex);chooseCar(carIndex);
-  $('loading').hidden=true;
+  event();
+  show(requested||params.has('academy')?'school':'drive');
+  loading.hidden=true;
   const timer=setInterval(()=>{
-    if(document.hidden) return;
-    input.poll();
-    const primary=school?$('academy-launch'):$('launch');
-    if(input.press(9)) primary.click();
-    else if(input.active) input.navigate(home,primary,()=>school&&showAcademy(false));
+    if(document.hidden)return;
+    const pad=input.poll();
+    if(page==='settings')settings.monitor(pad);
+    if(!input.active)return;
+    if(input.press(9)&&['drive','school'].includes(page)){primary().click();return;}
+    if(input.press(4)||input.press(5)){
+      const i=nav.findIndex(b=>b.getAttribute('aria-pressed')==='true');
+      nav[(i+nav.length+(input.press(4)?-1:1))%nav.length].click();
+      return;
+    }
+    input.navigate(home,primary(),back);
   },20);
   function enter(e){
-    if(e.code==='Enter' && !e.repeat && e.target.tagName!=='BUTTON') (school?$('academy-launch'):$('launch')).click();
+    if(e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.code==='Escape'&&!e.repeat){e.preventDefault();back();return;}
+    if(e.code==='Enter' && !e.repeat && !e.target.closest('button,input')){e.preventDefault();primary()?.click();return;}
+    input.arrow(e,home,primary());
   }
   addEventListener('keydown',enter);
   function launch(challenge=null){
-    const course=challenge?trainingTrack(challenge):track;
     removeEventListener('keydown',enter);
-    clearInterval(timer);
-    input.change=()=>{};
+    clearInterval(timer);input.change=()=>{};
     view.dispose();
-    home.remove();
-    $('loading').hidden=false;
-    $('loading').textContent='正在载入'+course.name+'…';
-    start({car,track:course,freeTrack:track.id,mode:challenge?'beginner':lesson==='demo'?'beginner':mode,guide,challenge,lesson});
+    depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active));
   }
   $('launch').onclick=()=>launch();
   $('academy-launch').onclick=()=>launch(selection);

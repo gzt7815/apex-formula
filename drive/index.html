@@ -10,45 +10,110 @@
 </head>
 <body>
 <section id="home" hidden aria-label="驾驶主页">
-  <nav>
+  <nav class="pit-nav" aria-label="主菜单">
     <div class="identity"><canvas id="brand" width="470" height="100" aria-label="APEX"></canvas> FORMULA</div>
-    <div><span id="device"></span><button id="academy-open" aria-expanded="false" aria-controls="academy-portal">驾驶学院</button><button id="gallery">27 号展厅　↗</button></div>
+    <div id="sections">
+      <button id="drive-open" data-page="drive">驾驶大厅</button>
+      <button id="academy-open" data-page="school">驾驶学院</button>
+      <button id="garage-open" data-page="garage">车库</button>
+      <button id="settings-open" data-page="settings">设置</button>
+    </div>
+    <div id="device"></div>
   </nav>
-  <div class="selection">
-    <article id="garage">
-      <div class="eyebrow"><i></i> TIME TRIAL　 /　单圈练习</div>
+  <div id="pit-content">
+    <article id="garage" data-screen="drive garage">
+      <div class="eyebrow"><i></i><span id="team-name">APEX FORMULA</span></div>
       <h1 id="modelName"></h1>
       <div id="hero"><span id="carNumber"></span><canvas id="display" aria-label="所选赛车与驾驶员"></canvas></div>
       <div id="carNote"></div>
-      <div id="cars" aria-label="选择赛车"></div>
-    </article>
-    <aside id="entry">
-      <div class="eyebrow">01　选择赛道</div>
-      <div id="tracks"></div>
-      <div class="eyebrow">02　驾驶设置</div>
-      <div id="lessons" aria-label="赛道教程"></div>
-      <p id="lessonNote"></p>
-      <button id="levelChoice"><span>驾驶辅助</span><span id="levelName"></span></button>
-      <p id="levelNote"></p>
-      <button id="lineChoice"><span>动态赛车线</span><span id="lineName"></span></button>
-      <button id="launch"><span>开始驾驶</span><span id="goKey"></span></button>
-    </aside>
-    <aside id="academy-portal" aria-label="驾驶学院" hidden>
-      <div class="eyebrow"><i></i> APEX / DRIVING ACADEMY</div>
-      <h2>驾驶学院</h2>
-      <div id="academy-groups" role="group" aria-label="训练类型"></div>
-      <p id="academy-group-note"></p>
-      <div id="academy-lessons" role="group" aria-label="训练关卡"></div>
-      <div id="academy-brief">
-        <span id="academy-venue"></span>
-        <strong id="academy-name"></strong>
-        <p id="academy-goal"></p>
-        <small id="academy-criteria"></small>
+      <div class="hero-actions" data-screen="drive">
+        <button id="choose-car">更换赛车 <span>↗</span></button>
       </div>
-      <button id="academy-launch"><span>开始练习</span><span aria-hidden="true">→</span></button>
+      <div class="hero-actions" data-screen="garage" hidden>
+        <button id="gallery">27 号展厅 <span>↗</span></button>
+      </div>
+    </article>
+    <aside id="entry" data-screen="drive" aria-label="本次驾驶">
+      <div class="eyebrow">01　/　选择赛道</div>
+      <button id="track-open" aria-label="选择赛道">
+        <span class="pit-meta"><span id="track-place"></span><span>更换　↗</span></span>
+        <span id="track-ink"></span>
+        <strong id="track-name"></strong>
+        <span id="track-note"></span>
+      </button>
+      <div class="eyebrow">02　/　驾驶模式</div>
+      <button id="lesson-open"><b id="lesson-name"></b><span>更换　↗</span></button>
+      <button id="launch" class="ignite"><span>开始驾驶</span><span id="goKey"></span></button>
     </aside>
+    <aside id="fleet" data-screen="garage" aria-label="更换赛车" hidden>
+      <div class="eyebrow">GARAGE　 /　 车辆选择</div>
+      <div id="cars" aria-label="选择赛车"></div>
+      <button id="car-apply" class="ignite">使用这辆车 <span>→</span></button>
+    </aside>
+    <article id="track-picker" class="full-page" data-screen="tracks" hidden>
+      <div class="pit-title"><div><div class="eyebrow">CIRCUITS</div><h2>选择赛道</h2></div><button class="pit-back">←　返回大厅</button></div>
+      <div id="tracks"></div>
+      <small>真实赛道基于公开路线，周边场景、高程与横坡为近似建模。</small>
+    </article>
+    <article id="lesson-picker" class="full-page" data-screen="lessons" hidden>
+      <div class="pit-title"><div><div class="eyebrow">ON TRACK</div><h2>驾驶模式</h2></div><button class="pit-back">←　返回大厅</button></div>
+      <div id="lessons" aria-label="驾驶模式"></div>
+    </article>
+    <article id="academy-portal" class="full-page" data-screen="school" aria-label="驾驶学院" hidden>
+      <div class="pit-title">
+        <div><div class="eyebrow">DRIVING ACADEMY</div><h2>驾驶学院</h2></div>
+        <button id="school-car"></button>
+      </div>
+      <div id="academy-groups" role="group" aria-label="训练类型"></div>
+      <div class="academy-body">
+        <div><p id="academy-group-note"></p><div id="academy-lessons" role="group" aria-label="训练关卡"></div></div>
+        <aside id="academy-brief">
+          <div id="academy-route" aria-hidden="true"></div>
+          <div class="eyebrow" id="academy-venue"></div>
+          <h3 id="academy-name"></h3>
+          <p id="academy-goal"></p>
+          <small>评判要点</small><strong id="academy-criteria"></strong>
+          <p id="academy-require"></p>
+          <button id="academy-launch" class="ignite"><span>开始练习</span><span id="learnKey">→</span></button>
+        </aside>
+      </div>
+    </article>
+    <article id="settings" class="full-page" data-screen="settings" hidden>
+      <div class="pit-title"><div><div class="eyebrow">DRIVER PROFILE</div><h2>设置</h2></div>
+        <span id="settings-state" role="status"></span>
+      </div>
+      <div class="settings-body">
+        <div id="settings-nav">
+          <button data-pref="driving">驾驶辅助</button>
+          <button data-pref="controls">手柄与操作</button>
+          <button data-pref="display">画面与声音</button>
+          <button id="preferences-back" class="pit-back">←　返回</button>
+        </div>
+        <div id="pref-pages">
+          <div data-pref-page="driving">
+            <div class="pit-meta"><h3>辅助等级</h3><span id="levelName"></span></div>
+            <div id="modes" aria-label="驾驶辅助等级"></div>
+            <p id="levelNote"></p>
+            <div id="aids" class="fields"></div>
+            <p class="pref-note">自由驾驶和学院共用。教练示范单独运行，拨片接管只影响本次驾驶。</p>
+          </div>
+          <div data-pref-page="controls" hidden>
+            <h3>手柄与操作</h3>
+            <div id="pad-settings" class="fields"></div>
+            <p class="pref-note">死区越大，越能过滤摇杆漂移。中心响应越柔和，小幅修正越细腻。</p>
+            <div id="pad-monitor"></div>
+            <div id="control-map"></div>
+          </div>
+          <div data-pref-page="display" hidden>
+            <h3>画面与声音</h3>
+            <div id="graphics-settings" class="fields"></div>
+            <p class="pref-note">超采样可以改善远处的边缘。帧率不稳定时，先试试流畅模式。</p>
+          </div>
+        </div>
+      </div>
+    </article>
   </div>
-  <footer><span id="homeHelp"></span><span>真实赛道采用公开路线数据 · 场景及高程为近似建模</span></footer>
+  <footer class="pit-footer"><div id="homeHelp"></div><span id="pit-context"></span></footer>
 </section>
 <main id="road" aria-label="云岭试车场"></main>
 <div id="hud" hidden>
@@ -140,24 +205,28 @@
     <div><button data-input="KeyQ" aria-label="降挡">−</button><button data-input="KeyA" aria-label="左转">‹</button><button data-input="KeyD" aria-label="右转">›</button></div>
     <div><button data-input="KeyE" aria-label="升挡">+</button><button data-input="KeyS">制动</button><button data-input="KeyW">油门</button></div>
   </div>
-  <div id="menu" hidden>
+  <div id="menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
     <section>
-      <div class="kicker">APEX &nbsp; / &nbsp; TEST SESSION</div>
-      <h1>已暂停</h1>
+      <div class="eyebrow"><i></i> SESSION PAUSED</div>
+      <h1 id="pause-title">已暂停</h1>
       <p id="details"></p>
-      <div id="lessonMenu" aria-label="赛道教程"></div>
-      <p id="lessonHelp"></p>
-      <button id="academy-menu-demo" type="button" hidden>重看本关示范</button>
-      <div id="modes"></div>
-      <p id="help"></p>
-      <div class="options"><button id="gearbox">自动换挡</button><button id="quality">画质 · 原生</button></div>
-      <div id="aids"><button id="brakeAid"></button><button id="tractionAid"></button><button id="absAid"></button><button id="stabilityAid"></button><button id="steeringAid"></button><button id="lineAid"></button></div>
-      <p id="aidHelp">防甩尾控制入弯时的车尾滑动，牵引力控制抑制给油时的后轮空转。点击按钮逐档切换。</p>
-      <p id="keyHelp" class="desktop"></p>
-      <p class="mobile">点 − / + 接管换挡，可在此切回自动。</p>
       <p id="incident" hidden></p>
-      <div class="options"><button id="restart">重新起跑</button><button id="backHome">返回主页</button><button id="full">全屏</button></div>
-      <button id="resume">继续驾驶</button>
+      <button id="resume" class="ignite">继续驾驶 <span>→</span></button>
+      <button id="academy-menu-demo" type="button" hidden>重看本关示范</button>
+      <button id="coach-open">赛道教练 <span>＋</span></button>
+      <div id="session-coach" hidden>
+        <div id="lessonMenu" aria-label="赛道教程"></div>
+        <p id="lessonHelp"></p>
+      </div>
+      <button id="controls-open">操作说明 <span>＋</span></button>
+      <div id="session-keys" hidden>
+        <p id="keyHelp" class="desktop"></p>
+        <p class="mobile">点 − / + 接管换挡。左右键转向，制动和油门控制车速。</p>
+        <button id="gearbox">自动换挡</button>
+        <button id="full">全屏</button>
+      </div>
+      <div class="options"><button id="restart">重新起跑</button><button id="backHome">返回主页</button></div>
+      <p id="pause-profile"></p>
     </section>
   </div>
 </div>

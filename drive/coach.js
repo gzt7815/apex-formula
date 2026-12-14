@@ -23,10 +23,7 @@ export function mountLessonUI(session,input,change) {
     const demo=lesson==='demo',visible=lesson!=='free'&&!session.challenge;
     if(previous!==lesson) {
       for(const b of buttons)b.setAttribute('aria-pressed',lesson===b.dataset.lesson);
-      for(const b of document.querySelectorAll('#modes button,#gearbox,#brakeAid,#stabilityAid,#absAid,#tractionAid'))b.disabled=demo ||
-        (b.id==='gearbox' && !!session.challenge?.manual) || (b.id==='brakeAid' && session.challenge?.group==='controls');
-      $('lineAid').disabled=session.assisted;
-      if(session.challenge?.id==='brake'||session.challenge?.group==='controls')$('brakeAid').disabled=true;
+      $('gearbox').disabled=demo;
       $('hud').dataset.lesson=lesson;
       previous=lesson;
     }

@@ -86,13 +86,20 @@ function paddles(s, controls, down=true) {
   return controls;
 }
 
+// Only the computer demonstration has its own pedal and paddle program.
+// The player's profile is restored on exit, even after skipping a clip.
 export function academyDemoControls(session) {
   const { challenge:c, training:r, state:s, pose:p, rivals } = session;
   const {plan,trace:t} = r;
   if (r.result || session.invalid || session.hits || rivals?.contacts ||
       opening(c.id) && (session.distance>=endpoint(session) || session.elapsed>32)) return idle;
   // Academy starts rolling but will not sample physics until a gas input.
-  if (!session.started) return {...idle,throttle:.3};
+  if (!session.started) {
+    if(c.manual)session.setGearbox('manual');
+    if(c.id==='brake'||c.group==='controls')session.car.setAssists({braking:'off'});
+    if(c.group==='controls')session.car.setAssists({drs:false,ers:false});
+    return {...idle,throttle:.3};
+  }
   if (c.id==='classic-drs') {
     // A single deliberately early tap is rejected. Press again only when
     // the chassis reports availability; close with braking, not the toggle.

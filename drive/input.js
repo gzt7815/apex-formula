@@ -34,6 +34,7 @@ export function devices() {
     lastX=x;lastY=y;lastRX=rx;lastRY=ry;lastLT=lt;lastRT=rt;
     return p;
   };
+  state.configure=profile=>driver.configure(profile);
   state.press=i=>!!(driver.edges & (1<<i));
   // Menus use the physical stick, independent of the steering curve. Latch
   // one axis, rearm near centre, and repeat only after a deliberate hold.
@@ -53,6 +54,16 @@ export function devices() {
     repeat=now+148;
     return next;
   }
+  state.arrow=(event,panel,primary)=>{
+    const move={ArrowUp:-2,ArrowDown:2,ArrowLeft:-1,ArrowRight:1}[event.code];
+    if(!move || event.target.type==='range' && Math.abs(move)===1)return;
+    event.preventDefault();
+    const options=[...panel.querySelectorAll('button,input[type="range"]')].filter(el=>
+      !el.disabled&&!el.closest('[inert],[hidden]')&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+    if(!options.length)return;
+    const current=options.includes(document.activeElement)?document.activeElement:options.includes(primary)?primary:options[0];
+    neighbour(options,current,move).focus();
+  };
   state.navigate=(panel,primary,cancel)=>{
     if(!pad||panel.hidden)return;
     const change=screen!==panel;

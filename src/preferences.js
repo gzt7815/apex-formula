@@ -1,0 +1,45 @@
+import { PRESETS,settings } from './spec.js';
+
+// One local driver profile for all cars, venues, retries and handovers.
+// Changes to the gearbox made with paddles only last for the current drive.
+export const preferenceKey='apex.driver';
+export const modes=['beginner','training','standard','advanced','manual'];
+export const guides={full:'全程',corners:'仅弯道',off:'关闭'};
+export const qualityNames={native:'原生',fine:'超采样',fast:'流畅'};
+export const padNames={auto:'教学及手柄驾驶',on:'始终显示',off:'隐藏'};
+export function driverProfile(raw={}) {
+  const r=raw&&typeof raw==='object'?raw:{};
+  const mode=modes.includes(r.mode)?r.mode:'beginner';
+  const base=PRESETS[mode],overrides={};
+  // Ignore an invalid preference independently. An old saved value must
+  // neither crash the start screen nor erase the other preferences.
+  for(const key of Object.keys(base)){
+    const value=r.overrides?.[key];
+    if(value==null||value===base[key])continue;
+    try{settings({[key]:value},base);overrides[key]=value;}catch{}
+  }
+  const member=(obj,v,otherwise)=>typeof v==='string'&&Object.hasOwn(obj,v)?v:otherwise;
+  return {mode,overrides,guide:member(guides,r.guide,'full'),
+    steering:[1,1.1,1.2].includes(r.steering)?r.steering:1.1,
+    quality:member(qualityNames,r.quality,'native'),sound:r.sound!==false,
+    pad:member(padNames,r.pad,'auto'),camera:[0,1,2,3].includes(r.camera)?r.camera:0,
+    steeringCurve:[1,1.25,1.4,1.65,1.85].includes(r.steeringCurve)?r.steeringCurve:1.4,
+    deadzone:[.02,.05,.08,.12,.16].includes(r.deadzone)?r.deadzone:.05,
+    vibration:[0,.35,.72,1].includes(r.vibration)?r.vibration:.72};
+}
+export function readProfile(storage){
+  try{return driverProfile(JSON.parse((storage??localStorage).getItem(preferenceKey)));}catch{return driverProfile();}
+}
+export function saveProfile(profile,storage){
+  try{(storage??localStorage).setItem(preferenceKey,JSON.stringify(driverProfile(profile)));return true;}catch{return false;}
+}
+export const drivingAids=profile=>settings(profile.overrides,PRESETS[profile.mode]);
+export function setDriver(session,profile){
+  const p=driverProfile(profile);
+  session.gearChosen=false;
+  session.setMode(p.mode);
+  session.setSteering(p.steering);
+  session.guide=p.guide;
+  session.setGearbox(drivingAids(p).gearbox);
+  for(const [key,v] of Object.entries(p.overrides))if(key!=='gearbox')session.setAid(key,v);
+}

@@ -21,7 +21,7 @@ export function initChassis(s) {
   s.dragX = C.drag * s.u * s.u;
   s.cooling = 1;
   s.aeroFront = C.aeroFront;
-  s.drs = s.drsAvailable = s.drsButton = false;
+  s.drs = s.drsAvailable = s.drsButton = s.pilotWing = false;
   s.drsOpening = 0;
   for (const w of s.wheels) {
     w.previousRoad = w.roadHeight = 0;
@@ -39,8 +39,14 @@ function rearFlap(s, input, road, assists) {
     && s.damage.rearWing < .75;
   const edge = !!input.drs && !s.drsButton;
   s.drsButton = !!input.drs;
-  if (!s.drsAvailable || s.brake > 0 || input.brake > 0) s.drs = false;
-  else if (assists.drs) s.drs = input.throttle > .75 && Math.abs(s.steerAngle) < .085;
+  if (!s.drsAvailable || s.brake > 0 || input.brake > 0) s.drs = s.pilotWing = false;
+  else if (assists.drs) {
+    // Even with auto-opening enabled, a deliberate press in the zone can
+    // request the wing at partial throttle. Never latch a pre-zone tap.
+    if(edge && !s.drs)s.pilotWing=true;
+    s.drs=(s.pilotWing ? input.throttle>.16 : input.throttle>.75) && Math.abs(s.steerAngle)<.085;
+    if(!s.drs)s.pilotWing=false;
+  }
   else if (edge) s.drs = !s.drs;
   // Command closes immediately; actual flap travels faster on release.
   s.drsOpening = approach(s.drsOpening, s.drs ? 1 : 0, DT / (s.drs ? .13 : .055));

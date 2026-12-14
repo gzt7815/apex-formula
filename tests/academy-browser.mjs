@@ -76,6 +76,9 @@ async function finishFollow(phone){
 try {
   const p=await trainingPage();
   assert.equal(await p.locator('#academy-lessons button').count(),5);
+  await p.locator('#settings-open').click();
+  await p.locator('#gearChoice').click();
+  await p.locator('#preferences-back').click();
   await choose(p,'upshift');
   assert.match(await p.textContent('#academy-screen-title'),/加速升挡/);
   assert.equal(await p.textContent('#shiftMode'),'手动');
@@ -93,7 +96,9 @@ try {
   await p.waitForSelector('#academy-portal');
   await p.close();
   const phone=await trainingPage({fallback:true,mobile:true});
+  await phone.locator('#school-car').click();
   await phone.locator('#cars button').nth(1).click();
+  await phone.locator('#car-apply').click();
   const paint=await phone.textContent('#modelName');
   await choose(phone,'follow','race');
   assert.equal(await phone.getAttribute('#road','data-renderer'),'plan');
@@ -138,6 +143,9 @@ try {
   await race.close();
 
   const wing=await trainingPage({fallback:true});
+  await wing.click('#settings-open');
+  await wing.click('#wingChoice');
+  await wing.click('#preferences-back');
   await choose(wing,'classic-drs','controls');
   assert.match(await wing.textContent('#academy-screen-title'),/DRS 开翼与关翼/);
   await wing.keyboard.down('w');
@@ -256,6 +264,7 @@ try {
     const course=await browser.newPage({viewport:{width:1024,height:700}});
     course.on('pageerror',e=>errors.push(e.message));
     await openSite(course);
+    await course.click('#track-open');
     await course.locator('[data-track="'+id+'"]').click();
     await course.locator('#launch').click();
     await course.waitForSelector('#hud',{timeout:60000});

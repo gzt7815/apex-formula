@@ -85,7 +85,7 @@ export class AcademyRun {
     this.result={ok,reason,elapsed};
     this.cue=reason;
   }
-  step({pose,state,input,elapsed,distance,dt,priorGear,priorRPM,priorDrs,drsPressed,invalid,hits,field}) {
+  step({pose,state,input,elapsed,distance,dt,priorGear,priorRPM,priorDrs,drsPressed,manual=true,autoWing=false,invalid,hits,field}) {
     if(this.result)return;
     const p=this.plan,t=this.trace,id=this.challenge.id,s=state;
     const station=p.start+distance;
@@ -104,14 +104,14 @@ export class AcademyRun {
       return;
     }
     if(this.challenge.group==='controls'){
-      const verdict=stepControl(this,{station,state:s,input,dt,priorDrs,drsPressed});
-      if(verdict.done)this.finish(true,this.challenge.result,elapsed);
+      const verdict=stepControl(this,{station,state:s,input,dt,priorDrs,drsPressed,autoWing});
+      if(verdict.done)this.finish(true,t.autoConfirm?'在许可区确认自动开翼，并用制动关闭尾翼':this.challenge.result,elapsed);
       else if(distance>=p.length)this.finish(false,verdict.fail,elapsed);
       return;
     }
     if(p.iconic){stepIconic(this,{state:s,input,station,steer:steering,elapsed,distance,dt});return;}
     if(id==='upshift') {
-      if(s.gear>priorGear && priorRPM>=CAR.shiftRPM-1800 && pedal(input))t.up++;
+      if(manual && s.gear>priorGear && priorRPM>=CAR.shiftRPM-1800 && pedal(input))t.up++;
       this.stage=t.up>=2?'已经达标':'升挡时机';
       this.cue=t.up>=2?'保持路线，活用你刚找到的升挡节奏。':
         s.rpm>=CAR.shiftRPM-640?'现在升一挡。拨一次，等下一次转速爬升。':'油门保持。等转速灯接近点亮，再升一挡。';
@@ -131,7 +131,7 @@ export class AcademyRun {
       if(second)this.metric=(t.steer1>.13?'第一弯 ✓':'第一弯')+'　'+(t.steer2>.13?'第二弯 ✓':'第二弯');
     } else if(id==='brake') {
       if(brake && station<first.start+12)t.brakeTime+=dt;
-      if(s.gear<priorGear && s.brake>.13 && t.brakeTime>.23 && station<first.end)t.down++;
+      if(manual && s.gear<priorGear && s.brake>.13 && t.brakeTime>.23 && station<first.end)t.down++;
       const until=Math.ceil(((p.brakeAt??first.start-150)-station)/5)*5;
       this.stage=until>5 && t.brakeTime===0?'看距离牌':station<first.start?'制动与降挡':'放松刹车入弯';
       this.cue=station>=first.start?'松掉重刹，过两个反向弯。出弯再加油。':

@@ -17,11 +17,14 @@ export function controlPlan(track,id) {
   return null;
 }
 
-export function stepControl(run,{station,state:s,input,dt,priorDrs,drsPressed}) {
+export function stepControl(run,{station,state:s,input,dt,priorDrs,drsPressed,autoWing}) {
   const p=run.plan, t=run.trace, brake=(input.brake??0)>.14;
   if(run.challenge.id==='classic-drs'){
     if(drsPressed && !s.inZone && !s.drs)t.denied=true;
-    if(drsPressed && s.inZone && s.drs && !priorDrs)t.manualWing=true;
+    if(drsPressed && s.inZone && s.drs && (!priorDrs||autoWing)){
+      t.manualWing=true;
+      t.autoConfirm=!!(priorDrs && autoWing);
+    }
     if(t.manualWing && s.drs && s.drsOpening>.75)t.wingTime+=dt;
     else if(!t.wingQualified && !s.drs)t.wingTime=0;
     t.wingQualified ||= t.wingTime>=.60;
@@ -36,7 +39,11 @@ export function stepControl(run,{station,state:s,input,dt,priorDrs,drsPressed}) 
       s.inZone?'现在点 {drs}。DRS 减少阻力，也会减少后翼下压力。':
       '尾翼仍关闭。距许可区 '+toZone+' m，等灯亮再按 {drs}。';
     run.metric=t.closedByBrake?'制动关翼':s.drs?'已开 · '+Math.min(.60,t.wingTime).toFixed(1)+' s':s.inZone?'可用':'关闭';
-    return {done,fail:!t.manualWing?'许可区里没有真正开翼。等 DRS 灯亮再按一次。':
+    if(autoWing && s.inZone && s.drs && !t.manualWing){
+      run.stage='已自动开翼';
+      run.cue='点 {drs} 确认已开翼，再等制动提示。';
+    }
+    return {done,fail:!t.manualWing && autoWing?'在许可区看 DRS 灯，按开翼键确认，再用制动关翼。':!t.manualWing?'许可区里没有真正开翼。等 DRS 灯亮再按一次。':
       !t.wingQualified?'尾翼打开时间太短。进区就开翼，留出制动距离。':'需要在许可区内用制动关闭尾翼。靠近标记点时松油门制动。'};
   }
   if(input.overtake && s.ersMode==='overtake' && s.ersPower>2500 && !t.boostQualified)t.boostTime+=dt;
