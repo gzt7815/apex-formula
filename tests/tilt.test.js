@@ -44,6 +44,19 @@ test('体感 · 回正消除握姿偏差，抑制小晃动，正常幅度保持�
   assert.equal(wheel.roll,0);
 });
 
+test('体感 · 轻转 10° 约有 27% 输入，25° 满舵，灵敏度不放大镜头补偿',()=>{
+  const wheel=new TiltWheel();
+  wheel.reset(0);
+  for(const side of [-1,1]){
+    for(const [degrees,expected] of [[1.5,0],[10,.274],[25,1],[30,1]]){
+      wheel.sample(side*degrees*rad);
+      wheel.update(1);
+      close(wheel.steer,side*expected,.001);
+      if(degrees<22)close(wheel.roll,side*degrees*rad);
+    }
+  }
+});
+
 test('体感 · 双向连续输入驱动真实前轮，采样速率不改变响应',()=>{
   const game=new DrivingSession('standard');
   for(const direction of [1,-1]){

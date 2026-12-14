@@ -1,6 +1,7 @@
 import {clamp} from './spec.js';
 
 const rad=Math.PI/180;
+const deadZone=1.5,fullLock=25; // degrees relative to the calibrated grip
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 // Project world up into the display plane using the Z-X'-Y'' device
@@ -32,7 +33,7 @@ export class TiltWheel {
     // The horizon follows the hand, never the speed-sensitive steering rack.
     const gain=1-Math.exp(-Math.max(0,seconds)/.032);
     const a=Math.abs(this.target),sign=Math.sign(this.target);
-    const amount=clamp((a-1.5)/26.5,0,1);
+    const amount=clamp((a-deadZone)/(fullLock-deadZone),0,1);
     const turn=sign*amount*(.62+.38*amount);
     const level=sign*(a<.4?0:a<=22?a:22+9*Math.tanh((a-22)/9))*rad;
     this.steer+=(turn-this.steer)*gain;
