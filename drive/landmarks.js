@@ -3,6 +3,8 @@ import {standBase,terraceGroups} from '../src/trackside.js';
 import {title,texture} from '../model/parts/studio.js';
 import {seated} from './landscape.js';
 import {additions} from '../src/calendar.js';
+import {siteFrame} from '../src/venue-sites.js';
+import {venueStructures} from './venue-structures.js';
 
 const tau=Math.PI*2,white='#f6f5ec',red='#ed353a',steel='#a6b4bf',navy='#182945';
 const sites={
@@ -41,8 +43,9 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
   if(!site)return;
   let b=new Batch();
   function frame(d){
-    const q=track.at(d);
-    const point=(x,y,z)=>loc(q,y,z,x);
+    const q=typeof d==='number'?track.at(d):d;
+    const scale=q.scale??1;
+    const point=(x,y,z)=>loc(q,y*scale,z,x*scale);
     const face=(a,c,e,f,color)=>b.quad(point(...a),point(...c),point(...e),point(...f),color);
     function box(x,y,z,l,w,h,color){
       const a=x-l/2,c=x+l/2,u=y-w/2,v=y+w/2;
@@ -309,8 +312,24 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       const h=Math.min(c,d+4),q=track.at(d),r=track.at(h);
       const join=(y,z,l,w,color)=>b.quad(loc(q,y,z),loc(r,y,z),loc(r,l,w),loc(q,l,w),color);
       join(-15,6.4,15,6.4,'#292f36');
-      join(12.5,-.3,12.5,6.4,'#676765');
-      join(-12.7,4.9,-12.7,6.4,steel);
+      // Portier to the chicane runs south-west. The coastal openings are
+      // on the driver's left, and the uphill wall is on the right.
+      join(-12.5,-.3,-12.5,6.4,'#717171');
+      join(-12.47,.57,-12.47,.83,'#ede1aa');
+      join(12.7,4.9,12.7,6.4,steel);
+      join(12.7,-.65,12.7,1.07,'#b4bbc0');
+      join(-15,6.42,15,6.42,'#c7c0b2');
+      if(d<a+135){
+        // The hotel terraces sit above the span, clear of traffic below.
+        for(let level=0;level<5;level++){
+          const z=6.46+level*3.4,w=12.7-level*.8;
+          join(w,z,w,z+2.98,'#44677d');
+          join(w,z+2.97,w+1,z+2.98,'#dfdace');
+          join(w+1,z+2.98,w+1,z+3.4,white);
+          join(w+1,z+3.4,w-.85,z+3.4,'#d7d3cd');
+          if((d-a)%8===0)frame(d).box(0,w+.03,z,.24,.18,3,white);
+        }
+      }
       for(const side of [-1,1]){
         join(side*5.8,6.26,side*6.1,6.26,'#fff8d4');
         if((d-a)%16===0)frame(d).box(0,side*12.5,0,.72,.86,6.4,steel);
@@ -327,50 +346,13 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
         loc(r,side*14,.12),loc(q,side*14,.12),red);
     }
   }
-  if(track.id==='bahrain'){
-    const {tube}=frame(-86);
-    tube([0,-72,-5],[0,-72,42],9,10,navy,28);
-    for(let i=0;i<8;i++){
-      const z=8+i*4.4;
-      tube([0,-72,z],[0,-72,z+1.7],16,12,white,32);
-      tube([0,-72,z-.34],[0,-72,z],16,16,red,32);
-    }
-    tube([0,-72,42],[0,-72,52],.31,.17,steel);
-  }
-  if(track.id==='austin'){
-    const {tube,box}=frame(track.turns[16].apex);
-    box(0,-69,69,17,9,3,navy);
-    for(const sign of [-1,1]){
-      tube([sign*6,-69,-7],[sign*3,-69,69],1.35,.92,white);
-      for(let j=0;j<14;j++)tube([sign*4,-69,5*j],[-sign*4,-69,5*j+5],.42,.42,white);
-    }
-    for(let y=-5;y<=5;y+=1){
-      for(let i=0;i<11;i++){
-        const pt=j=>[y,-78+18*Math.sin(j*.16),53+21*Math.sin(j*.16)];
-        tube(pt(i),pt(i+1),.31,.31,red);
-      }
-      tube([y,-78,0],[y,-78,53],.31,.31,red);
-    }
-  }
-  if(track.id==='suzuka'||track.id==='singapore'){
-    const {tube}=frame(track.id==='suzuka'?track.turns[17].apex:4250);
-    const r=track.id==='suzuka'?30:70,y=track.id==='suzuka'?-102:-155,h=r+9;
-    const rim=a=>[r*Math.sin(a),y,h+r*Math.cos(a)];
-    for(let i=0;i<40;i++){
-      const p=rim(tau*i/40);
-      tube(p,rim(tau*(i+1)/40),.46,.46,white);
-      tube([0,y,h],p,.12,.12,steel,4);
-      tube([p[0],y-1.4,p[2]],[p[0],y+1.4,p[2]],1.25,1.25,i%2?site.accent:navy);
-    }
-    for(const s of [-1,1])tube([s*r*.52,y,-7],[0,y,h],1.6,1,white);
-  }
-  if(track.id==='vegas'){
-    const {tube}=frame(1830);
-    for(let i=-14;i<18;i++){
-      const point=j=>[0,137,40+54*Math.sin(j*Math.PI/36)];
-      const radius=j=>54*Math.cos(j*Math.PI/36);
-      tube(point(i),point(i+1),radius(i),radius(i+1),i%4?'#273555':'#7665b4',48);
-    }
+  const anchor=siteFrame(track);
+  if(anchor){
+    const spectators=new Batch();
+    venueStructures(track.id,frame(anchor),spectators,rng);
+    spectators.mesh(scene,spectatorMaterial);
+    b.mesh(scene,solid);
+    b=new Batch();
   }
   if(track.id==='baku'){
     for(let d=2570;d<2800;d+=6){
@@ -379,16 +361,11 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       for(const x of [-2,0,2])box(x,17,10.5,1,3,1.5,'#dbbc94');
     }
   }
-  if(track.id==='miami'||track.id==='abudhabi'||track.id==='madrid'){
-    const station=track.id==='miami'?3320:track.id==='abudhabi'?4340:1170;
+  if(track.id==='miami'||track.id==='madrid'){
+    const station=track.id==='miami'?3320:1170;
     const {box}=frame(station);
-    const hotel=track.id==='abudhabi';
-    box(0,0,7.3,hotel?32:15,105,1.4,steel);
+    box(0,0,7.3,15,105,1.4,steel);
     for(const side of [-1,1])box(0,side*30,-3,9,5,11,navy);
-    if(hotel)for(let i=0;i<5;i++){
-      box(0,0,8.7+i*2.5,32+i,99,2.4,'#426687');
-      box(0,0,10.8+i*2.5,33+i,100,.42,white);
-    }
   }
   b.mesh(scene,solid);
 }

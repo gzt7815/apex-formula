@@ -6,6 +6,7 @@ import { along,plant,seatingBay } from '../src/surroundings.js';
 import { clamp } from '../src/spec.js';
 import { raceLight } from '../src/lighting.js';
 import { waterMaterial,yacht } from './marina.js';
+import { reservedShapes } from '../src/venue-sites.js';
 
 function frontage(track){
   const dark=raceLight(track.id)!=='day';
@@ -204,7 +205,9 @@ export function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leav
     if(!districts.has(key))districts.set(key,{solid:new Batch(),walls:new Batch(),trees:new Batch(),people:new Batch()});
     return districts.get(key);
   };
-  for(const shape of plan.built)shell(group(shape.west,shape.south),shape,elevation,track,spectators);
+  for(const shape of plan.built){
+    if(!reservedShapes.has(shape.id))shell(group(shape.west,shape.south),shape,elevation,track,spectators);
+  }
   if(plan.water.length){
     const surface=new Batch();
     const tint=({monaco:'#166384',jeddah:'#093954',melbourne:'#396569',montreal:'#355c62',

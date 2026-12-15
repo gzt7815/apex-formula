@@ -5,6 +5,36 @@ import {protection} from '../src/barriers.js';
 import {terraceGroups,occupied} from '../src/trackside.js';
 import {pitPose,yasPass} from '../src/pit-lane.js';
 import {DrivingSession} from '../src/session.js';
+import {sites,siteFrame,outerStadium,stadiumSeating,hotelWings} from '../src/venue-sites.js';
+import {toWGS84} from '../src/relief.js';
+
+test('地标 · 经纬度对齐，建筑基底和体育场看台不侵入赛道',()=>{
+  for(const [id,[,lon,lat,,radius]] of Object.entries(sites)){
+    const track=venue(id),a=siteFrame(track),geo=toWGS84(track,a.x,a.y);
+    assert.ok(Math.hypot(geo.lon-lon,geo.lat-lat)<1e-8,id+' georeference');
+    const clear=([x,y])=>{
+      const X=a.x+(x*a.c-y*a.s)*a.scale,Y=a.y+(x*a.s+y*a.c)*a.scale;
+      const q=track.project(X,Y);
+      assert.ok(Math.hypot(X-q.x,Y-q.y)>track.halfWidth(q.d)+1.2,id+' footprint by '+q.d);
+    };
+    const ring=points=>{
+      let p=points.at(-1);
+      for(const q of points){
+        const n=Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1]));
+        for(let i=0;i<n;i++)clear(p.map((x,j)=>x+(q[j]-x)*i/n));
+        p=q;
+      }
+    };
+    if(radius)ring(Array.from({length:48},(_,i)=>[radius*Math.cos(i*Math.PI/24),radius*Math.sin(i*Math.PI/24)]));
+    else if(id==='abudhabi'){
+      for(const side of hotelWings)ring(side);
+      const link=track.at(a.d);
+      assert.ok(Math.hypot(link.x-a.x,link.y-a.y)<6,'track runs beneath the hotel link');
+    }else if(id==='mexico'){
+      for(const bank of stadiumSeating)ring([...bank.map(row=>row[0]),...bank.map(row=>row[1]).reverse()]);
+    }else ring(outerStadium);
+  }
+});
 
 test('亚斯码头一号弯 · 看台地基与下穿通道保持净距',()=>{
   const track=venue('abudhabi');

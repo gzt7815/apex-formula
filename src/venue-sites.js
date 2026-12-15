@@ -1,0 +1,41 @@
+import {fromWGS84} from './relief.js';
+
+// OSM contributors, ODbL 1.0. See PLACES-LICENSE.md.
+// [way / node, longitude, latitude, CCW azimuth from east, base radius].
+// Offsets below are metres east and north of the corresponding reference.
+export const sites={
+  bahrain:[187123438,50.511544,26.035464,49.2,18.5],
+  suzuka:[184107083,136.538867,34.845991,126.6,18],
+  miami:[171419981,-80.238837,25.957920,0,0],
+  montreal:[26288030,-73.531427,45.514093,0,38],
+  singapore:[230082125,103.863125,1.289410,38.2,48],
+  austin:[7911006730,-97.637901,30.134249,24,10],
+  mexico:[1315412542,-99.095560,19.405033,0,0],
+  vegas:[976405284,-115.162067,36.121244,0,79],
+  abudhabi:[1387292013,54.606521,24.467467,0,0]
+};
+export const outerStadium=[[52,-178],[-16,-136],[-65,-113],[-117,-73],[-182,-34],[-52,177],[3,142],[74,108],[111,78],[181,34]];
+// Pairs of points at the inner and upper edges of each stadium bank.
+export const stadiumSeating=[
+  [[[46,72],[46,107]],[[-60,71],[-63,107]],[[-62,68],[-78,101]],[[-64,61],[-94,83]],[[-67,31],[-100,35]]],
+  [[[-70,4],[-104,8]],[[-73,-37],[-109,-40]],[[-68,-39],[-98,-62]],[[-59,-41],[-84,-70]],[[30,-63],[21,-98]]]
+];
+export const hotelWings=[
+  [[-149,-26],[-143,-12],[-126,1],[-108,6],[-18,11],[-18,-21],[-102,-38],[-137,-36]],
+  [[26,-47],[13,63],[23,74],[37,59],[47,19],[53,-36],[45,-61],[34,-57]]
+];
+export const hotelLink=[[-18,11],[11,16],[17,21],[20,-13],[14,-9],[-18,-21]];
+export const reservedShapes=new Set([
+  ...Object.values(sites).map(a=>a[0]),520940413,1228229328,377679562,1315400018
+]);
+
+export function siteFrame(track){
+  const site=sites[track.id];
+  if(!site)return;
+  const [,lon,lat,bearing]=site;
+  const {x,y}=fromWGS84(track,lon,lat);
+  const a=bearing*Math.PI/180-Math.atan2(track.geo.s,track.geo.c);
+  const {d}=track.project(x,y);
+  return {x,y,c:Math.cos(a),s:Math.sin(a),d,z:track.at(d).z,scale:track.geo.scale};
+}
+

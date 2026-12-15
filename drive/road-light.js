@@ -2,11 +2,13 @@ import * as T from 'three';
 import {cast,lightRibbon,sun,raceLight} from '../src/lighting.js';
 import {starterPosition,activeLane} from '../src/pit-lane.js';
 import {clamp,unit} from '../src/spec.js';
+import {siteFrame} from '../src/venue-sites.js';
 
 // Build one shared light map when the track is loaded. No shadow camera,
 // per-frame texture upload or duplicate draw of the landscape is required.
 export function roadLight(track,line,lamps=[]){
   const night=raceLight(track.id)==='night';
+  const hotel=track.id==='abudhabi'?siteFrame(track):null;
   const ribbon=lightRibbon(track.length);
   const {row,origin,rows,stretch,uv}=ribbon;
   const sheet=document.createElement('canvas');
@@ -107,6 +109,18 @@ export function roadLight(track,line,lamps=[]){
         if(track.tunnel){
           const [start,end]=track.tunnel;
           g.fillStyle='#596475';g.fillRect(start,-14,end-start,28);
+          // A little daylight comes through the left colonnade.
+          const spill=g.createLinearGradient(0,-5,0,10);
+          spill.addColorStop(0,'#b7d7ef00');spill.addColorStop(1,'#cce6fb85');
+          for(let d=start+2;d<end-10;d+=16){
+            g.fillStyle=spill;g.fillRect(d,-5,11,15);
+          }
+        }
+        if(hotel){
+          const shade=g.createLinearGradient(hotel.d-26,0,hotel.d+26,0);
+          for(const [u,tint] of [[0,'#32404a00'],[.22,'#485886bc'],[.81,'#5360acb5'],[1,'#422f6500']])
+            shade.addColorStop(u,tint);
+          g.fillStyle=shade;g.fillRect(hotel.d-26,-14,52,28);
         }
         if(track.bridge){
           g.fillStyle='#757f8a';g.fillRect(track.bridge[0]-14,-16,28,32);

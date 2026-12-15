@@ -53,6 +53,12 @@ The additional [waterfront data](src/waterfront-data.js) is also © [OpenStreetM
 
 The derived polygons join shoreline ways, close against a local window and leave room for the track and pit infrastructure. Each basin or deck stores an outer ring, then any inner rings. Each ring encodes an absolute WGS84 microdegree pair followed by deltas. Boat placements are generated from the available mooring space, stored as absolute microdegrees, orientation from east in 0.0001 radians, and length in decimetres. Boats and water levels are illustrative.
 
+## Landmark positions and footprints
+
+The [landmark table](src/venue-sites.js) and its [deployed copy](https://gzt7815.github.io/apex-formula/src/venue-sites.js) contain further geographic data derived from OpenStreetMap and available on the same ODbL 1.0 terms. Retrieved on 2026-12-15 from the map API and Overpass. The site IDs are way IDs except Austin (node 7911006730). The hotel wings follow 1228229328 and 520940413. The stadium grandstands in Mexico City follow 377679562 and 1315400018. Orientations, clearances and dimensions have been rounded or adapted for the game.
+
+Geometry is original artwork. Reference information includes the [Suzuka wheel](https://sp.suzukacircuit.jp/park/attraction/circuit-wheel/), [Singapore Flyer](https://www.singaporeflyer.com/en/fun-facts), [Austin observation tower](https://circuitoftheamericas.com/blog/2024/2/20/all-about-the-cota-tower/), [Hard Rock Stadium canopy](https://www.hok.com/projects/view/miami-dolphins-hard-rock-stadium/) and [Yas Hotel grid shell](https://www.sbp.de/en/project/yas-hotel/).
+
 ## Reusing the database
 
 The rows contain the OSM way ID, one class letter, a numeric attribute, an absolute longitude and latitude followed by successive longitude and latitude **deltas**. Coordinates are signed integers in millionths of one degree. Rings close implicitly.

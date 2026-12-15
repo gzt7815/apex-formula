@@ -1,0 +1,242 @@
+import {Color,IcosahedronGeometry} from 'three';
+import {outerStadium,stadiumSeating,hotelWings,hotelLink} from '../src/venue-sites.js';
+import {seated} from './landscape.js';
+
+const white='#f6f7f3',navy='#192a47',metal='#b7c6d3',red='#e52c39',tau=Math.PI*2;
+const lerp=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t);
+const point=(p,z)=>[...p,z];
+
+function sakhir({tube,box}){
+  tube([0,0,-6],[0,0,44],9,10,navy,28);
+  for(let i=0;i<8;i++){
+    const z=8+i*4.4;
+    tube([0,0,z],[0,0,z+1.7],17,12,white,32);
+    tube([0,0,z+1.7],[0,0,z+4.26],11.9,12.7,i%2?'#94acc8':'#536e91',32);
+    tube([0,0,z-.34],[0,0,z],17,17,'#ff3d54',32);
+  }
+  for(let i=0;i<12;i++){
+    const a=i*tau/12;
+    tube([Math.cos(a)*14,Math.sin(a)*14,-5],[Math.cos(a)*14,Math.sin(a)*14,8],.52,.64,metal);
+  }
+  tube([0,0,43.5],[0,0,45],16.5,15,white,32);
+  tube([0,0,45],[0,0,55],.31,.17,metal);
+  box(1.5,0,52,3,.05,2.1,red);
+  box(.44,0,52,.86,.07,2.1,white);
+}
+
+function tower({box,tube}){
+  // The observation deck is below the red, cantilevered canopy.
+  box(0,2,67,17,11,2,navy);
+  box(0,2,69,17,11,.5,white);
+  box(0,2,69.5,16,10.5,1.35,'#8ca3c4');
+  for(const sign of [-1,1]){
+    const chord=(dir,j)=>[dir*(5.8-j*.17),sign*(4-j*.085),j*4.8];
+    for(const dir of [-1,1]){
+      tube(chord(dir,-1),chord(dir,14),.69,.36,white,6);
+      for(let j=0;j<14;j++)tube(chord(dir,j),chord(-dir,j+1),.21,.21,metal,5);
+    }
+    for(let j=0;j<14;j++)tube(chord(-1,j),chord(1,j),.18,.18,metal,5);
+  }
+  for(let i=-9;i<=9;i++){
+    const x=i*.61;
+    tube([x,-6,-5],[x,-6,60],.225,.23,red,5);
+    const curve=a=>[x,-6+16*(1-Math.cos(a)),60+16*Math.sin(a)];
+    for(let j=0;j<12;j++)tube(curve(j*tau/48),curve((j+1)*tau/48),.23,.23,red,5);
+  }
+}
+function wheel({tube,box},flyer){
+  const n=flyer?28:40,r=flyer?75:23,h=flyer?90:27;
+  const rim=(a,y=0,radius=r)=>[radius*Math.cos(a),y,h+radius*Math.sin(a)];
+  const accent=flyer?'#66d4ff':'#ee3849';
+  for(const y of [-1.55,1.55])for(let i=0;i<2*n;i++){
+    const a=tau*i/(2*n),b=tau*(i+1)/(2*n);
+    tube(rim(a,y),rim(b,y),.35,.35,flyer?'#b8edff':white,5);
+    tube(rim(a,y),rim(b,-y),.13,.13,metal,4);
+    if(i%2===0)tube([0,y*3,h],rim(a,-y),flyer?.1:.067,flyer?.1:.067,metal,4);
+  }
+  for(let i=0;i<n;i++){
+    const [x,,z]=rim(tau*i/n);
+    const w=flyer?4.3:1.14;
+    const paint=flyer?'#f9f2dd':[red,'#ffb81e','#338aca','#4ab676'][i%4];
+    tube([x,-w,z],[x,w,z],flyer?2.1:.94,flyer?2.1:.94,flyer?'#6eabc8':paint,10);
+    for(const side of [-1,1])tube([x,side*w,z],[x,side*w*1.04,z],flyer?2.23:1,flyer?2.23:1,paint,10);
+    if(!flyer)box(x,0,z+.13,1.92,1.95,.71,'#34536c');
+  }
+  for(const sign of [-1,1])for(const y of [-1,1]){
+    tube([sign*r*.48,y*(flyer?7:5),-4],[0,4*y,h],flyer?1.7:.85,flyer?1:.65,white);
+  }
+  tube([0,-5,h],[0,5,h],r*.072,r*.072,accent,20);
+  for(const s of [-1,1])tube([0,5*s,h],[0,5.25*s,h],r*.05,r*.05,white,16);
+}
+
+function sphere({tube,face}){
+  // An original luminous ribbon pattern laid on the curved surface.
+  const rings=30,sides=64,r=78.6,base=33.2;
+  const theta=j=>-.53+2.10*j/rings;
+  const shell=(i,j)=>[r*Math.cos(theta(j))*Math.cos(tau*i/sides),
+    r*Math.cos(theta(j))*Math.sin(tau*i/sides),base+r*Math.sin(theta(j))];
+  for(let j=0;j<rings;j++)for(let i=0;i<sides;i++){
+    const phase=j*.62+2.7*Math.cos(i*tau*3/sides+j*.09);
+    const tint=new Color().setHSL(.64+.095*Math.cos(phase*.5),.82,.1+.23*(1+Math.sin(phase)));
+    face(shell(i,j),shell(i+1,j),shell(i+1,j+1),shell(i,j+1),tint);
+  }
+  tube([0,0,-7],[0,0,5],73,72,'#1f2641',48);
+}
+
+function biosphere({tube,box}){
+  const geo=new IcosahedronGeometry(37.7,4),a=geo.getAttribute('position');
+  const edges=new Set();
+  function vertex(i){return [a.getX(i),a.getY(i),a.getZ(i)+24.3];}
+  for(let j=0;j<a.count;j+=3)for(let k=0;k<3;k++){
+    const p=vertex(j+k),q=vertex(j+(k+1)%3);
+    const hash=[p.join(','),q.join(',')].sort().join('/');
+    if(edges.has(hash)||Math.max(p[2],q[2])<0)continue;
+    edges.add(hash);tube(p,q,.29,.29,'#edf1f5',4);
+  }
+  geo.dispose();
+  box(1,0,-6,26,22,24,'#8298a2');
+  for(let i=0;i<4;i++)box(1,0,4.7*i+2,28,24,.8,white);
+  box(5,0,18,13,16,8,'#536d7e');
+  box(5,0,26,15,18,1.2,white);
+}
+
+// The stadium walls follow their footprint. The open roof spans the
+// seating bowl and its four cable fans stay inside its corners.
+function hardRock({face,tube}){
+  const corner=(i,h,s=1)=>point(outerStadium[(i+outerStadium.length)%outerStadium.length].map(x=>x*s),h);
+  for(let i=0;i<outerStadium.length;i++){
+    const wall=(z,top,tint,s)=>face(corner(i,z,s),corner(i+1,z,s),corner(i+1,top,s),corner(i,top,s),tint);
+    wall(-5,35,'#384956',.95);
+    for(let j=0;j<5;j++){
+      wall(j*7+1.5,j*7+4.8,j===3?'#06848c':'#697d86',.953);
+      wall(j*7+4.8,j*7+5.5,j===3?'#f87c38':white,.953);
+    }
+    const a=corner(i,0,.96),b=corner(i+1,0,.96);
+    const n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/7);
+    for(let j=0;j<n;j++){
+      const p=lerp(a,b,j/n);
+      tube(p,[p[0],p[1],41],.64,.55,metal,4);
+      const t=(f,z,s)=>lerp(corner(i,z,s),corner(i+1,z,s),f/n);
+      face(t(j,42,1),t(j+1,42,1),t(j+1,49,.49),t(j,49,.49),j%3?'#f6fafb':'#d4dfe8');
+      face(t(j,40,1),t(j+1,40,1),t(j+1,47,.49),t(j,47,.49),'#8799a5');
+      tube(t(j,42,1),t(j,49,.49),.26,.24,metal,4);
+    }
+    wall(39.3,42.2,white,1);
+    wall(41.2,41.67,'#1e9397',1.002);
+  }
+  for(const i of [0,4,5,9]){
+    const peak=corner(i,92,.88);
+    tube(corner(i,-5,.87),peak,1.35,.82,white,8);
+    for(const j of [i-1,i,i+1])for(const s of [.53,.93])
+      tube(peak,corner(j,42+(1-s)*14,s),.25,.25,white,4);
+    tube(peak,corner(i,94,.88),.62,.45,red,6);
+  }
+}
+
+function estadio({face,point:world,tube},fans,rng){
+  for(const bank of stadiumSeating)for(let i=0;i<bank.length-1;i++){
+    const at=(u,v,z)=>point(lerp(lerp(...bank[i],v),lerp(...bank[i+1],v),u),z);
+    const rail=(v,low,high,tint)=>face(at(0,v,low),at(1,v,low),at(1,v,high),at(0,v,high),tint);
+    rail(0,-5,2.7,'#363f4c');rail(0,1.8,2.7,'#14867c');
+    rail(1,-6,20.6,'#687987');rail(1,19.5,21.1,'#e8ebed');
+    for(const k of [0,1])face(at(k,0,-5),at(k,1,-5),at(k,1,19.5),at(k,0,2.7),'#536274');
+    const rows=26;
+    for(let j=0;j<rows;j++){
+      const v=j/rows,high=2.7+j*.65;
+      const a=at(0,v,high),b=at(1,v,high);
+      const distance=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      face(a,b,at(1,v+1/rows,high+.65),at(0,v+1/rows,high+.65),
+        j===12||j===24?'#8c9aa3':j<12?'#196661':'#3b546e');
+      if(j===12||j===24)continue;
+      for(let n=1;n<distance-.62;n+=.93){
+        if(n%18<1.1||rng()<.22)continue;
+        seated(fans,(x,z)=>world(...at((n+x)/distance,v,high+.1+z)),rng);
+      }
+    }
+    tube(at(0,.99,21),at(1,.99,21),.19,.2,white,5);
+    if(i===0||i===3){
+      const a=at(.77,1,20);
+      tube(a,[a[0],a[1],35],.43,.32,metal,6);
+      for(let j=0;j<3;j++)railLight(a,j);
+    }
+    function railLight([x,y],j){
+      const z=33+j;
+      face([x-3,y,z],[x+3,y,z],[x+3,y,z+.84],[x-3,y,z+.84],'#fdf4d9');
+    }
+  }
+}
+
+function yasHotel({face,tube}){
+  const facade=(ring,lo,hi,paint)=>{
+    let a=ring.at(-1);
+    for(const b of ring){
+      face(point(a,lo),point(b,lo),point(b,hi),point(a,hi),paint);
+      a=b;
+    }
+  };
+  for(const [wing,shape] of hotelWings.entries()){
+    const floors=wing?9:8;
+    facade(shape,-7,5,'#28495f');
+    for(let i=0;i<floors;i++){
+      const h=5+3.55*i;
+      facade(shape,h,h+2.9,i%3?'#385670':'#527993');
+      facade(shape,h+2.9,h+3.55,i%2?'#d2d1ec':'#b7bcc9');
+    }
+  }
+  facade(hotelLink,8.8,10,'#242e4e');facade(hotelLink,10,17.5,'#446687');
+  facade(hotelLink,17.5,18.6,'#dcd9eb');
+  for(const h of [8.8,18.6]){
+    for(let i=0;i<hotelLink.length;i++)face([0,0,h],point(hotelLink[i],h),
+      point(hotelLink[(i+1)%hotelLink.length],h),[0,0,h],h>10?metal:'#2e4054');
+  }
+  for(let j=-2;j<=2;j++){
+    const x=j*6.6;
+    tube([x,-14+x*.19,8.62],[x,14+x*.19,8.62],.14,.14,'#dce9ff',4);
+  }
+  // The two rounded wings meet above the track. Vary the span and crown
+  // of each rib, then connect the ribs with a continuous diamond lattice.
+  function shell(rows){
+    const across=12;
+    const rim=(i,j)=>{
+      const [x,y,dx,dy,z,crest]=rows[i];
+      const a=Math.PI*j/across,u=Math.cos(a);
+      return [x+dx*u,y+dy*u,z+crest*Math.sin(a)];
+    };
+    for(let i=1;i<rows.length;i++)for(let j=0;j<across;j++){
+      const a=rim(i-1,j),b=rim(i,j),c=rim(i,j+1),d=rim(i-1,j+1);
+      const k=.5+.5*Math.cos(.69*i-.47*j);
+      const tint=new Color().setHSL(.616+.116*k,.68,.24+.29*k);
+      face(a,b,c,d,tint);
+      const colour=k>.62?'#ffc1f4':'#b3dfff';
+      tube(a,c,.105,.105,colour,4);tube(b,d,.105,.105,colour,4);
+      if(j===0)tube(a,b,.23,.23,white,5);
+      if(j===across-1)tube(c,d,.23,.23,white,5);
+    }
+  }
+  const rows=[];
+  for(let i=0;i<=28;i++){
+    const t=i/28,x=-154+184*t;
+    const belly=Math.sqrt(Math.max(.002,1-((t-.5)*2)**2));
+    const v=Math.min(1,Math.max(0,(t-.56)/.34));
+    rows.push([x,-21+25*t,0,3+25*belly,10+5*v,11+25*belly-11*v]);
+  }
+  shell(rows);
+  const east=[];
+  for(let i=0;i<=22;i++){
+    const t=i/22,belly=Math.sqrt(Math.max(.004,1-(t*2-1)**2));
+    east.push([42-16*t,-66+146*t,3+20*belly,2.3,12,9+31*belly]);
+  }
+  shell(east);
+}
+
+export function venueStructures(id,frame,fans,rng){
+  if(id==='bahrain')sakhir(frame);
+  if(id==='suzuka'||id==='singapore')wheel(frame,id==='singapore');
+  if(id==='vegas')sphere(frame);
+  if(id==='montreal')biosphere(frame);
+  if(id==='miami')hardRock(frame);
+  if(id==='mexico')estadio(frame,fans,rng);
+  if(id==='austin')tower(frame);
+  if(id==='abudhabi')yasHotel(frame);
+}
+
