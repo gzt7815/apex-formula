@@ -411,7 +411,7 @@ export function showReview(session,ref,previous,pad,m=session.telemetry) {
   function hints(use){
     put('review-bindings',detail?use?'LB / RB 上下条　右摇杆 拖动　X 对照　Y 播放　B 返回':
       'Q / E 上下条　← / → 拖动游标　X 对照　V 播放　H 手柄　Esc 返回':
-      use?'A 确认　RB 操作复盘　B 返回学院':'点击判定项查看对应位置，或按 E 进入操作复盘');
+      use?'A 确认　RB 操作复盘　B 返回专项教程':'点击判定项查看对应位置，或按 E 进入操作复盘');
   }
   let lastPad=null;
   function tick(input){
