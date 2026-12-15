@@ -60,10 +60,10 @@ export function protection(track,d,side) {
   if(track.id==='bahrain' && side===first.side){
     // Sakhir T1 has only 12.46 m of centreline radius. The varying setback
     // for T2 used to push several inside panels beyond the bend centre.
-    // Keep a continuous rail outside the kerb, then ease back into the
-    // estimated clearance on the approach and the run out towards T2.
-    const t=clamp((Math.abs(d-first.apex)-15)/52,0,1);
-    if(t<1)width=12+(width-12)*t*t*(3-2*t);
+    // Allow for the 18 cm back of the steel rail as well. Limit the flat
+    // section to the tight arc, keeping the wider entry and exit intact.
+    const t=clamp((Math.abs(d-first.apex)-8)/32,0,1);
+    if(t<1&&width>12.1)width=12.1+(width-12.1)*t*t*(3-2*t);
   }
   if(track.tunnel){
     // Move the rails inside the covered arcade. The 90 m tapers let a
