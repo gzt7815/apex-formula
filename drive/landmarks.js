@@ -36,7 +36,7 @@ export function gantry(id){
 
 // Approximate placements in metres along the game route. Map into the
 // local road frame once so even inclined sections share a single draw call.
-export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial) {
+export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flags) {
   const site=sites[track.id];
   if(!site)return;
   let b=new Batch();
@@ -112,13 +112,9 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial) {
           box(0,y(-1.24),roof-.9,16,.19,.15,navy);
         }
       }
-      if((d-start)%48===8 && track.id!=='interlagos' && track.id!=='silverstone') {
+      if((d-start)%48===8 && flags) {
         box(-7,y(9),roof,.08,.08,5,white);
-        for(let i=0;i<3;i++) {
-          if(track.id==='monza'||track.id==='spa')box(-6.45+1.1*i,y(9),roof+3,1.1,.07,2,site.flag[side>0?2-i:i]);
-          else box(-5.4,y(9),roof+3+.67*i,3.2,.07,.67,site.flag[i]);
-        }
-        if(high)box(-6.43,y(8.95),roof+4.15,.5,.13,.5,'#ffdc50');
+        flags.add((u,h,f)=>point(-7+u,y(9+f),roof+5+h),3.02,d);
       }
     }
     fans.mesh(scene,spectatorMaterial);

@@ -1,7 +1,26 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cast,lightRibbon,sun} from '../src/lighting.js';
-import {venues} from '../src/venues.js';
+import {cast,lightRibbon,sun,lightPoles,raceLight} from '../src/lighting.js';
+import {venues,venue} from '../src/venues.js';
+import {openPit} from '../src/pit-lane.js';
+import {protection} from '../src/barriers.js';
+import {calendar,hostCountry} from '../src/calendar.js';
+
+test('分站照明与标识 · 灯柱在护墙外，不穿过维修区和分流线',()=>{
+  assert.deepEqual(Object.keys(hostCountry),calendar);
+  assert.equal(calendar.filter(id=>raceLight(id)==='night').length,5);
+  assert.equal(raceLight('abudhabi'),'dusk');
+  for(const id of calendar.filter(id=>raceLight(id)!=='day')){
+    const track=venue(id);
+    track.pitLane=true;
+    const lights=lightPoles(track);
+    assert.ok(lights.length>170);
+    for(const {side,d,y,h,reach} of lights){
+      assert.equal(openPit(track,d,side),null);
+      assert.ok(y>protection(track,d,side).width+.45&&h>9&&reach>0);
+    }
+  }
+});
 
 test('赛道路面光照 · 起终点与分段接缝不会插值到错误的路段',()=>{
   for(const {length} of venues){

@@ -3,9 +3,24 @@ import assert from 'node:assert/strict';
 import {venues,venue} from '../src/venues.js';
 import {protection} from '../src/barriers.js';
 import {terraceGroups,occupied} from '../src/trackside.js';
+import {pitPose,yasPass} from '../src/pit-lane.js';
 import {DrivingSession} from '../src/session.js';
 
-test('分站看台 · 六条赛道的前沿与支柱不越过相邻防护墙',()=>{
+test('亚斯码头一号弯 · 看台地基与下穿通道保持净距',()=>{
+  const track=venue('abudhabi');
+  track.pitLane=true;
+  const groups=terraceGroups(track);
+  for(const {rows,side} of groups)for(const {d,setback} of rows){
+    const q=track.at(d);
+    for(let x=yasPass.start;x<yasPass.end;x++){
+      const p=pitPose(track,x),dx=p.x-q.x,dy=p.y-q.y;
+      const u=Math.abs(dx*q.c+dy*q.s);
+      const v=side*(dy*q.c-dx*q.s);
+      assert.ok(u>11.02||v<setback-3.02||v>setback+13.02,'foundation '+d+' lane '+x);
+    }
+  }
+});
+test('分站看台 · 各站的前沿与支柱不越过相邻防护墙',()=>{
   for(const {id} of venues.filter(t=>t.source)){
     const track=venue(id),sections=terraceGroups(track);
     assert.ok(sections.filter(g=>g.rows.length).length>=3,id);

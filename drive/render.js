@@ -5,7 +5,7 @@ import { pitMotion } from '../src/pit-motion.js';
 import { pitEquipment } from './pit-crew.js';
 import { compoundInk,sidewall } from '../model/parts/wheels.js';
 import { groundShadow } from './shadow.js';
-import { sun } from '../src/lighting.js';
+import { sun,raceLight } from '../src/lighting.js';
 import { cockpitSeat } from './cockpit.js';
 import { fitDriver } from '../model/parts/driver.js';
 import { buildScenery } from './scenery.js';
@@ -105,15 +105,19 @@ function treadShader(band,wall,ink) {
 
 // The single-sample clear coat is analytic: horizon, sky and a broad band
 // of reflected light. It follows the world normal, without another scene pass.
-function lacquer(shader){
+function lacquer(shader,lighting){
+  const night=lighting==='night',dusk=lighting==='dusk';
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 eyeDir=normalize(vViewPosition);
     vec3 paintRay=reflect(-eyeDir,normal)*mat3(viewMatrix);
     float slope=paintRay.y;
-    vec3 lightSky=mix(vec3(.61,.71,.83),vec3(.12,.29,.56),smoothstep(.02,.91,slope));
+    vec3 lightSky=mix(${night?'vec3(.033,.05,.108),vec3(.005,.009,.021)':
+      dusk?'vec3(1.,.38,.21),vec3(.054,.115,.26)':'vec3(.61,.71,.83),vec3(.12,.29,.56)'},smoothstep(.02,.91,slope));
     vec3 coat=mix(vec3(.044,.049,.054),lightSky,smoothstep(-.07,.12,slope));
     float skyStripe=smoothstep(.22,.30,slope)*(1.-smoothstep(.30,.47,slope));
-    coat+=vec3(1.,.97,.94)*skyStripe*(.75+.32*paintRay.z);
+    ${night?`float lamp=smoothstep(.66,.98,cos(11.*atan(paintRay.x,paintRay.z)));
+      coat+=vec3(.73,.86,1.)*skyStripe*(.24+1.56*lamp);`:
+      'coat+=vec3(1.,.97,.94)*skyStripe*(.75+.32*paintRay.z);'}
     float cosine=clamp(dot(eyeDir,normal),0.,1.);
     float fresnel=.023+.5*pow(1.-cosine,5.);
     outgoingLight=mix(outgoingLight*.96,coat,fresnel);
@@ -121,7 +125,7 @@ function lacquer(shader){
   `);
 }
 
-export function mountCar(scene,vehicle) {
+export function mountCar(scene,vehicle,lighting='day') {
   const base=new T.Group(), body=createCar({driving:true,vehicle});
   const shadow=groundShadow(),shade=shadow.mesh;
   scene.add(base);
@@ -160,7 +164,10 @@ export function mountCar(scene,vehicle) {
         forceSinglePass:m.transparent,
         emissiveIntensity:m.emissiveIntensity,polygonOffset:m.polygonOffset,
         polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits});
-      if(m.isMeshPhysicalMaterial)fast.onBeforeCompile=lacquer;
+      if(m.isMeshPhysicalMaterial){
+        fast.onBeforeCompile=shader=>lacquer(shader,lighting);
+        fast.customProgramCacheKey=()=>'paint-'+lighting;
+      }
       converted.set(m,fast);
     }
     obj.material=converted.get(m);
@@ -264,7 +271,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
   renderer.domElement.setAttribute('aria-label',vehicle.name+' · '+track.name);
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
-  const {sky,updateWalls,sunlight}=buildScenery(scene,track,route),pose=mountCar(scene,vehicle);
+  const {sky,updateWalls,sunlight}=buildScenery(scene,track,route),pose=mountCar(scene,vehicle,raceLight(track.id));
   const spray=mountSpray(scene);
   const service=track.pitLane?pitEquipment(scene,track,container):null;
   const line=mountLine(scene),boards=mountBoards(scene);
@@ -279,9 +286,16 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     fence=null;
     return true;
   }
-  const key=new T.DirectionalLight(0xfff1df,2.82);
-  key.position.set(...sun);
-  scene.add(key,new T.HemisphereLight(0xe3efff,0x998b83,1.37));
+  const lighting=raceLight(track.id),night=lighting==='night',dusk=lighting==='dusk';
+  const power=night?2.48:dusk?2.53:2.82;
+  const key=new T.DirectionalLight(night?0xecf5ff:dusk?0xffc09b:0xfff1df,power);
+  key.position.set(...(night?[3,12,4]:dusk?[5.4,3.2,8.8]:sun));
+  scene.add(key,new T.HemisphereLight(night?0xcee0ff:0xe3efff,
+    night?0x777ca3:dusk?0xab7a78:0x998b83,night?1.77:1.37));
+  if(night||dusk){
+    const rim=new T.DirectionalLight(0xb9d8ff,night?.87:.58);
+    rim.position.set(-4,3,-6);scene.add(rim);
+  }
   let traffic;
   let quality='native';
   function resize(width=innerWidth,height=innerHeight){
@@ -296,7 +310,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     const cockpit=mode===2;
     const depth=session.guided?.pose.depth??0;
     const daylight=sunlight(p.d,p.offset)*(1-.74*clamp((depth-3.8)/2.85,0,1));
-    key.intensity=2.82*daylight;
+    key.intensity=power*daylight;
     service?.(session.paddock??session.race,s);
     const tools=pitMotion(session.guided);
     const seat=pose(s,p,cockpit,daylight,dt,tools);

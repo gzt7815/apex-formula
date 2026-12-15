@@ -13,6 +13,9 @@ import { openPit,activeLane } from '../src/pit-lane.js';
 import { landscapeFloor, shoulderLimit } from '../src/terrain.js';
 import { landmarks, livery } from './landmarks.js';
 import { occupied } from '../src/trackside.js';
+import { flagCloth } from './flags.js';
+import { raceLight,lightPoles } from '../src/lighting.js';
+import { floodlights } from './floodlights.js';
 
 const tau=Math.PI*2;
 const ink='#15202d',orange='#ff641b',white='#f4f5ef';
@@ -294,10 +297,11 @@ function grove(b,q,side,rng,track,w,light,plan,depth=0) {
 }
 
 export function buildScenery(scene,track,route) {
-  const light=roadLight(track,route);
+  const lighting=raceLight(track.id),night=lighting==='night',dusk=lighting==='dusk';
+  const lamps=lightPoles(track),light=roadLight(track,route,lamps);
   const rng=randomSource(9231);
-  scene.background=new T.Color('#93c2eb');
-  scene.fog=new T.FogExp2('#bdd4e4',track.id==='shanghai'?.0035:.00295);
+  scene.background=new T.Color(night?'#111d34':dusk?'#b98e9b':'#93c2eb');
+  scene.fog=new T.FogExp2(night?'#26334b':dusk?'#da9e91':'#bdd4e4',track.id==='shanghai'?.0035:night?.0036:.00295);
   const sky=panorama(scene,randomSource(431+track.id.length),track);
   const walls=mat(barrierAtlas()),chunks=[];
   const concrete=mat(pitWall(livery(track.id)),light.options);
@@ -307,7 +311,8 @@ export function buildScenery(scene,track,route) {
   const road=mat(asphalt(rng),{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
   const turfMap=verge(rng),grass=mat(turfMap,light.options);
   const plan=surroundings(track);
-  const elevation=ground(scene,track,Batch,mat(turfMap),plan);
+  const distanceTurf=mat(turfMap);
+  const elevation=ground(scene,track,Batch,distanceTurf,plan);
   const leaves=mat(foliage(track.id,randomSource(909)),{alphaTest:.48,alphaToCoverage:true});
   const crowd=mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true});
   drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,randomSource(5601),crowd,randomSource(6517));
@@ -316,10 +321,18 @@ export function buildScenery(scene,track,route) {
     // Fill distant gaps from below the entire survey, including banked edges.
     const base=new T.PlaneGeometry(7600,7600);
     base.rotateX(-Math.PI/2).translate(0,floor,0);
-    scene.add(new T.Mesh(base,new T.MeshBasicMaterial({color:'#688743'})));
+    scene.add(new T.Mesh(base,new T.MeshBasicMaterial({color:night?'#1c2837':'#688743'})));
   }
   const ads=mat(billboard()),stones=mat(gravelBed(randomSource(718)),light.options);
   const fence=mat(meshFence(),{transparent:true,depthWrite:false,forceSinglePass:true});
+  if(night||dusk){
+    for(const m of [grass,stones])m.color.set(night?'#8593b0':'#e0c0b4');
+    for(const m of [solid,crowd,walls,fence])m.color.set(night?'#9eaeca':'#e7cfc8');
+    for(const m of [distanceTurf,leaves])m.color.set(night?'#49526b':'#bca4ac');
+    for(const m of [concrete,marking])m.color.set(night?'#d4dff4':'#ffece4');
+    road.color.set(night?'#d2dff9':'#f8e7e1');
+    floodlights(scene,track,lamps,Batch,mat,loc);
+  }
   const numbers=[200,150,100,50].map(n=>[n,mat(texture(256,144,(g,w,h)=>{
     g.fillStyle=ink;g.fillRect(0,0,w,h);
     g.fillStyle=white;g.fillRect(5,5,w-10,h-10);
@@ -474,8 +487,10 @@ export function buildScenery(scene,track,route) {
   }
   const fans=new Batch();
   drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,road);
-  paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc);
+  const flags=flagCloth(track,Batch);
+  paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc,flags);
   fans.mesh(scene,crowd);
-  landmarks(scene,track,Batch,solid,loc,randomSource(3737),crowd);
+  landmarks(scene,track,Batch,solid,loc,randomSource(3737),crowd,flags);
+  flags?.attach(scene);
   return {sky,updateWalls:deflect(chunks,track),sunlight:light.finish()};
 }

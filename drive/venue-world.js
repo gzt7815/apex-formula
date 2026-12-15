@@ -4,8 +4,10 @@ import { seated } from './landscape.js';
 import { livery } from './landmarks.js';
 import { along,plant,seatingBay } from '../src/surroundings.js';
 import { clamp } from '../src/spec.js';
+import { raceLight } from '../src/lighting.js';
 
-function frontage(){
+function frontage(track){
+  const dark=raceLight(track.id)!=='day';
   const map=texture(512,512,g=>{
     g.fillStyle='#c9cfd1';g.fillRect(0,0,512,512);
     for(let floor=0;floor<4;floor++){
@@ -22,6 +24,14 @@ function frontage(){
         g.fillStyle='#38484e';g.fillRect(x+7,y+25,50,6);
         g.fillStyle='#aabad0';g.fillRect(x+31,y+31,2,70);
         g.fillStyle='#e4e5e2';g.fillRect(x+5,y+101,54,6);
+        if(dark){
+          const k=(37*i+17*floor+i*floor)%13;
+          g.fillStyle='#24324a';g.fillRect(x,y,64,128);
+          g.fillStyle=k<3?'#101827':k<6?'#92abc7':k<10?'#ffcf8d':'#fff4cc';
+          g.fillRect(x+5,y+28,54,72);
+          g.fillStyle='#151d326e';g.fillRect(x+5,y+28,54,11+2*k);
+          g.fillStyle='#303444';g.fillRect(x+33,y+28,3,73);
+        }
       }
     }
   });
@@ -171,7 +181,7 @@ function stream(groups,shape,elevation,plan){
 // independent of the near-road lightmap and the moving car.
 export function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,rng,crowd,spectators){
   if(!plan)return;
-  const districts=new Map(),glass=mat(frontage());
+  const districts=new Map(),glass=mat(frontage(track));
   const group=(x,y)=>{
     const key=Math.floor(x/315)*32768+Math.floor(y/315);
     if(!districts.has(key))districts.set(key,{solid:new Batch(),walls:new Batch(),trees:new Batch(),people:new Batch()});

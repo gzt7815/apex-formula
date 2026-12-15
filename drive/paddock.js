@@ -92,7 +92,7 @@ function block(batch,grid,x,y,z,l,w,h,color) {
   batch.quad(grid(a,c,z),grid(b,c,z),grid(b,d,z),grid(a,d,z),new T.Color(color).multiplyScalar(.41));
 }
 
-export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc) {
+export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc,flags) {
   const b=new Batch(),ad=new Batch(),tiles=new Batch();
   const accent=livery(track.id),flip=-activeLane(track).side;
   const stations=new Map();
@@ -177,7 +177,8 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
     for(let j=0;j<7;j++)brace(mid-7+j*2,mid-5+j*2,13.36,13.36,j%2?13.32:12.32,j%2?12.32:13.32,.095,metal);
     box(mid,13.36,12.28,14,.1,.11,'#435063');
     box(x,15,13.75,.095,.095,3,'#a9b6c2');
-    b.quad(grid(x,15,16.75),grid(x+2.8,14.7,16.48),grid(x+2.8,14.7,15.25),grid(x,15,15.43),
+    if(flags&&i%2===0)flags.add((u,h,f)=>grid(x+u,15+f,16.75+h),2.32,i);
+    else b.quad(grid(x,15,16.75),grid(x+2.8,14.7,16.48),grid(x+2.8,14.7,15.25),grid(x,15,15.43),
       i%2?accent:white);
   }
 

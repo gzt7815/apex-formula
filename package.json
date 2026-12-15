@@ -20,6 +20,7 @@
     "@fontsource/barlow-condensed": "5.3.1",
     "@fontsource/rajdhani": "5.3.1",
     "esbuild": "0.28.2",
+    "flag-icons": "7.8.0",
     "gltf-validator": "2.0.0-dev.3.10",
     "playwright": "1.65.1",
     "three": "0.180.0"

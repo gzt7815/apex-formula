@@ -7,6 +7,12 @@ export const calendar=[
   'portimao','silverstone','spielberg','spa','hungary','monza','madrid','baku',
   'istanbul','singapore','austin','mexico','interlagos','vegas','lusail','abudhabi'
 ];
+export const hostCountry=Object.freeze({
+  bahrain:'bh',jeddah:'sa',melbourne:'au',suzuka:'jp',shanghai:'cn',miami:'us',
+  montreal:'ca',monaco:'mc',portimao:'pt',silverstone:'gb',spielberg:'at',spa:'be',
+  hungary:'hu',monza:'it',madrid:'es',baku:'az',istanbul:'tr',singapore:'sg',
+  austin:'us',mexico:'mx',interlagos:'br',vegas:'us',lusail:'qa',abudhabi:'ae'
+});
 const event=(id,source,name,place,length,theme,description,controls,spans,sectors,zones,
   heights,width,features={})=>{
   const {scaleFrom=length,origin=0,...options}=features;

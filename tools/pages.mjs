@@ -1,11 +1,12 @@
 import { build } from 'esbuild';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { hostCountry } from '../src/calendar.js';
 
 const sha=process.env.GITHUB_SHA;
 if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Missing GitHub revision');
 const read=file=>readFile(file,'utf8');
 const font=async (name,style)=>(await readFile('node_modules/@fontsource/'+name+'/files/'+name+'-latin-'+style+'.woff2')).toString('base64');
-const credits=await Promise.all(['three','@fontsource/rajdhani','@fontsource/barlow-condensed']
+const credits=await Promise.all(['three','@fontsource/rajdhani','@fontsource/barlow-condensed','flag-icons']
   .map(name=>read('node_modules/'+name+'/LICENSE')));
 credits.push(await read('ROUTES-LICENSE.md'));
 credits.push(await read('TERRAIN-LICENSE.md'));
@@ -32,5 +33,9 @@ const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replace('/*BUNDLE*/',()=>outputFiles[0].text)
   .replace('</body>',()=>'<script type="text/plain" id="licenses">'+credits.join('\n')+'</script></body>');
 await mkdir('dist',{recursive:true});
+await mkdir('dist/flags',{recursive:true});
+for(const iso of new Set(Object.values(hostCountry))){
+  await cp('node_modules/flag-icons/flags/4x3/'+iso+'.svg','dist/flags/'+iso+'.svg');
+}
 await writeFile('dist/index.html',html);
 await cp('src','dist/src',{recursive:true});

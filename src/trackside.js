@@ -1,5 +1,5 @@
 import {protection} from './barriers.js';
-import {openPit} from './pit-lane.js';
+import {pitStrip,station,pitPose,yasPass} from './pit-lane.js';
 
 // Approximate venue landmarks, measured along our in-game route from the
 // control line, not survey or ticketing coordinates. Positive is driver's left.
@@ -43,10 +43,21 @@ export function occupied(id,d,side) {
 // Use the footprint of each module, including the cantilever and the
 // supporting columns. A grandstand on one bend must not cross a nearby bend.
 export function standBase(track,d,side){
-  const outer=(distance,side)=>Math.max(protection(track,distance,side).width,
-    openPit(track,distance,side)?.apron??0);
-  const y=Math.max(...[-9,0,9].map(x=>outer(d+x,side)))+4;
+  const outer=(distance,side)=>{
+    // The road above the Yas tunnel is open to traffic. A six-metre-deep
+    // grandstand footing, however, must clear the buried lane as well.
+    const lane=track.pitLane&&pitStrip(track,station(distance,track.length));
+    return Math.max(protection(track,distance,side).width,
+      lane?.side===side?Math.max(lane.apron,lane.centre+3.02):0);
+  };
+  let y=Math.max(...[-9,0,9].map(x=>outer(d+x,side)))+4;
   const q=track.at(d);
+  if(track.pitLane&&track.id==='abudhabi'&&d>yasPass.start-75&&d<yasPass.end+75){
+    for(let x=yasPass.start;x<yasPass.end;x++){
+      const p=pitPose(track,x),dx=p.x-q.x,dy=p.y-q.y;
+      if(Math.abs(dx*q.c+dy*q.s)<11.65)y=Math.max(y,side*(dy*q.c-dx*q.s)+3.68);
+    }
+  }
   for(const dx of [-8.5,0,8.5])for(const dy of [-1.65,5,11.75]){
     const s=(y+dy)*side;
     const p=track.project(q.x+dx*q.c-s*q.s,q.y+dx*q.s+s*q.c);

@@ -1,7 +1,35 @@
 import {wrap} from './circuit.js';
 import {clamp} from './spec.js';
+import {protection} from './barriers.js';
+import {openPit,station,activeLane} from './pit-lane.js';
 
 export const sun=[5.4,8,8.8];
+
+// Representative event light, independent of a player's time zone.
+// No simulation of local weather or prediction of a future start time.
+const afterDark=new Set(['bahrain','jeddah','singapore','vegas','lusail']);
+export const raceLight=id=>afterDark.has(id)?'night':id==='abudhabi'?'dusk':'day';
+export function lightPoles(track){
+  if(raceLight(track.id)==='day')return [];
+  const posts=[],rows=Math.ceil(track.length/(track.street?29:41));
+  const {side:pitSide,split,merge}=activeLane(track);
+  for(let i=0;i<rows;i++)for(const side of [-1,1]){
+    const d=track.length*(i+(side===1?.73:.23))/rows;
+    const x=station(d,track.length);
+    // Never base a light in the open lane, on an entry taper or on the
+    // roof of the tunnel. Its opposite number spans the service road.
+    const laneSide=track.id==='abudhabi'&&x>283?-pitSide:pitSide;
+    if(x>split-15&&x<merge+15&&(side===laneSide||track.id==='abudhabi'&&x>224&&x<338))continue;
+    if(openPit(track,d,side))continue;
+    const width=Math.max(...[-1,0,1].map(k=>protection(track,d+k,side).width));
+    const grid=x>=-94&&x<170;
+    const y=width+.64;
+    const reach=Math.min(y-5.8,grid?4.5:track.street?4.2:6.7);
+    const h=grid?15.2:track.street?10.85:13.46;
+    posts.push({d,side,y,reach,h});
+  }
+  return posts;
+}
 
 // The same sunlight projects the player's silhouette, buildings and trees.
 // Return local road coordinates: metres along the route, metres to the left.

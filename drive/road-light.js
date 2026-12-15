@@ -1,11 +1,12 @@
 import * as T from 'three';
-import {cast,lightRibbon,sun} from '../src/lighting.js';
+import {cast,lightRibbon,sun,raceLight} from '../src/lighting.js';
 import {starterPosition,activeLane} from '../src/pit-lane.js';
 import {clamp,unit} from '../src/spec.js';
 
 // Build one shared light map when the track is loaded. No shadow camera,
 // per-frame texture upload or duplicate draw of the landscape is required.
-export function roadLight(track,line){
+export function roadLight(track,line,lamps=[]){
+  const night=raceLight(track.id)==='night';
   const ribbon=lightRibbon(track.length);
   const {row,origin,rows,stretch,uv}=ribbon;
   const sheet=document.createElement('canvas');
@@ -101,7 +102,7 @@ export function roadLight(track,line){
       g.setTransform(scale,0,0,-across,-a*scale,(i+.5)*height/rows);
       for(const delta of [0,track.length,-track.length]){
         g.save();g.translate(delta,0);
-        if(a-delta<230 && b-delta>-240)grid();
+        if(!night&&a-delta<230 && b-delta>-240)grid();
         if(line)markings(a-delta);
         if(track.tunnel){
           const [start,end]=track.tunnel;
@@ -111,13 +112,28 @@ export function roadLight(track,line){
           g.fillStyle='#757f8a';g.fillRect(track.bridge[0]-14,-16,28,32);
         }
         let k=0;
-        for(const [d,y,w,z] of trees){
+        if(!night)for(const [d,y,w,z] of trees){
           const rx=w*.94+z*.095,ry=w*.86;
           const which=k++%3;
           if(d+rx<a-delta || d-rx>b-delta)continue;
           g.drawImage(prints[which],d-rx,y-ry,2*rx,2*ry);
         }
         g.restore();
+      }
+      if(lamps.length){
+        // Multiply the existing road texture just once, then screen the
+        // overlapping pools back in. Wrap spill across the finish line.
+        g.fillStyle=night?'#14234469':'#38235625';
+        g.fillRect(a,-25,stretch,50);
+        g.globalCompositeOperation='screen';
+        for(const {d,side} of lamps)for(const delta of [0,track.length,-track.length]){
+          const x=d+delta;
+          if(x<a-29||x>b+29)continue;
+          const light=g.createRadialGradient(x,side*4,0,x,side*4,29);
+          light.addColorStop(0,night?'#f0f8ffae':'#fff0c967');
+          light.addColorStop(1,'#d0eaff00');
+          g.fillStyle=light;g.fillRect(x-29,-25,58,50);
+        }
       }
       g.restore();
     }
