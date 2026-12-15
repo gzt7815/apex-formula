@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { hostCountry } from '../src/calendar.js';
+import { apexContours } from '../model/parts/wordmark.js';
 
 const sha=process.env.GITHUB_SHA;
 if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Missing GitHub revision');
@@ -28,7 +29,14 @@ const {outputFiles}=await build({stdin:{resolveDir:process.cwd(),contents:`
     import('./model/viewer.js');
   } else import('./drive/main.js');`},
   bundle:true,write:false,minify:true,format:'iife',legalComments:'none',target:'es2022'});
+// Put the self-contained opening before the fonts, UI and large engine
+// bundle. It can paint and respond to a skip while the browser is streaming.
+const outline=apexContours.map(path=>'M'+path.join('L')+'Z').join('');
+const arrival=(await read('drive/arrival.html')).replace('APEX_PATH',outline);
 const html=(await read('drive/index.html')).replace('REVISION',sha)
+  .replace('/*ARRIVAL_CSS*/',await read('drive/arrival.css'))
+  .replace('<!--ARRIVAL-->',()=>arrival)
+  .replace('/*ARRIVAL_JS*/',await read('drive/arrival.js'))
   .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',(await Promise.all(['style','home','controller','review','tuning','graphics-check','projection','mobile','race'].map(name=>read('drive/'+name+'.css')))).join('\n'))
   .replace('/*BUNDLE*/',()=>outputFiles[0].text)
   .replace('</body>',()=>'<script type="text/plain" id="licenses">'+credits.join('\n')+'</script></body>');
@@ -38,4 +46,5 @@ for(const iso of new Set(Object.values(hostCountry))){
   await cp('node_modules/flag-icons/flags/4x3/'+iso+'.svg','dist/flags/'+iso+'.svg');
 }
 await writeFile('dist/index.html',html);
+await cp('drive/apex-27.jpg','dist/apex-27.jpg');
 await cp('src','dist/src',{recursive:true});

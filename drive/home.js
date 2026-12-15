@@ -125,8 +125,6 @@ export function lobby(input,start) {
   }
   function depart(challenge,course,handoff=false,race=null,ranked=null){
     home.remove();
-    loading.hidden=false;
-    loading.textContent='正在载入'+course.name+'…';
     const configured=desk.configured(car,course);
     start({car:race?{...configured,compound:race.compound}:configured,track:course,freeTrack:track.id,
       mode:profile.mode,profile,challenge,race,ranked,lesson:challenge?'coach':race||ranked?'free':lesson,activity:lesson,handoff});
@@ -134,7 +132,8 @@ export function lobby(input,start) {
   const check=params.get('benchmark');
   if(check==='screen'||check==='1'){
     home.remove();loading.hidden=false;
-    loading.textContent='正在准备斯帕性能检测…';
+    loading.dispatchEvent(new Event('arrival-dispose'));
+    $('arrival-status').textContent='正在准备斯帕性能检测';
     start({car:garage[0],track:venue('spa'),mode:'beginner',profile,check,lesson:'demo'});
     return;
   }
@@ -343,10 +342,14 @@ export function lobby(input,start) {
     const url=new URL(location.href);url.searchParams.delete('settings');
     history.replaceState(null,'',url);
   }
-  loading.hidden=true;
+  loading.dispatchEvent(new Event('garage-ready'));
   const timer=setInterval(()=>{
     if(document.hidden)return;
     const pad=input.poll();
+    if(home.inert){
+      if(input.press(0)||input.press(9))$('skip-intro')?.click();
+      return;
+    }
     if(page==='settings')settings.monitor(pad);
     if(!input.active)return;
     if(input.press(9)&&['drive','school','race','rank'].includes(page)){primary().click();return;}
@@ -359,7 +362,7 @@ export function lobby(input,start) {
     input.navigate(home,primary(),back);
   },20);
   function enter(e){
-    if(e.ctrlKey||e.altKey||e.metaKey)return;
+    if(home.inert||e.ctrlKey||e.altKey||e.metaKey)return;
     if(e.target===$('rank-driver')){
       if(!e.isComposing&&e.code==='Enter'&&!e.repeat){e.preventDefault();$('rank-launch').click();}
       if(e.code==='Escape')e.target.blur();

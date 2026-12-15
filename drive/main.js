@@ -13,7 +13,8 @@ import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
 import { checkGraphics } from './graphics-check.js';
 import { createPlanView } from './plan-view.js';
-import { soundEngine, muted } from './sound.js';
+import { soundEngine, muted, unlockContext } from './sound.js';
+import { loadGrid,stage,enterGrid,failed } from './grid-loading.js';
 import { nextChallenge } from '../src/academy.js';
 import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { mountLessonUI } from './coach.js';
@@ -190,8 +191,13 @@ function instruments(session,input) {
   return {update,message};
 }
 
-function start(input,config){
+async function start(input,config){
   document.title='APEX Formula · '+config.track.name;
+  if(!config.check){
+    // Resume audio while a mobile launch gesture is still active.
+    if(config.profile.sound&&!muted&&navigator.userActivation?.isActive)unlockContext();
+    await loadGrid(config,mapPath(config.track));
+  }
   const session=!config.challenge&&!config.check?new RaceSession(config.mode,config.track,config.car,config.race??{solo:true}):
     new DrivingSession(config.mode,config.track,config.car,config.challenge);
   const clock=new PhysicsClock(session);
@@ -261,6 +267,7 @@ function start(input,config){
     };
   }
   const road=$('road');
+  await stage('scene','正在布置赛道');
   let view=createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line);
   road.dataset.response=profile.response;
   if(road.dataset.renderer==='plan') labelPlanView();
@@ -271,7 +278,7 @@ function start(input,config){
     $('camera').title='切换俯视远近 '+input.keys.camera;
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
-  let paused=false,mode=road.dataset.renderer==='plan'?0:profile.camera,previous=0,dirty=true,drs=false,lastSample=0;
+  let entering=true,paused=false,mode=road.dataset.renderer==='plan'?0:profile.camera,previous=0,dirty=true,drs=false,lastSample=0;
   let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
   const soundLabel=()=>write('mobile-sound',sound?'引擎声音 · 开':'引擎声音 · 关');
   $('mobile-sound').onclick=()=>$('sound').click();
@@ -357,6 +364,7 @@ function start(input,config){
   $('resume').onclick=()=>pause(false);
   function home(challenge,drive=false,trackId=config.freeTrack??config.track.id){
     const next=new URL(location.href);
+    next.searchParams.set('fromTrack','1');
     next.searchParams.delete('lesson');
     next.searchParams.delete('academy');
     next.searchParams.delete('drive');
@@ -610,7 +618,7 @@ function start(input,config){
   }
   const driveKeys=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyX','KeyQ','KeyE'];
   addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey) return;
+    if(entering||e.ctrlKey||e.altKey||e.metaKey) return;
     if(trainingReport){
       if(e.repeat && !e.code.startsWith('Arrow'))return;
       if(e.code==='Escape')exitReview();
@@ -685,7 +693,7 @@ function start(input,config){
   // frames. Keep the 240 Hz solver independent of presentation. Never catch
   // up a suspended tab or run an unbounded backlog after a GPU stall.
   function advance() {
-    if(document.hidden || view.lost?.()) return;
+    if(entering || document.hidden || view.lost?.()) return;
     const pad=input.poll();
     const tilting=tilt.update(performance.now());
     if(trainingReport){
@@ -797,7 +805,21 @@ function start(input,config){
     try{seen=localStorage.getItem(watchedKey)==='1';}catch{}
     if(!seen)startAcademyDemo();
   }
-  let lastHud=0;
+  await stage('frame','正在绘制起跑画面');
+  // The first frame uses the same camera, field and GPU fence as the
+  // live session. Redraw if a phone rotates or the context changes here.
+  do {
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(view.lost?.())continue;
+    view.draw(session,mode,0,true,session.rivals,clock.remainder,tilt.wheel.roll);
+    dirty=gridRedraw=false;
+    while(!dirty&&!view.ready())await new Promise(resolve=>requestAnimationFrame(resolve));
+  } while(dirty);
+  await enterGrid();
+  entering=false;
+  $('hud').hidden=false;
+  hud.update();updateTraining();
+  let lastHud=performance.now();
   setInterval(()=>{
     advance();
     // A busy multisample resolve can delay requestAnimationFrame. Keep
@@ -816,7 +838,6 @@ function start(input,config){
       previous=now;
       view.draw(session,mode,dt,dirty,session.rivals,clock.remainder,academyDemo?0:tilt.wheel.roll);
       dirty=gridRedraw=false;
-      $('loading')?.remove();$('hud').hidden=false;
       hud.update();updateTraining();lastHud=performance.now();
     } else if(!trainingReport && !paused && session.started && !academyDemo?.finished) {
       // Gear, rev lights and turn cues must never wait for the GPU fence.
@@ -827,12 +848,7 @@ function start(input,config){
   requestAnimationFrame(frame);
 }
 
-function failed(error) {
-  console.error(error);
-  $('loading').hidden=false;
-  $('loading').textContent='赛道画面无法载入，请刷新或尝试其他浏览器。';
-}
 try {
   const input=devices();
-  lobby(input,config=>{try{ start(input,config); }catch(error){failed(error);}});
+  lobby(input,config=>start(input,config).catch(failed));
 } catch(error) { failed(error); }

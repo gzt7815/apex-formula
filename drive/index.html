@@ -4,18 +4,22 @@
 <meta charset="utf-8">
 <meta name="revision" content="REVISION">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#030406">
 <link rel="icon" href="data:,">
 <title>APEX Formula · 驾驶主页</title>
-<style>/*STYLE*//*DRIVE*/</style>
+<style>/*ARRIVAL_CSS*/</style>
 </head>
 <body>
+<!--ARRIVAL-->
+<script>/*ARRIVAL_JS*/</script>
+<style>/*STYLE*//*DRIVE*/</style>
 <template id="tilt-fields">
   <div class="tilt-heading"><strong>手机体感转向</strong><button type="button">恢复默认</button></div>
   <label>灵敏度 <input type="range" name="tiltSensitivity" aria-label="手机转向灵敏度"><b></b></label>
   <label>死区 <input type="range" name="tiltDeadZone" aria-label="手机转向死区"><b></b></label>
   <div class="tilt-result"></div>
 </template>
-<section id="home" hidden aria-label="驾驶主页">
+<section id="home" inert hidden aria-label="驾驶主页">
   <nav class="pit-nav" aria-label="主菜单">
     <div class="identity"><canvas id="brand" width="470" height="100" aria-label="APEX"></canvas> FORMULA</div>
     <div id="sections">
@@ -443,7 +447,6 @@
     </section>
   </div>
 </div>
-<div id="loading" role="status">正在准备赛车…</div>
 <script>/*BUNDLE*/</script>
 </body>
 </html>
