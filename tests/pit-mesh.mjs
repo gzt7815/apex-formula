@@ -18,10 +18,11 @@ export function checkPitMeshes(path){
   let last;
   for(const point of path){
     if(!point){last=null;continue;}
-    const [d,x,y,z,nx,nz]=point;
+    const [d,samples]=point;
     const row=[];
-    for(const side of [-.93,0,.93]){
-      const a=x+side*nx,b=z+side*nz,q=last?.[row.length];
+    for(const [a,y,b] of samples){
+      const q=last?.[row.length];
+      if(!Number.isFinite(a+y+b))throw Error('Invalid pit probe at '+d);
       ray(d,a,y-.015,b,a,y+1.51,b,true);
       if(q)for(const h of [.22,.89,1.45])
         ray(d,q.a,q.y+h,q.b,a,y+h,b);
@@ -30,7 +31,7 @@ export function checkPitMeshes(path){
     last=row;
   }
   const seen=new Set(),hits=[];
-  let triangles=0,groups=0;
+  let triangles=0,groups=0,paintHeight=0;
   const greenStripes=new Set();
   function triangle(buf,color,i,j,k,strip){
     const x=buf[i],y=buf[i+1],z=buf[i+2];
@@ -65,8 +66,10 @@ export function checkPitMeshes(path){
           // A green team stripe can cross the tyre path. Only allow a
           // narrow, untiled marking at paint height. A wider or raised
           // quad, grass verge or terrain tile must still fail this check.
-          if(green&&strip&&rise<.055){
-            greenStripes.add(i);continue;
+          if(green&&strip){
+            paintHeight=Math.max(paintHeight,rise);
+            greenStripes.add(strip);
+            if(rise<.055)continue;
           }
           if(!green&&rise<.139)continue;
         }
@@ -89,12 +92,25 @@ export function checkPitMeshes(path){
     // Grass follows the distance along the road, or tiles across the land.
     const unit=[0,0,1,0,1,1,0,1];
     const decals=uv.every((v,index)=>v===unit[index%8]);
-    for(let i=0;i<buf.length;i+=12){
-      const strip=decals&&Math.hypot(buf[i+3]-buf[i],buf[i+5]-buf[i+2])<.8&&
-        Math.hypot(buf[i+9]-buf[i],buf[i+11]-buf[i+2])>5;
-      triangle(buf,col,i,i+3,i+6,strip);
-      triangle(buf,col,i,i+6,i+9,strip);
+    // Reconstruct a continuous stripe from the shared edges of its
+    // grade-following quads. Check each triangle at its own elevation.
+    const joined=j=>{
+      for(let k=0;k<3;k++){
+        if(col[j+k]!==col[j-12+k]||buf[j+k]!==buf[j-3+k]||buf[j+3+k]!==buf[j-6+k])return false;
+      }
+      return true;
+    };
+    for(let i=0;i<buf.length;){
+      let end=i+12,strip=null;
+      if(decals&&Math.hypot(buf[i+3]-buf[i],buf[i+5]-buf[i+2])<.8){
+        while(end<buf.length&&joined(end))end+=12;
+        if(Math.hypot(buf[end-3]-buf[i],buf[end-1]-buf[i+2])>5)strip=n+':'+i;
+      }
+      for(;i<end;i+=12){
+        triangle(buf,col,i,i+3,i+6,strip);
+        triangle(buf,col,i,i+6,i+9,strip);
+      }
     }
   }
-  return {groups,triangles,greenStripes:greenStripes.size,hits};
+  return {groups,triangles,greenStripes:greenStripes.size,paintHeight,hits};
 }

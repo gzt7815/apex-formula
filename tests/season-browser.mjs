@@ -68,7 +68,17 @@ try{
         if(path.length)path.push(null);
         for(let d=i<0?cfg.entry:box-28;d<=(i<0?cfg.exit:box+28);d++){
           const p=pitPose(track,d,box);
-          path.push([d,p.x,p.z,-p.y,-Math.sin(p.heading),-Math.cos(p.heading)]);
+          // During a diagonal pull-in on a slope the two sides of the car
+          // are at different stations. Cast from the pavement under each
+          // side, not the elevation under the middle of the car.
+          const yaw=p.heading-p.roadHeading;
+          const samples=[-.93,0,.93].map(side=>{
+            const along=-side*Math.sin(yaw)/Math.max(.16,1-p.k*p.offset);
+            const across=p.offset+side*Math.cos(yaw);
+            const z=p.depth?p.z+side*p.cross:track.profile(d+along,across).z;
+            return [p.x-side*Math.sin(p.heading),z,-p.y-side*Math.cos(p.heading)];
+          });
+          path.push([d,samples]);
         }
       }
       const clearance=await page.evaluate(checkPitMeshes,path);

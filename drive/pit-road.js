@@ -35,7 +35,17 @@ export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphal
     mesh.quad(point(x,y0,z),point(x,y1,z),point(end,c,z),point(end,a,z),color,
       uv?Math.abs(y1-y0)/9:1,uv?end/9:1,0,uv?x/9:0);
   };
-  const stripe=(x,l,y,w,color=white,z=.041)=>quad(paint,x,x+l,y,y+w,z,color);
+  function stripe(x,l,y,w,color=white,z=.041){
+    // At uphill exits a single 13.4 m chord can float several centimetres
+    // above the stall. Share integer stations with the lane and use the
+    // same subdivision for the apron, its paint and wheel alignment marks.
+    const end=x+l;
+    while(x<end){
+      const to=Math.min(end,Math.floor(x)+1);
+      quad(paint,x,to,y,y+w,z,color);
+      x=to;
+    }
+  }
   function box(x,y,z,w,d,h,col){
     const a=x-w/2,j=x+w/2,c=y-d/2,k=y+d/2;
     quad(metal,a,j,c,k,z+h,col);
