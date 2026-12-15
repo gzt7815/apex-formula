@@ -74,6 +74,7 @@ try{
       const clearance=await page.evaluate(checkPitMeshes,path);
       console.log('Pit mesh',id,JSON.stringify(clearance));
       assert.ok(clearance.groups>10&&clearance.triangles>100,'scenery captured for clearance');
+      assert.equal(clearance.greenStripes,2,'both green pit bay stripes inspected');
       assert.deepEqual(clearance.hits,[],'pit lane must be clear of terrain and structures');
       assert.deepEqual(errors,[]);
     }catch(e){

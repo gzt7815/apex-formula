@@ -31,7 +31,8 @@ export function checkPitMeshes(path){
   }
   const seen=new Set(),hits=[];
   let triangles=0,groups=0;
-  function triangle(buf,color,i,j,k){
+  const greenStripes=new Set();
+  function triangle(buf,color,i,j,k,strip){
     const x=buf[i],y=buf[i+1],z=buf[i+2];
     const l=bin(Math.min(x,buf[j],buf[k])),r=bin(Math.max(x,buf[j],buf[k]));
     const u=bin(Math.min(z,buf[j+2],buf[k+2])),v=bin(Math.max(z,buf[j+2],buf[k+2]));
@@ -59,7 +60,16 @@ export function checkPitMeshes(path){
         if(t<0||t>1)continue;
         const green=color[i+1]>1.26*color[i]&&color[i+1]>1.48*color[i+2];
         const rise=dy*t-.015;
-        if(ray.low&&rise<(green?.012:.139))continue;
+        if(ray.low){
+          if(rise<.012)continue;
+          // A green team stripe can cross the tyre path. Only allow a
+          // narrow, untiled marking at paint height. A wider or raised
+          // quad, grass verge or terrain tile must still fail this check.
+          if(green&&strip&&rise<.055){
+            greenStripes.add(i);continue;
+          }
+          if(!green&&rise<.139)continue;
+        }
         const code=[color[i],color[i+1],color[i+2]].map(e=>Math.round(255*(e<.0031308?12.92*e:1.055*e**(1/2.4)-.055)));
         const label=Math.floor(d/12)+'-'+code.join(',');
         if(seen.has(label))continue;
@@ -75,10 +85,16 @@ export function checkPitMeshes(path){
     if(buf.length%12!==0||col.length!==buf.length||uv.length*3!==buf.length*2)continue;
     if(col[0]!==col[3]||col[1]!==col[4]||col[2]!==col[5])continue;
     groups++;
+    // Markings use the same 0..1 UV rectangle on every quad in a batch.
+    // Grass follows the distance along the road, or tiles across the land.
+    const unit=[0,0,1,0,1,1,0,1];
+    const decals=uv.every((v,index)=>v===unit[index%8]);
     for(let i=0;i<buf.length;i+=12){
-      triangle(buf,col,i,i+3,i+6);
-      triangle(buf,col,i,i+6,i+9);
+      const strip=decals&&Math.hypot(buf[i+3]-buf[i],buf[i+5]-buf[i+2])<.8&&
+        Math.hypot(buf[i+9]-buf[i],buf[i+11]-buf[i+2])>5;
+      triangle(buf,col,i,i+3,i+6,strip);
+      triangle(buf,col,i,i+6,i+9,strip);
     }
   }
-  return {groups,triangles,hits};
+  return {groups,triangles,greenStripes:greenStripes.size,hits};
 }
