@@ -93,7 +93,29 @@ function curve(nodes,d){
 // silhouette, rescale for its systematic under-read, then honour the
 // published range. Smooth width changes before generating either edge.
 export function prepareSections(config,line,step,station=d=>d) {
-  const spec=layouts[config.id],table=widths[config.id];
+  const spec=layouts[config.id]??config.profileData,table=widths[config.id];
+  if(config.profileData){
+    const heights=spec.heights.map(([d,v])=>[station(d),v]);
+    const width=spec.width.map(([d,v])=>[station(d),v]);
+    const banks=line.map(({k},i)=>{
+      const d=i*step;
+      if(d<135||d>config.length-135)return 0;
+      if(config.id==='madrid'&&d>2090&&d<2920)
+        return .19*Math.sin(Math.PI*(d-2090)/830)**2;
+      if(config.id==='jeddah'&&d>2180&&d<2650)
+        return -.119*Math.sin(Math.PI*(d-2180)/470)**2;
+      return -Math.tanh(100*k)*(config.street?.014:.035);
+    });
+    const cross=banks.map((_,i)=>{
+      let sum=0;
+      for(let j=-15;j<=15;j++)sum+=banks[(i+j+banks.length)%banks.length]*(16-Math.abs(j));
+      return sum/256;
+    });
+    return line.map((_,i)=>{
+      const d=i*step,[z,slope]=curve(heights,d),n=line.length;
+      return {z,slope,cross:cross[i],rate:(cross[(i+1)%n]-cross[(i+n-1)%n])/(2*step),edge:curve(width,d)[0]/2};
+    });
+  }
   if(spec.width){
     const remap=nodes=>nodes.map(([d,value])=>[station(d),value]);
     const heights=remap(spec.heights),banks=remap(spec.banks),width=remap(spec.width);

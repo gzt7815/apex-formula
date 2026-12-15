@@ -14,6 +14,29 @@ Extracted from [OpenStreetMap via Overpass](https://overpass-api.de/) on 2026-12
 | be-1925 | Spa-Francorchamps | 14:26:35 | 50.425938, 5.957202, 50.447957, 5.979960 |
 | br-1940 | Interlagos | 14:28:39 | -23.708144, -46.702936, -23.695238, -46.691633 |
 
+The following 18 extracts use a 45 m² minimum area for closed polygons and keep up to 360 nearby features per circuit. Data was retrieved on 2026-12-15 via Overpass (overpass-api.de and overpass.private.coffee) and the OpenStreetMap map API where noted. Pit alignment notes in ROUTES-LICENSE.md are approximate.
+
+| Dataset key | OSM base time | Bounds |
+| --- | --- | --- |
+| bh-2002 | 2026-12-15T04:36:48Z | 26.023885, 50.507829, 26.039086, 50.520836 |
+| sa-2021 | 2026-12-15T04:38:45Z | 21.623158, 39.09849, 21.652317, 39.10892 |
+| au-1953 | 2026-12-15T04:38:45Z | -37.856127, 144.959351, -37.835804, 144.981377 |
+| jp-1962 | 2026-12-15T04:40:51Z | 34.836755, 136.519246, 34.850575, 136.546104 |
+| us-2022 | 2026-12-15T04:40:51Z | 25.95302, -80.247231, 25.962791, -80.227316 |
+| ca-1978 | 2026-12-15T04:41:49Z | 45.494859, -73.53308, 45.516499, -73.518809 |
+| mc-1929 | 2026-12-15T04:43:54Z | 43.730161, 7.41817, 43.743315, 7.433409 |
+| pt-2008 | 2026-12-15T04:42:52Z | 37.223873, -8.634813, 37.238683, -8.621613 |
+| hu-1986 | 2026-12-15T04:46:56Z | 47.57537, 19.239063, 47.590675, 19.259872 |
+| es-2026 | 2026-12-15T04:49:57Z | 40.462077, -3.628233, 40.482842, -3.609095 |
+| az-2016 | 2026-12-15T04:49:57Z | 40.36034, 49.828038, 40.378349, 49.858078 |
+| tr-2005 | 2026-12-15T04:51:04Z | 40.949204, 29.397109, 40.965145, 29.420333 |
+| sg-2008 | 2026-12-15T04:49:57Z | 1.284365, 103.849362, 1.2971, 103.866626 |
+| us-2012 | 2026-07-28T02:16:18Z | 30.12783, -97.646008, 30.141654, -97.621913 |
+| mx-1962 | 2026-12-15 (OSM API) | 19.394843, -99.099183, 19.408611, -99.080762 |
+| us-2023 | 2026-12-15 (OSM API) | 36.105727, -115.175905, 36.127741, -115.157383 |
+| qa-2004 | 2026-12-15 (OSM API) | 25.481634, 51.445056, 25.499316, 51.462394 |
+| ae-2009 | 2026-12-15 (OSM API) | 24.460957, 54.59915, 24.480849, 54.611974 |
+
 ## Reusing the database
 
 The rows contain the OSM way ID, one class letter, a numeric attribute, an absolute longitude and latitude followed by successive longitude and latitude **deltas**. Coordinates are signed integers in millionths of one degree. Rings close implicitly.

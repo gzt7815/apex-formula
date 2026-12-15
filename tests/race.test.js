@@ -53,7 +53,7 @@ test('每条通道均从入口到合流出口，限速且只在静止时换一�
         prior=stop.distance;
         if(stop.x>=cfg.limit&&stop.x<=cfg.release){
           limited++;
-          assert.ok(stop.speed<=PIT_LIMIT+1e-6);
+          assert.ok(stop.speed<=Math.min(PIT_LIMIT,cfg.speedLimit/3.6)+1e-6);
         }
         if(stop.inBox){waiting+=DT;assert.equal(stop.speed,0);}
         if(stop.changed){changes++;assert.ok(stop.inBox);}

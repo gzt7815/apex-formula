@@ -1,4 +1,4 @@
-import {activeLane,pitBox,pitPose,PIT_LIMIT} from './pit-lane.js';
+import {activeLane,pitBox,pitPose} from './pit-lane.js';
 import {CAR,approach,clamp} from './spec.js';
 import {angle} from './circuit.js';
 
@@ -14,14 +14,14 @@ export function tyreWear(state) {
 // not the main straight station interval. This also slows before tight exits
 // and before the lateral pull-in to the box.
 function speedMap(track,box,offset) {
-  const {entry,exit,limit,release}=activeLane(track);
+  const {entry,exit,limit,release,speedLimit}=activeLane(track);
   const rows=[];
   for(let x=entry;x<=exit;x++){
     const q=pitPose(track,x,box,offset);
     const previous=rows.at(-1);
     const ds=previous?Math.hypot(q.x-previous.x,q.y-previous.y):1;
     const k=previous?angle(q.heading-previous.heading)/Math.max(.1,ds):q.k;
-    const cap=x<limit?88:x<=release?PIT_LIMIT:46;
+    const cap=x<limit?88:x<=release?speedLimit/3.6:46;
     rows.push({x:q.x,y:q.y,heading:q.heading,ds,k,v:Math.min(cap,Math.sqrt(8.2/Math.max(.0001,Math.abs(k))))});
   }
   for(let j=rows.length-2;j>=0;j--) {
@@ -33,7 +33,7 @@ function speedMap(track,box,offset) {
 }
 
 export class PitStop {
-  constructor(track,car,crossing,compound) {
+  constructor(track,car,crossing,compound,manual=false) {
     this.track=track;
     this.cfg=activeLane(track);
     this.box=pitBox(car.grid);
@@ -42,6 +42,7 @@ export class PitStop {
     this.compound=compound;
     this.initial=car.offset;
     this.x=car.distance-crossing;
+    if(manual)this.initial={x:this.x,y:car.offset};
     this.speed=car.speed;
     this.phase='entry';
     this.map=speedMap(track,this.box,this.initial);
@@ -72,7 +73,7 @@ export class PitStop {
     this.speed=approach(prior,target,(target<prior?24:6.9)*dt);
     const delta=(prior+this.speed)*.5*dt/this.pose.lengthScale;
     this.x=Math.min(exit,this.x+delta);
-    if(this.x>=limit && this.x<=release)this.speed=Math.min(this.speed,PIT_LIMIT);
+    if(this.x>=limit && this.x<=release)this.speed=Math.min(this.speed,this.cfg.speedLimit/3.6);
     this.phase=this.x<limit?'entry':this.x>wallEnd?'merge':this.x>release?'exit':
       this.departed?'out':'lane';
     if(!this.departed&&this.x>=this.box-.002) {

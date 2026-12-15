@@ -289,7 +289,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     const cockpit=mode===2;
     const daylight=sunlight(p.d,p.offset);
     key.intensity=2.82*daylight;
-    service?.(session.race,s);
+    service?.(session.paddock??session.race,s);
     const seat=pose(s,p,cockpit,daylight,dt,pitMotion(session.guided));
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
     if(cars?.length)traffic??=mountRivals(scene,cars.length,container);

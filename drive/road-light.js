@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {cast,lightRibbon,sun} from '../src/lighting.js';
-import {starterPosition} from '../src/pit-lane.js';
+import {starterPosition,activeLane} from '../src/pit-lane.js';
 import {clamp,unit} from '../src/spec.js';
 
 // Build one shared light map when the track is loaded. No shadow camera,
@@ -72,7 +72,7 @@ export function roadLight(track,line){
     };
     // Pit roof, mesh-fence posts and two tiers of starter gantry.
     const starter=starterPosition(track);
-    if(track.id!=='interlagos') {
+    if(activeLane(track).side<0) {
       shade(-102,10.6,284,-43,-23.2,'#677990');
       shade(-102,10.6,284,-23.2,-22.95,'#90a0b6');
       for(let x=-101;x<181;x+=8)shade(x,10.6,.28,-23.2,-22.3,'#889aae');
@@ -103,6 +103,13 @@ export function roadLight(track,line){
         g.save();g.translate(delta,0);
         if(a-delta<230 && b-delta>-240)grid();
         if(line)markings(a-delta);
+        if(track.tunnel){
+          const [start,end]=track.tunnel;
+          g.fillStyle='#596475';g.fillRect(start,-14,end-start,28);
+        }
+        if(track.bridge){
+          g.fillStyle='#757f8a';g.fillRect(track.bridge[0]-14,-16,28,32);
+        }
         let k=0;
         for(const [d,y,w,z] of trees){
           const rx=w*.94+z*.095,ry=w*.86;

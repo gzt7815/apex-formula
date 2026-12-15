@@ -90,7 +90,7 @@ try {
     await page.locator('#cars button').nth(i%3).click();
     await page.click('#car-apply');
     await page.click('#track-open');
-    await page.locator('#tracks button').nth(i).click();
+    await page.locator('#tracks [data-track='+['','shanghai','monza','spielberg'][i]+']').click();
     await page.click('#settings-open');
     await page.click('[data-mode=training]');
     assert.equal(await page.textContent('#levelName'),'练习');

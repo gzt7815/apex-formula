@@ -1,15 +1,15 @@
-import {activeLane, pitBox, MAX_GRID, PIT_LIMIT, pitStrip} from '../src/pit-lane.js';
+import {activeLane, pitBox, MAX_GRID, pitStrip} from '../src/pit-lane.js';
 import {livery} from './landmarks.js';
 import {texture,title} from '../model/parts/studio.js';
 
 const white='#fffdf0',gold='#ffd536';
 const laneColours=['#09b4aa','#ff7653','#4072cb','#d13c44','#2c3d54','#447459'];
-function cones(g,w,h) {
+function cones(g,w,h,speed) {
   g.fillStyle='#0b1724';g.fillRect(0,0,w,h);
   g.fillStyle='#fff';g.fillRect(4,4,w/2-8,h-8);
   g.strokeStyle='#dc2033';g.lineWidth=17;
   g.beginPath();g.arc(w/4,h/2,h*.42,0,Math.PI*2);g.stroke();
-  title(g,String(Math.round(PIT_LIMIT*3.6)),w/4,h/2,w*.264,h*.48,'#12171c',false);
+  title(g,String(speed),w/4,h/2,w*.264,h*.48,'#12171c',false);
   title(g,'PIT',w*.75,h*.38,w*.39,h*.49,white,false);
   title(g,'LANE',w*.75,h*.76,w*.35,h*.215,'#2aded0',false);
 }
@@ -82,5 +82,5 @@ export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphal
     for(const offset of [-1,1])box(x-4.1,21.24+offset*.45,2.48,.125,.11,.16,'#ffdd47');
   }
   b.mesh(scene,asphalt);paint.mesh(scene,marking);metal.mesh(scene,solid);
-  signs.mesh(scene,mat(texture(512,256,cones)));
+  signs.mesh(scene,mat(texture(512,256,(g,w,h)=>cones(g,w,h,cfg.speedLimit))));
 }

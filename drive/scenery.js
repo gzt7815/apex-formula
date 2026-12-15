@@ -9,7 +9,7 @@ import { surroundings } from '../src/surroundings.js';
 import { drawSurroundings } from './venue-world.js';
 import { paddock } from './paddock.js';
 import { drawPitLane } from './pit-road.js';
-import { openPit } from '../src/pit-lane.js';
+import { openPit,activeLane } from '../src/pit-lane.js';
 import { landscapeFloor, shoulderLimit } from '../src/terrain.js';
 import { landmarks, livery } from './landmarks.js';
 import { occupied } from '../src/trackside.js';
@@ -301,7 +301,7 @@ export function buildScenery(scene,track,route) {
   const sky=panorama(scene,randomSource(431+track.id.length),track);
   const walls=mat(barrierAtlas()),chunks=[];
   const concrete=mat(pitWall(livery(track.id)),light.options);
-  const pitSide=track.id==='interlagos'?1:-1;
+  const pitSide=activeLane(track).side;
   const apron=track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
   const solid=mat(null),marking=mat(null,light.options);
   const road=mat(asphalt(rng),{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
@@ -352,8 +352,8 @@ export function buildScenery(scene,track,route) {
         const {type}=protection(track,midpoint,side);
         const band=(batch,a,b,h,col,rep=1,h1=h,b1=b)=>batch.quad(loc(q,side*(edge+a),h),
           loc(q,side*(edge+b),h1),loc(r,side*(next+b1),h1),loc(r,side*(next+a),h),col,1,(i+1)/rep,0,i/rep);
-        band(paintwork,-.19,0,.012,white);
         const branch=openPit(track,midpoint,side);
+        if(!branch||branch.fast||i%4<2)band(paintwork,-.19,0,.012,white);
         const kerb=branch && (!branch.fast || branch.boundary<edge+2.4)?null:track.kerbSpec(midpoint,side);
         if(kerb) {
           const width=kerb.width,top=kerb.rise*(1-kerb.rib);
@@ -367,7 +367,7 @@ export function buildScenery(scene,track,route) {
           if(gravel) band(bed,width,width+gravel,.006,'#f4dcb6',2);
           else band(paintwork,width,width+.77,.009,apron);
         }
-        const turf=i%24<12?'#7e9f60':'#849f5a';
+        const turf=track.desert?'#dbbf8d':track.street?'#9b9e99':i%24<12?'#7e9f60':'#849f5a';
         // Follow the crossfall to the end of the apron. A single strip to
         // the gravel would cut through the low side of a banked corner.
         band(terrain,0,2,-.011,turf,4);
@@ -429,13 +429,14 @@ export function buildScenery(scene,track,route) {
               loc(r,side*(v+depth),3.5),loc(q,side*(w+depth),3.5),white,(i+1)/2,1,i/2,0);
           }
         }
-        if(track.line) {
+        const deck=track.bridge&&Math.abs(d-track.bridge[1])<46;
+        if(track.line&&!deck) {
           // Close the subgrade directly below the roadside, where the
           // clearance check prevents it crossing an adjacent stretch.
           const qa=loc(q,side*w,-.06),ra=loc(r,side*v,-.06);
           terrain.quad(qa,ra,[ra[0],floor-.15,ra[2]],[qa[0],floor-.15,qa[2]],'#597540',1,3);
         }
-        if(!branch && !gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
+        if(!deck && !branch && !gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
           // Do not extrude tall skirts through a neighbouring hairpin.
           const bankHeight=d=>track.line?-2:6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
           const near=bankHeight(d),far=bankHeight(d+scale);
@@ -447,7 +448,7 @@ export function buildScenery(scene,track,route) {
             terrain.quad(a,b,nextShoulder>v+.02?loc(r,side*nextShoulder,far):b,
               shoulder>w+.02?loc(q,side*shoulder,near):a,'#758e55',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
-          if(!occupied(track.id,d,side)){
+          if(!occupied(track.id,d,side)&&!track.desert&&!track.street){
             if(rng()<(track.id==='shanghai'?.115:track.id==='silverstone'?.14:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w,light,plan);
             if(track.id==='monza' && rng()<.56) grove(trees,q,side,rng,track,w,light,plan,13);
           }

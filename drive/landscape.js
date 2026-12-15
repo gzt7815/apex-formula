@@ -167,7 +167,7 @@ export function ground(scene,track,Batch,material,plan) {
       const k=i+j*nx,pt=l=>field[k+l].pt;
       const grade=((pt(1)[1]-pt(0)[1])*.46+(pt(nx)[1]-pt(0)[1])*.54)/step;
       const slope=unit(.5-grade*1.35);
-      const color=park?'#537044':mountain?'#8ca052':track.id==='spa'?'#64834a':
+      const color=track.desert?'#ccb382':track.street?'#899489':park?'#537044':mountain?'#8ca052':track.id==='spa'?'#64834a':
         track.id==='silverstone'?'#97a75c':'#8fa962';
       turf.set(plan?.wooded(field[k].x,field[k].y)?'#495e39':color).multiplyScalar(.75+slope*.46+.047*Math.sin(i*.7+j*.11));
       batch.quad(pt(0),pt(1),pt(nx+1),pt(nx),turf,2,2);

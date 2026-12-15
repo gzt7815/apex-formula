@@ -56,7 +56,8 @@ test('六站实际地图与高程共用坐标，建筑和水面不占用主赛�
       count++;
       assert.ok(!plan.blocked(x,y,10)&&!plan.paved(x,y));
     });
-    assert.ok(count>0&&count<16500,id+' vegetation count '+count);
+    if(!track.desert)assert.ok(count>0,id+' mapped vegetation');
+    assert.ok(count>=0&&count<16500,id+' vegetation count '+count);
     counts.push([id,plan.built.length,plan.water.length,plan.woods.length,plan.lines.length,count]);
   }
   console.log('Placed buildings, water, forests, linear features and sampled trees',JSON.stringify(counts));

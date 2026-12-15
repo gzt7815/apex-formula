@@ -126,16 +126,16 @@ export class RaceTraffic {
   }
   // An entry is reserved for one specific passage. Reversing across it,
   // starting behind the timing line or a late call cannot credit a lap.
-  enter(c) {
+  enter(c,manual=false) {
     const delta=c.distance-c.requested-this.layout.entry;
     if(!c.requested||delta<0||c.pit)return false;
-    if(delta>1.5||Math.abs(c.offset)>this.track.halfWidth(c.distance)+.35||
+    if(!manual&&(delta>1.5||Math.abs(c.offset)>this.track.halfWidth(c.distance)+.35)||
         Math.abs(angle(c.heading-c.roadHeading))>.85){
       c.requested=0;
       if(c.player)this.tell('已错过入口，请下一圈重新预约');
       return false;
     }
-    c.pit=new PitStop(this.track,c,c.requested,c.next);
+    c.pit=new PitStop(this.track,c,c.requested,c.next,manual);
     c.requested=0;
     c.side=0;c.lateral=0;
     return true;
@@ -599,6 +599,7 @@ export class RaceTraffic {
     p.braking=s.brake>.04;
     p.x=s.x;p.y=s.y;p.z=road.z;p.d=road.d;p.k=road.k;
     p.wear=tyreWear(s);p.fuel=s.fuel;p.compound=s.compound;
+    if(this.opts.solo)return;
     if(dt>0&&p.distance>old)this.crossed(p,old,dt);
     p.previousDistance=p.distance;
     p.best=game.best;

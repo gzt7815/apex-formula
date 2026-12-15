@@ -6,6 +6,16 @@ The separate [width table](src/widths.js) is derived from the [Technical Univers
 
 ## Plan geometry
 
+The 24 Grands Prix and event lengths follow the [FIA announcement](https://www.fia.com/news/2027-fia-formula-one-world-championship-calendar-announced) and the individual circuits in the [Formula 1 2027 calendar](https://www.formula1.com/en/racing/2027). The complete ordered set of MIT source keys at commit `fda4a2f74728fa033c81ba8d3b628966a4a095d2` is
+
+    bh-2002 sa-2021 au-1953 jp-1962 cn-2004 us-2022 ca-1978 mc-1929
+    pt-2008 gb-1948 at-1969 be-1925 hu-1986 it-1922 es-2026 az-2016
+    tr-2005 sg-2008 us-2012 mx-1962 br-1940 us-2023 qa-2004 ae-2009
+
+Singapore runs in the reverse of the published coordinate order. Monaco, Qatar and Las Vegas have a shifted timing reference. The Madrid, Singapore, Austin and Lusail source polylines use a different nominal length from the 2027 pages. Control distances are scaled before smoothing. See the FIA circuit maps for [Madrid](https://www.fia.com/system/files/decision-document/2026_madrid_event_-_circuit_map_-_madrid_2026.pdf#page=2) and [Lusail](https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf#page=2).
+
+The additional road heights are manually smoothed approximations informed by the terrain tiles. Turn stations, widths, banking, sector marks, grid offsets, pit speeds and buildings are game estimates. Pit approaches are parameterised relative to the racing line, guided where available by mapped raceway ways © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), including 187123422, 1121870473, 120917578, 1017340352, 413000959, 850261588, 157790380, 231417580, 1552567031, 1513267145, 295742111, 100484287, 514836373, 638504647, 1223479152, 1037707300 and 176695253–55. The derived layout data in [pit-lane.js](src/pit-lane.js) is also available under ODbL 1.0. The 12 service positions and lane widths are normalised for playability. These are visual reconstructions, not event engineering diagrams or survey-grade models.
+
 [Tomislav Bacinger · F1 circuits](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2/circuits) · cn-2004, it-1922, at-1969, gb-1948, be-1925, br-1940. The WGS84 arrays in [src/routes.js](src/routes.js) keep the pinned GeoJSON LineStrings in source order. The game reprojects, smooths and scales these coordinates. The ID dates identify the venues, not a historical layout variant.
 
 | Course | Geometry file and blob | Reference for the GP layout |

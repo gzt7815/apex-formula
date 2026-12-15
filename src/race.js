@@ -5,11 +5,12 @@ import {initialGear,roadRPM} from './powertrain.js';
 import {resetSteering} from './steering.js';
 import {angle} from './circuit.js';
 
-// Only race sessions open the divider and run a field. The car, driver aids,
-// feedback, steering, camera rig and lap telemetry stay on DrivingSession.
+// All full circuits use the same pit pilot. Solo sessions keep a single
+// service record without a race start, classification or opponents.
 export class RaceSession extends DrivingSession {
   constructor(mode,track,vehicle,options={}) {
-    const config=raceOptions(track,options);
+    const config=options.solo?{solo:true,laps:Infinity,slot:0,size:1,level:'club',
+      fuel:vehicle.fuel??24,wearScale:1}:raceOptions(track,options);
     track.pitLane=true;
     super(mode,track,{...vehicle,fuel:config.fuel});
     this.config=config;
@@ -22,8 +23,14 @@ export class RaceSession extends DrivingSession {
   formGrid() {
     this.guided=null;
     this.best=null;
-    const field=this.race=this.rivals=new RaceTraffic(this.track,this.line,this.config,this.vehicle);
+    const field=this.paddock=new RaceTraffic(this.track,this.line,this.config,this.vehicle);
     const p=field.player;
+    if(this.config.solo){
+      field.phase='running';
+      field.syncPlayer(this,0);
+      return;
+    }
+    this.race=this.rivals=field;
     this.road.session='race';
     this.distance=p.distance;
     Object.assign(this.state,{x:p.x,y:p.y,heading:p.heading,wearScale:this.config.wearScale});
@@ -32,6 +39,13 @@ export class RaceSession extends DrivingSession {
     field.syncPlayer(this,0);
   }
   recover() {
+    if(this.config.solo){
+      if(!this.guided){
+        super.recover();
+        this.paddock.syncPlayer(this,0);
+      }
+      return;
+    }
     const {race,pose:q,state:s}=this;
     if(race.phase!=='running'||this.guided||race.player.pit)return;
     // Preserve the power unit and wheels. A track reset must not become a
@@ -64,6 +78,7 @@ export class RaceSession extends DrivingSession {
       return r;
     }
     const road=super.sample();
+    if(!this.race)return road;
     road.detection=this.race.detection;road.gapSeconds=this.race.gapSeconds;
     road.trafficSpeed=this.race.safeSpeed;
     return road;
@@ -72,7 +87,7 @@ export class RaceSession extends DrivingSession {
     const {race,guided:stop,state:s}=this;
     if(!stop){
       super.collide();
-      race.resolvePlayer(this);
+      race?.resolvePlayer(this);
       return;
     }
     const q=stop.pose;
@@ -93,7 +108,7 @@ export class RaceSession extends DrivingSession {
     this.invalid=true;
   }
   step(input={}) {
-    const field=this.race,p=field.player,s=this.state;
+    const field=this.paddock,p=field.player,s=this.state;
     if(field.phase==='finished')return;
     if(field.phase==='grid') {
       if(!(input.throttle>.055))return;
@@ -106,7 +121,16 @@ export class RaceSession extends DrivingSession {
       if(field.countdown<3.46)return;
       field.phase='running';field.lights=0;
     }
-    if(field.enter(p)){
+    // A driver can also turn into the marked branch without booking a stop.
+    // Capture before the divider starts and blend from the actual entry pose.
+    const {side,split,limit}=field.layout;
+    const x=this.distance-this.lap*this.track.length;
+    const entering=!p.pit&&!p.requested&&x>split&&x<limit-26&&
+      p.offset*side>this.track.halfWidth(p.distance)+.45&&p.speed>1&&
+      Math.abs(angle(p.heading-p.roadHeading))<.65;
+    if(entering)p.requested=this.lap*this.track.length;
+    if(field.enter(p,entering)){
+      if(this.assisted)this.setLesson('coach');
       this.lastPitYaw=s.heading;
       this.nearWall=false;
       this.impact=null;
@@ -126,6 +150,7 @@ export class RaceSession extends DrivingSession {
       this.guided=null;
       resetSteering(this);
     }
-    field.syncPlayer(this,DT);
+    if(this.config.solo)field.elapsed=this.elapsed;
+    field.syncPlayer(this,this.config.solo?0:DT);
   }
 }

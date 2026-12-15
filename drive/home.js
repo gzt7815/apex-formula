@@ -2,7 +2,7 @@ import * as T from 'three';
 import {mountCar} from './render.js';
 import {apex} from '../model/parts/studio.js';
 import {garage} from '../src/garage.js';
-import {venues,venue} from '../src/venues.js';
+import {venues,venue,rounds,outline} from '../src/venues.js';
 import {FormulaCar} from '../src/vehicle.js';
 import {challengeFor,challenges,groups} from '../src/academy.js';
 import {lessons,lessonNotes} from '../src/instructor.js';
@@ -135,8 +135,8 @@ export function lobby(input,start) {
     depart(requested,venue(requested.venue??track.id),true);
     return;
   }
-  const tracks=venues.map(v=>v.id===track.id?track:venue(v.id));
-  const byId=id=>tracks.find(v=>v.id===id)??track;
+  const tracks=[...rounds,venues[0]];
+  const byId=id=>!id||id===track.id?track:venue(id);
   const meta=t=>venues.find(v=>v.id===t.id);
   home.hidden=false;
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
@@ -144,7 +144,7 @@ export function lobby(input,start) {
   let selection=requested??challenges[0],group=selection.group;
   let page='',parent='drive',previewCar=car;
   const nav=[...$('sections').children];
-  const maps=new Map(tracks.map(t=>[t.id,courseMap(t)]));
+  const maps=new Map(tracks.map(t=>[t.id,courseMap(outline(t))]));
   const race=raceSetup(input,params,()=>track,()=>desk.configured(car,track),maps,meta);
   const headings={race:'人机竞赛',tuning:'车辆调校',drive:'驾驶大厅',school:'驾驶学院',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶模式'};
   const press=(b,value)=>b.setAttribute('aria-pressed',String(value));
@@ -185,8 +185,8 @@ export function lobby(input,start) {
   }
   tracks.forEach(v=>{
     const loc=meta(v);
-    const b=button('tracks','<small>'+loc.place+'</small>'+maps.get(v.id)+'<b>'+v.name+'</b><span>'+(v.length/1000).toFixed(3)+' km　·　'+v.turnCount+' 弯</span>',()=>{
-      track=v;event();back();
+    const b=button('tracks','<small>'+(v.round?'R'+numbered(v.round)+'　':'')+loc.place+'</small>'+maps.get(v.id)+'<b>'+v.name+'</b><span>'+(v.length/1000).toFixed(3)+' km　·　'+v.turnCount+' 弯</span>',()=>{
+      track=byId(v.id);event();back();
     });
     b.title=loc.description;b.dataset.track=v.id;
     b.style.setProperty('--course',loc.theme);
@@ -200,7 +200,7 @@ export function lobby(input,start) {
   });
   function selectChallenge(item){
     selection=item;
-    const layout=byId(item.venue);
+    const layout=tracks.find(t=>t.id===item.venue)??track;
     const aids=drivingAids(profile);
     $('academy-route').innerHTML=maps.get(layout.id);
     $('academy-venue').textContent=layout.name+'  ·  '+(item.tag??'滚动出发');

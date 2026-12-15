@@ -2,6 +2,7 @@ import { Circuit, wrap, angle } from './circuit.js';
 import { routes } from './routes.js';
 import { clamp } from './spec.js';
 import { sectionAt, prepareSections } from './sections.js';
+import { additions, calendar } from './calendar.js';
 
 // Route annotations are approximate source stations, not homologation data.
 // For courses with an origin, measure from the mapped GP control line.
@@ -39,17 +40,40 @@ export const venues=[
       [2124,2289,-1,'07','Laranjinha'],[2299,2412,-1,'08','Infield'],[2412,2594,1,'09','Pinheirinho'],
       [2717,2839,-1,'10','Bico do Pato'],[2889,3127,1,'11','Mergulho'],[3239,3352,1,'12','Junção'],
       [3373,3497,1,'13','Subida dos Boxes'],[3509,3799,1,'14','Subida dos Boxes'],[3986,4169,1,'15','Arquibancadas']],
-    zones:[[0,253],[831,1314],[4192,4309]],sectors:[0,1276,3196]}
+    zones:[[0,253],[831,1314],[4192,4309]],sectors:[0,1276,3196]},
+  ...additions
 ];
+export const rounds=calendar.map((id,i)=>{
+  const item=venues.find(v=>v.id===id);
+  item.round=i+1;
+  return item;
+});
 
-function sampleRoute(config) {
-  const raw=routes[config.source];
+function sourcePoints(config){
+  const raw=config.reverse?routes[config.source].slice().reverse():routes[config.source];
   const [lon,lat]=raw[0], mx=111319*Math.cos(lat*Math.PI/180);
   const pts=raw.map(([x,y])=>({x:(x-lon)*mx,y:(y-lat)*111319,d:0}));
   for(let i=1;i<pts.length;i++) {
     const a=pts[i-1],b=pts[i];
     b.d=a.d+Math.hypot(b.x-a.x,b.y-a.y);
   }
+  return {pts,lon,lat,mx};
+}
+
+// Keep the selection grid light. Only the selected event needs sampled
+// sections, racing geometry and clearance calculations.
+export function outline(config){
+  if(!config.source)return new Circuit();
+  const {pts}=sourcePoints(config),total=pts.at(-1).d;
+  const origin=config.origin??0,shift=config.shift??0;
+  return {length:config.length,at(distance){
+    const d=wrap(distance+origin-shift,config.length)*total/config.length;
+    const j=pts.findIndex(p=>p.d>d),a=pts[j-1],b=pts[j],t=(d-a.d)/(b.d-a.d);
+    return {x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)};
+  }};
+}
+function sampleRoute(config) {
+  const {pts,lon,lat,mx}=sourcePoints(config);
   const total=pts.at(-1).d,n=Math.ceil(config.length/2),step=config.length/n;
   const origin=config.origin??0,shift=config.shift??0;
   let path=Array.from({length:n},(_,i)=>{
@@ -60,7 +84,7 @@ function sampleRoute(config) {
   });
   // Symmetric low pass, then restore arc-length parametrization. A raw
   // GPS polyline has an infinite steering impulse at every vertex.
-  for(let pass=0;pass<9;pass++) path=path.map((_,i)=>{
+  for(let pass=0;pass<(config.id==='monaco'?15:9);pass++) path=path.map((_,i)=>{
     let x=0,y=0;
     for(let j=-4;j<=4;j++){const p=path[(i+j+n)%n];x+=p.x;y+=p.y;}
     return {x:x/9,y:y/9};
@@ -134,6 +158,8 @@ class GrandPrix extends Circuit {
     this.zones=config.zones.map(([a,b])=>[station(a),station(b)]);
     this.sectors=config.sectors.map(station);
     this.sections=prepareSections(config,line,step,station);
+    if(config.bridge)this.bridge=config.bridge.map(measure);
+    if(config.tunnel)this.tunnel=config.tunnel.map(measure);
     this.bends=this.turns=config.turns.map(([a,b,side,label,name],i)=>{
       const start=measure(a),end=measure(b);
       let peak=.001,apex=start;
@@ -175,6 +201,7 @@ class GrandPrix extends Circuit {
   }
   wall(d) {
     let width=super.wall(d);
+    if(this.street)width=Math.min(width,12+Math.max(0,width-12)*.19);
     for(const t of this.turns) if(t.radius<42) {
       const gap=Math.max(0,t.start-d,d-t.end);
       width=Math.min(width,13+gap*.16);

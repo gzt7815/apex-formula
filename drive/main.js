@@ -190,7 +190,7 @@ function instruments(session,input) {
 
 function start(input,config){
   document.title='APEX Formula · '+config.track.name;
-  const session=config.race?new RaceSession(config.mode,config.track,config.car,config.race):
+  const session=!config.challenge&&!config.check?new RaceSession(config.mode,config.track,config.car,config.race??{solo:true}):
     new DrivingSession(config.mode,config.track,config.car,config.challenge);
   const clock=new PhysicsClock(session);
   const {profile}=config;
@@ -588,7 +588,7 @@ function start(input,config){
     }
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
     if(paused){input.arrow(e,$('menu'),menuDefault());return;}
-    if(session.race&&!e.repeat){
+    if(session.paddock&&!e.repeat){
       if(e.code==='KeyI')$('pit-call').click();
       if(e.code==='KeyT')$('pit-cycle').click();
     }
@@ -667,10 +667,10 @@ function start(input,config){
       if(input.active) input.navigate($('menu'),menuDefault(),()=>finished()?$('backHome').focus():pause(false,false));
       return;
     }
-    if(session.race){
+    if(session.paddock){
       // Some browsers first expose the controller on this very press.
       // Accept it on the grid, never arm a pit on a reconnect at speed.
-      const first=driver.fresh&&session.race.phase==='grid'?driver.buttons:0;
+      const first=driver.fresh&&session.race?.phase==='grid'?driver.buttons:0;
       if(input.press(12)||(first&(1<<12)))$('pit-cycle').click();
       if(input.press(13)||(first&(1<<13)))$('pit-call').click();
     }else if(input.press(12)&&!academyDemo?.finished)flipPad();

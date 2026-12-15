@@ -1,0 +1,74 @@
+const origin='https://apex-formula-timing.gongzhentao7815.chatgpt.site';
+export const displayName=input=>String(input??'').normalize('NFKC').trim();
+export const validName=input=>/^[\p{L}\p{N}][\p{L}\p{N} _.-]{0,15}$/u.test(displayName(input));
+export const formatLap=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');
+
+let transient;
+function driverKey(){
+  let key;
+  try{key=localStorage.getItem('apex.timing.key');}catch{}
+  if(/^[a-f0-9]{64}$/.test(key))return key;
+  transient??=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+  try{localStorage.setItem('apex.timing.key',transient);}catch{}
+  return transient;
+}
+export function timingService(track,probe=null){
+  const url=new URL('/v1/'+encodeURIComponent(track),origin);
+  if(probe)url.searchParams.set('probe',probe);
+  async function call(body,offset){
+    const target=new URL(url);
+    if(offset)target.searchParams.set('offset',offset);
+    const response=await fetch(target,{method:body?'POST':'GET',credentials:'omit',
+      referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(11000),
+      body:body?JSON.stringify({...body,key:driverKey()}):undefined,keepalive:!!body});
+    if(!response.ok)throw Error('Timing HTTP '+response.status);
+    return response.json();
+  }
+  return {
+    page:offset=>call(null,offset),
+    start:()=>call({action:'start'}).then(data=>data.ticket),
+    finish:(ticket,name,splits)=>call({action:'finish',ticket,name,ms:splits.at(-1),splits})
+  };
+}
+
+// Sample the actual unwrapped distance on simulation ticks. Record twelve
+// successive passages and close only on the session's own valid finish.
+export function qualify(game,name,notify,service=timingService(game.track.id)){
+  let ticket=null,lap=game.lap,splits=[],attempt=0;
+  function begin(){
+    const id=++attempt;
+    splits=[];
+    ticket=service.start().catch(()=>{
+      if(attempt===id)notify('计时服务未连接 · 本圈无法上传');
+      return null;
+    });
+  }
+  function post(promise,times){
+    promise.then(token=>{
+      if(!token)return notify('本圈未上传 · 计时服务未连接');
+      return service.finish(token,name,times).then(data=>{
+        notify((data.improved?'个人最快 · 已上榜 ':'已完赛 · 榜单最佳 ')+formatLap(data.best));
+      });
+    }).catch(()=>notify('成绩未上传 · 请检查网络或重新跑圈'));
+  }
+  return function update(){
+    if(!game.started||game.lap<lap){
+      if(ticket)attempt++;
+      lap=game.lap;ticket=null;splits=[];
+      return;
+    }
+    if(!ticket)begin();
+    const length=game.track.length;
+    const progress=game.distance/length-lap+1;
+    if(game.lap>lap){
+      if(game.last?.valid&&!game.assisted&&!game.guided&&splits.length===11){
+        const ms=Math.round(game.last.time*1000);
+        notify('上传中 · '+formatLap(ms));
+        post(ticket,[...splits,ms]);
+      }else notify('无效圈 · 下圈重新计时');
+      lap=game.lap;
+      begin();
+    }else if(splits.length<11&&progress*12>=splits.length+1)
+      splits.push(Math.round((game.elapsed-game.lapStart)*1000));
+  };
+}

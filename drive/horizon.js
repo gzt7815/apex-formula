@@ -82,7 +82,7 @@ function skyline(g,w,rng,top,id){
 
 function ranges(g,w,h,track,rng,noise,[rise,relief,trees]) {
   const id=track.id;
-  const city=id==='interlagos'||id==='shanghai';
+  const city=id==='interlagos'||id==='shanghai'||track.street||id==='melbourne'||id==='mexico';
   for(let layer=0;layer<4;layer++){
     const tops=new Float32Array(w+1);
     const scale=[1,.79,.58,.29][layer],base=514-rise*scale+layer*1.5;
@@ -116,7 +116,7 @@ function ranges(g,w,h,track,rng,noise,[rise,relief,trees]) {
 
 export function panorama(scene,rng,track) {
   const sky=texture(4096,1024,(g,w,h)=>{
-    const profile=climate[track.id]??climate.yunling,noise=field(rng);
+    const profile=climate[track.id]??(track.desert?[4,5,0,.018]:track.street?[6,8,3,.045]:[22,12,6,.075]),noise=field(rng);
     const grad=g.createLinearGradient(0,0,0,526);
     grad.addColorStop(0,'#16488f');grad.addColorStop(.51,'#3887d5');
     grad.addColorStop(.77,'#6ba9e5');grad.addColorStop(.945,'#bcdcf2');grad.addColorStop(1,'#ebeff0');

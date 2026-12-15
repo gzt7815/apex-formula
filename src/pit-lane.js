@@ -5,8 +5,9 @@ import { clamp, unit } from './spec.js';
 // 2025 race distance. Negative stations are on the approach to the pits.
 // Entry, limiter, release, merge and intermediate waypoints are estimates
 // from event diagrams, in the local smoothed route frame. See README.
-function layout(laps,start,pole,side,split,limit,release,merge,bends=[]) {
+function layout(laps,start,pole,side,split,limit,release,merge,bends=[],speedLimit=80) {
   return Object.freeze({laps,start,pole,side,split,limit,release,merge,
+    speedLimit,
     entry:split-96,exit:merge+42,wallStart:limit-5,wallEnd:merge-68,
     bends:[[release,16.6],...bends,[merge-68,16.6]]});
 }
@@ -17,7 +18,25 @@ export const raceVenues=Object.freeze({
   spielberg:layout(71,128,1,-1,-451,-147,203,503,[[280,15.3],[340,14.9]]),
   spa:layout(44,124,-1,-1,-205,-114,223,562,[[307,15.4],[368,9.87],[426,9.87],[483,15.4]]),
   silverstone:layout(52,134,1,-1,-370,-130,228,355),
-  interlagos:layout(71,60,-1,1,-439,-158,201,904,[[341,14.9],[427,15.5],[497,20.5],[708,17.4]])
+  interlagos:layout(71,60,-1,1,-439,-158,201,904,[[341,14.9],[427,15.5],[497,20.5],[708,17.4]]),
+  bahrain:layout(57,246,1,-1,-366,-212,202,406,[[272,15.2],[314,14.6]]),
+  jeddah:layout(50,131,-1,1,-359,-151,205,525,[[310,15.4],[375,15],[434,14.4]]),
+  melbourne:layout(58,110,1,-1,-385,-165,174,305,[],60),
+  suzuka:layout(53,100,1,-1,-515,-295,156,382,[[245,14.7]]),
+  miami:layout(57,46,1,-1,-458,-230,166,348,[[210,15.5],[253,13.1]]),
+  montreal:layout(70,0,-1,1,-271,-108,198,594,[[326,16.2],[408,17.8],[462,16.7]]),
+  monaco:layout(78,0,1,-1,-308,-114,153,287,[[186,14.5],[206,13.8]],60),
+  portimao:layout(66,0,1,-1,-548,-270,159,318,[[221,15.6]]),
+  hungary:layout(70,40,1,-1,-710,-231,178,334,[[239,15.1]]),
+  madrid:layout(57,70,-1,-1,-513,-228,185,472,[[264,17.7],[357,21.6]]),
+  baku:layout(51,104,-1,1,-460,-193,155,302,[[193,15.8],[224,15.1]]),
+  istanbul:layout(58,19,-1,1,-556,-220,192,448,[[240,16.7],[284,15.3],[331,17.8]]),
+  singapore:layout(62,80,-1,1,-465,-180,185,392,[[246,15.8],[301,13.7]],60),
+  austin:layout(56,323,-1,1,-688,-240,165,316,[[210,15.2]]),
+  mexico:layout(71,230,1,-1,-303,-132,236,506,[[300,15.2],[376,14.7]]),
+  vegas:layout(50,49,-1,1,-253,-111,158,292,[[194,15.2]]),
+  lusail:layout(57,0,1,-1,-771,-255,241,486,[[345,15.2]]),
+  abudhabi:layout(58,115,-1,-1,-405,-151,170,724,[[252,18.6],[313,18],[430,17.3],[520,21],[606,15]])
 });
 
 export const PIT_LIMIT=80/3.6;
@@ -42,7 +61,8 @@ export function pitPath(track,x,box=null,initial=0) {
   const cfg=activeLane(track),{entry,split,limit,release,merge,exit,side,bends}=cfg;
   const edge=track.halfWidth(x),apron=edge-1.85;
   let y=16.6;
-  if(x<split)y=blend(x,entry,split,initial*side,apron);
+  if(typeof initial==='object'&&x<limit)y=blend(x,initial.x,limit,initial.y*side,16.6);
+  else if(x<split)y=blend(x,entry,split,initial*side,apron);
   else if(x<limit)y=blend(x,split,limit,apron,16.6);
   else if(x>merge)y=blend(x,merge,exit,apron,edge*.48);
   else if(x>cfg.wallEnd)y=blend(x,cfg.wallEnd,merge,16.6,apron);
@@ -52,8 +72,30 @@ export function pitPath(track,x,box=null,initial=0) {
       if(x<=d){const [prev,k]=bends[j-1];y=blend(x,prev,d,k,h);break;}
     }
   }
+  if(track.season){
+    // A tight inside wall must never make the road fold back on itself.
+    // Limit the offset on the approach as well as at the apex.
+    y=Math.min(y,insideLimit(track,x,side));
+  }
   if(box!=null)y+=4.63*ease(1-Math.abs(x-box)/23);
   return side*y;
+}
+
+const limits=new WeakMap();
+function insideLimit(track,x,side){
+  let caps=limits.get(track);
+  const {entry,exit}=activeLane(track);
+  if(!caps){
+    caps=Array.from({length:exit-entry+3},(_,i)=>{
+      const p=track.at(entry+i-1);
+      return Math.min(25,.8/Math.max(.001,p.k*side));
+    });
+    for(let i=1;i<caps.length;i++)caps[i]=Math.min(caps[i],caps[i-1]+.12);
+    for(let i=caps.length-2;i>=0;i--)caps[i]=Math.min(caps[i],caps[i+1]+.12);
+    limits.set(track,caps);
+  }
+  const u=clamp(x-entry+1,0,caps.length-1.001),j=Math.floor(u);
+  return caps[j]+(caps[j+1]-caps[j])*(u-j);
 }
 
 export function pitPose(track,x,box=null,initial=0) {
@@ -74,7 +116,7 @@ export function pitStrip(track,x) {
   // The smoothed inside of La Source has only 11.9 m of radius.
   // Taper the wall, shoulder and lane together, keeping every edge outside
   // the local centre of curvature (otherwise the strip turns inside out).
-  const boundary=clamp(centre-2.04,track.id==='spa' && x>310 && x<486?7.82:12,12.4);
+  const boundary=clamp(centre-2.04,track.season||track.id==='spa' && x>310 && x<486?7.82:12,12.4);
   const apron=centre+1.82+.55*ease((centre-10)/3)+6.7*garage;
   return {centre,fast,boundary,apron};
 }

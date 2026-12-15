@@ -8,6 +8,7 @@
     "test": "npm run test:physics && npm run test:browser",
     "test:browser": "npm run test:model && npm run test:driving && npm run test:academy && npm run test:graphics && npm run test:race",
     "test:graphics": "node tests/graphics.mjs",
+    "test:timing": "node tests/timing.mjs",
     "test:race": "node --import ./tests/live.mjs tests/race-run.mjs && node tests/race-browser.mjs",
     "test:physics": "node --import ./tests/live.mjs --test tests/*.test.js",
     "test:model": "node tests/browser.mjs && node tests/viewer.mjs && node tests/performance.mjs",

@@ -202,6 +202,7 @@ export class Circuit {
   // approximations. A strip and the main run-off can have different surfaces.
   runoff(distance,side) {
     if(!this.line) return {start:GRAVEL,material:'gravel'};
+    if(this.street)return {start:this.halfWidth(distance)+1.5,material:'asphalt'};
     const step=this.length/Math.ceil(this.length/2);
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
     // The enlarged tarmac on the left of Raidillon has painted stripes.

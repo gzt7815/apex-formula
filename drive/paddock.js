@@ -2,7 +2,7 @@ import * as T from 'three';
 import {texture,title,apex} from '../model/parts/studio.js';
 import {gantry,livery} from './landmarks.js';
 import {seated} from './landscape.js';
-import {starterPosition,gridSlot} from '../src/pit-lane.js';
+import {starterPosition,gridSlot,activeLane} from '../src/pit-lane.js';
 
 const ink='#182332',white='#f4f5ef',metal='#afbcc7';
 
@@ -94,7 +94,7 @@ function block(batch,grid,x,y,z,l,w,h,color) {
 
 export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc) {
   const b=new Batch(),ad=new Batch(),tiles=new Batch();
-  const accent=livery(track.id),flip=track.id==='interlagos'?-1:1;
+  const accent=livery(track.id),flip=-activeLane(track).side;
   const stations=new Map();
   const road=x=>{
     let q=stations.get(x);

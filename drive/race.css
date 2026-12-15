@@ -91,6 +91,15 @@
 
 /* Two lines of live timing. No tower over the horizon while driving. */
 #race-overlay{position:absolute;inset:0;pointer-events:none}
+#hud[data-solo] #race-pits{bottom:auto;top:calc(var(--safe-top,12px) + 59px);right:var(--edge,14px);min-width:0;padding:5px;gap:3px}
+#hud[data-solo] #pit-state{display:none}
+#hud[data-solo] #pit-actions{display:flex}
+#hud[data-solo] #pit-actions button{padding-inline:10px;min-height:32px;min-width:60px;width:auto}
+#hud[data-solo] #race-overlay[data-pitting] #pit-actions{display:none}
+#hud[data-solo][data-touch] #race-pits{right:var(--right,10px);top:calc(var(--safe-top,8px) + 48px)}
+#hud[data-solo][data-touch] #pit-actions button{font-size:12px;min-height:39px}
+#hud[data-solo] #race-overlay:not([data-pitting]) #race-pits:has(#pit-call[aria-pressed=false]):not(:hover,:focus-within) #pit-cycle{display:none}
+#hud[data-solo] #pit-radio{max-width:168px}
 #hud:not([data-race]) #race-rank{display:none}
 #race-rank{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 12px 5px;font-weight:600;font-size:12px;background:#8ca6bc13;color:#cddbe9;white-space:nowrap}
 #race-position{font:700 17px Raj,system-ui;color:#fff}

@@ -48,14 +48,17 @@ export function standings(session,stamp) {
 }
 
 export function raceHUD(session,input) {
-  if(!session.race)return null;
+  if(!session.paddock)return null;
+  const solo=!session.race;
   const root=$('race-overlay'),lamps=[...$('race-lights').querySelectorAll('i')];
   const [left,right]=$('race-radar').children;
-  $('hud').setAttribute('data-race','');
-  $('menu').setAttribute('data-competition','');
-  $('road').dataset.rivals=String(session.race.cars.length);
+  if(!solo){
+    $('hud').setAttribute('data-race','');
+    $('menu').setAttribute('data-competition','');
+    $('road').dataset.rivals=String(session.race.cars.length);
+  }else $('hud').setAttribute('data-solo','');
   root.hidden=false;
-  const dots=session.race.cars.map(c=>{
+  const dots=session.paddock.cars.map(c=>{
     const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
     dot.setAttribute('r',Math.round(Math.max(20,session.track.length/184)));
     dot.setAttribute('fill',c.color);
@@ -65,17 +68,17 @@ export function raceHUD(session,input) {
     return dot;
   });
   function update(){
-    const r=session.race,p=r.player,stop=p.pit,rank=p.order;
+    const r=session.paddock,p=r.player,stop=p.pit,rank=p.order;
     const grid=r.phase==='grid',lights=r.phase==='lights',start=grid||lights;
     const pad=input.active,touch=input.touch;
     if(root.dataset.phase!==r.phase)root.dataset.phase=r.phase;
     root.toggleAttribute('data-pitting',!!stop);
     $('hud').toggleAttribute('data-inlane',!!stop);
-    $('gearbox').disabled=!!stop;
+    $('gearbox').disabled=!!stop||session.lesson==='demo';
     $('recover').disabled=!!stop||r.phase!=='running';
     $('pit-call').disabled=!!stop||(!p.requested&&!r.nextStop(p))||r.phase==='finished';
     $('pit-cycle').disabled=$('pit-call').disabled;
-    $('prompt').hidden=true;
+    if(!solo)$('prompt').hidden=true;
     if(start||stop)$('call').hidden=true;
     const other=r.order[rank-2];
     put('race-position','P'+rank+' / '+r.opts.size);
@@ -116,8 +119,8 @@ export function raceHUD(session,input) {
       const phase=stop.phase;
       note=phase==='entry'?'自动进站 · 正在减速':
         phase==='service'?(stop.fitted?'已换'+compoundLabel[p.compound]:'换'+compoundLabel[stop.compound])+' · '+Math.max(0,changeSeconds-stop.wait).toFixed(1)+' s':
-        phase==='lane'?'限速 80 · 距车位 '+Math.max(0,Math.ceil(stop.box-stop.x))+' m':
-        phase==='out'?'出站 · 限速 80':'准备接管 · '+Math.ceil(stop.cfg.exit-stop.x)+' m';
+        phase==='lane'?'限速 '+stop.cfg.speedLimit+' · 距车位 '+Math.max(0,Math.ceil(stop.box-stop.x))+' m':
+        phase==='out'?'出站 · 限速 '+stop.cfg.speedLimit:'准备接管 · '+Math.ceil(stop.cfg.exit-stop.x)+' m';
     }else if(r.alert?.until>r.elapsed)note=r.alert.text;
     else if(r.blue&&!p.requested)note='蓝旗 · 后方快车接近';
     else if(session.state.aids.traffic&&!p.requested)note='跟车辅助 · 前车减速';
@@ -130,7 +133,7 @@ export function raceHUD(session,input) {
     $('pit-radio').hidden=!note;
     put('pit-radio',note);
   }
-  $('pit-call').onclick=()=>{session.race.request();update();};
-  $('pit-cycle').onclick=()=>{session.race.tyre();update();};
+  $('pit-call').onclick=()=>{session.paddock.request();update();};
+  $('pit-cycle').onclick=()=>{session.paddock.tyre();update();};
   return update;
 }

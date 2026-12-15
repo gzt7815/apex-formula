@@ -33,13 +33,13 @@ export function protection(track,d,side) {
     if(side===t.side) continue;
     const gap=Math.max(0,t.start-d,d-t.end);
     if(gap>135) continue;
-    const high=heavy[track.id]?.includes(t.label);
+    const high=heavy[track.id]?.includes(t.label)??(t.radius<42||t.id===1);
     // Spielberg T4 has a wide bed but uses a deep tyre bundle.
     const tyreBed=track.id==='spielberg' && t.label==='04';
     if(gap<=36 && type!=='blocks') type=high && !tyreBed?'blocks':'tyres';
     // Ease the widening so a car running along the edge never hits a step.
     const f=clamp((135-gap)/120,0,1);
-    extra=Math.max(extra,(high?18:9)*f*f*(3-2*f));
+    extra=Math.max(extra,(high?18:9)*(track.street?.16:1)*f*f*(3-2*f));
   }
   // The Shanghai event notes also locate a tyre barrier on the inside
   // (driver's left) at T7, separate from the outside run-off.
