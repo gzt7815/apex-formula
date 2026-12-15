@@ -269,9 +269,10 @@ function crewKit(scene){
   function releaseLight(m,side){
     // Visible to the driver. All four nuts have to be secured, both
     // jacks removed AND a gap in traffic granted by the pit controller.
-    const x=4.27,h=2.03,z=-side*2.722;
+    // Keep the lower row above the halo at the driver's seated eye height.
+    const x=4.27,h=2.49,z=-side*2.722;
     rod(dark,[x,.05,z],[x,h,z],.097);
-    rod(steel,[x,1.42,z],[x,h,z*.61],.05);
+    rod(steel,[x,h-.63,z],[x,h,z*.61],.05);
     rod(dark,[x,h,z],[x,h,0],.085);
     rod(steel,[x,h,0],[x,h-.28,0],.063);
     shape(box,carbon,x,h-.34,0,.17,.341,.792);

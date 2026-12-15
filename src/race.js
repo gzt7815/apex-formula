@@ -96,7 +96,7 @@ export class RaceSession extends DrivingSession {
     const rate=angle(q.heading-this.lastPitYaw)/DT;
     this.lastPitYaw=q.heading;
     Object.assign(s,{x:q.x,y:q.y,heading:q.heading,u:stop.speed,v:0,speed:stop.speed,
-      yawRate:clamp(rate,-2,2),sideslip:0,drs:false,drsOpening:0,drsTicket:false});
+      yawRate:clamp(rate,-2,2),sideslip:0,steerAngle:stop.steer,drs:false,drsOpening:0,drsTicket:false});
     s.gear=initialGear(s.speed);
     s.rpm=Math.max(3500,roadRPM(s.gear,s.speed));
     for(const w of s.wheels){

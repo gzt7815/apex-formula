@@ -16,7 +16,9 @@ export function checkPitMeshes(path){
       }
   }
   let last;
-  for(const [d,x,y,z,nx,nz] of path){
+  for(const point of path){
+    if(!point){last=null;continue;}
+    const [d,x,y,z,nx,nz]=point;
     const row=[];
     for(const side of [-.93,0,.93]){
       const a=x+side*nx,b=z+side*nz,q=last?.[row.length];

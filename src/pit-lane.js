@@ -91,7 +91,13 @@ export function pitPath(track,x,box=null,initial=0) {
     // Limit the offset on the approach as well as at the apex.
     y=Math.min(y,insideLimit(track,x,cross<0?-side:side));
   }
-  if(box!=null)y+=4.63*ease(1-Math.abs(x-box)/23);
+  if(box!=null){
+    // Roll the last 2.6 metres straight along the marks. Both slope and
+    // curvature of the lateral movement go to zero before the jacks engage.
+    // A cubic with a single peak would still be countersteering at rest.
+    const t=unit((26.1-Math.abs(x-box))/23.5);
+    y+=4.63*t*t*t*(10+t*(6*t-15));
+  }
   return side*cross*y;
 }
 

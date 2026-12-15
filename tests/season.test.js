@@ -104,9 +104,16 @@ test('全赛历都能主动驶入维修通道，不预约也能完成换胎与�
     const next=p.next;
     g.step({throttle:.5});
     assert.ok(g.guided,v.id);
-    let tunnel=false;
+    let tunnel=false,aligned=false,stationary=0;
     for(let tick=0;tick<240*135&&g.guided;tick++){
       g.step({throttle:.5});
+      const stop=g.guided;
+      if(stop&&!stop.departed&&Math.abs(stop.x-stop.box)<.95){
+        assert.ok(g.state.steerAngle===0&&g.state.wheels.every(w=>w.steer===0),
+          v.id+' steering not straight at the jack');
+        if(stop.inBox)stationary++;
+        else if(stop.speed>1)aligned=true;
+      }
       if(v.id==='abudhabi'&&g.guided?.pose.depth>6&&Math.abs(g.pose.offset)<.5){
         const frame=displayPose(g,.003);
         assert.ok(track.at(g.pose.d).z-frame.pose.z>6);
@@ -114,6 +121,7 @@ test('全赛历都能主动驶入维修通道，不预约也能完成换胎与�
         tunnel=true;
       }
     }
+    assert.ok(aligned&&stationary>=645,v.id+' final roll and stationary service');
     assert.equal(tunnel,v.id==='abudhabi');
     const info=JSON.stringify({id:v.id,lap:g.lap,d:g.distance,pit:!!g.guided,stops:p.stops,hits:g.hits});
     assert.ok(!g.guided&&p.stops===1&&g.state.compound===next&&g.lap===2&&!g.hits,info);

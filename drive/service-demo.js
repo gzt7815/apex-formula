@@ -187,6 +187,7 @@ export function serviceDemo(config,track,car){
       stop.advance(DT);
       const s=vehicle.state;
       s.speed=stop.speed;
+      s.steerAngle=stop.steer;
       if(stop.changed)vehicle.changeTires({compound:stop.compound,tireTemp:78});
       for(const wheel of s.wheels){
         wheel.omega=s.speed/CAR.radius;

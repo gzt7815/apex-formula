@@ -17,6 +17,11 @@ for(const {id,name} of venues)test(name+' · 发车线、维修通道与独立�
     const x=pitBox(i),at=pitPose(track,x,x),lane=pitStrip(track,x);
     assert.ok(lane.fast&&Math.abs(at.offset)+1.1<lane.apron);
     assert.ok(Math.abs(at.offset)-lane.centre>4.5);
+    for(const dx of [-2,-1,0,1,2]){
+      const approach=pitPose(track,x+dx,x),through=pitPose(track,x+dx);
+      assert.ok(Math.abs(Math.abs(approach.offset-through.offset)-4.63)<1e-6,id+' straight into box '+i);
+      assert.ok(Math.abs(approach.heading-through.heading)<1e-6,id+' parallel to box '+i);
+    }
     assert.ok(x>cfg.limit+24&&x<cfg.release-24);
     assert.equal(track.material(x,at.offset),'asphalt');
   }

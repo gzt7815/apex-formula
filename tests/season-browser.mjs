@@ -5,7 +5,7 @@ import {checkPitMeshes} from './pit-mesh.mjs';
 
 // Use only the modules verified against the deployed commit by live.mjs.
 const {rounds,venue}=await import('../src/venues.js');
-const {activeLane,pitBox,pitPose}=await import('../src/pit-lane.js');
+const {activeLane,pitBox,pitPose,MAX_GRID}=await import('../src/pit-lane.js');
 assert.equal(rounds.length,24);
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--enable-unsafe-swiftshader']});
 const failures=[];
@@ -61,9 +61,15 @@ try{
       assert.equal(counts.invalid,0,'finite mesh and camera data');
       const track=venue(id),cfg=activeLane(track),path=[];
       track.pitLane=true;
-      for(let d=cfg.entry;d<=cfg.exit;d++){
-        const p=pitPose(track,d,pitBox(0));
-        path.push([d,p.x,p.z,-p.y,-Math.sin(p.heading),-Math.cos(p.heading)]);
+      // The approach and merge are shared. Inspect every distinct pull-in
+      // and pull-out, plus the straight fast lane used by passing cars.
+      for(let i=-1;i<MAX_GRID;i++){
+        const box=i<0?null:pitBox(i);
+        if(path.length)path.push(null);
+        for(let d=i<0?cfg.entry:box-28;d<=(i<0?cfg.exit:box+28);d++){
+          const p=pitPose(track,d,box);
+          path.push([d,p.x,p.z,-p.y,-Math.sin(p.heading),-Math.cos(p.heading)]);
+        }
       }
       const clearance=await page.evaluate(checkPitMeshes,path);
       console.log('Pit mesh',id,JSON.stringify(clearance));

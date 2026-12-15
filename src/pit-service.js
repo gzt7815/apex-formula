@@ -103,7 +103,12 @@ export class PitStop {
       this.speed=0;
       this.phase='service';
     }
-    this.steer=approach(this.steer,this.inBox?0:clamp(Math.atan(CAR.wheelbase*b.k),-.48,.48),dt*2.5);
+    // Blend the 1 m curvature samples and centre both hubs for the crew,
+    // even when the main straight has a slight bend at the garage.
+    const k=a.k+(b.k-a.k)*(f-i);
+    const u=clamp((Math.abs(this.x-this.box)-1.6)/2.4,0,1);
+    const targetAngle=clamp(Math.atan(CAR.wheelbase*k),-.48,.48)*u*u*(3-2*u);
+    this.steer=approach(this.steer,targetAngle,dt*2.5);
     this.pose=pitPose(this.track,this.x,this.box,this.initial);
     this.done=this.x>=exit;
   }

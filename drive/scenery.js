@@ -348,6 +348,7 @@ export function buildScenery(scene,track,route) {
     g.fillStyle=white;g.fillRect(5,5,w-10,h-10);
     title(g,String(n),w/2,h/2,w*.81,h*.66,ink,false);
   }))]);
+  const brackets=new Batch();
   for(const [n,material] of numbers) {
     const batch=new Batch();
     for(const b of track.turns) {
@@ -357,9 +358,21 @@ export function buildScenery(scene,track,route) {
       const mounted=rail<(q.edge??HALF)+3.7;
       const y=-b.side*(mounted?rail+.27:(q.edge??HALF)+2.6),z=mounted?1.33:.04;
       batch.quad(loc(q,y+1.05,z),loc(q,y-1.05,z),loc(q,y-1.05,z+1.18),loc(q,y+1.05,z+1.18),white);
+      if(mounted){
+        // Clamp the upright to the outside of the rail. The board itself
+        // stays visible above it, with a solid back in the mirrors.
+        const post=-b.side*(rail+.18);
+        brackets.quad(loc(q,post-.054,.32,.05),loc(q,post+.054,.32,.05),
+          loc(q,post+.054,z+.56,.05),loc(q,post-.054,z+.56,.05),'#647180');
+        brackets.quad(loc(q,post,.32,.05),loc(q,post,.32,.15),
+          loc(q,post,z+.56,.15),loc(q,post,z+.56,.05),'#424954');
+        brackets.quad(loc(q,y+1.05,z,.075),loc(q,y-1.05,z,.075),
+          loc(q,y-1.05,z+1.18,.075),loc(q,y+1.05,z+1.18,.075),'#657181');
+      }
     }
     batch.mesh(scene,material);
   }
+  brackets.mesh(scene,solid);
   const steps=Math.ceil(track.length/2), scale=track.length/steps;
   for(let k=0;k<steps;k+=110) {
     const barrier=new Batch(),panels=[];
