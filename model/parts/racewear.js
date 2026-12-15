@@ -23,70 +23,58 @@ function cloth(fill){
   map.anisotropy=4;
   return material(0xffffff,.89,0,{map});
 }
+// Stretch fabric, a tightly ribbed gauntlet and a short contrast insert
+// along the outside of the arm. Keep wrist and palm the same base colour.
 function raceSuit(color){
   return cloth((g,w,h)=>{
-    g.fillStyle=black;g.fillRect(0,0,w,h);
-    g.fillStyle=paint(color);g.fillRect(0,141,w,h-141);
-    g.fillStyle=white;g.fillRect(0,122,w,7);
-    g.fillStyle='#363f50';g.fillRect(0,61,w,49);
-    g.fillStyle='#111722';g.fillRect(0,69,w,35);
-    g.fillStyle=paint(color);g.fillRect(0,17,w,8);
-    for(const y of [12,54,115,149])stitch(g,[[0,y],[w,y]],1.8);
-    for(const x of [64,320]){
-      g.fillStyle=white;
-      for(let j=0;j<3;j++){
-        const px=x+42+17*j;
-        g.beginPath();g.moveTo(px,95);g.lineTo(px+10,76);
-        g.lineTo(px+19,76);g.lineTo(px+9,95);g.fill();
-      }
-      g.save();g.translate(x,150);
-      g.fillStyle='#171e29';g.beginPath();g.moveTo(-36,0);
-      g.lineTo(45,0);g.lineTo(16,263);g.lineTo(-24,320);g.fill();
-      stitch(g,[[52,1],[24,268],[-21,327]],2,black);
-      g.fillStyle=white;
-      for(let i=0;i<3;i++)g.fillRect(-17,44+i*13,36,5);
-      g.restore();
+    g.fillStyle='#252b35';g.fillRect(0,0,w,h);
+    g.fillStyle=paint(color);g.fillRect(0,217,w,h-217);
+    for(const start of [0,256]){
+      g.fillStyle='#1f2631';
+      g.beginPath();g.moveTo(start,209);g.lineTo(start+192,209);
+      g.lineTo(start+113,306);g.lineTo(start+85,512);g.lineTo(start,512);g.fill();
+      stitch(g,[[start+196,215],[start+119,311],[start+91,h]],2,'#10141a');
+      g.fillStyle=white;g.fillRect(start+22,260,79,4);
     }
+    g.fillStyle='#10151e';g.fillRect(0,0,w,229);
+    for(let y=32;y<208;y+=4){
+      g.fillStyle='#8092a625';g.fillRect(0,y,w,1.2);
+    }
+    for(const y of [65,127,214]){
+      g.fillStyle='#38424e';g.fillRect(0,y-3,w,6);
+      stitch(g,[[0,y],[w,y]],1.3);
+    }
+    g.fillStyle=paint(color);g.fillRect(0,196,w,10);
+    g.fillStyle=white;g.fillRect(0,183,w,3);
+    apex(g,256,159,91,20,white);
     const shadow=g.createLinearGradient(0,0,0,h);
-    shadow.addColorStop(0,'#00000048');shadow.addColorStop(.18,'#00000000');
-    shadow.addColorStop(.57,'#00000000');shadow.addColorStop(1,'#020813cc');
+    shadow.addColorStop(0,'#0a10182a');shadow.addColorStop(.30,'#00000000');
+    shadow.addColorStop(.72,'#080e1655');shadow.addColorStop(1,'#02060cd0');
     g.fillStyle=shadow;g.fillRect(0,0,w,h);
   });
 }
 function backhand(color){
   return cloth((g,w,h)=>{
-    g.fillStyle=black;g.fillRect(0,0,w,h);
-    const side=[[118,96],[199,46],[298,49],[379,101],[358,261],[306,387],[182,351],[133,260]];
-    g.beginPath();g.moveTo(...side[0]);for(const pt of side.slice(1))g.lineTo(...pt);
-    g.closePath();g.fillStyle=paint(color);g.fill();
-    g.lineWidth=4;g.strokeStyle=white;g.stroke();
-    stitch(g,[...side,side[0]],1.9,black);
-    for(let j=0;j<4;j++){
-      const x=160+j*54;
-      const y=86+Math.abs(1.5-j)*14;
-      const relief=g.createLinearGradient(x,y,x+36,y+47);
-      relief.addColorStop(0,'#586471');relief.addColorStop(.17,'#2f3844');
-      relief.addColorStop(1,'#0c1119');
-      g.fillStyle=relief;
-      g.beginPath();g.roundRect(x,86+Math.abs(1.5-j)*14,40,61,12);g.fill();
+    g.fillStyle='#171e28';g.fillRect(0,0,w,h);
+    const patch=new Path2D('M133 374 Q129 295 163 171 L191 98 Q253 55 321 99 L370 206 Q391 291 370 383 Q258 423 133 374Z');
+    g.fillStyle='#343d48';g.fill(patch);
+    g.strokeStyle='#111820';g.lineWidth=7;g.stroke(patch);
+    g.setLineDash([5,4]);g.strokeStyle='#9ca5ad';g.lineWidth=1.8;g.stroke(patch);g.setLineDash([]);
+    for(const s of [-1,1]){
+      g.save();g.translate(256,0);g.scale(s,1);
+      g.fillStyle=paint(color);
+      g.fill(new Path2D('M106 332L87 299 63 119 106 169 121 273Z'));
+      g.fillStyle='#cdd8dc';
+      g.fill(new Path2D('M96 155L80 144 81 184 115 217Z'));
       for(let k=0;k<3;k++){
-        g.fillStyle='#060a11';g.fillRect(x+5,y+15+k*12,30,5);
-        g.fillStyle='#c5d2e274';g.fillRect(x+5,y+20+k*12,30,2);
+        g.fillStyle='#151c26';g.fillRect(70,236+k*12,43,6);
       }
-      stitch(g,[[x-5,y-7],[x-5,y+65],[x+39,y+67]],1.5,white);
+      g.restore();
     }
-    g.fillStyle=black;
-    g.beginPath();g.roundRect(212,188,88,72,15);g.fill();
-    g.fillStyle=white;g.fill(new Path2D('M226 246L254 202H274L282 246H267L262 217L244 246Z'));
-    g.fillStyle=paint(color);g.fillRect(251,236,10,5);
-    for(let j=0;j<4;j++){
-      g.beginPath();g.moveTo(174+3*j,260+j*8);
-      g.lineTo(218,282+j*8);g.lineTo(293,282+j*8);g.lineTo(337-3*j,260+j*8);
-      g.strokeStyle=j===3?white:'#121b28';g.lineWidth=4;g.stroke();
-    }
-    stitch(g,[[184,295],[256,320],[321,295]],2,white);
-    g.fillStyle='#242c38';g.fillRect(0,420,w,57);
-    stitch(g,[[0,429],[w,429]]);stitch(g,[[0,465],[w,465]]);
+    apex(g,256,278,125,37,'#f0f1ef');
+    g.fillStyle=paint(color);g.fillRect(219,312,74,5);
+    stitch(g,[[153,355],[245,372],[348,353]],2,'#919ba4');
+    for(let j=0;j<3;j++)stitch(g,[[203,103+20*j],[258,93+20*j],[310,106+20*j]],3,'#131922');
   });
 }
 
@@ -102,85 +90,150 @@ function section(o,mat,length,around,fn,side=1){
   return skin;
 }
 
-function fingers(o,side,top,pad,ink,thumbPanel){
+// The wrist, heel of the hand and index knuckle live in wheel coordinates.
+// A glove closes around a vertical grip with four fingers behind it and the
+// opposable thumb resting across its inner edge, below the top switch.
+export const wristSocket=side=>new T.Vector3(-.078,-.046,side*.154);
+function fingers(o,side,top,pad,ink,thumbPanel,seam){
   const hand=(x,y,z)=>[x,y,z*side];
   const profile=spline([
-    [-.058,-.032,.142,.003,.006],[-.052,-.036,.142,.017,.022],
-    [-.032,-.041,.143,.025,.031],[.001,-.039,.144,.025,.033],
-    [.024,-.033,.145,.025,.031],[.042,-.027,.144,.021,.025],
-    [.054,-.021,.142,.012,.016],[.057,-.018,.14,.001,.004]
+    // position, longitudinal centre, height, lateral centre, palm thickness, breadth
+    [0,-.092,-.065,.154,.006,.009],
+    [.12,-.078,-.046,.154,.026,.034],
+    [.26,-.064,-.033,.154,.027,.035],
+    [.5,-.044,-.011,.154,.027,.036],
+    [.74,-.032,.017,.152,.023,.034],
+    [.88,-.023,.035,.15,.018,.028],
+    [.96,-.018,.044,.149,.012,.02],
+    [1,-.014,.048,.148,.002,.004]
   ]);
-  section(o,top,22,24,(u,v)=>{
-    const y=mix(-.058,.057,u),a=(v-.5)*tau;
-    const [x,z,rx,rz]=profile(y);
-    return hand(x-rx*Math.cos(a),y,z+rz*Math.sin(a));
-  },side);
-  // Articulated knuckle protection wraps the grip. A narrow raised welt
-  // separates the colour panels from the reinforced palm at close range.
-  for(const z of [-1,1]){
-    const welt=Array.from({length:14},(_,i)=>{
-      const y=mix(-.036,.041,i/13),[x,c,rx,rz]=profile(y);
-      return hand(x-rx*.68,y,c+rz*z*.747);
-    });
-    path(o,ink,welt,.0012,1,7);
+  const contour=(u,a,lift=0)=>{
+    const [x,y,z,rx,rz]=profile(u),c=Math.cos(a),s=Math.sin(a);
+    const ridge=.0009*Math.sin(10*Math.PI*u+1.6*s)*Math.pow(Math.sin(Math.PI*u),2);
+    const tilt=.56-.36*u;
+    const r=(rx+ridge+lift)*c;
+    return hand(x-Math.cos(tilt)*r,y+Math.sin(tilt)*r,z+(rz+lift)*s);
+  };
+  section(o,top,34,34,(u,v)=>contour(u,(v-.5)*tau),side);
+  for(const s of S){
+    const edge=Array.from({length:19},(_,i)=>contour(.13+.80*i/18,s*(1.06+.15*Math.sin(i*.2)),.0002));
+    path(o,ink,edge,.0011,1,6);
   }
   for(let i=0;i<4;i++){
-    const y=.038-i*.024,r=.0121-i*.00032;
-    const bent=[[-.036,y,.158],[-.019,y+.001,.168],[.007,y,.164],
-      [.022,y-.002,.149],[.019,y-.005,.132],[.006,y-.008,.123]];
-    path(o,i===3?ink:pad,bent.map(p=>hand(...p)),r,.96);
-    oval(o,ink,hand(...bent.at(-1)),[.013,.010,.011]);
-    const seamLine=bent.slice(1,4).map(([x,y,z])=>hand(x,y+r*.76,z+.004));
-    path(o,ink,seamLine,.0013);
+    const y=.039-i*.022,r=[.0117,.0119,.0112,.0098][i];
+    const reach=[.026,.029,.027,.021][i];
+    const joint=[[-.036,y-.015,.165],[-.026,y-.004,.172],[-.008,y,.174],
+      [.011,y,.167],[reach,y-.002,.151],[reach-.005,y-.004,.133],[.009,y-.005,.123]];
+    const finger=path(o,pad,joint.map(p=>hand(...p)),r,.96,12);
+    const geo=finger.geometry,p=geo.attributes.position,uv=geo.attributes.uv;
+    const q=new T.Vector3(),point=new T.Vector3();
+    for(let j=0;j<p.count;j++){
+      const t=uv.getX(j);
+      geo.parameters.path.getPointAt(t,q);
+      point.fromBufferAttribute(p,j).lerp(q,.1*t+.87*t**22);
+      p.setXYZ(j,point.x,point.y,point.z);
+    }
+    geo.computeVertexNormals();
+    path(o,seam,joint.slice(0,5).map(([x,y,z])=>hand(x,y+r*.82,z+.006)),.0008,1,6);
   }
-  // The thumb approaches the inboard switch from below, clear of the LCD.
-  const thumb=[[-.047,-.011,.139],[-.054,.005,.13],[-.052,.022,.12],
-    [-.043,.025,.112],[-.025,.018,.107]];
-  const part=path(o,thumbPanel,thumb.map(p=>hand(...p)),.014,.95,18);
-  const geo=part.geometry;
-  const spine=geo.parameters.path;
-  const p=geo.attributes.position,uv=geo.attributes.uv;
-  const a=new T.Vector3(),q=new T.Vector3();
-  for(let i=0;i<p.count;i++){
-    const t=uv.getX(i);
-    spine.getPointAt(t,q);
-    a.fromBufferAttribute(p,i).lerp(q,.12*t+.86*Math.pow(t,16));
-    p.setXYZ(i,a.x,a.y,a.z);
-  }
-  geo.computeVertexNormals();
+  // A web of stretchy cloth at the base of the thumb joins the palm.
+  // Broad at the metacarpal, narrow at the last joint, rounded at the tip.
+  const thumb=spline([
+    [0,-.059,-.029,.139,.006,.005],[.16,-.057,-.013,.135,.015,.017],
+    [.35,-.053,.006,.128,.016,.017],[.54,-.047,.025,.119,.014,.014],
+    [.71,-.037,.032,.111,.012,.012],[.88,-.026,.03,.106,.011,.011],
+    [1,-.019,.025,.106,.001,.002]
+  ]);
+  const skin=(u,a)=>{
+    const [x,y,z,rx,rz]=thumb(u);
+    const b=thumb(Math.min(1,u+.01)),c=thumb(Math.max(0,u-.01));
+    const rise=Math.atan2(b[0]-c[0],b[1]-c[1]);
+    return hand(x-rx*Math.cos(a)*Math.cos(rise),y+rx*Math.cos(a)*Math.sin(rise),z+rz*Math.sin(a));
+  };
+  section(o,thumbPanel,28,20,(u,v)=>skin(u,(v-.5)*tau),side);
+  path(o,ink,Array.from({length:19},(_,i)=>skin(.08+i*.049,.66)),.00084,1,6);
+}
+
+// A flexible forearm bridges the elbow solver and the back of the glove.
+// Only its existing vertex buffers are updated. The cuff follows the local
+// wrist rotation, the proximal end stays attached to the moving elbow.
+function forearm(lower,sleeves,side,controls){
+  const count=38,around=22;
+  const fit=spline([[0,.046,.044],[.13,.053,.047],[.3,.049,.045],[.48,.044,.041],
+    [.545,.042,.039],[.568,.043,.04],[.592,.038,.038],[.72,.035,.035],
+    [.756,.034,.034],[.77,.036,.036],[.86,.032,.034],[.93,.03,.033],[1,.025,.031]]);
+  const sleeve=section(lower,sleeves,count,around,(u,v)=>[-Math.cos((v-.5)*tau)*.04,u,Math.sin((v-.5)*tau)*.04]);
+  sleeve.name=side<0?'Left racing sleeve':'Right racing sleeve';
+  sleeve.frustumCulled=false;
+  const geo=sleeve.geometry,position=geo.attributes.position;
+  position.setUsage(T.DynamicDrawUsage);
+  geo.attributes.normal.setUsage(T.DynamicDrawUsage);
+  const rings=Array.from({length:count+1},(_,i)=>{
+    const t=i/count,[rx,rz]=fit(t);
+    const crease=Math.exp(-Math.pow((t-.49)/.21,2));
+    const offsets=Array.from({length:around+1},(_,j)=>{
+      const a=(j/around-.5)*tau;
+      const fold=(.0028*crease+.00075)*Math.sin(61*t+2*Math.sin(a+.4)+.65*Math.sin(3*a))+
+        .0017*crease*Math.sin(37*t-2*Math.cos(a));
+      return [(rx+fold)*Math.cos(a),(rz+fold)*Math.sin(a)];
+    });
+    return {t,offsets};
+  });
+  const shaft=new T.Vector3(),rear=new T.Vector3(),axis=new T.Vector3(),normal=new T.Vector3();
+  const tip=new T.Vector3(),roll=new T.Vector3(),curve=new T.Vector3(),end=new T.Vector3();
+  const origin=new T.Vector3(),p=new T.Vector3();
+  const previous=new T.Vector3(Infinity,0,0);
+  return (elbow,wrist)=>{
+    if(previous.distanceToSquared(wrist)<1e-12)return;
+    previous.copy(wrist);
+    // An overlap below the palm hides the seam throughout the steering arc.
+    tip.set(.52,.854,0).applyEuler(controls.rotation);
+    roll.set(-.854,.52,0).applyEuler(controls.rotation);
+    end.copy(wrist).addScaledVector(tip,.012);
+    shaft.subVectors(end,elbow);
+    const distance=shaft.length();
+    shaft.normalize();
+    // Keep the elbow at the driver's own side of the wheel near full lock.
+    // Blend the two tangent frames without an axial flip.
+    const weight=Math.max(.12,Math.min(.88,.52+.36*shaft.dot(tip)));
+    tip.lerp(shaft,1-weight).normalize();
+    curve.copy(tip).sub(shaft).multiplyScalar(distance*.72);
+    for(let i=0;i<=count;i++){
+      const {t,offsets}=rings[i];
+      origin.lerpVectors(elbow,end,t).addScaledVector(curve,t*t*(t-1));
+      axis.copy(shaft).multiplyScalar(distance).addScaledVector(curve,t*(3*t-2)).normalize();
+      rear.set(-.87,.48,side*.09).lerp(roll,.28+.57*t*t);
+      rear.addScaledVector(axis,-axis.dot(rear));
+      if(rear.lengthSq()<.00001)rear.set(-1,0,0);
+      rear.normalize();
+      normal.crossVectors(rear,axis).normalize().negate();
+      for(let j=0;j<=around;j++){
+        const [x,z]=offsets[j];
+        p.copy(origin).addScaledVector(rear,x).addScaledVector(normal,z);
+        position.setXYZ(j*(count+1)+i,p.x,p.y,p.z);
+      }
+    }
+    position.needsUpdate=true;
+    geo.computeVertexNormals();
+  };
 }
 
 export function racingKit(controls,driver,color){
   const top=backhand(color),sleeves=raceSuit(color);
-  const pad=material(color,.83,0),ink=material(0x171d27,.94,0);
-  const thumbPanel=material(0xffffff,.86,0,{map:texture(256,128,(g,w,h)=>{
-    g.fillStyle=paint(color);g.fillRect(0,0,w,h);
-    g.fillStyle=black;g.fillRect(173,0,w,h);
-    g.fillStyle=edge;g.fillRect(166,0,3,h);
-    stitch(g,[[180,0],[180,h]],1);
-  })});
+  const pad=material(0x343e4b,.85,0),ink=material(0x10151b,.94,0),seam=material(0x9ca5ad,.85,0);
+  const thumbPanel=cloth((g,w,h)=>{
+    g.fillStyle='#222b37';g.fillRect(0,0,w,h);
+    g.fillStyle='#10151c';g.fillRect(0,0,w,117);
+    g.fillStyle=paint(color);g.fillRect(0,113,w,32);
+    g.fillStyle='#e4e9e9';g.fillRect(0,151,w,7);
+    for(const x of [161,349])stitch(g,[[x,85],[x,482]],2);
+  });
   const gloves=group(controls,'Contoured gloves');
   gloves.userData.driving=false;
-  for(const side of S)fingers(gloves,side,top,pad,ink,thumbPanel);
+  for(const side of S)fingers(gloves,side,top,pad,ink,thumbPanel,seam);
   const lower=group(driver,'Sleeved forearms');
   lower.userData.driving=false;
-  const fit=spline([[0,.035],[.09,.045],[.24,.048],[.45,.044],[.69,.038],
-    [.717,.039],[.74,.036],[.756,.038],[.877,.036],[.919,.0365],[.955,.033],[1,.027]]);
-  return ()=>{
-    const sleeve=section(lower,sleeves,36,24,(u,v)=>{
-      const a=(v-.5)*tau;
-      const folds=.0019*Math.sin(u*64+2*Math.sin(a*2)+.9*Math.cos(a))*(1-u)**2;
-      const r=fit(u)[0]+folds;
-      return [-Math.cos(a)*r,u,Math.sin(a)*r*.91];
-    });
-    const up=new T.Vector3(0,1,0),axis=new T.Vector3();
-    return (elbow,wrist)=>{
-      sleeve.position.copy(elbow);
-      axis.subVectors(wrist,elbow);
-      sleeve.scale.y=axis.length();
-      sleeve.quaternion.setFromUnitVectors(up,axis.normalize());
-    };
-  };
+  return side=>forearm(lower,sleeves,side,controls);
 }
 
 export function helmet(driver,color,number){

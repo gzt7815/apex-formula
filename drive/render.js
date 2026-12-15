@@ -185,7 +185,8 @@ export function mountCar(scene,vehicle) {
     if(!node.material)return;
     const original=node.material;
     const soft=original.clone();
-    soft.transparent=true;soft.depthWrite=false;soft.opacity=.25;
+    soft.color.setHex(0x121924);
+    soft.transparent=true;soft.depthWrite=false;soft.opacity=.27;
     cover.push({node,original,soft});
   });
   for(const wheel of wheels)wheel.tread=treadShader(wheel.band,wheel.wall,

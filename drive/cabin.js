@@ -25,6 +25,7 @@ function weave(){
     }
   });
   map.wrapS=map.wrapT=T.RepeatWrapping;
+  map.repeat.set(2.25,2.25);
   return map;
 }
 function scaled(mesh,x,y){
@@ -97,8 +98,8 @@ export function fitCabin(body,hardware,vehicle){
       const x=mix(-.087,.249,u),[,y,z]=rim(x);
       const fade=1-u*u*u;
       const a=mix(-1.08,1.66,v);
-      return [x,y-.006+.013*fade+(.013+.023*fade)*Math.sin(a),
-        z-side*((.012+.028*fade)*Math.cos(a)+.001)];
+      return [x,y-.009+.013*fade+(.012+.021*fade)*Math.sin(a),
+        z-side*((.008+.017*fade)*Math.cos(a)+.001)];
     };
     scaled(patch(cabin,alcantara,50,22,pad),3.6,1.25);
     for(const [v,mat,r] of [[.42,rubber,.0025],[.47,alloy,.00085],[.86,paint,.0024]]){
@@ -111,10 +112,10 @@ export function fitCabin(body,hardware,vehicle){
     }
     scaled(patch(cabin,carbon,56,10,(u,v)=>{
       const x=mix(-.067,.352,u),[,y,z]=rim(x);
-      return [x,y-.185+.19*v,z-side*(.005+.015*(1-v)+.006*Math.sin(v*Math.PI))];
+      return [x,y-.193+.198*v,z-side*(.002+.004*(1-v)+.003*Math.sin(v*Math.PI))];
     }),3,1.45);
     const edge=Array.from({length:30},(_,i)=>{
-      const [x,y,z]=rim(.032+.318*i/29);return [x,y+.001,z-side*.004];
+      const [x,y,z]=rim(.032+.326*i/29);return [x,y+.001,z-side*.004];
     });
     scaled(path(cabin,carbon,edge,.012,.81,14),2.62,.58);
     // Thin painted cowl strip and two contrasting alignment marks.
