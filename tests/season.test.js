@@ -27,6 +27,34 @@ test('24 站赛季按完赛名次计分，退赛不计，同一站只取最佳�
   assert.deepEqual(careerState(JSON.parse(JSON.stringify(state.events))),state);
 });
 
+test('排位冲线显示个人纪录用胎，重启后迟到的回执不覆盖新圈提示',async()=>{
+  const game={lap:1,track:{length:3600},started:true,distance:0,lapStart:0,state:{compound:'hard'}};
+  const messages=[];
+  let completed;
+  const update=qualify(game,'测试车手',m=>messages.push(m),{
+    start:async()=>1,
+    finish:()=>new Promise(resolve=>{completed=resolve;})
+  });
+  async function run(){
+    update();
+    for(let i=1;i<=11;i++){
+      game.distance=(game.lap-1)*3600+300*i+1;game.elapsed=game.lapStart+6*i;update();
+    }
+    game.distance=game.lap*3600;game.lap++;game.lapStart+=72;game.last={valid:true,time:72};update();
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  await run();
+  completed({improved:false,best:66300,compound:'soft'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(messages.at(-1),/个人最佳 1:06\.300 · 软胎/);
+  await run();
+  game.started=false;game.lap=1;update();
+  messages.length=0;
+  completed({improved:true,best:72000,compound:'hard'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(messages,[]);
+});
+
 test('单人排位沿物理时钟采集 12 段，有效圈上传，复位和重开不污染成绩',async()=>{
   assert.equal(formatLap(61520),'1:01.520');
   for(const name of ['壹号车手','Driver 4','小明-7'])assert.ok(validName(name));
@@ -53,7 +81,7 @@ test('单人排位沿物理时钟采集 12 段，有效圈上传，复位和重�
   assert.equal(sent[0].times.length,12);
   assert.ok(sent[0].times.every((v,i,t)=>v>(t[i-1]??0)));
   assert.equal(sent[0].times.at(-1),Math.round(g.last.time*1000));
-  assert.match(messages.at(-1),/已上榜/);
+  assert.match(messages.at(-1),/已上榜.*中胎/);
   g.recover();assert.ok(g.invalid);
   g.restart();update();assert.equal(g.lap,1);
   g.step({throttle:1});update();

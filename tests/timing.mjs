@@ -1,9 +1,10 @@
 import {openSite} from './live.mjs';
+import {rankedLap} from './ranked-lap.mjs';
 import {chromium} from 'playwright';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 
-const browser=await chromium.launch({channel:'chrome',headless:true});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
 try{
   const run=randomBytes(16).toString('hex');
   const origin='https://apex-formula-timing.gongzhentao7815.chatgpt.site/';
@@ -106,5 +107,7 @@ try{
     assert.ok(widths.every(([client,scroll])=>scroll<=client+1));
   }
   console.log('Two players saw the same times and PB tyres on desktop and narrow screens. Circuit isolation and replay checks passed.');
+  await Promise.all(drivers.map(p=>p.close()));
+  await rankedLap(browser,origin);
 }finally{await browser.close();}
 

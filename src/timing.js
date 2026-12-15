@@ -1,3 +1,5 @@
+import {compoundLabel} from './pit-service.js';
+
 const origin='https://apex-formula-timing.gongzhentao7815.chatgpt.site';
 export const displayName=input=>String(input??'').normalize('NFKC').trim();
 export const validName=input=>/^[\p{L}\p{N}][\p{L}\p{N} _.-]{0,15}$/u.test(displayName(input));
@@ -34,7 +36,7 @@ export function timingService(track,probe=null){
 // Sample the actual unwrapped distance on simulation ticks. Record twelve
 // successive passages and close only on the session's own valid finish.
 export function qualify(game,name,notify,service=timingService(game.track.id)){
-  let ticket=null,lap=game.lap,splits=[],attempt=0;
+  let ticket=null,lap=game.lap,splits=[],attempt=0,stint=0;
   function begin(){
     const id=++attempt;
     splits=[];
@@ -44,16 +46,22 @@ export function qualify(game,name,notify,service=timingService(game.track.id)){
     });
   }
   function post(promise,times,compound){
+    const run=stint;
+    // A valid finish can still save after a restart, but its delayed
+    // acknowledgement must not overwrite the new lap's timing message.
+    const status=text=>{if(run===stint)notify(text);};
     promise.then(token=>{
-      if(!token)return notify('本圈未上传 · 计时服务未连接');
+      if(!token)return status('本圈未上传 · 计时服务未连接');
       return service.finish(token,name,times,compound).then(data=>{
-        notify((data.improved?'个人最快 · 已上榜 ':'已完赛 · 榜单最佳 ')+formatLap(data.best));
+        const bestTyre=data.compound??(data.improved?compound:null);
+        const tyre=Object.hasOwn(compoundLabel,bestTyre)?' · '+compoundLabel[bestTyre]:'';
+        status((data.improved?'个人最快 · 已上榜 ':'本站个人最佳 ')+formatLap(data.best)+tyre);
       });
-    }).catch(()=>notify('成绩未上传 · 请检查网络或重新跑圈'));
+    }).catch(()=>status('成绩未上传 · 请检查网络或重新跑圈'));
   }
   return function update(){
     if(!game.started||game.lap<lap){
-      if(ticket)attempt++;
+      if(ticket){attempt++;stint++;}
       lap=game.lap;ticket=null;splits=[];
       return;
     }

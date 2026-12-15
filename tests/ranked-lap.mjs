@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {openSite} from './live.mjs';
+
+// Race using the same published page and keyboard bindings as a player.
+// Read direction cues from the deployed course and distance / speed from
+// the dashboard. Neither the simulation clock nor lap state is overridden.
+export async function rankedLap(browser,origin){
+  const {venue}=await import('../src/venues.js');
+  const {formatLap}=await import('../src/timing.js');
+  const track=venue('monaco'),probe=randomBytes(16).toString('hex');
+  const path=origin+'v1/monaco',actions=[],errors=[];
+  const isolate=async page=>{
+    page.on('pageerror',e=>errors.push(e.message));
+    // Send *all* timing requests from this test to a short-lived partition.
+    // Fail closed if the game ever targets a different route.
+    await page.route(origin+'**',route=>{
+      const req=route.request(),url=new URL(req.url());
+      if(url.origin+url.pathname!==path){
+        errors.push('Unexpected timing route');return route.abort();
+      }
+      if(req.method()==='POST'){
+        const {action,compound,ms,splits}=JSON.parse(req.postData());
+        actions.push({action,compound,ms,splits});
+      }
+      url.searchParams.set('probe',probe);
+      return route.continue({url:url.href});
+    });
+    await openSite(page,'&mute=1&rank=1&track=monaco');
+    await page.waitForSelector('#rank-updated:not(:empty)');
+    assert.equal(await page.locator('#rank-list li').count(),0);
+  };
+  const driver=await browser.newPage({viewport:{width:954,height:537}});
+  const spectator=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+  try{
+    // This suite exercises real-time controls in the lightweight renderer.
+    // WebGL is covered separately on every round in season-browser.mjs.
+    await driver.addInitScript(()=>{
+      const get=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...args){
+        return type.startsWith('webgl')?null:get.call(this,type,...args);
+      };
+    });
+    await Promise.all([isolate(driver),isolate(spectator)]);
+    await driver.click('#rank-car');
+    await driver.click('#tune-open');
+    await driver.click('[data-setup=qualifying]');
+    assert.equal(await driver.getAttribute('#setup-compound','aria-valuetext'),'软胎');
+    await driver.click('#tune-save');await driver.click('#car-apply');
+    assert.match(await driver.textContent('#rank-car'),/软胎/);
+    await driver.fill('#rank-driver','街道圈速');
+    await driver.click('#rank-launch');
+    await driver.waitForSelector('#rank-status');
+    assert.equal(await driver.getAttribute('#sound','aria-pressed'),'false');
+    assert.equal(await driver.getAttribute('#road','data-renderer'),'plan');
+    await driver.evaluate(({turns,length})=>{
+      const el=id=>document.getElementById(id);
+      let held=0;
+      const direction=(side,on)=>{
+        if(!side)return;
+        const key=side>0?'a':'d';
+        document.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{
+          key,code:'Key'+key.toUpperCase(),bubbles:true,cancelable:true
+        }));
+      };
+      const drive=()=>{
+        const lap=el('lap').textContent;
+        if(lap!=='LAP 01'||el('valid').textContent==='本圈无效'){
+          direction(held,false);return;
+        }
+        const d=Number.parseFloat(el('progress').getAttribute('stroke-dasharray'));
+        const v=Number(el('speed').textContent)/3.6;
+        const b=turns.find(t=>t.end>d)??turns[0];
+        const gap=d>=b.start&&d<b.end?0:(b.start-d+length)%length;
+        const side=gap<v*.65?b.side:0;
+        if(side!==held){direction(held,false);direction(side,true);held=side;}
+        requestAnimationFrame(drive);
+      };
+      requestAnimationFrame(drive);
+    },{turns:track.turns,length:track.length});
+    await driver.keyboard.down('w');
+    await driver.waitForFunction(()=>document.getElementById('lap').textContent==='LAP 02'||
+      document.getElementById('valid').textContent==='本圈无效',null,{timeout:195000});
+    await driver.keyboard.up('w');
+    const status=await driver.evaluate(()=>['lap','valid','time','meters','best','rank-status']
+      .map(id=>document.getElementById(id).textContent));
+    console.log('Monaco keyboard lap',status);
+    assert.equal(status[0],'LAP 02');
+    await driver.waitForFunction(()=>/已上榜|未上传/.test(document.getElementById('rank-status').textContent));
+    const result=await driver.textContent('#rank-status');
+    assert.match(result,/已上榜.*软胎/);
+    const finishes=actions.filter(a=>a.action==='finish');
+    assert.equal(finishes.length,1);
+    const [{ms,compound,splits}]=finishes;
+    assert.equal(compound,'soft');assert.equal(splits.length,12);assert.equal(splits.at(-1),ms);
+    assert.ok(result.includes(formatLap(ms)));
+    await driver.keyboard.press('Escape');await driver.click('#backHome');
+    await spectator.click('#rank-refresh');
+    for(const page of [spectator,driver]){
+      await page.waitForSelector('#rank-list li');
+      assert.equal(await page.locator('#rank-list li').count(),1);
+      const row=page.locator('#rank-list li');
+      assert.match(await row.textContent(),/街道圈速/);
+      assert.equal(await row.locator('strong').textContent(),formatLap(ms));
+      assert.equal(await row.locator('.rank-tyre').textContent(),'软胎');
+      assert.equal(await row.locator('.rank-tyre').getAttribute('data-compound'),'soft');
+    }
+    assert.deepEqual(errors,[]);
+    console.log('Live ranked finish, tyre and milliseconds confirmed on a second browser',formatLap(ms),compound);
+  }finally{await Promise.all([driver.close(),spectator.close()]);}
+}
+
