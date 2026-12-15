@@ -95,7 +95,7 @@ export function fitCabin(body,hardware,vehicle){
   for(const side of S){
     const rim=x=>rimPoint(x,side);
     const pad=(u,v)=>{
-      const x=mix(-.087,.249,u),[,y,z]=rim(x);
+      const x=mix(-.151,.249,u),[,y,z]=rim(x);
       const fade=1-u*u*u;
       const a=mix(-1.08,1.66,v);
       return [x,y-.009+.013*fade+(.012+.021*fade)*Math.sin(a),
@@ -111,7 +111,7 @@ export function fitCabin(body,hardware,vehicle){
       rod(cabin,light,a,b,.00049,.00049,5);
     }
     scaled(patch(cabin,carbon,56,10,(u,v)=>{
-      const x=mix(-.067,.352,u),[,y,z]=rim(x);
+      const x=mix(-.151,.352,u),[,y,z]=rim(x);
       return [x,y-.193+.198*v,z-side*(.002+.004*(1-v)+.003*Math.sin(v*Math.PI))];
     }),3,1.45);
     const edge=Array.from({length:30},(_,i)=>{

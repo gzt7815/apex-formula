@@ -163,14 +163,16 @@ export function cockpit(car,m) {
   const o=group(car,'Cockpit and halo');
   const inset=label((g,w,h)=>apex(g,w/2,h/2,w*.947,h*.874,'#f7f8fa'));
   const padding=group(o,'Headrest and harness');
+  const bolsters=group(padding,'Outer headrest pads');
   for(const s of S) {
     const inner=x=>rimPoint(x,s);
     patch(o,m.dark,64,6,(u,v)=>{
       const p=inner(mix(-.278,.358,u));p[1]=mix(.16,p[1],v);return p;
     });
     path(o,m.carbon,Array.from({length:35},(_,i)=>inner(mix(-.278,.358,i/34))),.011,.59);
-    path(padding,m.dark,[[.127,.616,s*.241],[.084,.646,s*.225],[-.076,.687,s*.209],[-.189,.714,s*.17],
+    path(bolsters,m.dark,[[.127,.616,s*.241],[.084,.646,s*.225],[-.076,.687,s*.209],[-.189,.714,s*.17],
       [-.263,.73,s*.076],[-.271,.73,0]],.036);
+    oval(bolsters,m.dark,[.127,.616,s*.241],[.031,.036,.036]);
     path(padding,m.ember,[[-.187,.632,s*.084],[-.136,.456,s*.081],[-.058,.34,s*.033]],.021,.62);
     box(padding,m.steel,[-.122,.428,s*.071],[.02,.055,.043]).rotation.z=.302;
     oval(padding,m.satin,[-.045,.351,s*.134],[.121,.164,.046]);

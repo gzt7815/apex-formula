@@ -71,10 +71,18 @@ function backhand(color){
       }
       g.restore();
     }
-    apex(g,256,278,125,37,'#f0f1ef');
-    g.fillStyle=paint(color);g.fillRect(219,312,74,5);
-    stitch(g,[[153,355],[245,372],[348,353]],2,'#919ba4');
-    for(let j=0;j<3;j++)stitch(g,[[203,103+20*j],[258,93+20*j],[310,106+20*j]],3,'#131922');
+    apex(g,256,300,102,30,'#f0f1ef');
+    g.fillStyle=paint(color);g.fillRect(222,327,68,4);
+    stitch(g,[[153,359],[245,373],[348,357]],2,'#919ba4');
+    // The raised ribs are transverse to the index metacarpal. Keep the
+    // centre of the grip free of straight lines running into the thumb.
+    for(let j=0;j<3;j++){
+      const y=116+23*j;
+      g.beginPath();g.moveTo(188,y+10);g.quadraticCurveTo(247,y-10,324,y+10);
+      g.lineWidth=10;g.strokeStyle='#27313d';g.stroke();
+      g.lineWidth=2;g.strokeStyle='#47515d';g.stroke();
+    }
+    stitch(g,[[186,175],[248,187],[318,177]],2,'#6c7680');
   });
 }
 
@@ -100,19 +108,21 @@ function fingers(o,side,top,pad,ink,thumbPanel,seam){
     // position, longitudinal centre, height, lateral centre, palm thickness, breadth
     [0,-.092,-.065,.154,.006,.009],
     [.12,-.078,-.046,.154,.026,.034],
-    [.26,-.064,-.033,.154,.027,.035],
-    [.5,-.044,-.011,.154,.027,.036],
-    [.74,-.032,.017,.152,.023,.034],
-    [.88,-.023,.035,.15,.018,.028],
+    [.26,-.064,-.033,.154,.025,.032],
+    [.5,-.044,-.011,.154,.027,.035],
+    [.74,-.032,.017,.152,.025,.036],
+    [.88,-.023,.035,.15,.019,.03],
     [.96,-.018,.044,.149,.012,.02],
     [1,-.014,.048,.148,.002,.004]
   ]);
   const contour=(u,a,lift=0)=>{
     const [x,y,z,rx,rz]=profile(u),c=Math.cos(a),s=Math.sin(a);
     const ridge=.0009*Math.sin(10*Math.PI*u+1.6*s)*Math.pow(Math.sin(Math.PI*u),2);
+    const knuckles=Math.exp(-(((u-.78-.025*s)/.15)**2));
+    const web=Math.exp(-(((u-.587)/.20)**2)) * Math.max(0,-s);
     const tilt=.56-.36*u;
-    const r=(rx+ridge+lift)*c;
-    return hand(x-Math.cos(tilt)*r,y+Math.sin(tilt)*r,z+(rz+lift)*s);
+    const r=(rx+ridge+lift+.0015*knuckles*Math.cos(14*u*Math.PI+s)+.002*web)*c;
+    return hand(x-Math.cos(tilt)*r,y+Math.sin(tilt)*r,z+(rz+lift+.003*web)*s);
   };
   section(o,top,34,34,(u,v)=>contour(u,(v-.5)*tau),side);
   for(const s of S){
@@ -139,19 +149,21 @@ function fingers(o,side,top,pad,ink,thumbPanel,seam){
   // A web of stretchy cloth at the base of the thumb joins the palm.
   // Broad at the metacarpal, narrow at the last joint, rounded at the tip.
   const thumb=spline([
-    [0,-.059,-.029,.139,.006,.005],[.16,-.057,-.013,.135,.015,.017],
-    [.35,-.053,.006,.128,.016,.017],[.54,-.047,.025,.119,.014,.014],
-    [.71,-.037,.032,.111,.012,.012],[.88,-.026,.03,.106,.011,.011],
-    [1,-.019,.025,.106,.001,.002]
+    [0,-.038,-.009,.147,.005,.008],[.12,-.042,-.004,.141,.013,.015],
+    [.32,-.046,.009,.133,.015,.016],[.49,-.047,.019,.124,.014,.014],
+    [.67,-.042,.027,.116,.012,.012],[.83,-.031,.030,.108,.011,.011],
+    [.93,-.024,.029,.106,.008,.010],[1,-.019,.027,.106,.0005,.0007]
   ]);
   const skin=(u,a)=>{
     const [x,y,z,rx,rz]=thumb(u);
     const b=thumb(Math.min(1,u+.01)),c=thumb(Math.max(0,u-.01));
     const rise=Math.atan2(b[0]-c[0],b[1]-c[1]);
-    return hand(x-rx*Math.cos(a)*Math.cos(rise),y+rx*Math.cos(a)*Math.sin(rise),z+rz*Math.sin(a));
+    const crease=.0011*Math.exp(-(((u-.64)/.034)**2));
+    const r=(rx-crease)*Math.cos(a);
+    return hand(x-r*Math.cos(rise),y+r*Math.sin(rise),z+(rz-crease)*Math.sin(a));
   };
   section(o,thumbPanel,28,20,(u,v)=>skin(u,(v-.5)*tau),side);
-  path(o,ink,Array.from({length:19},(_,i)=>skin(.08+i*.049,.66)),.00084,1,6);
+  path(o,ink,Array.from({length:19},(_,i)=>skin(.23+i*.041,.84)),.00067,1,6);
 }
 
 // A flexible forearm bridges the elbow solver and the back of the glove.
@@ -222,10 +234,11 @@ export function racingKit(controls,driver,color){
   const top=backhand(color),sleeves=raceSuit(color);
   const pad=material(0x343e4b,.85,0),ink=material(0x10151b,.94,0),seam=material(0x9ca5ad,.85,0);
   const thumbPanel=cloth((g,w,h)=>{
-    g.fillStyle='#222b37';g.fillRect(0,0,w,h);
-    g.fillStyle='#10151c';g.fillRect(0,0,w,117);
-    g.fillStyle=paint(color);g.fillRect(0,113,w,32);
-    g.fillStyle='#e4e9e9';g.fillRect(0,151,w,7);
+    g.fillStyle='#333d48';g.fillRect(0,0,w,h);
+    g.fillStyle='#1b222b';g.fillRect(0,0,w,104);
+    g.fillStyle=paint(color);g.fillRect(0,103,w,17);
+    g.fillStyle='#ced6dd';g.fillRect(0,125,w,6);
+    stitch(g,[[158,190],[244,178],[348,189]],3,'#161e27');
     for(const x of [161,349])stitch(g,[[x,85],[x,482]],2);
   });
   const gloves=group(controls,'Contoured gloves');

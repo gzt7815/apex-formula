@@ -167,7 +167,9 @@ export function mountCar(scene,vehicle) {
     obj.material.name=m.name;
   });
   const pillar=body.getObjectByName('Halo centre pillar');
-  batchFixed(body,new Set([flap,controls,pilot.driver,pillar]));
+  const bolsters=body.getObjectByName('Outer headrest pads');
+  batchFixed(body,new Set([flap,controls,pilot.driver,pillar,bolsters]));
+  batchFixed(bolsters,new Set());
   // Keep moving joints independent, but submit a single batch per finish
   // on each assembly. Draw the nearby opaque shell before the landscape.
   batchFixed(controls,new Set());
@@ -210,6 +212,7 @@ export function mountCar(scene,vehicle) {
     if(cockpit!==inside){
       inside=cockpit;
       pilot.head.visible=!inside;
+      bolsters.visible=!inside; // the driver sees the stitched full-resolution liner
       if(inside&&!seat){
         seat=cockpitSeat(base,body,controls,vehicle);
         batchFixed(seat.hardware,new Set());
