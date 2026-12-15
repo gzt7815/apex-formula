@@ -400,7 +400,7 @@ export function buildScenery(scene,track,route) {
           loc(q,side*w,h0),loc(r,side*v,h0),loc(r,side*v,h1),loc(q,side*w,h1),col,
           (i+1)/span,1,i/span,y);
         // Do not join an outer guardrail to the pit divider across a live lane.
-        const opening=track.pitLane && side===pitSide &&
+        const opening=track.pitLane &&
           !!openPit(track,d,side)?.fast!==!!openPit(track,d+scale,side)?.fast;
         if(opening)continue;
         if(type==='concrete') {
@@ -429,7 +429,8 @@ export function buildScenery(scene,track,route) {
               loc(r,side*(v+depth),3.5),loc(q,side*(w+depth),3.5),white,(i+1)/2,1,i/2,0);
           }
         }
-        const deck=track.bridge&&Math.abs(d-track.bridge[1])<46;
+        const deck=track.bridge&&Math.abs(d-track.bridge[1])<46||
+          track.pitLane&&track.id==='abudhabi'&&d>165&&d<425;
         if(track.line&&!deck) {
           // Close the subgrade directly below the roadside, where the
           // clearance check prevents it crossing an adjacent stretch.

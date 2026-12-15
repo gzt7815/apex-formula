@@ -1,4 +1,4 @@
-import {activeLane, pitBox, MAX_GRID, pitStrip} from '../src/pit-lane.js';
+import {activeLane, pitBox, MAX_GRID, pitStrip,yasPass} from '../src/pit-lane.js';
 import {livery} from './landmarks.js';
 import {texture,title} from '../model/parts/studio.js';
 
@@ -14,12 +14,23 @@ function cones(g,w,h,speed) {
   title(g,'LANE',w*.75,h*.76,w*.35,h*.215,'#2aded0',false);
 }
 
+function entrance(g,w,h,side){
+  g.fillStyle='#101824';g.fillRect(0,0,w,h);
+  g.lineWidth=8;g.strokeStyle='#faf9f4';g.strokeRect(7,7,w-14,h-14);
+  title(g,'PIT IN',w*(side<0?.37:.63),h*.5,w*.55,h*.52,white,false);
+  g.translate(w*(side<0?.81:.19),h*.5);g.scale(-side,1);
+  g.fillStyle='#34efd3';
+  g.beginPath();g.moveTo(-56,-18);g.lineTo(-4,-18);g.lineTo(-4,-49);
+  g.lineTo(57,0);g.lineTo(-4,49);g.lineTo(-4,18);g.lineTo(-56,18);g.fill();
+}
+
 // Lay out the fast lane, speed lines and service bays in the same frame as
 // the tyre change controller. No screen-space substitution for the pit road.
 export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphalt) {
   const cfg=activeLane(track),{side,limit,release,merge,split}=cfg;
   const b=new Batch(light),paint=new Batch(light),metal=new Batch(),signs=new Batch();
-  const point=(x,y,z=0)=>loc(track.at(x),y*side,z);
+  const yas=track.id==='abudhabi'&&track.pitLane;
+  const point=(x,y,z=0)=>loc(track.at(x),y*(yas&&x>=yasPass.end?-side:side),z);
   const quad=(mesh,x,end,y0,y1,z,color,a=y0,c=y1,uv=false)=>{
     mesh.quad(point(x,y0,z),point(x,y1,z),point(end,c,z),point(end,a,z),color,
       uv?Math.abs(y1-y0)/9:1,uv?end/9:1,0,uv?x/9:0);
@@ -31,9 +42,64 @@ export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphal
     for(const [u,v,r,s] of [[a,c,j,c],[j,c,j,k],[j,k,a,k],[a,k,a,c]])
       metal.quad(point(u,v,z),point(r,s,z),point(r,s,z+h),point(u,v,z+h),col);
   }
+  if(track.pitLane){
+    // The board is on the verge before the branch, well outside the racing
+    // surface. The markings then lead through the opening to the speed line.
+    const x=split-54,y=track.halfWidth(x)+2.31,board=new Batch();
+    box(x,y,.01,.16,.22,2.94,'#64737d');
+    const at=(d,z)=>point(x-.092,y+d*side,z);
+    board.quad(at(1.68,1.61),at(-1.68,1.61),at(-1.68,2.88),at(1.68,2.88));
+    board.mesh(scene,mat(texture(512,192,(g,w,h)=>entrance(g,w,h,side))));
+  }
+  // Sweeping the whole lane in signed coordinates lets it cross the main
+  // circuit at a different height. Build both walls down to the very same
+  // road the pilot follows, including the curved ramps at either end.
+  function tunnel(x,to,a,c){
+    const {roof,daylight}=yasPass;
+    const covered=x>=roof&&x<daylight;
+    const section=(d,strip)=>{
+      const centre=track.at(d);
+      return (y,z=0)=>loc(centre,strip.offset+y,z-strip.depth);
+    };
+    const p=section(x,a),q=section(to,c);
+    const slab=(mesh,y,r,h,color,uv=false)=>
+      mesh.quad(p(y,h),p(r,h),q(r,h),q(y,h),color,uv?(r-y)/7:1,uv?to/7:1,0,uv?x/7:0);
+    const face=(y,low,high,color)=>metal.quad(p(y,low),q(y,low),q(y,high),p(y,high),color);
+    const w=2.55;
+    slab(b,-w,w,.016,covered?'#959fae':'#c1c6ce',true);
+    for(const s of [-1,1]){
+      slab(paint,1.77*s,1.91*s,.033,white);
+      slab(paint,1.93*s,w*s,.028,covered?'#1b7e89':'#13b3b9');
+      const y=w*s;
+      face(y,.01,.43,'#343b44');
+      face(y,.43,.92,'#15acb4');
+      face(y,.92,1.04,white);
+      const top=strip=>Math.max(1.09,strip.depth+.4);
+      metal.quad(p(y,1.04),q(y,1.04),q(y,top(c)),p(y,top(a)),covered?'#788596':'#b5c2ca');
+      metal.quad(p(y,top(a)),q(y,top(c)),q(y+.38*s,top(c)),p(y+.38*s,top(a)),'#e3e6e7');
+      if(covered){
+        face(2.54*s,3.57,3.77,'#454e5d');
+        if((x-roof)%10===0){
+          face(2.53*s,3.60,3.74,'#fbffff');
+          slab(metal,1.23*s,1.54*s,4.16,'#e8ffff');
+        }
+      }
+    }
+    if(covered){
+      slab(metal,-w,w,4.18,'#4f5b67');
+      // Seal the outer edge of the deck on both sides of the crossing.
+      slab(metal,-w-.37,w+.37,5.56,'#8f979e');
+    }
+    if(x===roof||to===daylight){
+      const f=x===roof?p:q;
+      metal.quad(f(-w-.38,4.18),f(w+.38,4.18),f(w+.38,6.91),f(-w-.38,6.91),'#818e98');
+      metal.quad(f(-w,4.175),f(w,4.175),f(w,4.425),f(-w,4.425),'#15bdc3');
+    }
+  }
   const first=track.pitLane?split:limit,last=track.pitLane?merge:release;
   for(let x=first;x<last;x+=2){
     const to=Math.min(last,x+2),a=pitStrip(track,x),c=pitStrip(track,to);
+    if(yas&&x>=yasPass.start&&x<yasPass.end){tunnel(x,to,a,c);continue;}
     const f=track.pitLane&&(!a.fast||!c.fast);
     const edge=track.halfWidth(x),next=track.halfWidth(to);
     const left=f?edge:a.boundary-.21,right=f?next:c.boundary-.21;
@@ -52,7 +118,8 @@ export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphal
       for(const y of [15.91,17.29])stripe(x,1.72,y,.12,'#454849',.024);
     if(f&&(x-first)%6===0){
       const y=a.centre;
-      for(const sign of [-1,1])quad(paint,x,x+1.27,y+sign*.87,y+sign*.87+.19,.037,white,c.centre,c.centre+.19);
+      for(const sign of [-1,1])quad(paint,x,x+1.27,y+sign*.87,y+sign*.87+.19,.037,
+        x<limit?'#48f5da':white,c.centre,c.centre+.19);
     }
   }
   for(const x of [limit,release]){

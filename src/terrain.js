@@ -8,7 +8,7 @@ export function landscapeFloor(track) {
   let lowest=Infinity;
   for(const {z,cross,edge} of sections)
     lowest=Math.min(lowest,z-Math.abs(cross)*Math.max(45,edge));
-  return Math.floor(Math.min(lowest,relief(track)?.low??lowest)-6);
+  return Math.floor(Math.min(lowest,relief(track)?.low??lowest)-(track.id==='abudhabi'?11:6));
 }
 
 // Do not let a sloping roadside skirt extend farther than the surveyed

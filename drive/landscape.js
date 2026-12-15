@@ -154,6 +154,8 @@ export function ground(scene,track,Batch,material,plan) {
       const weight=(1-r2/165**2)**2/(r2+700);
       point.z+=weight*p.z;point.weight+=weight;point.near=Math.min(point.near,r2);
       if(r2<56**2)point.top=Math.min(point.top,p.z-1.15);
+      if(track.id==='abudhabi'&&track.pitLane&&p.d>145&&p.d<440&&r2<49**2)
+        point.top=Math.min(point.top,p.z-9);
     }
   }
   for(const f of field)f.pt=[f.x,sceneryHeight(site,f),-f.y];

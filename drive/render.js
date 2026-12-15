@@ -293,7 +293,8 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
   function draw(session,mode,_dt,_snap,rivals=session.rivals,remainder=0,handRoll=0) {
     const {state:s,pose:p,rig,dt}=displayPose(session,remainder);
     const cockpit=mode===2;
-    const daylight=sunlight(p.d,p.offset);
+    const depth=session.guided?.pose.depth??0;
+    const daylight=sunlight(p.d,p.offset)*(1-.74*clamp((depth-3.8)/2.85,0,1));
     key.intensity=2.82*daylight;
     service?.(session.paddock??session.race,s);
     const seat=pose(s,p,cockpit,daylight,dt,pitMotion(session.guided));
@@ -316,8 +317,11 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
       // Keep the rear contact patches above the dashboard, including
       // full-lock hairpins and the extra vertical crop on narrow screens.
       const fit=clamp((1.32-camera.aspect)*1.2,0,1);
-      const back=onboard?-.24:close?5.20+.15*zoom+1.93*fit:(high?10.9:8.28)+zoom*.16+1.7*narrow;
-      const up=onboard?1.16:close?1.56+.57*fit:(high?4.14:2.68)+narrow*.36;
+      const confined=clamp(depth/4,0,1);
+      const reach=onboard?-.24:close?5.20+.15*zoom+1.93*fit:(high?10.9:8.28)+zoom*.16+1.7*narrow;
+      const heightAbove=onboard?1.16:close?1.56+.57*fit:(high?4.14:2.68)+narrow*.36;
+      const back=reach+(Math.min(reach,5.65)-reach)*confined;
+      const up=heightAbove+(Math.min(heightAbove,2.06)-heightAbove)*confined;
       const height=p.z+up-back*Math.tan(pitch);
       camera.position.set(s.x-back*Math.cos(yaw),height,-s.y+back*Math.sin(yaw));
       const down=(onboard?.076:high?.266:close?.196:.199)+.027*narrow-pitch;

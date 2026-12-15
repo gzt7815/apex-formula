@@ -4,6 +4,7 @@ import {rounds,venue} from '../src/venues.js';
 import {garage} from '../src/garage.js';
 import {RaceSession} from '../src/race.js';
 import {activeLane} from '../src/pit-lane.js';
+import {displayPose} from '../src/chase.js';
 import {careerState,classify} from '../src/career.js';
 import {qualify,validName,formatLap} from '../src/timing.js';
 
@@ -74,7 +75,17 @@ test('全赛历都能主动驶入维修通道，不预约也能完成换胎与�
     const next=p.next;
     g.step({throttle:.5});
     assert.ok(g.guided,v.id);
-    for(let tick=0;tick<240*135&&g.guided;tick++)g.step({throttle:.5});
+    let tunnel=false;
+    for(let tick=0;tick<240*135&&g.guided;tick++){
+      g.step({throttle:.5});
+      if(v.id==='abudhabi'&&g.guided?.pose.depth>6&&Math.abs(g.pose.offset)<.5){
+        const frame=displayPose(g,.003);
+        assert.ok(track.at(g.pose.d).z-frame.pose.z>6);
+        assert.equal(frame.pose.z,g.guided.pose.z);
+        tunnel=true;
+      }
+    }
+    assert.equal(tunnel,v.id==='abudhabi');
     const info=JSON.stringify({id:v.id,lap:g.lap,d:g.distance,pit:!!g.guided,stops:p.stops,hits:g.hits});
     assert.ok(!g.guided&&p.stops===1&&g.state.compound===next&&g.lap===2&&!g.hits,info);
     assert.ok(Math.abs(g.distance-track.length-exit)<2&&g.invalid&&!g.last?.valid,info);

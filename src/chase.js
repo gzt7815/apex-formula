@@ -30,7 +30,9 @@ export class ChaseRig {
 export function displayPose(session,remainder=0) {
   const {state:s,pose:p,rig,track}=session;
   const dt=Number.isFinite(remainder)?clamp(remainder,0,DT):0;
-  if(!dt||!session.started||session.nearWall||session.training?.result||
+  // Reprojecting the pit pilot on the main road puts the camera back on
+  // the bridge for the fractional tick between two updates in the tunnel.
+  if(!dt||!session.started||session.guided||session.nearWall||session.training?.result||
      session.impact && s.time-session.impact.time<DT*2)
     return {state:s,pose:p,rig,dt:0};
 

@@ -1,8 +1,8 @@
 import { clamp, unit } from './spec.js';
 
-// The start line is ahead of the timing line. The six offsets are the
-// difference between the nominal aggregate lap length and the published
-// 2025 race distance. Negative stations are on the approach to the pits.
+// The start line can be ahead of the timing line. For the original six
+// events the offsets use the published 2025 race distance. Negative
+// stations are on the approach to the pits.
 // Entry, limiter, release, merge and intermediate waypoints are estimates
 // from event diagrams, in the local smoothed route frame. See README.
 function layout(laps,start,pole,side,split,limit,release,merge,bends=[],speedLimit=80) {
@@ -54,6 +54,15 @@ export function gridSlot(track,index) {
 const ease=t=>unit(t)**2*(3-2*unit(t));
 const blend=(x,a,b,u,v)=>u+(v-u)*ease((x-a)/(b-a));
 
+// Yas Marina drops to a lower level outside T1, passes beneath the race
+// line and rejoins from the left. The portal and ramp grades are estimates.
+export const yasPass=Object.freeze({start:173,end:411,roof:233,daylight:337,depth:6.8});
+export function pitDepth(track,x){
+  if(track.id!=='abudhabi')return 0;
+  const {start,end,roof,daylight,depth}=yasPass;
+  return depth*ease((x-start)/(roof-start))*ease((end-x)/(end-daylight));
+}
+
 // Distances in the race table always advance in control-line stations.
 // The car itself travels the physical length of the separate lane, including
 // the curved exit and the lateral distance of the turn into its own stall.
@@ -72,17 +81,19 @@ export function pitPath(track,x,box=null,initial=0) {
       if(x<=d){const [prev,k]=bends[j-1];y=blend(x,prev,d,k,h);break;}
     }
   }
+  const cross=track.id==='abudhabi'?1-2*ease((x-247)/72):1;
   if(track.season){
     // A tight inside wall must never make the road fold back on itself.
     // Limit the offset on the approach as well as at the apex.
-    y=Math.min(y,insideLimit(track,x,side));
+    y=Math.min(y,insideLimit(track,x,cross<0?-side:side));
   }
   if(box!=null)y+=4.63*ease(1-Math.abs(x-box)/23);
-  return side*y;
+  return side*cross*y;
 }
 
-const limits=new WeakMap();
+const leftLimits=new WeakMap(),rightLimits=new WeakMap();
 function insideLimit(track,x,side){
+  const limits=side>0?leftLimits:rightLimits;
   let caps=limits.get(track);
   const {entry,exit}=activeLane(track);
   if(!caps){
@@ -103,14 +114,20 @@ export function pitPose(track,x,box=null,initial=0) {
   const rate=pitPath(track,x+.5,box,initial)-pitPath(track,x-.5,box,initial);
   const q=track.at(x,offset),forward=Math.max(.16,1-q.k*offset);
   const yaw=Math.atan2(rate,forward);
-  const lengthScale=Math.hypot(forward,rate,q.slope*forward);
-  return {...q,roadHeading:q.heading,heading:q.heading+yaw,lengthScale};
+  const depth=pitDepth(track,x);
+  if(depth){
+    q.z-=depth;
+    q.slope-=(pitDepth(track,x+.5)-pitDepth(track,x-.5))/forward;
+  }
+  const lengthScale=Math.hypot(forward,rate,q.slope*forward+(q.cross??0)*rate);
+  return {...q,depth,roadHeading:q.heading,heading:q.heading+yaw,lengthScale};
 }
 
 export function pitStrip(track,x) {
   const cfg=activeLane(track);
   if(x<cfg.split || x>cfg.merge)return null;
-  const centre=Math.abs(pitPath(track,x));
+  const offset=pitPath(track,x),centre=Math.abs(offset),depth=pitDepth(track,x);
+  const side=Math.sign(offset)||cfg.side;
   const fast=x>=cfg.wallStart&&x<=cfg.wallEnd;
   const garage=ease((x+129)/22)*ease((187-x)/15);
   // The smoothed inside of La Source has only 11.9 m of radius.
@@ -118,11 +135,12 @@ export function pitStrip(track,x) {
   // the local centre of curvature (otherwise the strip turns inside out).
   const boundary=clamp(centre-2.04,track.season||track.id==='spa' && x>310 && x<486?7.82:12,12.4);
   const apron=centre+1.82+.55*ease((centre-10)/3)+6.7*garage;
-  return {centre,fast,boundary,apron};
+  return {offset,side,depth,under:depth>5.4,centre,fast,boundary,apron};
 }
 
 export const starterPosition=track=>activeLane(track).start+22;
 export function openPit(track,d,side) {
-  if(!track.pitLane || side!==activeLane(track).side)return null;
-  return pitStrip(track,station(d,track.length));
+  if(!track.pitLane || track.id!=='abudhabi'&&side!==activeLane(track).side)return null;
+  const strip=pitStrip(track,station(d,track.length));
+  return strip?.side===side&&!strip.under?strip:null;
 }

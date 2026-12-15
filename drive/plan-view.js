@@ -70,25 +70,40 @@ function circuitDrawing(track) {
       }
     }
   }
-  const grid=new Path2D(),pit=new Path2D(),divider=new Path2D(),line=new Path2D();
+  const grid=new Path2D(),pit=new Path2D(),divider=new Path2D(),line=new Path2D(),underpass=new Path2D();
   if(track.pitLane){
-    const {split,merge,side}=activeLane(track);
+    const {split,merge}=activeLane(track);
+    const segment=[];
+    const close=()=>{
+      if(!segment.length)return;
+      for(const q of segment.reverse())pit.lineTo(q.x,q.y);
+      pit.closePath();
+      segment.length=0;
+    };
+    let underground=false;
     for(let d=split;d<=merge;d++){
-      const strip=pitStrip(track,d);
+      const strip=pitStrip(track,d),side=strip.side;
+      if(strip.under){
+        close();
+        const p=track.at(d,strip.offset);
+        if(underground)underpass.lineTo(p.x,p.y);
+        else underpass.moveTo(p.x,p.y);
+        underground=true;
+        continue;
+      }
+      underground=false;
       const q=track.at(d,side*strip.apron);
-      if(d===split)pit.moveTo(q.x,q.y);
+      if(!segment.length)pit.moveTo(q.x,q.y);
       else pit.lineTo(q.x,q.y);
       const w=track.at(d,side*strip.boundary);
-      if(strip.fast)divider.lineTo(w.x,w.y);
+      if(segment.length&&strip.fast)divider.lineTo(w.x,w.y);
       else divider.moveTo(w.x,w.y);
       const r=track.at(d,side*(strip.centre+1.9));
-      if(d===split)line.moveTo(r.x,r.y);
+      if(!segment.length)line.moveTo(r.x,r.y);
       else line.lineTo(r.x,r.y);
+      segment.push(strip.depth?w:track.at(d,side*track.halfWidth(d)));
     }
-    for(let d=merge;d>=split;d--){
-      const q=track.at(d,side*track.halfWidth(d));pit.lineTo(q.x,q.y);
-    }
-    pit.closePath();
+    close();
   }
   for(let i=0;i<MAX_GRID;i++){
     const {mark,offset}=gridSlot(track,i);
@@ -98,7 +113,7 @@ function circuitDrawing(track) {
     grid.lineTo(q.x+1.8*q.c-1.12*q.s,q.y+1.8*q.s+1.12*q.c);
     grid.lineTo(q.x-1.8*q.c-1.12*q.s,q.y-1.8*q.s+1.12*q.c);
   }
-  return {tarmac,shoulder,runoff,boundaries,edges,kerbs,strips,grid,pit,divider,line};
+  return {tarmac,shoulder,runoff,boundaries,edges,kerbs,strips,grid,pit,divider,line,underpass};
 }
 
 const rivalWheels=[CAR.wheelbase*(1-CAR.frontFraction),-CAR.wheelbase*CAR.frontFraction]
@@ -189,6 +204,14 @@ export function createPlanView(container,track) {
       ctx.fillStyle='#434957';ctx.fill(paths.pit);
       ctx.strokeStyle='#828794';ctx.lineWidth=.54;ctx.stroke(paths.divider);
       ctx.strokeStyle='#e5eaf2';ctx.lineWidth=.13;ctx.stroke(paths.line);
+      if(track.id==='abudhabi'){
+        ctx.save();
+        if(session.guided?.pose.depth){
+          ctx.strokeStyle='#303944';ctx.lineWidth=5;ctx.stroke(paths.underpass);
+        }
+        ctx.setLineDash([2,2]);ctx.lineWidth=.46;ctx.strokeStyle='#39d5ca';
+        ctx.stroke(paths.underpass);ctx.restore();
+      }
     }
     ctx.strokeStyle='#bec5bc';ctx.lineWidth=.17;
     for(const p of paths.edges) ctx.stroke(p);

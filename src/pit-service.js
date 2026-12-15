@@ -19,10 +19,10 @@ function speedMap(track,box,offset) {
   for(let x=entry;x<=exit;x++){
     const q=pitPose(track,x,box,offset);
     const previous=rows.at(-1);
-    const ds=previous?Math.hypot(q.x-previous.x,q.y-previous.y):1;
+    const ds=previous?Math.hypot(q.x-previous.x,q.y-previous.y,q.z-previous.z):1;
     const k=previous?angle(q.heading-previous.heading)/Math.max(.1,ds):q.k;
     const cap=x<limit?88:x<=release?speedLimit/3.6:46;
-    rows.push({x:q.x,y:q.y,heading:q.heading,ds,k,v:Math.min(cap,Math.sqrt(8.2/Math.max(.0001,Math.abs(k))))});
+    rows.push({x:q.x,y:q.y,z:q.z,heading:q.heading,ds,k,v:Math.min(cap,Math.sqrt(8.2/Math.max(.0001,Math.abs(k))))});
   }
   for(let j=rows.length-2;j>=0;j--) {
     const next=rows[j+1],p=rows[j];

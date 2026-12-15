@@ -105,7 +105,7 @@ function corridor(track){
       let wet=track.halfWidth(d)+9;
       if(occupied(track.id,d,side))r+=18;
       if(local>=-215&&local<=Math.max(260,lane.start+45))r=Math.max(r,side===lane.side?47:46);
-      if(side===lane.side&&local>=lane.split&&local<=lane.merge){
+      if((side===lane.side||track.id==='abudhabi'&&local>165)&&local>=lane.split&&local<=lane.merge){
         r=Math.max(r,36);wet=Math.max(wet,32);
       }
       const reach=r+17;
