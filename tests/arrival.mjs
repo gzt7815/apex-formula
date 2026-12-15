@@ -43,6 +43,30 @@ async function visit(options={},freeze=false){
   await openSite(page,'&mute=1&track=bahrain');
   return page;
 }
+// A decoded image and an opaque layer alone don't prove the compositor
+// painted the car. Check the orange nose in the actual browser capture.
+async function capture(page,name,scene){
+  const rect=scene==='intro'?await page.locator('#launch-car').boundingBox():null;
+  const frame=await page.screenshot({path:join(dir,name+'.jpg'),type:'jpeg',quality:91});
+  if(scene!=='intro')return;
+  const orange=await page.evaluate(async({rect,jpeg})=>{
+    const shot=new Image();
+    shot.src='data:image/jpeg;base64,'+jpeg;
+    await shot.decode();
+    const ctx=new OffscreenCanvas(48,48).getContext('2d');
+    ctx.drawImage(shot,rect.x+rect.width*.463,rect.y+rect.height*.61,
+      rect.width*.074,rect.height*.119,0,0,48,48);
+    const {data}=ctx.getImageData(0,0,48,48);
+    let count=0;
+    for(let i=0;i<data.length;i+=4){
+      const r=data[i],g=data[i+1],b=data[i+2];
+      if(r>145&&r>1.6*g&&g>b+10)count++;
+    }
+    return count/(48*48);
+  },{rect,jpeg:frame.toString('base64')});
+  console.log('ARRIVAL visible nose',name,orange);
+  assert.ok(orange>.35,name+' car not painted');
+}
 async function shot(page,name,width,height,scene){
   await page.setViewportSize({width,height});
   if(scene==='intro'){
@@ -50,7 +74,12 @@ async function shot(page,name,width,height,scene){
     await page.locator('#launch-car').evaluate(img=>img.decode());
   }else await page.locator('#arrival-place img').evaluate(img=>img.decode());
   await page.evaluate(()=>document.fonts.ready);
-  await page.screenshot({path:join(dir,name+'.jpg'),type:'jpeg',quality:91,animations:'disabled'});
+  // Do not disable CSS animations at capture time. The compositor may
+  // still have the previous opacity even after a forced animation finish.
+  await page.waitForFunction(()=>document.getElementById('loading').getAnimations({subtree:true})
+    .every(a=>!Number.isFinite(a.effect.getTiming().iterations)||a.playState==='finished'),
+    null,{polling:80,timeout:10000});
+  await capture(page,name,scene);
   const result=await page.evaluate(scene=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const fits=id=>{
@@ -127,7 +156,11 @@ try{
   await desktop.close();
 
   for(const reducedMotion of ['no-preference','reduce']){
-    const page=await visit({reducedMotion});
+    const page=await visit({reducedMotion,viewport:{width:1440,height:900}});
+    if(reducedMotion==='no-preference'){
+      await page.waitForFunction(()=>window.litFrames>=3);
+      await capture(page,'playback-intro','intro');
+    }
     await page.waitForSelector('#home');
     await page.waitForSelector('#loading',{state:'hidden'});
     const frames=await page.evaluate(()=>window.litFrames);
