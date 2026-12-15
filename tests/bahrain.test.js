@@ -120,21 +120,48 @@ test('巴林 T1 · 连续物理步驶过右侧路肩，车速和位置连续，�
   assert.ok(kerbSteps>20&&minSpeed>18);
 });
 
+// Find first touch across the entire 1.99 m front wing. At the apex the
+// panel under its centre is barely 13 mm long; a neighbouring panel may
+// reach the wing first. Clip each segment to the wing span along its path.
+function firstTouch(panels,face){
+  let first=Infinity;
+  for(const p of panels){
+    const x=p.x-face.x,y=p.y-face.y;
+    const along=x*face.s-y*face.c,across=x*face.c+y*face.s;
+    const dx=p.dx*face.s-p.dy*face.c,dy=p.dx*face.c+p.dy*face.s;
+    let a=-1,b=1;
+    if(Math.abs(dy)<1e-9){
+      if(Math.abs(across)>.995)continue;
+    }else{
+      const l=(-.995-across)/dy,r=(.995-across)/dy;
+      a=Math.max(-1,Math.min(l,r));
+      b=Math.min(1,Math.max(l,r));
+    }
+    if(a<=b)first=Math.min(first,along+a*dx,along+b*dx);
+  }
+  return first;
+}
+
 test('巴林 T1 · 正面真正撞上右侧护栏仍会回弹、受损并取消圈速',()=>{
   const panels=wallFaces(turn.apex-19,turn.apex+19,-1);
   for(const offset of [-16,0,16]){
     const face=panels.find(p=>Math.abs(p.d-turn.apex-offset)<=1);
     const game=new RaceSession('standard',track,garage[0],{solo:true});
     const s=game.car.reset(14);
-    // Approach to 2 cm short of the face before putting the tip 8 cm past it.
-    Object.assign(s,{x:face.x-3*face.s,y:face.y+3*face.c,heading:Math.atan2(-face.c,face.s)});
-    const {x,y}=s;
-    game.pose=track.project(x,y,face.d);
-    game.collide();
-    assert.deepEqual([s.x,s.y,s.speed,game.hits,game.invalid],[x,y,14,0,false],JSON.stringify({offset,face,x,y,sx:s.x,sy:s.y}));
-    Object.assign(s,{x:face.x-2.90*face.s,y:face.y+2.90*face.c});
-    game.pose=track.project(s.x,s.y,face.d);
-    game.collide();
+    const touch=firstTouch(panels,face);
+    console.log('Sakhir nose contact',face.d,round(touch));
+    assert.ok(touch<=1e-6&&touch>-.2);
+    function approach(gap){
+      const distance=2.98+gap-touch;
+      Object.assign(s,{x:face.x-distance*face.s,y:face.y+distance*face.c,heading:Math.atan2(-face.c,face.s)});
+      const {x,y}=s;
+      game.pose=track.project(x,y,face.d);
+      game.collide();
+      return Math.hypot(s.x-x,s.y-y);
+    }
+    assert.equal(approach(.02),0);
+    assert.deepEqual([s.speed,game.hits,game.invalid],[14,0,false]);
+    assert.ok(approach(-.08)>0);
     assert.equal(game.hits,1);
     assert.equal(game.impact.side,-1);
     assert.ok(game.invalid&&s.damage.frontWing>0&&s.u<0&&s.speed<14);
