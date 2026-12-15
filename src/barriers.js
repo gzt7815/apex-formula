@@ -56,6 +56,16 @@ export function protection(track,d,side) {
     const edge=side>0?track.clearance.left:track.clearance.right;
     width=Math.min(width,edge[Math.round(d/track.step)%edge.length]);
   }
+  if(track.tunnel){
+    // Move the rails inside the covered arcade. The 90 m tapers let a
+    // driver who is parallel with a rail approach either portal smoothly.
+    const gap=Math.max(0,track.tunnel[0]-d,d-track.tunnel[1]);
+    if(gap<90){
+      const t=gap/90,local=track.halfWidth(d)+1.6;
+      width=local+(width-local)*t*t*(3-2*t);
+      if(gap<8)type='rail';
+    }
+  }
   return {type,width};
 }
 

@@ -353,8 +353,10 @@ export function buildScenery(scene,track,route) {
     for(const b of track.turns) {
       const q=track.brakeBoard(b,n);
       if(!q) continue;
-      const y=-b.side*((q.edge??HALF)+2.6);
-      batch.quad(loc(q,y+1.05,.04),loc(q,y-1.05,.04),loc(q,y-1.05,1.22),loc(q,y+1.05,1.22),white);
+      const rail=protection(track,q.d,-b.side).width;
+      const mounted=rail<(q.edge??HALF)+3.7;
+      const y=-b.side*(mounted?rail+.27:(q.edge??HALF)+2.6),z=mounted?1.33:.04;
+      batch.quad(loc(q,y+1.05,z),loc(q,y-1.05,z),loc(q,y-1.05,z+1.18),loc(q,y+1.05,z+1.18),white);
     }
     batch.mesh(scene,material);
   }
@@ -393,14 +395,21 @@ export function buildScenery(scene,track,route) {
         const turf=track.desert?'#dbbf8d':track.street?'#9b9e99':i%24<12?'#7e9f60':'#849f5a';
         // Follow the crossfall to the end of the apron. A single strip to
         // the gravel would cut through the low side of a banked corner.
-        // Cut the verge at the pit opening. Laying a second, almost coplanar
-        // road over grass produces green triangles on cambers and tight bends.
-        if(branch){
+        // Pit branches and street shoulders are paved all the way up to
+        // the line. No grass triangles beneath the tarmac or the kerbs.
+        const covered=track.tunnel&&midpoint>=track.tunnel[0]&&midpoint<=track.tunnel[1];
+        if(branch||track.street){
           const near=Math.min(2,w-edge),far=Math.min(2,v-next);
-          band(surface,0,near,-.016,'#d6d9dd',5,-.016,far);
-          surface.quad(loc(q,side*(edge+near),-.016),loc(q,side*w,-.016),
+          const tint=branch?'#d6d9dd':'#e4e5e6';
+          band(surface,0,near,-.016,tint,5,-.016,far);
+          if(w>edge+near||v>next+far)surface.quad(loc(q,side*(edge+near),-.016),loc(q,side*w,-.016),
             loc(r,side*v,-.016),loc(r,side*(next+far),-.016),'#d6d9dd',
             Math.max(.1,(w-edge-near)/8),(i+1)/4,0,i/4);
+          if(covered){
+            // Concrete service walk between the Armco and hotel columns.
+            paintwork.quad(loc(q,side*w,-.03),loc(q,side*12.75,-.03),
+              loc(r,side*12.75,-.03),loc(r,side*v,-.03),'#788089');
+          }
         }else{
           band(terrain,0,2,-.011,turf,4);
           const runoff=track.runoff(midpoint,side),start=runoff.start;
@@ -424,10 +433,10 @@ export function buildScenery(scene,track,route) {
               paintwork.quad(loc(q,side*left),loc(q,side*(left+.18)),
                 loc(r,side*(right+.18)),loc(r,side*right),track.id==='monza'?'#f4c439':white);
           }
-          if(gridZone && !kerb) {
-            band(paintwork,0,.78,.012,apron);
-            if(i%4===0) band(paintwork,0,.16,.014,'#f2f6f7');
-          }
+        }
+        if(gridZone && !branch && !kerb) {
+          band(paintwork,0,.78,.012,apron);
+          if(i%4===0) band(paintwork,0,.16,.014,'#f2f6f7');
         }
         const outer=(batch,h0,h1,col,span=1,y=0)=>batch.quad(
           loc(q,side*w,h0),loc(r,side*v,h0),loc(r,side*v,h1),loc(q,side*w,h1),col,
@@ -456,7 +465,7 @@ export function buildScenery(scene,track,route) {
           const start=barrier.xyz.length;
           const h=fencePanel(barrier,q,r,side,w,v,type,i);
           panels.push({start,end:barrier.xyz.length,side,d:midpoint});
-          if(Math.abs(q.k)>.002 || type!=='rail') {
+          if(!covered&&(Math.abs(q.k)>.002 || type!=='rail')) {
             const depth=type==='rail'?.18:1.3;
             wire.quad(loc(q,side*(w+depth),h),loc(r,side*(v+depth),h),
               loc(r,side*(v+depth),3.5),loc(q,side*(w+depth),3.5),white,(i+1)/2,1,i/2,0);
@@ -470,7 +479,7 @@ export function buildScenery(scene,track,route) {
           const qa=loc(q,side*w,-.06),ra=loc(r,side*v,-.06);
           terrain.quad(qa,ra,[ra[0],floor-.15,ra[2]],[qa[0],floor-.15,qa[2]],'#597540',1,3);
         }
-        if(!deck && !branch && !gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
+        if(!deck && !covered && !branch && !gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
           // Do not extrude tall skirts through a neighbouring hairpin.
           const bankHeight=d=>track.line?-2:6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
           const near=bankHeight(d),far=bankHeight(d+scale);

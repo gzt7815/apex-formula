@@ -6,6 +6,13 @@ The separate [width table](src/widths.js) is derived from the [Technical Univers
 
 ## Plan geometry
 
+Monte Carlo's open arcade and graded tunnel lighting are informed by the
+[2026 Monaco media kit](https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf#page=21)
+and [Formula 1's description of the harbour section](https://www.formula1.com/en/latest/article/90-years-on-why-monaco-still-retains-the-magic.OUHMG1RZHuF7lWv3m3Gpy).
+The 1.6 m paved margin inside the tunnel, rail tapers and arcade dimensions
+are estimated for the game. City track verges inside the barriers are paved
+except for the modelled kerbs. The white lines still define track limits.
+
 Yas Marina's separate exit levels follow the [FIA circuit and pit lane map](https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf#page=2) and [exit tunnel notes](https://www.fia.com/system/files/decision-document/2026_yas_marina_event_-_f2_yas_marina_competition_notes_2026_v2.pdf#page=7). Portal positions, clearance, lighting and slope are approximations.
 
 The 24 Grands Prix and event lengths follow the [FIA announcement](https://www.fia.com/news/2027-fia-formula-one-world-championship-calendar-announced) and the individual circuits in the [Formula 1 2027 calendar](https://www.formula1.com/en/racing/2027). The complete ordered set of MIT source keys at commit `fda4a2f74728fa033c81ba8d3b628966a4a095d2` is

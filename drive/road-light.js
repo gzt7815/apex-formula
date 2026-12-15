@@ -108,7 +108,17 @@ export function roadLight(track,line,lamps=[]){
         if(line)markings(a-delta);
         if(track.tunnel){
           const [start,end]=track.tunnel;
-          g.fillStyle='#596475';g.fillRect(start,-14,end-start,28);
+          const portal=g.createLinearGradient(start,0,end,0);
+          for(const [u,shade] of [[0,'#b4bec7'],[.07,'#727e8f'],[.18,'#596475'],
+            [.82,'#596475'],[.95,'#828b98'],[1,'#c5cfdb']])portal.addColorStop(u,shade);
+          g.fillStyle=portal;g.fillRect(start,-14,end-start,28);
+          // Two continuous pools of warm light under the ceiling strips.
+          for(const side of [-1,1]){
+            const y=4.85*side,light=g.createLinearGradient(0,y-4,0,y+4);
+            light.addColorStop(0,'#fff3d700');light.addColorStop(.5,'#fff3d738');
+            light.addColorStop(1,'#fff3d700');
+            g.fillStyle=light;g.fillRect(start,y-4,end-start,8);
+          }
           // A little daylight comes through the left colonnade.
           const spill=g.createLinearGradient(0,-5,0,10);
           spill.addColorStop(0,'#b7d7ef00');spill.addColorStop(1,'#cce6fb85');

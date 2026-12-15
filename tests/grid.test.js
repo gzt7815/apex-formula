@@ -93,7 +93,11 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
       let last=protection(track,0,side).width;
       for(let d=0;d<track.length;d+=1.75){
         const wall=contact(track,track.at(d),side);
-        assert.ok(wall.width>=11.99 && wall.width<=39.01 && Math.abs(wall.width-last)<.92,JSON.stringify({track:v.id,d,side,last,wall}));
+        // Only the Monte Carlo tunnel has a rail close to the white line.
+        // Include the two-metre interpolation panel at either end of the taper.
+        const portal=track.tunnel&&d>=track.tunnel[0]-92&&d<=track.tunnel[1]+92;
+        const minWidth=portal?track.halfWidth(d)+1.59:11.99;
+        assert.ok(wall.width>=minWidth && wall.width<=39.01 && Math.abs(wall.width-last)<.92,JSON.stringify({track:v.id,d,side,last,wall}));
         types.add(wall.type);last=wall.width;
       }
     }
@@ -105,6 +109,29 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
     const graze=rebound(spec,1,65),hit=rebound(spec,12,-5);
     assert.ok(graze.tangent>64 && graze.tangent<=65);
     assert.ok(hit.tangent<=0 && hit.normal<=0 && Math.hypot(hit.normal,hit.tangent)<13);
+  }
+});
+
+test('六条街道赛白线外没有隐形草带，蒙特卡洛隧道护栏和路面连续',()=>{
+  const streets=venues.filter(t=>t.street);
+  assert.equal(streets.length,6);
+  for(const {id} of streets){
+    const track=venue(id);
+    for(const side of [-1,1])for(let d=0;d<track.length;d+=4){
+      const edge=track.halfWidth(d);
+      for(const extra of [.08,.82,1.42,2.15]){
+        const mat=track.material(d,side*(edge+extra));
+        assert.ok(mat==='asphalt'||mat==='kerb',id+' '+d+' '+mat);
+      }
+    }
+  }
+  const track=venue('monaco'),[a,b]=track.tunnel;
+  for(let d=a+2;d<b-2;d++)for(const side of [-1,1]){
+    const rail=contact(track,track.at(d),side),edge=track.halfWidth(d);
+    assert.equal(rail.type,'rail');
+    assert.ok(Math.abs(rail.width-edge-1.6)<.01);
+    assert.equal(track.material(d,side*(edge+.26)),'asphalt');
+    assert.equal(track.kerbSpec(d,side),null);
   }
 });
 

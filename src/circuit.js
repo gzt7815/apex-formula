@@ -147,6 +147,8 @@ export class Circuit {
     // Use the same two-metre panels for the mesh and all wheel samples.
     const step=this.length/Math.ceil(this.length/2);
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
+    // The Monaco tunnel is a continuous paved road between two rails.
+    if(this.tunnel&&d>=this.tunnel[0]&&d<=this.tunnel[1])return null;
     if(!this.line) return this.bends.some(b=>d>=b.start-12 && d<=b.end+18)
       ? {width:KERB-HALF,rise:.029,rib:.17} : null;
     // Inner apex kerbs end earlier. Outside exit kerbs cover the path
@@ -202,7 +204,9 @@ export class Circuit {
   // approximations. A strip and the main run-off can have different surfaces.
   runoff(distance,side) {
     if(!this.line) return {start:GRAVEL,material:'gravel'};
-    if(this.street)return {start:this.halfWidth(distance)+1.5,material:'asphalt'};
+    // City circuits have pavement right up to the white line. The separate
+    // kerb and four-wheel track-limit rules still take precedence.
+    if(this.street)return {start:this.halfWidth(distance),material:'asphalt'};
     const step=this.length/Math.ceil(this.length/2);
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
     // The enlarged tarmac on the left of Raidillon has painted stripes.

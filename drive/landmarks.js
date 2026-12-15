@@ -314,11 +314,22 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       join(-15,6.4,15,6.4,'#292f36');
       // Portier to the chicane runs south-west. The coastal openings are
       // on the driver's left, and the uphill wall is on the right.
-      join(-12.5,-.3,-12.5,6.4,'#717171');
-      join(-12.47,.57,-12.47,.83,'#ede1aa');
+      join(-12.5,-.3,-12.5,6.4,(d-a)%8===0?'#727b82':'#788088');
+      join(-12.47,.37,-12.47,1.54,'#424e59');
+      join(-12.47,1.54,-12.47,1.76,'#ede1aa');
+      join(-12.39,4.75,-12.39,4.98,'#343d49');
+      join(-12.39,4.98,-11.78,5.01,'#586271');
+      join(-11.78,5.01,-10.26,6.39,'#414b56');
       join(12.7,4.9,12.7,6.4,steel);
       join(12.7,-.65,12.7,1.07,'#b4bbc0');
       join(-15,6.42,15,6.42,'#c7c0b2');
+      if(d===a||h===c){
+        const p=d===a?q:r;
+        const fascia=(y1,y2,z1,z2,tint)=>b.quad(loc(p,y1,z1),loc(p,y2,z1),loc(p,y2,z2),loc(p,y1,z2),tint);
+        fascia(-15,15,5.76,6.43,steel);
+        fascia(-15,15,5.62,5.76,'#384854');
+        for(let i=0;i<15;i++)fascia(-15+i*2,-14+i*2,5.56,5.62,white);
+      }
       if(d<a+135){
         // The hotel terraces sit above the span, clear of traffic below.
         for(let level=0;level<5;level++){
@@ -327,11 +338,31 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
           join(w,z+2.97,w+1,z+2.98,'#dfdace');
           join(w+1,z+2.98,w+1,z+3.4,white);
           join(w+1,z+3.4,w-.85,z+3.4,'#d7d3cd');
+          join(-13,z,-13,z+2.98,'#435d6e');
+          join(-13,z+2.98,-13,z+3.4,'#d7d3cd');
+          if(level===4)join(-13,z+3.4,w-.85,z+3.4,'#c3bfb5');
           if((d-a)%8===0)frame(d).box(0,w+.03,z,.24,.18,3,white);
+          // Close the hotel terraces at both ends of the covered street.
+          if(d===a||h>=a+135){
+            const end=d===a?q:r;
+            const cap=(x,y,u,v,color)=>b.quad(loc(end,x,u),loc(end,y,u),loc(end,y,v),loc(end,x,v),color);
+            cap(-13,w,z,z+2.97,'#476078');
+            cap(-13,w+1,z+2.97,z+3.4,white);
+            for(let i=-13;i<w;i+=2.6)cap(i,i+.14,z,z+2.97,'#b9bfbe');
+          }
         }
       }
       for(const side of [-1,1]){
-        join(side*5.8,6.26,side*6.1,6.26,'#fff8d4');
+        // Paired strip lights in suspended channels. Segment breaks follow
+        // the cross-beams so no beam passes through a luminaire.
+        join(side*4.45,5.88,side*5.24,5.88,'#485663');
+        join(side*4.45,5.88,side*4.45,6.34,'#2e3641');
+        join(side*5.24,5.88,side*5.24,6.34,'#2e3641');
+        for(const y of [4.55,4.9]){
+          const u=side*y,v=side*(y+.2),z=5.85;
+          b.quad(loc(q,u,z,.13),loc(r,u,z,-.13),loc(r,v,z,-.13),loc(q,v,z,.13),'#fffbe8');
+        }
+        join(side*1.27,6.31,side*1.46,6.31,'#56616d');
         if((d-a)%16===0)frame(d).box(0,side*12.5,0,.72,.86,6.4,steel);
       }
       if((d-a)%8===0)frame(d).box(0,0,5.95,.24,26,.28,'#393d45');
