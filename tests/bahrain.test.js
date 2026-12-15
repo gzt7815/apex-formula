@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {venue} from '../src/venues.js';
 import {garage} from '../src/garage.js';
 import {RaceSession} from '../src/race.js';
-import {contact,protection} from '../src/barriers.js';
+import {protection} from '../src/barriers.js';
 import {angle} from '../src/circuit.js';
 
 const track=venue('bahrain'),[turn,next]=track.turns;
@@ -20,7 +20,7 @@ function wallFaces(start,end,side){
     const d=i*step,b=track.at(d,side*protection(track,d,side).width);
     if(a){
       const dx=(b.x-a.x)/2,dy=(b.y-a.y)/2,len=Math.hypot(dx,dy);
-      panels.push({x:a.x+dx,y:a.y+dy,dx,dy,c:dx/len,s:dy/len});
+      panels.push({d:d-step/2,x:a.x+dx,y:a.y+dy,dx,dy,c:dx/len,s:dy/len});
     }
     a=b;
   }
@@ -42,13 +42,8 @@ function freeSpace(panels,q,heading){
 test('巴林 T1 · 右侧路肩上车体与可见护栏分离时不弹车、不扣翼、不判撞墙',()=>{
   const game=new RaceSession('standard',track,garage[0],{solo:true});
   const panels=wallFaces(turn.start-64,next.end+58,-1);
-  const rows=[],faults=[];
+  const faults=[];
   let checked=0,kerbs=0,hits=0;
-  for(let i=Math.floor(turn.start)-12;i<=Math.ceil(next.start)+2;i+=2){
-    const q=track.at(i),wall=contact(track,q,-1);
-    rows.push([i,round(q.k),round(q.edge),round(wall.width),round(wall.angle),round(game.line.at(i).offset)]);
-  }
-  console.log('Sakhir T1',JSON.stringify({turn,next,rows}));
   for(let d=turn.start-12;d<next.start+4;d+=.25){
     const edge=track.halfWidth(d);
     for(const inset of [1.82,1.35,.96,.65,.38,.12,0,-.27,-.56,-.91]){
@@ -76,7 +71,63 @@ test('巴林 T1 · 右侧路肩上车体与可见护栏分离时不弹车、不�
   const worst=faults.sort((a,b)=>b.gap-a.gap);
   console.log('Sakhir kerb contacts',JSON.stringify({checked,kerbs,hits,corrections:worst.length,
     farthest:worst[0],impact:worst.find(f=>f.hit),parallel:worst.find(f=>Math.abs(f.yaw)<.05)}));
-  assert.ok(checked>12000&&kerbs>2000);
+  assert.ok(checked>29000&&kerbs>20000);
   assert.equal(worst.length,0,JSON.stringify(worst[0]));
   assert.equal(game.state.damage.frontWing+game.state.damage.rearWing,0);
+});
+
+test('巴林 T1 · 弯心右侧护栏不折返，留出完整路肩和铺装边带',()=>{
+  const panels=wallFaces(turn.start,turn.end,-1);
+  for(const face of panels){
+    const p=track.at(face.d);
+    const forward=2*(face.dx*p.c+face.dy*p.s);
+    const width=(face.x-p.x)*p.s-(face.y-p.y)*p.c;
+    assert.ok(forward>0,JSON.stringify({d:p.d,forward}));
+    assert.ok(width>track.apron(face.d,-1)+.75,JSON.stringify({d:p.d,width}));
+  }
+});
+
+test('巴林 T1 · 连续物理步驶过右侧路肩，车速和位置连续，仍是有效圈',()=>{
+  let kerbSteps=0,steps=0,minSpeed=Infinity;
+  for(const [d,inset,yaw] of [
+    [turn.start+43.75,1.82,-.12], // originally 75.6 → 29.6 km/h in a single tick
+    [turn.apex-6,.18,-.14],[turn.apex,0,-.08],[turn.apex+5,.24,-.18]
+  ]){
+    const game=new RaceSession('standard',track,garage[0],{solo:true});
+    const q=track.at(d,inset-track.halfWidth(d)),s=game.car.reset(21);
+    Object.assign(s,{x:q.x,y:q.y,heading:q.heading+yaw,yawRate:-.8});
+    game.pose=track.project(s.x,s.y,d);
+    game.distance=game.pose.d;
+    game.started=true;
+    game.resetPresentation();
+    for(let i=0;i<52;i++){
+      const {x,y}=s;
+      game.step({steer:-.5,throttle:.12});
+      if(game.road.material.includes('kerb'))kerbSteps++;
+      steps++;
+      minSpeed=Math.min(minSpeed,s.speed);
+      assert.ok(Math.hypot(s.x-x,s.y-y)<.10);
+      assert.equal(game.hits,0);
+      assert.equal(game.invalid,false);
+      assert.equal(s.damage.frontWing+s.damage.rearWing,0);
+    }
+  }
+  console.log('Sakhir kerb driving',JSON.stringify({steps,kerbSteps,minKph:round(minSpeed*3.6)}));
+  assert.ok(kerbSteps>20&&minSpeed>18);
+});
+
+test('巴林 T1 · 正面真正撞上右侧护栏仍会回弹、受损并取消圈速',()=>{
+  const panels=wallFaces(turn.apex-19,turn.apex+19,-1);
+  for(const offset of [-16,0,16]){
+    const face=panels.find(p=>Math.abs(p.d-turn.apex-offset)<=1);
+    const game=new RaceSession('standard',track,garage[0],{solo:true});
+    const s=game.car.reset(14);
+    // Wing tip at 2.98 m, 8 cm past the visible face.
+    Object.assign(s,{x:face.x-2.90*face.s,y:face.y+2.90*face.c,heading:Math.atan2(-face.c,face.s)});
+    game.pose=track.project(s.x,s.y,face.d);
+    game.collide();
+    assert.equal(game.hits,1);
+    assert.equal(game.impact.side,-1);
+    assert.ok(game.invalid&&s.damage.frontWing>0&&s.u<0&&s.speed<14);
+  }
 });

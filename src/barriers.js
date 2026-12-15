@@ -1,5 +1,6 @@
 import { clamp } from './spec.js';
 import {openPit} from './pit-lane.js';
+import {footprint} from './race-contact.js';
 
 // Game calibration, not data from a homologation test. Normal restitution,
 // friction per unit normal impulse, effective damage speed and visual stroke.
@@ -56,6 +57,14 @@ export function protection(track,d,side) {
     const edge=side>0?track.clearance.left:track.clearance.right;
     width=Math.min(width,edge[Math.round(d/track.step)%edge.length]);
   }
+  if(track.id==='bahrain' && side===first.side){
+    // Sakhir T1 has only 12.46 m of centreline radius. The varying setback
+    // for T2 used to push several inside panels beyond the bend centre.
+    // Keep a continuous rail outside the kerb, then ease back into the
+    // estimated clearance on the approach and the run out towards T2.
+    const t=clamp((Math.abs(d-first.apex)-15)/52,0,1);
+    if(t<1)width=12+(width-12)*t*t*(3-2*t);
+  }
   if(track.tunnel){
     // Move the rails inside the covered arcade. The 90 m tapers let a
     // driver who is parallel with a rail approach either portal smoothly.
@@ -69,17 +78,82 @@ export function protection(track,d,side) {
   return {type,width};
 }
 
-// Resolve in the local wall frame, including width changes along the road.
-// A grazing scrape takes only a small amount of speed down the wall.
-export function contact(track,p,side) {
+// Divider ends are open. Neither the mesh nor the contact solver should
+// join the end of the divider diagonally across a live pit branch.
+export function dividerGap(track,start,end,side){
+  return track.pitLane && !!openPit(track,start,side)?.fast!==!!openPit(track,end,side)?.fast;
+}
+
+// Look up the two actual end points of a rendered, two-metre panel. On
+// the inside of a hairpin its physical length can be only a few cm. Cache
+// lazily because most laps only bring the car near a handful of panels.
+const panels=new WeakMap();
+function panel(track,index,side){
+  const n=Math.ceil(track.length/2),step=track.length/n;
+  let cache=panels.get(track);
+  if(!cache||cache.pits!==!!track.pitLane){
+    cache={pits:!!track.pitLane,faces:[]};panels.set(track,cache);
+  }
+  const i=(index+n)%n,key=side>0?i:i+n;
+  if(cache.faces[key])return cache.faces[key];
+  const start=i*step,end=start+step,d=start+step/2;
+  const w=protection(track,start,side).width,v=protection(track,end,side).width;
+  const a=track.at(start,side*w),b=track.at(end,side*v);
+  const dx=(b.x-a.x)/2,dy=(b.y-a.y)/2,len=Math.hypot(dx,dy);
+  const type=protection(track,d,side).type,scale=side/Math.max(len,1e-7);
+  return cache.faces[key]={start,d,w,v,type,spec:barriers[type],
+    open:len<1e-7||dividerGap(track,start,end,side),
+    x:a.x+dx,y:a.y+dy,dx,dy,len,nx:-dy*scale,ny:dx*scale};
+}
+
+// Cross-section query for a specific station, not a collision plane.
+export function contact(track,p,side){
   const step=track.length/Math.ceil(track.length/2);
-  const start=Math.floor(p.d/step)*step;
-  const a=protection(track,start,side), b=protection(track,start+step,side);
-  const width=a.width+(b.width-a.width)*(p.d-start)/step;
-  const slope=side*(b.width-a.width)/step;
-  const tangent=Math.max(.25,1-side*width*p.k);
-  const type=protection(track,start+step*.5,side).type;
-  return {type,width,angle:Math.atan2(slope,tangent),spec:barriers[type]};
+  const face=panel(track,Math.floor(p.d/step),side);
+  const width=face.w+(face.v-face.w)*(p.d-face.start)/step;
+  const angle=Math.atan2(face.dy*p.c-face.dx*p.s,face.dx*p.c+face.dy*p.s);
+  return {type:face.type,width,angle,spec:face.spec};
+}
+
+// Finite segment against the same oriented wing, tyre and body rectangles
+// used for car-to-car contact. A plane extended past either end of a panel
+// can cut straight across the racing surface on a tight inside line.
+export function wallContact(track,p,car){
+  const step=track.length/Math.ceil(track.length/2);
+  const side=Math.sign(p.offset),i=Math.floor(p.d/step);
+  const c=Math.cos(car.heading),s=Math.sin(car.heading);
+  const reach=Math.ceil(28/step);
+  let closest=null,gap=.55;
+  for(let j=i-reach;j<=i+reach;j++){
+    const face=panel(track,j,side);
+    if(face.open)continue;
+    const x=face.x-car.x,y=face.y-car.y;
+    if(x*x+y*y>(face.len+4)**2)continue;
+    // Separating axes: car length, car width, then the panel normal.
+    const forward=x*c+y*s,left=y*c-x*s;
+    const dx=Math.abs(face.dx*c+face.dy*s),dy=Math.abs(face.dy*c-face.dx*s);
+    const nx=face.nx*c+face.ny*s,ny=face.ny*c-face.nx*s;
+    for(const part of footprint){
+      const u=forward-part.x,h=part.h+dx,w=part.w+dy;
+      const normal=u*nx+left*ny;
+      const r=part.h*Math.abs(nx)+part.w*Math.abs(ny);
+      const separation=Math.max(Math.abs(u)-h,Math.abs(left)-w,Math.abs(normal)-r);
+      if(separation>=.55)continue;
+      let distance=separation;
+      if(separation<=0){
+        // Move only far enough along the inward normal for the first
+        // separating axis to clear. This also clips a graze at an endpoint.
+        distance=normal-r;
+        if(Math.abs(nx)>1e-7)distance=Math.max(distance,(Math.sign(nx)*u-h)/Math.abs(nx));
+        if(Math.abs(ny)>1e-7)distance=Math.max(distance,(Math.sign(ny)*left-w)/Math.abs(ny));
+      }
+      if(distance<gap){
+        gap=distance;
+        closest={face,side,gap,nx,ny};
+      }
+    }
+  }
+  return closest;
 }
 
 export function rebound(spec,normal,tangent) {

@@ -8,7 +8,7 @@ import { ChaseRig } from './chase.js';
 import { Spray } from './spray.js';
 import { DriverFeedback } from './feedback.js';
 import { selectGear } from './powertrain.js';
-import { contact, rebound } from './barriers.js';
+import { wallContact, rebound } from './barriers.js';
 import { instructor, lessons, lessonPlan } from './instructor.js';
 import { AcademyRun, trainingPlan } from './academy.js';
 import { AcademyRivals } from './academy-rivals.js';
@@ -202,27 +202,27 @@ export class DrivingSession {
     return road;
   }
   collide() {
-    const {pose:p,state:s}=this;
+    const {pose:p,state:s,track}=this;
     if(Math.abs(p.offset)<7) {this.nearWall=false;return;}
-    const side=Math.sign(p.offset);
-    const wall=contact(this.track,p,side);
-    const a=s.heading-p.heading-wall.angle, sn=Math.sin(a), c=Math.cos(a);
-    const limit=wall.width-(1.02*Math.abs(c)+3.28*Math.abs(sn)+.12)/Math.cos(wall.angle);
-    this.nearWall=limit-Math.abs(p.offset)<.55;
-    if(Math.abs(p.offset)<=limit) return;
-    p.offset=side*limit;
-    s.x=p.x-p.s*p.offset;
-    s.y=p.y+p.c*p.offset;
-    const normal=(sn*s.u+c*s.v)*side;
-    if(normal<=0) return;
-    const hit=rebound(wall.spec,normal,c*s.u-sn*s.v);
+    const collision=wallContact(track,p,s);
+    this.nearWall=!!collision;
+    if(!collision||collision.gap>=0)return;
+    const {face,side,gap,nx,ny}=collision;
+    // Separate in world space. On a hairpin the panel normal may differ
+    // considerably from the track normal at the centre of the car.
+    s.x+=face.nx*(gap-.001);
+    s.y+=face.ny*(gap-.001);
+    this.pose=track.project(s.x,s.y,p.d);
+    const normal=s.u*nx+s.v*ny;
+    if(normal<=0)return;
+    const hit=rebound(face.spec,normal,s.u*ny-s.v*nx);
     if(normal>1) {
       this.hits++;
-      this.car.impact(sn*side>=0?'frontWing':'rearWing',hit.severity);
-      this.impact={d:p.d,side,type:wall.type,time:s.time,stroke:hit.stroke};
+      this.car.impact(nx>=0?'frontWing':'rearWing',hit.severity);
+      this.impact={d:face.d,side,type:face.type,time:s.time,stroke:hit.stroke};
     }
-    s.u=hit.tangent*c+side*hit.normal*sn;
-    s.v=-hit.tangent*sn+side*hit.normal*c;
+    s.u=hit.normal*nx+hit.tangent*ny;
+    s.v=hit.normal*ny-hit.tangent*nx;
     s.speed=Math.hypot(s.u,s.v);
     s.yawRate*=1-.45*unit(normal/4);
     this.invalid=true;

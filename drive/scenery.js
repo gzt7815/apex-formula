@@ -2,7 +2,7 @@ import * as T from 'three';
 import {roadLight} from './road-light.js';
 import { apex, texture, title } from '../model/parts/studio.js';
 import { HALF } from '../src/circuit.js';
-import { protection } from '../src/barriers.js';
+import { protection,dividerGap } from '../src/barriers.js';
 import { foliage, ground, spectators } from './landscape.js';
 import { panorama } from './horizon.js';
 import { surroundings } from '../src/surroundings.js';
@@ -454,10 +454,7 @@ export function buildScenery(scene,track,route) {
         const outer=(batch,h0,h1,col,span=1,y=0)=>batch.quad(
           loc(q,side*w,h0),loc(r,side*v,h0),loc(r,side*v,h1),loc(q,side*w,h1),col,
           (i+1)/span,1,i/span,y);
-        // Do not join an outer guardrail to the pit divider across a live lane.
-        const opening=track.pitLane &&
-          !!openPit(track,d,side)?.fast!==!!openPit(track,d+scale,side)?.fast;
-        if(opening)continue;
+        if(dividerGap(track,d,d+scale,side))continue;
         if(type==='concrete') {
           outer(paintwork,-.2,.25,'#4b535d');
           // The counter-clockwise grid puts the boards on driver's right.

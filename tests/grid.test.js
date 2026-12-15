@@ -196,13 +196,18 @@ test('相同法向速度撞击四种护墙，回弹、压缩量、损伤和反�
   const impact=type=>{
     session.restart();
     const s=session.state;
-    let d=0;
-    while(d<track.length && contact(track,track.at(d),1).type!==type) d+=2;
+    const step=track.length/Math.ceil(track.length/2);
+    let d=step/2;
+    while(d<track.length && [d-4,d,d+4].some(x=>contact(track,track.at(x),1).type!==type)) d+=step;
     assert.ok(d<track.length);
-    session.pose=track.at(d);
-    const hit=contact(track,session.pose,1);
-    session.pose.offset=hit.width;
-    Object.assign(s,{heading:session.pose.heading+hit.angle+Math.PI/2,u:8,v:0,speed:8});
+    // Put the front wing 8 cm into the actual face, with the car moving
+    // perpendicular to it. Keep the world pose and track projection in sync.
+    const mid=track.at(d),hit=contact(track,mid,1);
+    const [a,b]=[d-step/2,d+step/2].map(x=>track.at(x,protection(track,x,1).width));
+    const heading=mid.heading+hit.angle+Math.PI/2;
+    const x=(a.x+b.x)/2-2.90*Math.cos(heading),y=(a.y+b.y)/2-2.90*Math.sin(heading);
+    session.pose=track.project(x,y,d);
+    Object.assign(s,{x,y,heading,u:8,v:0,speed:8});
     session.collide();
     assert.equal(session.hits,1);
     assert.equal(session.impact.type,type);

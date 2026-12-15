@@ -5,7 +5,7 @@ import {CAR} from './spec.js';
 // a full-width bumper. The front wing and front wheels form one envelope.
 const front=CAR.wheelbase*(1-CAR.frontFraction),rear=front-CAR.wheelbase;
 const zone=(min,max,w)=>({x:(min+max)/2,h:(max-min)/2,w});
-const footprint=[
+export const footprint=[
   zone(-2.42,rear-CAR.radius,.647),
   zone(rear-CAR.radius,rear+CAR.radius,CAR.rearTrack/2+.2025),
   zone(rear+CAR.radius,front-CAR.radius,.84),
