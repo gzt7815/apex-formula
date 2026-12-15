@@ -205,13 +205,14 @@ function level(scene,near,capacity) {
       lamps.setColorAt(i,color.setHex(car.braking?0xff2e11:0x842619));
       if(shadow)shadow.setMatrixAt(shadow.count++,matrix);
       for(const g of [painted,chassis,lamps])g.setMatrixAt(g.count++,matrix);
-      if(tools?.vacant)return;
       const steer=car.steer??Math.atan((car.k||0)*CAR.wheelbase);
       const spin=car.rotation??car.distance/CAR.radius;
       const ink=color.set(compoundInk[car.compound]||compoundInk.medium);
       for(let j=0;j<4;j++) {
         const [x,z]=hubs[j];
-        local.position.set(x,.354,z+Math.sign(z)*(tools?.slide??0));
+        const wheel=tools?.wheels[j];
+        if(wheel?.vacant)continue;
+        local.position.set(x,.354,z+Math.sign(z)*(wheel?.slide??0));
         local.rotation.set(0,j<2?clamp(steer,-.54,.54):0,near?-spin:0,'YXZ');
         local.scale.z=j<2?1:1.25;
         local.updateMatrix();

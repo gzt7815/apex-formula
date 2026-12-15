@@ -10,6 +10,34 @@ const up=new T.Vector3(0,1,0),dir=new T.Vector3();
 const ink=new T.Color(),normal=new T.Object3D();
 const frame=new T.Object3D(),local=new T.Object3D();
 const pi=Math.PI;
+const mix=(a,b,t)=>a.map((v,i)=>v+t*(b[i]-v));
+const length=Math.hypot;
+// Analytic two-link join. Project the bend guide off the hand-to-shoulder
+// axis, then use the cosine rule so the elbow follows both end effectors.
+function hinge(a,b,pole,upper,lower){
+  const axis=b.map((v,i)=>v-a[i]);
+  const span=Math.max(.0001,length(...axis));
+  const n=axis.map(v=>v/span);
+  const centre=(upper*upper-lower*lower+span*span)/(2*span);
+  const k=pole.reduce((sum,v,i)=>sum+v*n[i],0);
+  const normal=pole.map((v,i)=>v-k*n[i]);
+  const lift=Math.sqrt(Math.max(0,upper*upper-centre*centre))/Math.max(.001,length(...normal));
+  return a.map((v,i)=>v+centre*n[i]+lift*normal[i]);
+}
+// The extra lip, radiused shoulder and rounded tread should line up with
+// the tyre coming off the car at the frame it passes to a handler.
+function carcass(){
+  const section=[[.235,-.46],[.296,-.5],[.335,-.467],[.355,-.419],
+    [.36,-.368],[.36,.368],[.355,.419],[.335,.467],[.296,.5],[.235,.46]];
+  return new T.LatheGeometry(section.map(p=>new T.Vector2(...p)),36).rotateX(pi/2);
+}
+function contactPatch(){
+  const c=document.createElement('canvas');c.width=c.height=96;
+  const g=c.getContext('2d'),r=g.createRadialGradient(48,48,0,48,48,48);
+  r.addColorStop(0,'rgba(0,0,0,.76)');r.addColorStop(.48,'rgba(0,0,0,.37)');
+  r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,96,96);
+  return new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false});
+}
 
 function starter(scene,track){
   const p=track.at(starterPosition(track));
@@ -32,22 +60,25 @@ function starter(scene,track){
 // Batch articulated parts by geometry, including when two cars double up.
 function crewKit(scene){
   const parts=[];
-  function batch(name,g,max,gloss=8){
-    const material=new T.MeshPhongMaterial({color:0xffffff,shininess:gloss,specular:gloss>20?0x636473:0x10151b});
+  function batch(name,g,max,gloss=8,finish=null){
+    const material=finish??new T.MeshPhongMaterial({color:0xffffff,shininess:gloss,specular:gloss>20?0x636473:0x10151b});
     const mesh=new T.InstancedMesh(g,material,max);
     mesh.name=name;mesh.frustumCulled=false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.count=0;mesh.visible=false;parts.push(mesh);scene.add(mesh);
     return mesh;
   }
-  const cap=batch('Service • helmets and hands',new T.SphereGeometry(.5,10,7),350,18);
-  const glass=batch('Service • visors',new T.SphereGeometry(.5,10,5),40,84);
-  const box=batch('Service • boots, trim, tools',new T.BoxGeometry(),370);
-  const tube=batch('Service • suits and air tools',new T.CylinderGeometry(.46,.5,1,8),620);
-  const floor=batch('Service • contact',new T.CircleGeometry(.5,12).rotateX(-pi/2),68);
-  const rubber=batch('Service • wheel sets',new T.CylinderGeometry(.36,.36,1,26).rotateX(pi/2),18);
-  const ring=batch('Service • compound',new T.RingGeometry(.282,.309,26),34);
-  const cover=batch('Service • wheel covers',new T.CircleGeometry(.235,20),34,34);
+  const cap=batch('Service • joints, helmets and gloves',new T.SphereGeometry(.5,12,8),1050,14);
+  const glass=batch('Service • visors',new T.SphereGeometry(.5,16,9),64,82);
+  const box=batch('Service • suit trim and equipment',new T.BoxGeometry(),380);
+  const tube=batch('Service • sleeves and tools',new T.CylinderGeometry(.444,.5,1,10),860);
+  const floor=batch('Service • contact',new T.PlaneGeometry().rotateX(-pi/2),140,0,contactPatch());
+  const rubber=batch('Service • wheel sets',carcass(),18);
+  const ring=batch('Service • sidewall paint',new T.RingGeometry(.286,.302,36),68);
+  const cover=batch('Service • wheel covers',new T.CircleGeometry(.244,36),34,32);
+  const sector=batch('Service • tyre marks',new T.RingGeometry(.315,.331,11,1,.3,1.19),68);
+  const led=batch('Service • four clearances and release light',new T.SphereGeometry(.5,12,6),40,0,
+    new T.MeshBasicMaterial({toneMapped:false}));
 
   function submit(g,c){
     local.updateMatrix();local.matrix.premultiply(frame.matrix);
@@ -71,104 +102,186 @@ function crewKit(scene){
     submit(tube,c);
   }
 
-  function operator(suit,x,z,fx,fz,reach,high,hands,lean=.19){
+  function operator(suit,fx,fz,hands,high,reach,step=0,kneel=false){
+    // Arm targets live on the actual tool or tyre. Rotate the shoulders to
+    // the job, sort the two holds so the forearms can never cross.
     const yaw=Math.atan2(-fz,fx);
+    const centre=mix(...hands,.5);
+    const span=.577+.121*reach;
+    const x=centre[0]-span*fx,z=centre[2]-span*fz;
     const at=(a,h,b)=>[x+a*fx-b*fz,h,z+a*fz+b*fx];
-    const hip=.477+high*.33,body=hip+.328,forward=lean+.08*reach;
-    shape(floor,0x3c424c,x,.055,z,.95,1,.615,yaw);
-    shape(cap,dark,x,hip-.04,z,.31,.28,.401,yaw);
-    rod(suit,at(0,hip,0),at(forward,body+.08,0),.344,.405);
-    shape(box,dark,...at(.04,hip+.038,0),.287,.074,.376,yaw,-.46);
-    shape(cap,suit,...at(forward,body+.047,0),.283,.215,.482,yaw);
-    shape(box,white,...at(forward-.159,body-.044,0),.021,.069,.236,yaw,-.5);
-    const head=body+.262;
-    shape(cap,dark,...at(forward+.058,head-.042,0),.315,.272,.295,yaw,-.30);
-    shape(cap,suit,...at(forward+.051,head+.019,0),.318,.268,.298,yaw,-.30);
-    shape(glass,0x203441,...at(forward+.132,head-.031,0),.223,.109,.288,yaw,-.39);
-    shape(box,white,...at(forward+.06,head+.149,.006),.115,.018,.064,yaw,-.3);
+    if((hands[1][2]-hands[0][2])*fx<(hands[1][0]-hands[0][0])*fz)hands.reverse();
+    const hip=.415+high*.394;
+    const forward=.154+.168*reach;
+    const body=hip+Math.sqrt(.456**2-forward**2);
+    const lean=-Math.atan2(forward,body-hip);
+    const bridge=at(forward,body,0);
+    shape(floor,white,x,.055,z,1.24,1,.96,yaw);
+    shape(cap,dark,x,hip-.018,z,.327,.297,.395,yaw);
+    shape(cap,suit,...at(forward*.48,(body+hip)*.5,0),.30,.558,.397,yaw,lean);
+    shape(cap,dark,...at(forward*.49-.06,(body+hip)*.5+.028,0),.21,.443,.369,yaw,lean);
+    shape(cap,carbon,...at(forward*.15,hip+.047,0),.352,.107,.433,yaw,lean);
+    shape(cap,suit,...bridge,.283,.208,.502,yaw,lean);
+    shape(box,suit,...at(forward*.68-.127,body-.031,0),.028,.104,.252,yaw,lean);
+    for(const k of [-1,1])
+      shape(box,white,...at(forward*.68-.145,body-.029,k*.048),.014,.029,.075,yaw,lean);
+    const neck=at(forward+.038,body+.087,0);
+    rod(carbon,bridge,neck,.193);
+    const tilt=-.33-.33*reach;
+    const head=(a,h,b=0)=>at(forward+.077+a,body+.227+h,b);
+    shape(cap,carbon,...head(.006,-.037),.289,.266,.264,yaw,tilt);
+    shape(cap,suit,...head(-.006,.011),.299,.281,.276,yaw,tilt);
+    shape(glass,0x091522,...head(.063,-.022),.233,.134,.278,yaw,tilt);
+    shape(glass,0x477189,...head(.092,-.014),.192,.065,.259,yaw,tilt);
+    shape(cap,dark,...head(.068,-.094),.166,.122,.218,yaw,tilt);
+    shape(cap,white,...head(.002,.025),.295,.274,.044,yaw,tilt);
     for(const s of [-1,1]){
-      const h=at(0,hip,s*.125);
-      const knee=at(s>0?.171:.214,s>0?.133+high*.34:.384+high*.136,s*.211);
-      const boot=at(s>0?-.241:.145,.076,s*.204);
-      rod(dark,h,knee,.176);rod(dark,knee,boot,.143);
-      shape(cap,carbon,...knee,.165,.188,.151,yaw);
-      shape(box,shoe,...boot,.244,.112,.136,yaw);
-      shape(box,0x4b535b,...at(s>0?-.222:.167,.045,s*.204),.257,.034,.143,yaw);
-      const shoulder=at(forward-.015,body+.045,s*.224);
+      shape(cap,carbon,...head(-.012,-.011,s*.137),.070,.066,.019,yaw);
+      const h=at(0,hip,s*.129);
+      const down=kneel&&s<0;
+      const slide=s*Math.sin(step)*.088;
+      const heel=down?-.207:.02+.114*s+slide;
+      const ankle=at(heel,.138+.058*Math.max(0,s*Math.cos(step))*Math.min(1,Math.abs(step)),s*.21);
+      const knee=down?at(.184,.142,s*.206):hinge(h,ankle,
+        [fx*.75-fz*.42*s,.018,fz*.75+fx*.42*s],.405,.39);
+      rod(dark,h,knee,.193);rod(dark,knee,ankle,.145);
+      shape(cap,dark,...h,.196,.186,.18,yaw);
+      shape(cap,carbon,...knee,.184,.193,.173,yaw);
+      shape(cap,0x303848,knee[0]+fx*.057,knee[1],knee[2]+fz*.057,.103,.145,.147,yaw);
+      rod(suit,mix(knee,ankle,.62),mix(knee,ankle,.77),.15);
+      const boot=at(heel+.032,ankle[1]-.024,s*.21);
+      shape(cap,shoe,...boot,.29,.151,.153,yaw);
+      shape(box,0x2f3946,boot[0],boot[1]-.055,boot[2],.259,.033,.132,yaw);
+      shape(floor,white,boot[0],.054,boot[2],.49,1,.301,yaw);
+      const shoulder=at(forward-.009,body,s*.211);
       const hand=hands[s>0?1:0];
-      const elbow=at(forward-.046+reach*.194,body-.201,s*(.311+.035*reach));
-      rod(suit,shoulder,elbow,.145);rod(dark,elbow,hand,.112);
-      shape(cap,suit,...shoulder,.172,.167,.165,yaw);
-      shape(cap,carbon,...hand,.118,.135,.122,yaw);
+      const elbow=hinge(shoulder,hand,
+        [-.62*fx-.82*s*fz,-.82,-.62*fz+.82*s*fx],.321,.307);
+      rod(suit,shoulder,elbow,.15);
+      shape(cap,suit,...shoulder,.173,.171,.179,yaw);
+      rod(white,mix(shoulder,elbow,.49),mix(shoulder,elbow,.575),.153);
+      shape(cap,dark,...elbow,.14,.143,.14,yaw);
+      rod(dark,elbow,hand,.127);
+      rod(suit,mix(elbow,hand,.44),mix(elbow,hand,.72),.131);
+      rod(carbon,mix(elbow,hand,.76),hand,.117);
+      shape(cap,carbon,...hand,.115,.127,.113,yaw);
+      shape(cap,0x536270,hand[0]-fx*.037,hand[1]+.016,hand[2]-fz*.037,.052,.077,.065,yaw);
     }
   }
 
-  function spare(x,z,y,width,tyre){
-    shape(rubber,0x24252a,x,y,z,1,1,width);
-    shape(floor,0x434954,x,.059,z,.85,1,width+.064);
+  function spare(x,z,y,width,tyre,spin){
+    shape(rubber,0x23242a,x,y,z,1,1,width);
+    shape(floor,white,x,.055,z,.95,1,width+.19);
     for(const s of [-1,1]){
       const w=z+s*(width*.5+.002),r=s<0?pi:0;
       shape(ring,compoundInk[tyre]??white,x,y,w,1,1,1,r);
-      shape(cover,0x12151d,x,y,w,1,1,1,r);
-      shape(cap,steel,x,y,w,.087,.087,.03);
+      for(const angle of [spin*s,spin*s+pi])
+        shape(sector,compoundInk[tyre]??white,x,y,w-.007*s,1,1,1,r,angle);
+      shape(cover,0x151821,x,y,w-.012*s,1,1,1,r);
+      shape(ring,0x68717e,x,y,w-.008*s,.804,.804,1,r);
+      shape(cap,carbon,x,y,w,.159,.159,.025);
+      shape(cap,steel,x,y,w+.009*s,.089,.089,.017);
+      shape(cap,0x161b20,x,y,w+.017*s,.052,.052,.019);
+    }
+  }
+  function hose(from,to,slack){
+    let last=from;
+    for(let i=1;i<=7;i++){
+      const t=i/7,p=mix(from,to,t);
+      p[0]+=slack*Math.sin(pi*t);
+      p[1]=.079+(from[1]-.079)*(1-t)**6+(to[1]-.079)*t**6;
+      rod(0x161926,last,p,.028);
+      last=p;
     }
   }
 
-  function corner(suit,x,sgn,z,breadth,stop,m){
-    const drift=(1-m.ready)*1.76+m.gone*.55;
-    const rest=(1-m.inPlace)*.38+drift;
-    const out=sgn*(z+.635+rest);
+  function corner(suit,x,sgn,z,width,stop,m,index){
+    const w=m.wheels[index];
+    const rest=(1-m.inPlace)*.48+(1-m.ready)*1.25+m.gone*.49;
     const y=.36+m.lift;
-    const away=m.oldAway,aligned=m.newAligned;
-    const off=x-.93*away,on=x+.93*(1-aligned);
-    const freshZ=sgn*(z+m.newSide+rest);
-    if(m.oldVisible)spare(off,out,y,breadth,stop.oldCompound);
-    if(m.newVisible)spare(on,freshZ,y,breadth,stop.compound);
+    const away=w.oldAway,aligned=w.newAligned;
+    const off=x+w.oldX,on=x+w.newX;
+    const oldZ=z+w.oldZ+rest+.38*m.clear;
+    const newZ=z+w.newZ+rest;
+    const oldY=y+(.378-y)*away;
+    const newY=.379+(y-.379)*aligned;
+    if(w.oldVisible)spare(off,sgn*oldZ,oldY,width,stop.oldCompound,away*2.54);
+    if(w.newVisible)spare(on,sgn*newZ,newY,width,stop.compound,aligned*2.63);
 
-    const tubeHeight=y+.014,back=m.air*.79+rest+m.clear*.59;
-    const nose=1.019+back,end=nose+.39;
-    const gun=(a,l,h=0)=>[x+a,tubeHeight+h,l*sgn];
-    rod(steel,gun(0,nose),gun(0,nose+.14),.073);
-    rod(0x515b69,gun(0,nose+.097),gun(0,end),.149);
-    rod(suit,gun(0,nose+.138),gun(0,end-.089),.156);
-    rod(carbon,gun(0,end-.09),gun(0,end,-.177),.06);
-    rod(carbon,gun(.128,end-.24),gun(-.128,end-.24),.04);
-    rod(carbon,gun(0,end,-.177),[x+.12,.087,sgn*(end+.087)],.026);
-    const mid=[x+.48,.066,sgn*(end+.37)],tip=[x+.78,.064,sgn*2.56];
-    rod(carbon,[x+.12,.087,sgn*(end+.087)],mid,.024);rod(carbon,mid,tip,.024);
-    operator(suit,x,sgn*(1.799+back),0,-sgn,1-m.air,0,
-      [gun(-sgn*.115,end-.24),gun(sgn*.046,end,-.09)],.23);
+    const raise=.108*w.release+.045*w.air;
+    const nose=1.004+rest+.736*w.air+.498*w.release,end=nose+.388;
+    const effect=w.spinning?.003*Math.sin(m.t*443):0;
+    const gun=(a,l,h=0)=>[x+a+effect,y+raise+h,l*sgn];
+    rod(steel,gun(0,nose-.032),gun(0,nose+.13),.074);
+    rod(carbon,gun(0,nose+.089),gun(0,end),.142);
+    rod(suit,gun(0,nose+.12),gun(0,end-.088),.152);
+    rod(0x596370,gun(0,end-.097),gun(0,end-.065),.149);
+    rod(carbon,gun(0,end-.09),gun(0,end,-.177),.063);
+    rod(carbon,gun(.138,end-.24),gun(-.138,end-.24),.049);
+    rod(steel,gun(0,end,-.179),gun(0,end+.04,-.211),.038);
+    shape(led,w.lock===1?0x8dff9a:w.spinning?0xffcd3c:0x641e1a,
+      ...gun(0,end+.013),.044,.044,.025);
+    hose(gun(0,end+.04,-.215),[x+.42,.084,sgn*3.2],.52);
+    operator(suit,0,-sgn,[gun(-sgn*.107,end-.24),gun(sgn*.012,end,-.105)],
+      .02+.27*w.release,.973-.24*w.release,0,true);
 
-    // Hands leave the rim before the new wheel advances towards the hub.
-    const unload=Math.min(1,m.slide/.635+away*6);
-    const oldGrip=sgn*(z+.26+unload*.412+rest);
-    const freshGrip=sgn*(z+.29+m.newSide*.55+rest+m.clear*.33);
-    const h=y+.07;
-    operator(suit,x-.74-away*.31,sgn*(1.696+rest+away*.31),.365,-sgn*.931,
-      1-away,.19,[[off-.322,h-.026,oldGrip],[off-.207,h+.21,oldGrip]],.25);
-    const fit=1-m.clear;
-    operator(suit,x+.91-.248*aligned,sgn*(1.918+rest+m.clear*.29-.249*aligned),-.339,-sgn*.941,
-      fit,.22,[[on+.308,h,freshGrip],[on+.19,h+.22,freshGrip]],.23);
+    // Grip the shoulder rather than the centre of the rubber. Old and new
+    // wheel handlers work on opposite edges of the tyre and take a step
+    // away before the gun comes back in to seat the nut.
+    const carry=(dir,cx,cy,cz,progress,withdraw)=>{
+      const grip=(dx,h,depth)=>[cx+dir*(dx+.29*withdraw),
+        cy+h-.061*withdraw,sgn*(cz+depth+.465*withdraw)];
+      const far=grip(.316,.148,width*.17),near=grip(.114,.331,-width*.12);
+      const reach=.94-.24*progress-.19*withdraw;
+      const a=.71-.265*progress;
+      operator(suit,-dir*a,-sgn*Math.sqrt(1-a*a),[far,near],
+        .39+.17*progress+.13*withdraw,reach,progress*pi*2);
+    };
+    carry(-1,off,oldY,oldZ,away,0);
+    carry(1,on,newY,newZ,1-aligned,w.release);
   }
 
   function jack(suit,front,sign,m){
-    const side=-sign,axis=front?1:-1;
-    const clear=front?m.clear:Math.max(1-m.rearJack,m.clear);
-    const base=front?3.09:-2.492;
-    const slide=side*(clear*1.92+(1-m.ready)*1.85);
-    const px=base+axis*(.31+.21*clear),y=.115+m.lift;
-    const handle=px+.65*axis;
+    const axis=front?1:-1,ready=front?m.frontJack:m.rearJack;
+    const clear=1-(1-m.clear)*ready;
+    const base=front?3.015:-2.47;
+    const slide=-sign*((front?2.04:1.88)*clear+(1-m.ready)*.53);
+    const roll=axis*(.321*clear+(front?0:Math.min(0,m.x)*-.79*ready));
+    const px=base+axis*.316+roll,y=.093+m.lift;
+    const handle=px+axis*(.511+.199*m.rise);
     const at=(x,h,z=0)=>[x,h,slide+z];
-    const height=.83-m.rise*.295;
-    rod(steel,at(px,.106),at(base,y),.117,.24);
-    rod(suit,at(px,.11),at(handle,height),.058);
-    rod(steel,at(handle,height,-.238),at(handle,height,.238),.047);
+    const height=.854-m.rise*.276;
+    const twist=clear*.48*sign;
+    shape(floor,white,px,.057,slide,.99,1,.7);
+    shape(box,carbon,...at(base+roll,y),.206,.082,.297);
+    rod(steel,at(px,.106),at(base+roll,y),.12,.27);
+    rod(suit,at(px,.11),at(handle,height,twist),.066);
+    rod(steel,at(px+axis*.18,.288,twist*.29),at(px-axis*.207,y),.039);
+    rod(steel,at(handle,height,twist-.242),at(handle,height,twist+.242),.052);
     for(const s of [-1,1]){
-      rod(carbon,at(px,.124,s*.224),at(px,.124,s*.122),.163);
-      rod(steel,at(px,.124,s*.132),at(px,.124,s*.231),.062);
+      rod(carbon,at(px,.127,s*.224),at(px,.127,s*.112),.182);
+      rod(steel,at(px,.127,s*.127),at(px,.127,s*.236),.069);
+      rod(carbon,at(handle,height,twist+s*.115),at(handle,height,twist+s*.242),.059);
     }
-    operator(suit,handle+.482*axis,slide, -axis,0,.7,.6-.316*m.rise,
-      [at(handle,height,.163),at(handle,height,-.163)],.138);
+    operator(suit,-axis,0,[at(handle,height,twist+.183),at(handle,height,twist-.183)],
+      .812-.397*m.rise,.68+.144*m.rise,(front?-1:1)*clear*2*pi);
+  }
+  function releaseLight(m,side){
+    // Visible to the driver. All four nuts have to be secured, both
+    // jacks removed AND a gap in traffic granted by the pit controller.
+    const x=4.27,h=2.03,z=-side*2.722;
+    rod(dark,[x,.05,z],[x,h,z],.097);
+    rod(steel,[x,1.42,z],[x,h,z*.61],.05);
+    rod(dark,[x,h,z],[x,h,0],.085);
+    rod(steel,[x,h,0],[x,h-.28,0],.063);
+    shape(box,carbon,x,h-.34,0,.17,.341,.792);
+    for(let j=0;j<4;j++)
+      shape(led,m.wheels[j].lock===1?0x51ffc0:0x5a3121,x-.094,h-.466,(j-1.5)*.111,.023,.041,.061);
+    for(const s of [-1,1]){
+      shape(led,m.green?0x56ff90:0xff2318,x+s*.092,h-.313,0,.057,.179,.179);
+      for(const k of [-1,1])
+        shape(led,m.green?0x58ff9c:0xff3222,x+s*.092,h-.313,k*.23,.043,.114,.114);
+    }
   }
 
   function station(c,m) {
@@ -178,11 +291,13 @@ function crewKit(scene){
     frame.rotation.set(Math.atan(p.cross??0),p.heading,Math.atan(p.slope),'YZX');
     frame.updateMatrix();
     for(const sign of [-1,1]){
-      corner(c.color,front,sign,CAR.frontTrack*.5,.31,stop,m);
-      corner(c.color,front-CAR.wheelbase,sign,CAR.rearTrack*.5,.405,stop,m);
+      const index=sign>0?1:0;
+      corner(c.color,front,sign,.82,.36,stop,m,index);
+      corner(c.color,front-CAR.wheelbase,sign,.775,.45,stop,m,index+2);
     }
     jack(c.color,true,stop.cfg.side,m);
     jack(c.color,false,stop.cfg.side,m);
+    releaseLight(m,stop.cfg.side);
   }
   return {
     begin(){for(const part of parts)part.count=0;},

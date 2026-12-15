@@ -75,6 +75,18 @@ test('顶车、卸轮、上胎与等待安全放行共用一个物理时钟',()=
     const m=pitMotion(stop);
     lift=Math.max(lift,m.lift);
     assert.equal(m.oldVisible&&m.newVisible,m.vacant);
+    assert.equal(m.wheels.length,4);
+    for(const wheel of m.wheels){
+      assert.equal(wheel.vacant,wheel.oldVisible&&wheel.newVisible);
+      if(wheel.vacant){
+        assert.ok(m.lift>.08&&stop.inBox&&stop.speed===0);
+        assert.ok(wheel.newX-wheel.oldX>.724,'clearance between wheel handlers');
+      }
+      if(wheel.lock>0)assert.ok(stop.fitted&&!wheel.vacant);
+      if(wheel.release>0)assert.equal(wheel.lock,1);
+      if(m.clear>.85)assert.ok(wheel.release===1&&m.lift===0);
+    }
+    if(m.green)assert.ok(stop.departed&&m.clear===1);
     if(m.vacant){
       vacant++;assert.ok(stop.inBox&&m.lift>.08&&stop.speed===0&&!stop.fitted);
     }

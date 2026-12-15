@@ -247,7 +247,10 @@ export class RaceTraffic {
       // there is no run left to complete the pass, leave a braking gap.
       const runToTurn=corner.apex-point.d;
       const closing=Math.max(0,v-o.speed);
-      const shortRun=o.player&&!o.pit&&corner.radius<55&&o.speed>9&&
+      // Only very wide approaches leave space for a third lane to close.
+      // In a narrow queue the nearest car ahead already paces that lane.
+      const wide=room>6.55;
+      const shortRun=wide&&o.player&&!o.pit&&corner.radius<55&&o.speed>9&&
         runToTurn>0&&runToTurn<Math.max(85,v*3.8)&&gap>3.65&&gap<24&&
         closing*runToTurn/Math.max(v,12)<gap+7;
       const staggered=shortRun||o.player&&tightEntry&&o.speed>4.9&&gap>3.65&&gap<Math.max(23,v*1.1);
@@ -283,12 +286,12 @@ export class RaceTraffic {
           const direct=o.offset+clamp(heading*o.speed*t,-3.4,3.4);
           return Math.abs(offset)<1.6?lerp(path+offset,direct,.23):direct;
         };
-        const margin=2.72+Math.min(1.36,3.5*Math.abs(heading));
+        const margin=2.72+(wide?Math.min(1.36,3.5*Math.abs(heading)):Math.min(.42,1.6*Math.abs(heading)));
         const parallel=forecast(.23)+side*margin;
         if(side>0)min=Math.max(min,Math.min(room,parallel));
         else max=Math.min(max,Math.max(-room,parallel));
         const pinched=room-side*forecast(.68)<margin+.42||
-          tightEntry&&room-side*forecast(.98)<margin+.55;
+          wide&&tightEntry&&room-side*forecast(.98)<margin+.55;
         if(gap>-2.3&&gap<16 && pinched){
           // Lift while the passing car is still alongside. Use the normal
           // acceleration/braking limits, never move either car to another lane.

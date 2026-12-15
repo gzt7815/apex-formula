@@ -242,8 +242,9 @@ export function mountCar(scene,vehicle) {
       wheel.steer.position.y=CAR.radius+(w.grounded?w.roadHeight-crush:w.hubHeight);
       wheel.steer.rotation.y=w.steer;
       wheel.roll.rotation.z=-w.rotation-w.omega*dt;
-      wheel.roll.visible=!tools?.vacant;
-      wheel.roll.position.z=(i%2?1:-1)*(tools?.slide??0);
+      const work=tools?.wheels[i];
+      wheel.roll.visible=!work?.vacant;
+      wheel.roll.position.z=(i%2?1:-1)*(work?.slide??0);
       wheel.tread(w,crush,tyre);
     });
     return seat;
@@ -297,7 +298,8 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     const daylight=sunlight(p.d,p.offset)*(1-.74*clamp((depth-3.8)/2.85,0,1));
     key.intensity=2.82*daylight;
     service?.(session.paddock??session.race,s);
-    const seat=pose(s,p,cockpit,daylight,dt,pitMotion(session.guided));
+    const tools=pitMotion(session.guided);
+    const seat=pose(s,p,cockpit,daylight,dt,tools);
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
     if(cars?.length)traffic??=mountRivals(scene,cars.length,container);
     traffic?.(cars,s);
@@ -311,7 +313,13 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
       seat.render(renderer,scene,camera,s,rig,_snap,session);
     }else{
       camera.near=onboard?.075:.45;
-      const yaw=onboard?s.heading:rig.yaw;
+      // In chase views swing out over the fast lane, away from the garage
+      // awning. The same physical clock drives camera, crew and release.
+      // Onboard views stay with the driver throughout the stop.
+      const shot=!onboard&&tools?tools.shot:0;
+      const travel=tools?.t??0;
+      const pan=travel*travel*(3-2*travel);
+      const yaw=onboard?s.heading:rig.yaw+shot*(session.guided?.cfg.side??0)*(.94+.344*pan);
       const narrow=clamp((.93-camera.aspect)*1.6,0,1);
       const close=!onboard&&!high&&chase==='close';
       // Keep the rear contact patches above the dashboard, including
@@ -320,14 +328,18 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
       const confined=clamp(depth/4,0,1);
       const reach=onboard?-.24:close?5.20+.15*zoom+1.93*fit:(high?10.9:8.28)+zoom*.16+1.7*narrow;
       const heightAbove=onboard?1.16:close?1.56+.57*fit:(high?4.14:2.68)+narrow*.36;
-      const back=reach+(Math.min(reach,5.65)-reach)*confined;
-      const up=heightAbove+(Math.min(heightAbove,2.06)-heightAbove)*confined;
+      const baseReach=reach+(Math.min(reach,5.65)-reach)*confined;
+      const baseUp=heightAbove+(Math.min(heightAbove,2.06)-heightAbove)*confined;
+      const back=baseReach+(7.1+.28*pan-baseReach)*shot;
+      const up=baseUp+(4.49+1.81*narrow-.68*pan-baseUp)*shot;
       const height=p.z+up-back*Math.tan(pitch);
       camera.position.set(s.x-back*Math.cos(yaw),height,-s.y+back*Math.sin(yaw));
-      const down=(onboard?.076:high?.266:close?.196:.199)+.027*narrow-pitch;
+      const follow=(onboard?.076:high?.266:close?.196:.199)+.027*narrow-pitch;
+      const down=follow+(Math.atan2(up-.36,Math.max(.1,back))-pitch-follow)*shot;
       camera.lookAt(camera.position.x+Math.cos(yaw),height-Math.tan(down),camera.position.z-Math.sin(yaw));
       camera.rotateZ(-rig.cross*(onboard?.88:high?.2:.46));
       camera.fov=(onboard?68:high?54:close?49.8+fit*6:47)+2.3*zoom+9*narrow;
+      camera.fov+=shot*(Math.max(44,Math.atan(4.89/(8*camera.aspect))*360/Math.PI)-camera.fov);
     }
     // Roll the camera with the handset so the world turns the other way
     // on its screen. Render all four corners, without cropping or zooming.

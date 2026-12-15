@@ -10,6 +10,48 @@ import {compoundInk} from '../model/parts/wheels.js';
 
 const $=id=>document.getElementById(id);
 const clamp=t=>Math.min(1,Math.max(0,t));
+function boxFloor(team){
+  // One texture/draw for the concrete, expansion seams, worn wheel tracks,
+  // painted alignment marks and the numbered team's service apron.
+  const plate=document.createElement('canvas');
+  const w=plate.width=1536,h=plate.height=1024,g=plate.getContext('2d');
+  const teamInk='#'+new T.Color(team).getHexString();
+  g.fillStyle='#454d58';g.fillRect(0,0,w,h);
+  let seed=240;
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let i=0;i<96000;i++){
+    g.fillStyle=i%2?'#11172439':'#fafaff13';
+    g.fillRect(w*random(),h*random(),random()*2+.5,random()+.8);
+  }
+  g.translate(w/2,h/2);g.scale(w/18,h/12);
+  const line=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x-a/2,y-b/2,a,b);};
+  for(let i=-4;i<=4;i++){
+    line(i*2,0,.017,12,'#26303a');
+    line(i*2+.018,0,.012,12,'#77818b');
+  }
+  for(const s of [-1,1]){
+    line(0,3.42*s,18,.4,teamInk);line(0,3.16*s,18,.04,'#dce4eb');
+    line(0,4.77*s,18,2.29,'#17222b77');
+    line(.18,1.53*s,5.92,.065,'#d7dbe1');
+    for(const x of [-1.63,1.95]){
+      line(x,1.281*s,.116,.44,'#ffc736');
+      line(x,1.083*s,.49,.058,'#ffda54');
+    }
+    for(let i=0;i<145;i++){
+      const k=random();
+      line(0,(.614+k*.412)*s,18,.005+.017*random(),'#0b0f1619');
+    }
+    for(let j=-3;j<=3;j++)
+      line(j*2.5,2.79*s,1.45,.031,'#c3d1e555');
+  }
+  line(3.15,0,.12,3.1,'#ffcb35');line(-2.7,0,.044,3.1,'#e5e6e9');
+  g.fillStyle='#edf1fa';g.font='italic 800 .6px sans-serif';g.textAlign='center';
+  g.fillText('A P E X',.14,-2.02,2.8);
+  const map=new T.CanvasTexture(plate);
+  map.colorSpace=T.SRGBColorSpace;
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,3);map.anisotropy=4;
+  return map;
+}
 function studio(canvas,track,car,anchor) {
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
   if(!gl)return plan(canvas,car);
@@ -21,27 +63,14 @@ function studio(canvas,track,car,anchor) {
   stage.position.set(anchor.x,anchor.z,-anchor.y);
   stage.rotation.set(Math.atan(anchor.cross??0),anchor.heading,Math.atan(anchor.slope),'YZX');
   scene.add(stage);
-  const floor=new T.Mesh(new T.PlaneGeometry(72,60).rotateX(-Math.PI/2),
-    new T.MeshLambertMaterial({color:0x343d47}));
+  const floor=new T.Mesh(new T.PlaneGeometry(54,36).rotateX(-Math.PI/2),
+    new T.MeshLambertMaterial({map:boxFloor(car.accent)}));
   stage.add(floor);
   const lamp=(x,y,z,power,color)=>{
     const key=new T.DirectionalLight(color,power);key.position.set(x,y,z);scene.add(key);
   };
   lamp(2,6,4,2.1,0xfff5e6);lamp(-4,2,-4,1.54,0xc8e8ff);
   scene.add(new T.HemisphereLight(0xfffcfb,0x96afbc,1.57));
-  const geo=new T.BoxGeometry(1,.001,1);
-  const palette=new Map();
-  function stripe(x,z,w,d,c){
-    if(!palette.has(c))palette.set(c,new T.MeshBasicMaterial({color:c}));
-    const mark=new T.Mesh(geo,palette.get(c));mark.position.set(x,.008,z);mark.scale.set(w,1,d);stage.add(mark);
-  }
-  for(let i=-8;i<=8;i++)stripe(i*2,0,.012,30,0x3d4851);
-  for(const s of [-1,1]){
-    stripe(0,3.2*s,27,.15,car.paint);stripe(0,3.6*s,27,.025,0xabbac7);
-    stripe(.1,1.53*s,5.94,.063,0xc3c7ca);
-    for(const x of [-1.63,1.95])stripe(x,1.277*s,.116,.431,0xfbd460);
-  }
-  stripe(3.15,0,.12,3.1,0xfbd460);
   stage.updateMatrixWorld();
   const target=new T.Vector3(),eye=new T.Vector3();
   return {
@@ -53,12 +82,13 @@ function studio(canvas,track,car,anchor) {
       if(canvas.width!==Math.floor(w*scale)||canvas.height!==Math.floor(h*scale))
         renderer.setSize(w*scale,h*scale,false);
       camera.aspect=w/h;
-      const pan=.56*(1-m.inPlace)*Math.sign(m.x);
-      const yaw=-.36+.62*clamp(m.t),r=10.8;
-      eye.set(Math.sin(yaw)*r+pan,7.32,Math.cos(yaw)*r).applyMatrix4(stage.matrixWorld);
-      target.set(.37+pan,.45,0).applyMatrix4(stage.matrixWorld);
+      const pan=m.x*.39,t=clamp(m.t),arc=t*t*(3-2*t);
+      const yaw=-.47+.80*arc+.027*m.x,r=9.22+.72*(1-m.inPlace);
+      const across=field.player.pit.cfg.side*Math.min(1.2,Math.abs(m.x)*.18);
+      eye.set(Math.sin(yaw)*r+pan,6.28+.89*Math.sin(Math.PI*t)**2,Math.cos(yaw)*r+across).applyMatrix4(stage.matrixWorld);
+      target.set(.26+pan,.49,across).applyMatrix4(stage.matrixWorld);
       camera.position.copy(eye);camera.lookAt(target);
-      camera.fov=2*Math.atan(Math.max(3.05,5.09/camera.aspect)/r)*180/Math.PI;
+      camera.fov=2*Math.atan(Math.max(2.91,5.21/camera.aspect)/Math.hypot(r,5.79))*180/Math.PI;
       camera.updateProjectionMatrix();
       renderer.render(scene,camera);
     },
@@ -98,14 +128,15 @@ function plan(canvas,car){
       g.fillStyle=compoundInk[tyre];g.fillRect(x-.36,z+.125,.72,.04);
     };
     const stop=field.player.pit;
-    for(const z of [-1,1])for(const x of [1.95,-1.63]){
-      if(m.newVisible)wheel(x+.93*(1-m.newAligned),z*(.825+m.newSide),stop.compound);
-      if(m.oldVisible)wheel(x-.93*m.oldAway,z*1.46,stop.oldCompound);
+    const hubs=m.wheels.map((w,i)=>({w,z:i%2?1:-1,x:i<2?1.95:-1.63}));
+    for(const {x,z,w} of hubs){
+      if(w.newVisible)wheel(x+w.newX,z*(.825+w.newZ),stop.compound);
+      if(w.oldVisible)wheel(x+w.oldX,z*(.825+w.oldZ),stop.oldCompound);
     }
     g.translate(m.x,0);g.fillStyle=car.accent;g.fillRect(-2.35,-.47,4.45,.94);
     g.fillRect(1.2,-.18,1.71,.36);g.fillRect(2.5,-.966,.43,1.93);g.fillRect(-2.34,-.61,.34,1.22);
     g.fillStyle='#0c1827';g.fillRect(-.31,-.27,.63,.54);
-    if(!m.vacant)for(const z of [-1,1])for(const x of [1.95,-1.63])wheel(x,z*(.825+m.slide),state.compound);
+    for(const {x,z,w} of hubs)if(!w.vacant)wheel(x,z*(.825+w.slide),state.compound);
     g.restore();
   },dispose(){}};
 }
