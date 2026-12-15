@@ -12,7 +12,7 @@ async function visit({mobile=false,quiet=false}={}){
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200));});
   await page.addInitScript(legacy=>{
-    const probe=window.probe={contexts:0,loops:0,worklets:0,legacy:0,failures:0};
+    const probe=window.probe={contexts:0,loops:0,started:0,stopped:0,ended:0,worklets:0,legacy:0,failures:0};
     const original=AudioNode.prototype.connect,taps=new Map();
     AudioNode.prototype.connect=function(dest,...args){
       const ac=this.context;
@@ -37,14 +37,26 @@ async function visit({mobile=false,quiet=false}={}){
       return Math.sqrt(energy/pcm.length);
     }));
     const start=AudioBufferSourceNode.prototype.start;
+    const stop=AudioBufferSourceNode.prototype.stop;
+    const disconnect=AudioBufferSourceNode.prototype.disconnect;
+    const playing=new Set();
     AudioBufferSourceNode.prototype.start=function(...args){
       if(this.loop){
         probe.channels=this.buffer.numberOfChannels;
         probe.seconds=this.buffer.duration;
-        probe.loops++;
-        this.addEventListener('ended',()=>probe.loops--);
+        probe.started++;playing.add(this);probe.loops=playing.size;
+        this.addEventListener('ended',()=>probe.ended++);
       }
       return start.apply(this,args);
+    };
+    AudioBufferSourceNode.prototype.stop=function(...args){
+      if(playing.has(this))probe.stopped++;
+      return stop.apply(this,args);
+    };
+    AudioBufferSourceNode.prototype.disconnect=function(...args){
+      const result=disconnect.apply(this,args);
+      playing.delete(this);probe.loops=playing.size;
+      return result;
     };
     window.AudioContext=class extends AudioContext{
       constructor(...args){
@@ -81,7 +93,8 @@ async function visit({mobile=false,quiet=false}={}){
     }
   }
   const audible=()=>waitForAudio(()=>window.volume()>.002);
-  const silent=()=>waitForAudio(()=>!window.probe.loops && window.volume()<.00005);
+  const silent=()=>waitForAudio(()=>!window.probe.loops &&
+    window.probe.started===window.probe.stopped && window.volume()<.00005);
   const profile=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('apex.driver')));
   const click=selector=>mobile?page.tap(selector):page.click(selector);
   assert.equal((await state()).contexts,0);
@@ -125,6 +138,16 @@ try{
     await silent();
     await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await audible();
+    await page.evaluate(()=>{
+      Object.defineProperty(document,'hidden',{configurable:true,value:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await silent();
+    await page.evaluate(()=>{
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal((await audible()).loops,1);
     await click('#drive-open');await click('#launch');
     await page.waitForSelector('#hud');
     console.log('Grid',JSON.stringify(await silent()));

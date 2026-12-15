@@ -23,7 +23,15 @@ export function menuMusic(home,preference){
     const old=source,output=gain,now=ctx.currentTime;
     position=(now-began)%score.duration;
     output.gain.setTargetAtTime(0,now,duration/6);
-    old.onended=()=>{old.disconnect();output.disconnect();};
+    // Keep the retiring graph alive during scene construction and tear it
+    // down even if a backgrounded browser delays the ended notification.
+    function release(){
+      clearTimeout(timer);
+      old.onended=null;
+      old.disconnect();output.disconnect();
+    }
+    const timer=setTimeout(release,duration*1000+160);
+    old.onended=release;
     old.stop(now+duration);
     source=gain=null;
   }
@@ -62,7 +70,10 @@ export function menuMusic(home,preference){
     ready=true;away=false;start();
   }
   function pause(){away=true;fade(.09);}
-  function resume(){away=document.hidden||!document.hasFocus();start();}
+  function resume(){
+    if(document.hidden||!document.hasFocus()){pause();return;}
+    away=false;start();
+  }
   function setLevel(value){
     if(value===preference)return;
     preference=value;
