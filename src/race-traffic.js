@@ -5,7 +5,7 @@ import {paceCurve,reachable,demandAt} from './pace.js';
 import {activeLane,gridSlot,MAX_GRID,station} from './pit-lane.js';
 import {compounds,PitStop,tyreWear} from './pit-service.js';
 
-const drivers=[
+export const drivers=[
   ['林澈','#0dbbaa','medium','28'],['COSTA','#d32956','soft','67'],['KLEIN','#5274ff','medium','12'],
   ['ITO','#faf3db','hard','05'],['SILVA','#ffd02e','soft','54'],['PARK','#a26bfa','medium','18'],
   ['WELLS','#ee6339','hard','33'],['卢昱','#40cced','soft','47'],['MÜLLER','#ace146','medium','91'],

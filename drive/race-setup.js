@@ -1,4 +1,6 @@
-import {raceOptions,raceLevels,gridChoices,raceLengths} from '../src/race-traffic.js';
+import {raceOptions,raceLevels,gridChoices,raceLengths,drivers} from '../src/race-traffic.js';
+import {loadCareer} from '../src/career.js';
+import {calendar} from '../src/calendar.js';
 import {compounds,compoundLabel} from '../src/pit-service.js';
 import {activeLane} from '../src/pit-lane.js';
 import {serviceDemo} from './service-demo.js';
@@ -11,6 +13,16 @@ function read(){
 
 export function raceSetup(input,params,getTrack,getCar,maps,meta) {
   const stored=read(),pick={};
+  const season=loadCareer();
+  const table=$('career-table').querySelector('ol');
+  for(const [i,entry] of season.table.entries()){
+    const row=document.createElement('li');
+    for(const value of [i+1,entry.id==='player'?'你':drivers[Number(entry.id.slice(3))][0],entry.wins+' 胜',entry.points+' 分']){
+      const cell=document.createElement('span');cell.textContent=value;row.append(cell);
+    }
+    if(entry.id==='player')row.className='my-rank';
+    table.append(row);
+  }
   for(const field of ['distance','level','grid','size','compound'])
     pick[field]=(params.has('race')?params.get(field):null)??stored[field];
   function current() {
@@ -52,7 +64,11 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
     const {laps,metres,slot,wearScale,size}=choice;
     $('race-car').querySelector('b').textContent=car.name;
     $('race-name').textContent=track.name;
-    $('race-location').textContent=meta(track).place+'　/　'+(track.length/1000).toFixed(3)+' KM';
+    const previous=season.events[track.id];
+    $('career-progress').textContent=(season.next?'已完成 '+season.completed+' / '+calendar.length+' 站':'赛季完赛')+
+      '　·　'+season.points+' 分'+(season.position?'　P'+season.position:'')+'　·　'+season.wins+' 胜'+
+      (previous?'　·　本站最佳 P'+(1+previous.indexOf('player')):'');
+    $('race-location').textContent='R'+String(track.round).padStart(2,'0')+'　'+meta(track).place+'　/　'+(track.length/1000).toFixed(3)+' KM';
     if($('race-map').dataset.track!==track.id){
       $('race-map').dataset.track=track.id;
       $('race-map').innerHTML=maps.get(track.id);

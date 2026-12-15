@@ -37,6 +37,8 @@ try {
   await page.click('#drive-open');console.log('CONTROL orange CTA at rest, hover and keyboard focus');
   await page.click('#settings-open');
   assert.equal(await page.isVisible('#tilt-tab'),false);
+  assert.equal(await page.isVisible('#controls-tab'),true);
+  assert.equal(await page.textContent('#settings-title'),'电脑版设置');
   await page.click('[data-mode="standard"]');
   assert.equal(await page.textContent('#levelName'),'标准驾驶');
   await page.click('[data-mode="beginner"]');
@@ -309,7 +311,12 @@ try {
     return [p.tiltSensitivity,p.tiltDeadZone,p.deadzone,p.steeringCurve];
   });
   await plan.tap('#settings-open');
+  assert.equal(await plan.isVisible('#controls-tab'),false);
+  assert.equal(await plan.textContent('#settings-title'),'手机版设置');
   await plan.tap('#tilt-tab');
+  assert.equal(await plan.isVisible('#pad-settings'),false);
+  assert.equal(await plan.isVisible('#control-response'),true);
+  assert.equal(await plan.isVisible('#control-map'),true);
   assert.match(await plan.textContent('#home-tilt .tilt-result'),/2\.5°.*18°/);
   await plan.fill('#home-tilt '+sensitivity,'155');
   await plan.fill('#home-tilt '+deadZone,'4');

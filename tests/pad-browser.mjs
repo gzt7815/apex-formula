@@ -132,7 +132,7 @@ try{
   assert.equal(await p.textContent('#show-controller b'),'仅复盘');
   await p.click('#show-controller');
   assert.equal(await p.textContent('#show-controller b'),'隐藏');
-  await p.click('#academy-open');await p.click('#academy-launch');
+  await p.click('#drive-open');await p.click('#academy-open');await p.click('#academy-launch');
   await p.waitForSelector('#academy-coach',{timeout:60000});
   await p.waitForFunction(()=>document.querySelector('#time').textContent!=='0:00.000');
   assert.equal(await p.locator('#driver-pad').isVisible(),false);

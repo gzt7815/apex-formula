@@ -5,13 +5,17 @@ const xbox={go:'A',back:'B',gas:'RT',brake:'LT',steer:'左摇杆',down:'LB',up:'
 const sony={...xbox,go:'×',back:'○',gas:'R2',brake:'L2',down:'L1',up:'R1',drs:'×',boost:'○',camera:'□',reset:'△',pause:'Options',gear:'Share'};
 export function devices() {
   const driver=new GamepadDriver();
-  const compact=matchMedia('(max-width:700px), (pointer:coarse) and (max-width:1024px), (pointer:coarse) and (max-height:560px)');
+  // Resizing a desktop window must never turn it into a phone. A touch
+  // laptop follows the active input, a handset stays mobile in landscape.
+  const compact=matchMedia('(pointer:coarse) and (max-width:1024px), (pointer:coarse) and (max-height:560px)');
+  const handset=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
+    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let pad=false,previous=null,lastTouch=false,keyboardDrive=false;
   const state={driver,keys:keyboard,active:false,touch:false,change:()=>{}};
   function select(usePad) {
     const ps=/dualshock|dualsense|playstation|054c|sony|^wireless controller/i.test(driver.model);
     const keys=usePad?(ps?sony:xbox):keyboard;
-    const touch=!usePad&&!keyboardDrive&&(compact.matches||lastTouch);
+    const touch=!usePad&&(handset||!keyboardDrive&&(compact.matches||lastTouch));
     if(previous===keys&&state.touch===touch) return;
     state.touch=touch;
     previous=state.keys=keys;
@@ -20,6 +24,7 @@ export function devices() {
     state.change();
   }
   addEventListener('keydown',e=>{
+    if(e.isComposing||e.target.type==='text')return;
     if(e.target.type==='range'&&e.code.startsWith('Arrow'))return;
     if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyG','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))keyboardDrive=true;
     select(false);
@@ -70,7 +75,7 @@ export function devices() {
     const move={ArrowUp:-2,ArrowDown:2,ArrowLeft:-1,ArrowRight:1}[event.code];
     if(!move || event.target.type==='range' && Math.abs(move)===1)return;
     event.preventDefault();
-    const options=[...panel.querySelectorAll('button,input[type="range"]')].filter(el=>
+    const options=[...panel.querySelectorAll('button,input[type="range"],input[type="text"]')].filter(el=>
       !el.disabled&&!el.closest('[inert],[hidden]')&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
     if(!options.length)return;
     const current=options.includes(document.activeElement)?document.activeElement:options.includes(primary)?primary:options[0];
@@ -87,7 +92,7 @@ export function devices() {
     if(state.press(1)){cancel?.();return;}
     const active=document.activeElement;
     if(!move&&!accept&&!change&&panel.contains(active)&&!active.closest('[inert],[hidden],:disabled'))return;
-    const options=[...panel.querySelectorAll('button,input[type="range"]')].filter(el=>
+    const options=[...panel.querySelectorAll('button,input[type="range"],input[type="text"]')].filter(el=>
       !el.disabled&&!el.closest('[inert],[hidden]')&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
     if(!options.length)return;
     const current=options.includes(active)?active:options.includes(primary)?primary:options[0];

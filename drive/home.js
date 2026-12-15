@@ -12,6 +12,8 @@ import {readProfile,drivingAids} from '../src/preferences.js';
 import {preferences} from './settings.js';
 import {setupDesk} from './tuning.js';
 import {raceSetup} from './race-setup.js';
+import {qualifying} from './qualifying.js';
+import {loadCareer} from '../src/career.js';
 export const cycle=(obj,key)=>{
   const list=Object.keys(obj);
   return list[(list.indexOf(key)+1)%list.length];
@@ -102,7 +104,11 @@ export function lobby(input,start) {
   input.configure(profile);
   const home=$('home'),loading=$('loading');
   let car=garage.find(v=>v.id===params.get('car'))??garage[0];
-  let track=venue(venues.find(v=>v.id===params.get('track'))?.id??(params.has('race')?'monza':venues[0].id));
+  const season=loadCareer();
+  const nextRound=season.next??rounds[0].id;
+  const selected=venues.find(v=>v.id===params.get('track'))?.id;
+  let track=venue(selected??(params.has('race')?nextRound:params.has('rank')?rounds[0].id:venues[0].id));
+  const choices={drive:selected??venues[0].id,rank:selected??rounds[0].id,race:params.has('race')&&selected||nextRound};
   let lesson=Object.hasOwn(lessons,params.get('activity'))?params.get('activity'):'free';
   const desk=setupDesk((chosen,saved)=>{
     car=chosen;
@@ -116,13 +122,13 @@ export function lobby(input,start) {
     clean.searchParams.delete('drive');
     history.replaceState(null,'',clean);
   }
-  function depart(challenge,course,handoff=false,race=null){
+  function depart(challenge,course,handoff=false,race=null,ranked=null){
     home.remove();
     loading.hidden=false;
     loading.textContent='正在载入'+course.name+'…';
     const configured=desk.configured(car,course);
     start({car:race?{...configured,compound:race.compound}:configured,track:course,freeTrack:track.id,
-      mode:profile.mode,profile,challenge,race,lesson:challenge?'coach':race?'free':lesson,activity:lesson,handoff});
+      mode:profile.mode,profile,challenge,race,ranked,lesson:challenge?'coach':race||ranked?'free':lesson,activity:lesson,handoff});
   }
   const check=params.get('benchmark');
   if(check==='screen'||check==='1'){
@@ -146,7 +152,8 @@ export function lobby(input,start) {
   const nav=[...$('sections').children];
   const maps=new Map(tracks.map(t=>[t.id,courseMap(outline(t))]));
   const race=raceSetup(input,params,()=>track,()=>desk.configured(car,track),maps,meta);
-  const headings={race:'人机竞赛',tuning:'车辆调校',drive:'驾驶大厅',school:'驾驶学院',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶模式'};
+  const rank=qualifying(input,()=>track,()=>car,maps);
+  const headings={rank:'排位赛',race:'生涯模式',tuning:'车辆调校',drive:'练习模式',school:'专项教程',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶教程'};
   const press=(b,value)=>b.setAttribute('aria-pressed',String(value));
   function button(parent,text,fn){
     const b=document.createElement('button');
@@ -179,14 +186,15 @@ export function lobby(input,start) {
     $('track-place').textContent=meta(track).place;
     $('track-name').textContent=track.name;
     $('track-note').textContent=(track.length/1000).toFixed(3)+' km　/　'+track.turnCount+' 弯';
-    $('lesson-name').textContent=lessons[lesson];
+    $('lesson-name').textContent=lesson==='free'?'关闭教程':lessons[lesson];
+    $('lesson-action').textContent=lesson==='free'?'开启　↗':'更换或关闭　↗';
     for(const b of $('tracks').children)press(b,b.dataset.track===track.id);
     for(const b of $('lessons').children)press(b,b.dataset.lesson===lesson);
   }
   tracks.forEach(v=>{
     const loc=meta(v);
     const b=button('tracks','<small>'+(v.round?'R'+numbered(v.round)+'　':'')+loc.place+'</small>'+maps.get(v.id)+'<b>'+v.name+'</b><span>'+(v.length/1000).toFixed(3)+' km　·　'+v.turnCount+' 弯</span>',()=>{
-      track=byId(v.id);event();back();
+      track=byId(v.id);choices[parent]=track.id;event();back();
     });
     b.title=loc.description;b.dataset.track=v.id;
     b.style.setProperty('--course',loc.theme);
@@ -194,7 +202,7 @@ export function lobby(input,start) {
   Object.entries(lessons).forEach(([id,label],i)=>{
     const note=id==='free'?'按个人设置驾驶，挑战自己的最快圈速。':id==='follow'?
       '沿赛车线自动转向，自己控制油门。打方向可接管。':lessonNotes[id];
-    button('lessons','<i>'+numbered(i+1)+'</i><b>'+label+'</b><span>'+note+'</span>',()=>{
+    button('lessons','<i>'+numbered(i+1)+'</i><b>'+(id==='free'?'关闭教程':label)+'</b><span>'+note+'</span>',()=>{
       lesson=id;event();show('drive',$('lesson-open'));
     }).dataset.lesson=id;
   });
@@ -239,6 +247,7 @@ export function lobby(input,start) {
   function primary(){
     if(page==='drive')return $('launch');
     if(page==='race')return $('race-launch');
+    if(page==='rank')return $('rank-launch');
     if(page==='school')return $('academy-launch');
     if(page==='garage')return $('car-apply');
     if(page==='tuning')return $('tune-groups').querySelector('[aria-pressed=true]');
@@ -247,15 +256,31 @@ export function lobby(input,start) {
   }
   function show(id,focus){
     if(page==='race'&&id!==page)race.stop();
+    if(page==='rank')rank.close();
+    if(Object.hasOwn(choices,id)){
+      const picked=choices[id];
+      track=byId(id!=='drive'&&picked==='yunling'?(id==='race'?nextRound:rounds[0].id):picked);
+      event();
+    }
     if((id==='garage' && page!=='tuning' && page!=='garage')||id==='settings'&&page!=='settings'||id==='tracks'){
-      if(!['garage','settings','tracks','tuning'].includes(page))parent=['school','race'].includes(page)?page:'drive';
-      if(id==='tracks')$('tracks-back').textContent=parent==='race'?'←　返回竞赛':'←　返回大厅';
+      if(!['garage','settings','tracks','tuning'].includes(page))parent=['school','race','rank'].includes(page)?page:'drive';
+      if(id==='tracks'){
+        $('tracks-back').textContent='←　返回'+headings[parent];
+        for(const b of $('tracks').children){
+          b.hidden=b.dataset.track==='yunling'&&parent!=='drive';
+          const result=parent==='race'&&season.events[b.dataset.track];
+          if(result)b.dataset.finish='P'+(1+result.indexOf('player'));
+          else delete b.dataset.finish;
+        }
+      }
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
     document.title='APEX Formula · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
-    for(const b of nav)press(b,b.dataset.page===(id==='tuning'?'garage':id==='tracks'?parent:id==='lessons'?'drive':id));
+    const section=['tracks','garage','tuning'].includes(id)?parent:id;
+    for(const b of nav)press(b,b.dataset.page===(['lessons','school'].includes(section)?'drive':section));
+    if(id==='rank')rank.open();
     if(id==='school'){
       $('school-car').textContent=car.name+'　更换赛车 ↗';
       showGroup(group);
@@ -274,17 +299,18 @@ export function lobby(input,start) {
   function back(){
     if(page==='race'&&race.stop()){$('race-rehearse').focus();return;}
     if(page==='tuning'){show('garage',$('tune-open'));return;}
-    if(page==='tracks')show(parent,$(parent==='race'?'race-track':'track-open'));
+    if(page==='tracks')show(parent,$(parent==='race'?'race-track':parent==='rank'?'rank-track':'track-open'));
     else if(page==='lessons')show('drive',$('lesson-open'));
     else if(page==='garage'||page==='settings')show(parent,$(page==='garage'?
-      (parent==='school'?'school-car':parent==='race'?'race-car':'choose-car'):'settings-open'));
-    else if(page!=='drive')show('drive',$(page==='race'?'race-open':'academy-open'));
+      (parent==='school'?'school-car':parent==='race'?'race-car':parent==='rank'?'rank-car':'choose-car'):'settings-open'));
+    else if(page!=='drive')show('drive',$(page==='race'?'race-open':page==='rank'?'rank-open':'academy-open'));
   }
   for(const b of nav)b.onclick=()=>show(b.dataset.page);
   for(const b of home.querySelectorAll('.pit-back'))b.onclick=back;
-  $('track-open').onclick=$('race-track').onclick=()=>show('tracks');
+  $('track-open').onclick=$('race-track').onclick=$('rank-track').onclick=()=>show('tracks');
+  $('academy-open').onclick=()=>show('school');
   $('lesson-open').onclick=()=>show('lessons');
-  $('choose-car').onclick=$('school-car').onclick=$('race-car').onclick=()=>show('garage');
+  $('choose-car').onclick=$('school-car').onclick=$('race-car').onclick=$('rank-car').onclick=()=>show('garage');
   $('tune-open').onclick=()=>show('tuning');
   $('car-apply').onclick=()=>{car=previewCar;back();};
   $('gallery').onclick=()=>{location.hash='showroom';};
@@ -299,6 +325,7 @@ export function lobby(input,start) {
     settings.keys();
     if(page==='school')selectChallenge(selection);
     if(page==='race')race.update();
+    if(page==='rank')rank.keys();
   };
   $('graphics-check').onclick=()=>{
     const url=new URL(location.href);
@@ -307,7 +334,7 @@ export function lobby(input,start) {
     location.assign(url);
   };
   event();
-  show(requested||params.has('academy')?'school':params.has('race')?'race':'drive');
+  show(requested||params.has('academy')?'school':params.has('race')?'race':params.has('rank')?'rank':'drive');
   if(params.get('settings')==='display'){
     show('settings');document.querySelector('[data-pref="display"]').click();
     $('graphics-check').focus();
@@ -320,7 +347,7 @@ export function lobby(input,start) {
     const pad=input.poll();
     if(page==='settings')settings.monitor(pad);
     if(!input.active)return;
-    if(input.press(9)&&['drive','school','race'].includes(page)){primary().click();return;}
+    if(input.press(9)&&['drive','school','race','rank'].includes(page)){primary().click();return;}
     if(input.press(4)||input.press(5)){
       if(page==='tuning'){desk.page(input.press(4)?-1:1);return;}
       const i=nav.findIndex(b=>b.getAttribute('aria-pressed')==='true');
@@ -331,19 +358,25 @@ export function lobby(input,start) {
   },20);
   function enter(e){
     if(e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.target===$('rank-driver')){
+      if(!e.isComposing&&e.code==='Enter'&&!e.repeat){e.preventDefault();$('rank-launch').click();}
+      if(e.code==='Escape')e.target.blur();
+      return;
+    }
     if(e.code==='Escape'&&!e.repeat){e.preventDefault();back();return;}
     if(e.code==='Enter' && !e.repeat && !e.target.closest('button,input')){e.preventDefault();primary()?.click();return;}
     input.arrow(e,home,primary());
   }
   addEventListener('keydown',enter);
-  function launch(challenge=null,event=null){
-    race.stop();
+  function launch(challenge=null,event=null,ranked=null){
+    race.stop();rank.close();
     removeEventListener('keydown',enter);
     clearInterval(timer);input.change=()=>{};
     settings.leave();view.dispose();
-    depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event);
+    depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked);
   }
   $('launch').onclick=()=>launch();
   $('race-launch').onclick=()=>launch(null,race.save());
+  $('rank-launch').onclick=()=>{const driver=rank.confirm();if(driver)launch(null,null,driver);};
   $('academy-launch').onclick=()=>launch(selection);
 }

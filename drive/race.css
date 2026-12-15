@@ -76,7 +76,7 @@
   #race-map{height:29vh}
 }
 @media(max-width:740px){
-  #home #sections{grid-template-columns:repeat(3,1.12fr) .73fr .73fr;gap:1px}
+  #home #sections{grid-template-columns:1.1fr 1fr 1.1fr .73fr;gap:1px}
   #home #sections button{padding-inline:0;font-size:clamp(12px,3.52vw,14px);text-align:center}
   #race-event{grid-template-columns:minmax(0,1fr);gap:20px}
   #race-event h2{font-size:26px;margin-top:7px}
@@ -219,6 +219,54 @@
 #race-board td i{display:inline-block;width:4px;height:.85em;margin-right:7px;transform:skewX(-10deg)}
 #race-board td b{display:inline-block;min-width:2em;color:#bdcedb;font:italic 700 1em Raj,system-ui}
 @media(max-width:590px){#race-board td b{display:none}}
+
+#career-progress,#career-result{font:650 14px/1.55 system-ui;color:#86e4c7;margin-top:10px}
+#career-table{margin-top:13px;border-top:1px solid var(--hair);color:var(--muted);font:500 13px/1.6 system-ui}
+#career-table summary{cursor:pointer;padding-block:10px;color:#ffb088}
+#career-table ol,#rank-list{padding:0;margin:0;list-style:none}
+#career-table li{display:grid;grid-template-columns:34px 1fr 55px 64px;border-bottom:1px solid var(--hair);padding:5px 9px}
+#career-table li.my-rank{color:#97f7e4;background:#16453c55}
+#tracks button[data-finish]:after{content:attr(data-finish);position:absolute;right:7px;top:7px;padding:3px 7px;background:#163b35;color:#89f0d7;font:700 14px Raj,system-ui;border-radius:4px}
+#qualifying{display:grid;grid-template-columns:minmax(285px,1fr) minmax(335px,1.2fr);gap:clamp(22px,5.4vw,92px);align-items:start;max-width:1240px}
+.rank-setup{display:grid;gap:10px;min-width:0}
+.rank-setup label{margin-top:5px;font:650 14px system-ui;color:#cad8ea}
+.rank-setup h2{font-size:clamp(26px,2.7vw,49px)}
+#home #rank-track{display:grid;grid-template-columns:1fr auto;gap:10px;color:#d0def0;font:550 13px system-ui;background:radial-gradient(ellipse at 52% 32%,#34475576,transparent 75%),#101a26}
+#rank-track span:nth-child(2){color:#ffad7e}
+#rank-map{height:clamp(98px,21vh,270px);grid-column:1/-1;padding:9px;filter:drop-shadow(0 5px 6px #080d12)}
+#rank-driver{box-sizing:border-box;width:100%;border:1px solid #c5d9f342;border-radius:7px;padding:12px 14px;background:#0a111b;color:#fff;font:600 16px system-ui;user-select:text;touch-action:manipulation}
+#rank-driver:focus{outline:2px solid #ff9d68;outline-offset:1px}
+#rank-driver[aria-invalid=true]{outline-color:#ff7474}
+#rank-hint,#rank-error,#rank-notice{margin:0;color:var(--muted);font:500 13px/1.6 system-ui}
+#rank-error{color:#ffaca6}
+#rank-status{font:650 12px/1.35 system-ui;color:#91f5da;background:#091821bd;padding:4px 8px;max-width:235px;overflow-wrap:anywhere}
+.rank-board{min-width:0;background:linear-gradient(160deg,#1b2a39cc,#0e1621bf);border:1px solid var(--hair);border-radius:12px;padding:clamp(14px,2vw,34px)}
+.rank-board h3{margin:8px 0 0;color:#fff;font-size:clamp(21px,2vw,36px)}
+#home .rank-board button{min-height:36px;color:#ffc19b;font-size:13px;padding:6px 12px}
+#home .rank-board button:disabled{opacity:.35;cursor:default}
+.rank-head,#rank-list li{display:grid;grid-template-columns:10% minmax(0,1fr) 26% 20%;align-items:center;column-gap:5px;font-variant-numeric:tabular-nums}
+.rank-head{font:500 12px system-ui;color:var(--muted);margin-top:16px;padding-block:10px;border-bottom:1px solid var(--hair)}
+.rank-head span:nth-last-child(-n+2),#rank-list strong,#rank-list small{text-align:right}
+#rank-notice{padding:28px 8px;text-align:center}
+#rank-scroll{max-height:46vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#rank-list li{border-bottom:1px solid var(--hair);font:600 15px system-ui;min-height:44px}
+#rank-list span{overflow-wrap:anywhere}
+#rank-list b,#rank-list strong{font:700 clamp(15px,1.4vw,24px) Raj,system-ui}
+#rank-list b,#rank-list small{color:#a8b9ca}
+#rank-list li:first-child:has(small:not(:empty)) :is(b,strong,small){color:#9bf5da}
+.rank-pages{display:flex;align-items:center;gap:12px;margin-top:16px}
+#rank-updated{margin-right:auto;color:var(--muted);font:500 12px system-ui}
+@media(max-width:740px){
+  #qualifying{grid-template-columns:minmax(0,1fr);gap:22px}
+  .rank-setup{gap:8px}
+  #rank-map{height:13vh;min-height:72px}
+  #rank-list li{font-size:13px}
+  #rank-list b,#rank-list strong{font-size:14px}
+  .rank-head,#rank-list li{grid-template-columns:28px minmax(0,1fr) 68px 53px;gap:4px}
+  #career-progress{font-size:12px}
+  #home .hero-actions{flex-wrap:wrap}
+  #home .hero-actions button{gap:8px}
+}
 #race-board .my-rank{background:#ff914015;color:#ffb486;box-shadow:inset 3px 0 #ff853e}
 #menu #race-caption{font-size:12px;margin-top:13px}
 #menu[data-results] :is(#coach-open,#controls-open,#session-keys,#pause-profile,#incident,.mobile.options){display:none!important}

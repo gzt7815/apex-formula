@@ -19,22 +19,48 @@
   <nav class="pit-nav" aria-label="主菜单">
     <div class="identity"><canvas id="brand" width="470" height="100" aria-label="APEX"></canvas> FORMULA</div>
     <div id="sections">
-      <button id="drive-open" data-page="drive">驾驶大厅</button>
-      <button id="race-open" data-page="race">人机竞赛</button>
-      <button id="academy-open" data-page="school">驾驶学院</button>
-      <button id="garage-open" data-page="garage">车库</button>
+      <button id="drive-open" data-page="drive">练习模式</button>
+      <button id="rank-open" data-page="rank">排位赛</button>
+      <button id="race-open" data-page="race">生涯模式</button>
       <button id="settings-open" data-page="settings">设置</button>
     </div>
     <div id="device"></div>
   </nav>
   <div id="pit-content">
+    <article id="qualifying" data-screen="rank" class="full-page" hidden>
+      <div class="rank-setup">
+        <div class="eyebrow"><i></i>QUALIFYING　 /　 单圈排位</div>
+        <h2 id="rank-name"></h2>
+        <button id="rank-track" aria-label="选择排位赛赛道">
+          <span id="rank-location"></span><span>更换赛道 ↗</span>
+          <span id="rank-map"></span>
+        </button>
+        <button class="race-field" id="rank-car">参赛车辆 <b></b><span>↗</span></button>
+        <label for="rank-driver">公开昵称</label>
+        <input type="text" id="rank-driver" maxlength="32" enterkeyhint="go" autocomplete="nickname" spellcheck="false"
+          aria-describedby="rank-hint rank-error" placeholder="输入昵称，最多 16 个字">
+        <p id="rank-error" role="alert" hidden>用文字或数字开头，可加空格、点、短横线和下划线，共 1–16 个字。</p>
+        <p id="rank-hint">有效圈自动上传。每条赛道保留此浏览器的最快成绩，公开显示昵称和圈速。请勿使用真实姓名。</p>
+        <button id="rank-launch" class="ignite">开始排位 <span id="rank-key"></span></button>
+      </div>
+      <section class="rank-board" aria-label="全服圈速排行">
+        <div class="pit-meta"><div><div class="eyebrow">LIVE TIMING　 /　 2027</div><h3>全服圈速排行</h3></div>
+          <button id="rank-refresh">刷新 ↻</button></div>
+        <div class="rank-head"><span>名次</span><span>车手</span><span>最快圈</span><span>差距</span></div>
+        <p id="rank-notice" role="status"></p>
+        <div id="rank-scroll"><ol id="rank-list"></ol></div>
+        <div class="rank-pages"><small id="rank-updated"></small><button id="rank-prev" aria-label="上一页">←</button>
+          <b id="rank-page">1</b><button id="rank-next" aria-label="下一页">→</button></div>
+      </section>
+    </article>
     <article id="race-event" data-screen="race" class="full-page" hidden>
       <div class="race-left">
         <div class="race-toolbar">
-          <div class="eyebrow"><i></i>GRAND PRIX　 /　 单人竞赛</div>
+          <div class="eyebrow"><i></i>CAREER　 /　 2027 人机对战</div>
           <button id="race-rehearse" aria-controls="race-service" aria-pressed="false">换胎演示</button>
         </div>
         <h2 id="race-name"></h2>
+        <div id="career-progress"></div>
         <button id="race-track" aria-label="选择竞赛赛道">
           <span id="race-location"></span><span id="race-map"></span><span>更换赛道 ↗</span>
         </button>
@@ -50,6 +76,9 @@
           <span><strong id="race-bends"></strong>每圈弯道</span>
           <span><strong id="race-start"></strong>发车位</span>
         </div>
+        <details id="career-table"><summary>赛季积分榜</summary><ol></ol>
+          <p>每站按最高完赛名次计分，重跑只保留更好名次。前十名依次获得 25、18、15、12、10、8、6、4、2、1 分。进度保存在此浏览器。</p>
+        </details>
       </div>
       <div class="race-right">
         <div class="eyebrow">RACE SETUP　 /　 比赛设置</div>
@@ -66,6 +95,7 @@
       <div id="carNote"></div>
       <div class="hero-actions" data-screen="drive">
         <button id="choose-car">更换赛车 <span>↗</span></button>
+        <button id="academy-open">专项教程 <span>↗</span></button>
       </div>
       <div class="hero-actions" data-screen="garage" hidden>
         <button id="gallery">27 号展厅 <span>↗</span></button>
@@ -79,8 +109,8 @@
         <strong id="track-name"></strong>
         <span id="track-note"></span>
       </button>
-      <div class="eyebrow">02　/　驾驶模式</div>
-      <button id="lesson-open"><b id="lesson-name"></b><span>更换　↗</span></button>
+      <div class="eyebrow">02　/　驾驶教程</div>
+      <button id="lesson-open"><b id="lesson-name"></b><span id="lesson-action">开启　↗</span></button>
       <button id="launch" class="ignite"><span>开始驾驶</span><span id="goKey"></span></button>
     </aside>
     <aside id="fleet" data-screen="garage" aria-label="更换赛车" hidden>
@@ -118,12 +148,12 @@
       <small>真实赛道基于公开路线，周边场景、高程与横坡为近似建模。</small>
     </article>
     <article id="lesson-picker" class="full-page" data-screen="lessons" hidden>
-      <div class="pit-title"><div><div class="eyebrow">ON TRACK</div><h2>驾驶模式</h2></div><button class="pit-back">←　返回大厅</button></div>
-      <div id="lessons" aria-label="驾驶模式"></div>
+      <div class="pit-title"><div><div class="eyebrow">PRACTICE</div><h2>驾驶教程</h2></div><button class="pit-back">←　返回练习</button></div>
+      <div id="lessons" aria-label="教程选项"></div>
     </article>
     <article id="academy-portal" class="full-page" data-screen="school" aria-label="驾驶学院" hidden>
       <div class="pit-title">
-        <div><div class="eyebrow">DRIVING ACADEMY</div><h2>驾驶学院</h2></div>
+        <div><div class="eyebrow">PRACTICE</div><h2>专项教程</h2></div>
         <button id="school-car"></button>
       </div>
       <div id="academy-groups" role="group" aria-label="训练类型"></div>
@@ -141,14 +171,14 @@
       </div>
     </article>
     <article id="settings" class="full-page" data-screen="settings" hidden>
-      <div class="pit-title"><div><div class="eyebrow">DRIVER PROFILE</div><h2>设置</h2></div>
+      <div class="pit-title"><div><div class="eyebrow">DRIVER PROFILE</div><h2 id="settings-title">设置</h2></div>
         <span id="settings-state" role="status"></span>
       </div>
       <div class="settings-body">
         <div id="settings-nav">
           <button data-pref="driving">驾驶辅助</button>
           <button id="tilt-tab" data-pref="tilt" hidden>手机转向</button>
-          <button data-pref="controls">手柄与操作</button>
+          <button id="controls-tab" data-pref="controls">键盘与手柄</button>
           <button data-pref="display">画面与声音</button>
           <button id="preferences-back" class="pit-back">←　返回</button>
         </div>
@@ -158,14 +188,15 @@
             <div id="modes" aria-label="驾驶辅助等级"></div>
             <p id="levelNote"></p>
             <div id="aids" class="fields"></div>
-            <p class="pref-note">自由驾驶和学院共用。教练示范单独运行，拨片接管只影响本次驾驶。</p>
+            <p class="pref-note" id="driving-note"></p>
           </div>
           <div data-pref-page="tilt" hidden>
             <div id="home-tilt" class="tilt-settings"></div>
+            <div id="touch-settings" class="fields"></div>
             <p class="pref-note">入弯要转太多就调高灵敏度，直线容易跑偏就调大死区。只影响手机体感转向。</p>
           </div>
           <div data-pref-page="controls" hidden>
-            <h3>手柄与操作</h3>
+            <h3>键盘与手柄</h3>
             <div id="pad-settings" class="fields"></div>
             <section id="pad-monitor" aria-label="左摇杆响应预览">
               <div class="stick-head"><span id="stick-status"></span><button type="button" id="stick-default">恢复摇杆推荐值</button></div>
@@ -198,6 +229,7 @@
       <div class="record"><span id="valid">最佳圈速</span><b id="best">—:——.———</b></div>
       <div id="race-rank"><em id="race-position"></em><span id="race-interval"></span></div>
       <div class="sectors"><i></i><i></i><i></i></div>
+      <div id="rank-status" role="status" hidden></div>
     </section>
     <div class="tools">
       <button id="tilt" class="mobile" aria-label="开启体感转向"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 11h6l3 2 3-2h6m-9 2v8m0-18v3"/></svg><span>体感转向</span></button>
@@ -369,6 +401,7 @@
         <tbody id="race-list"></tbody>
       </table>
       <p id="race-caption"></p>
+      <p id="career-result" hidden></p>
     </aside>
     <section>
       <div class="eyebrow"><i></i> <span id="pause-kind">SESSION PAUSED</span></div>
@@ -376,6 +409,7 @@
       <p id="details"></p>
       <p id="incident" hidden></p>
       <button id="resume" class="ignite">继续驾驶 <span>→</span></button>
+      <button id="career-next" class="ignite" hidden>下一站 <span>→</span></button>
       <div class="mobile options">
         <button id="tilt-mode">开启体感转向</button>
         <button id="mobile-sound">引擎声音</button>

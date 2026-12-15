@@ -29,8 +29,38 @@ try{
   await assert.rejects(finish(a,0,'计时甲',60000),/HTTP 409/);
   await assert.rejects(finish(b,0,'<tag>',65000),/HTTP 400/);
   await assert.rejects(finish(a,0,'计时甲',12000),/HTTP 400/);
-  // The production service checks the real interval since the start ticket.
-  await a.waitForTimeout(66000);
+  // Use the required wall-clock interval to check the real entry points.
+  const driverTickets=await a.evaluate(()=>window.starts);
+  const wait=new Promise(resolve=>setTimeout(resolve,66000));
+  assert.deepEqual(await a.locator('#sections button').allTextContents(),['练习模式','排位赛','生涯模式','设置']);
+  assert.equal(await a.textContent('#lesson-name'),'关闭教程');
+  await a.click('#lesson-open');await a.click('[data-lesson=coach]');
+  await a.click('#rank-open');await a.waitForSelector('#rank-updated:not(:empty)');
+  await a.click('#rank-track');assert.equal(await a.locator('#tracks button:visible').count(),24);
+  await a.click('[data-track=monaco]');
+  assert.match(await a.textContent('#rank-name'),/摩纳哥/);
+  await a.fill('#rank-driver','<test>');await a.click('#rank-launch');await a.waitForSelector('#rank-error');
+  await a.fill('#rank-driver','计时甲');await a.click('#rank-launch');await a.waitForSelector('#rank-status');
+  await a.click('#pause');assert.equal(await a.isVisible('#coach-open'),false);
+  await a.click('#backHome');await a.waitForSelector('#rank-driver');
+  assert.equal(await a.inputValue('#rank-driver'),'计时甲');
+  assert.match(await a.textContent('#rank-name'),/摩纳哥/);
+  await b.setViewportSize({width:390,height:844});
+  await b.click('#settings-open');assert.equal(await b.isVisible('#tilt-tab'),false);
+  assert.equal(await b.isVisible('#controls-tab'),true);
+  await b.click('#race-open');await b.waitForSelector('#career-progress');
+  assert.match(await b.textContent('#career-progress'),/0 \/ 24/);
+  await b.click('#rank-open');await b.waitForSelector('#rank-updated:not(:empty)');
+  assert.ok(await b.evaluate(()=>document.querySelector('#home').scrollWidth<=innerWidth));
+  // A return to the leaderboard performs a full navigation. Restore only
+  // the isolated probe client, never pass the probe through the game URL.
+  await a.evaluate(async({run,sha,ids})=>{
+    const {timingService}=await import('./src/timing.js?revision='+sha);
+    window.client=timingService('monaco',run);
+    window.other=timingService('bahrain',run);
+    window.starts=ids;
+  },{run,sha:process.env.GITHUB_SHA,ids:driverTickets});
+  await wait;
   assert.equal((await finish(a,0,'计时甲',60000)).improved,true);
   assert.equal((await finish(b,0,'计时乙',59000)).improved,true);
   await assert.rejects(finish(a,0,'计时甲',58000),/HTTP 409/);

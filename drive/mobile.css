@@ -115,7 +115,7 @@
 .tilt-settings b{color:#ffb585;text-align:right}
 .tilt-result{font-size:13px;color:#93ebda}
 @media(max-width:740px){
-  #settings-nav:has(#tilt-tab:not([hidden])){grid-template-columns:1fr 1fr 1.2fr 1.2fr}
+  #settings-nav:has(#tilt-tab:not([hidden])){grid-template-columns:1fr 1fr 1.2fr}
 }
 #hud[data-touch]:not([data-academy-demo]) #academy-coach{
   top:calc(var(--safe-top) + 52px);bottom:auto;left:var(--left);

@@ -29,7 +29,12 @@ function practiceSpeeds(points,ix) {
 }
 
 export function lessonPlan(line,track,car=null) {
-  const speed=car?paceCurve(line,car,paceSettings(car)):practiceSpeeds(line.points,i=>wrap(i,line.points.length));
+  // The Swimming Pool's two short changes of direction leave little time
+  // to transfer load. Don't smooth away the inner kerbs for the instructor.
+  const tune=car&&paceSettings(car);
+  const speed=car?paceCurve(line,car,track.id==='monaco'?
+    {...tune,lateral:Math.min(tune.lateral,.85),braking:1.08,smoothing:7}:tune):
+    practiceSpeeds(line.points,i=>wrap(i,line.points.length));
   return markersFor(line,track,car,speed,!!car);
 }
 

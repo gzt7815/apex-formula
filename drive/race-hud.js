@@ -25,7 +25,7 @@ export function standings(session,stamp) {
   put('pause-title',!finished?'比赛暂停':race.retired?'燃油耗尽':p.order===1?'赢得比赛':'比赛结束');
   put('pause-kind',finished?'CHEQUERED FLAG':'GRAND PRIX');
   put('race-summary','P'+p.order+'　/　'+race.opts.size+'　　 '+(finished?p.completed+' 圈':'第 '+Math.min(p.completed+1,race.opts.laps)+' 圈')+' · '+stamp(p.finished??race.elapsed)+' · 进站 '+p.stops+' 次');
-  put('backHome','返回竞赛');
+  put('backHome','返回生涯');
   const rows=race.order.map(c=>{
     const row=document.createElement('tr');
     if(c.player)row.className='my-rank';

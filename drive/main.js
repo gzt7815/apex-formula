@@ -19,6 +19,8 @@ import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { mountLessonUI } from './coach.js';
 import { RaceSession } from '../src/race.js';
 import { raceHUD,standings } from './race-hud.js';
+import { qualify } from '../src/timing.js';
+import { finishEvent } from '../src/career.js';
 import { updateProjection } from './projection.js';
 import { liveTip } from '../src/coach-data.js';
 import { coachRun,showReview } from './review.js';
@@ -49,7 +51,7 @@ function instruments(session,input) {
 
   let notice='',until=0,lap=1,saved=null;
   const coach=mountLessonUI(session,input,lesson=>{
-    if(session.challenge||session.race)return;
+    if(session.challenge||session.race||session.ranked)return;
 
     session.setLesson(lesson);
     labels();update();
@@ -68,12 +70,12 @@ function instruments(session,input) {
     $('bindings').innerHTML=pairs.map(([a,t])=>'<kbd>'+a+'</kbd>'+t).join(' ');
     write('keyHelp',pairs.map(([a,t])=>a+' '+t).join('　')+'\n'+
       k.reset+' 复位　'+k.gear+' 换挡模式　'+k.drs+' 开翼　'+k.boost+' 超车\n'+
-      k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(session.race?
+      k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(session.paddock?
         (input.active?'十字键 ↓':'I')+' 预约或取消进站　'+(input.active?'↑':'T')+' 选择下一套轮胎':
         (input.active?'十字键 ↑':'H')+' 示范时切换手柄模型')+(input.active?'\n左摇杆 / 十字键 选择　'+k.go+' 确认　'+k.back+' 返回':''));
     for(const [id,action] of Object.entries({sound:'audio',camera:'camera',recover:'reset',pause:'pause'})){
       const el=$(id);
-      el.title=el.getAttribute('aria-label')+' '+k[action];
+      el.title=el.getAttribute('aria-label')+(input.touch?'':' '+k[action]);
       el.dataset.key=input.active?k[action]:'';
     }
     write('assist',levels[session.mode][0]+' · '+(session.mode==='beginner'?
@@ -81,7 +83,7 @@ function instruments(session,input) {
       session.guide==='off'?'直线制动，入弯逐渐松刹车':'绿线加速，黄线收油，红线制动'));
   }
   function loadBest(){
-    if(session.race)return;
+    if(session.race||session.ranked)return;
     saved=null;
     try {
       const legacy=track.id==='yunling' && session.vehicle.id==='apex' && !Object.keys(session.overrides).length;
@@ -97,7 +99,7 @@ function instruments(session,input) {
   function update(){
     const {state:s,pose:p,elapsed,invalid}=session;
     const sector=track.sector(p.d);
-    if(!session.challenge && !session.race && session.lap>lap && session.last) {
+    if(!session.challenge && !session.race && !session.ranked && session.lap>lap && session.last) {
       const label=session.lesson==='demo'?(lap===1?'示范起步圈':'示范飞驰圈'):'上一圈';
       message(label+'  '+stamp(session.last.time)+(session.last.valid?'':session.assisted?'  ·  不计成绩':'  ·  无效圈'),4);
       if(session.best && session.best!==saved){
@@ -111,7 +113,7 @@ function instruments(session,input) {
     write('time',stamp(race?.player.finished!=null?session.last?.time:elapsed-session.lapStart));
     const demo=session.lesson==='demo';
     write('valid',session.challenge?'练习计时':demo?(session.last?'教练上圈 · 不计成绩':'示范圈 · 不计成绩'):
-      session.assisted?'教学圈 · 不计成绩':invalid?'本圈无效':'最佳圈速');
+      session.assisted?'教学圈 · 不计成绩':invalid?'本圈无效':session.ranked?'本次最快':'最佳圈速');
     $('valid').style.color=invalid?'#ffa176':'';
     write('best',session.challenge?'—':stamp(demo?session.last?.time:session.best));
     sectors.forEach((el,i)=>el.classList.toggle('on',i<sector));
@@ -193,6 +195,16 @@ function start(input,config){
   const session=!config.challenge&&!config.check?new RaceSession(config.mode,config.track,config.car,config.race??{solo:true}):
     new DrivingSession(config.mode,config.track,config.car,config.challenge);
   const clock=new PhysicsClock(session);
+  session.ranked=config.ranked;
+  const ranking=config.ranked?qualify(session,config.ranked,message=>write('rank-status',message)):null;
+  function rankStart(){
+    if(!ranking)return;
+    ranking();
+    $('rank-status').hidden=false;
+    write('rank-status','排位赛 · '+config.ranked);
+    write('backHome','查看排行榜');
+  }
+  rankStart();
   const {profile}=config;
   $('hud').toggleAttribute('data-focus',profile.instruments==='focus');
   if(config.check){
@@ -231,7 +243,7 @@ function start(input,config){
   input.change=()=>{syncTouch();relabel();};
   if(profile.sound && navigator.userActivation?.isActive)audio.unlock();
   $('sound').setAttribute('aria-pressed',profile.sound);
-  $('coach-open').hidden=!!config.challenge||!!config.race;
+  $('coach-open').hidden=!!config.challenge||!!config.race||!!config.ranked;
   for(const [name,section] of [['coach-open','session-coach'],['controls-open','session-keys']]){
     const b=$(name),panel=$(section);
     b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',section);
@@ -298,7 +310,8 @@ function start(input,config){
     previous=lastSample=0;
   }
   const finished=()=>session.race?.phase==='finished';
-  const menuDefault=()=>$(finished()?($('review-open').hidden?'restart':'review-open'):'resume');
+  let seasonResult=null;
+  const menuDefault=()=>$(finished()?(!$('career-next').hidden?'career-next':$('review-open').hidden?'restart':'review-open'):'resume');
   function pause(on,sample=true) {
     if(!on&&finished())return;
     if(on && sample) advance();
@@ -310,7 +323,16 @@ function start(input,config){
       if(sound)audio.unlock();
       dirty=true;
     }
-    if(on&&session.race)standings(session,stamp);
+    if(on&&session.race){
+      standings(session,stamp);
+      if(finished()){
+        seasonResult??=finishEvent(session.track.id,session.race);
+        $('career-result').hidden=false;
+        write('career-result',seasonResult.notice+(seasonResult.next?'':'　·　赛季完赛'));
+        $('career-next').hidden=!seasonResult.next||!!session.race.retired;
+        if(!$('career-next').hidden)$('review-open').classList.remove('ignite');
+      }
+    }
     if(on && (input.active||finished()))menuDefault().focus({preventScroll:true});
     else if(!on)document.activeElement?.blur();
     hud.update();
@@ -326,7 +348,7 @@ function start(input,config){
   };
 
   $('resume').onclick=()=>pause(false);
-  function home(challenge,drive=false){
+  function home(challenge,drive=false,trackId=config.freeTrack??config.track.id){
     const next=new URL(location.href);
     next.searchParams.delete('lesson');
     next.searchParams.delete('academy');
@@ -334,8 +356,10 @@ function start(input,config){
     for(const name of ['distance','size','level','grid','compound','settings'])next.searchParams.delete(name);
     if(config.race)next.searchParams.set('race','1');
     else next.searchParams.delete('race');
+    if(config.ranked)next.searchParams.set('rank','1');
+    else next.searchParams.delete('rank');
     next.searchParams.set('car',config.car.id);
-    next.searchParams.set('track',config.freeTrack??config.track.id);
+    next.searchParams.set('track',trackId);
     next.searchParams.set('activity',config.activity??'free');
     if(challenge){
       next.searchParams.set('lesson',challenge);
@@ -345,6 +369,7 @@ function start(input,config){
     else location.assign(next);
   }
   $('backHome').onclick=()=>home(config.challenge?.id);
+  $('career-next').onclick=()=>{if(seasonResult?.next)home(null,false,seasonResult.next);};
   $('academy-return').onclick=()=>home(config.challenge?.id);
   const nextLesson=nextChallenge(config.challenge?.id);
   $('academy-next').hidden=!nextLesson;
@@ -537,6 +562,8 @@ function start(input,config){
     if(config.challenge){resetTraining();return;}
     if(session.lesson!=='demo')applyDriver();
     session.restart();panel.reset();hud.message('',0);
+    rankStart();seasonResult=null;
+    $('career-result').hidden=$('career-next').hidden=true;
     pause(false);
   };
   $('sound').onclick=()=>{
@@ -740,6 +767,7 @@ function start(input,config){
     do {
       const step=Math.min(.1,seconds);
       clock.advance(step,controls);
+      ranking?.();
       controls.drs=drs=false;
       controls.upshift=controls.downshift=upshift=downshift=false;
       seconds-=step;

@@ -47,7 +47,9 @@ export function preferences(input,profile,onChange) {
     const custom=Object.keys(profile.overrides).length>0;
     for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===profile.mode);
     $('levelName').textContent=levels[profile.mode][0]+(custom?' · 自定义':'');
-    $('levelNote').textContent=custom?'下方标记了手动调整的项目。重新选择等级可恢复该预设。':levels[profile.mode][1];
+    const note=levels[profile.mode][1];
+    $('levelNote').textContent=custom?'下方标记了手动调整的项目。重新选择等级可恢复该预设。':input.touch?
+      note.replace('推摇杆或按方向键','转动手机或按屏幕方向键').replace('默认手动换挡','自动换挡'):note;
     for(const refresh of fields)refresh();
     $('stick-zone').style.width=percent(profile.deadzone);
     $('stick-default').disabled=profile.deadzone===stickDefaults.deadzone&&profile.steeringCurve===stickDefaults.steeringCurve;
@@ -86,7 +88,7 @@ export function preferences(input,profile,onChange) {
   add('aids','projectionChoice','projection','弯前投影',bool,onOff,'在前方显示刹车点和目标挡位');
   add('aids','wingChoice','drs','自动开翼 DRS',bool,onOff);
   add('aids','energyChoice','ers','自动用电 ERS',bool,onOff);
-  add('pad-settings','control-response','response','操控响应',['smooth','direct'],labels({smooth:'顺滑',direct:'直接'}),'手柄、键盘和触屏的转向与踏板响应');
+  add('pad-settings','control-response','response','操控响应',['smooth','direct'],labels({smooth:'顺滑',direct:'直接'}),'转向与踏板响应');
   add('pad-settings','steeringAid','steering','转向幅度',[1,1.1,1.2],percent);
   add('pad-settings','pad-center','deadzone','左摇杆死区',stickDeadzones,percent);
   add('pad-settings','pad-curve','steeringCurve','中心响应',Object.keys(stickCurves).map(Number),labels(stickCurves));
@@ -104,12 +106,21 @@ export function preferences(input,profile,onChange) {
   add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff);
   function keys(){
     const k=input.keys;
+    const previous=$('controls-tab').hidden;
+    $('settings-title').textContent=input.touch?'手机版设置':'电脑版设置';
     $('tilt-tab').hidden=!input.touch;
-    if(!input.touch&&tab==='tilt')switchTab('driving');
+    $('controls-tab').hidden=input.touch;
+    if(!input.touch&&tab==='tilt'||input.touch&&tab==='controls')switchTab('driving');
+    if(previous!==input.touch){
+      $(input.touch?'touch-settings':'pad-settings').prepend($('control-response'),$('steeringAid'));
+      document.querySelector(input.touch?'[data-pref-page="tilt"]':'[data-pref-page="controls"]').append($('control-map'));
+      update();
+    }
+    $('driving-note').textContent=input.touch?'手机根据车速自动换挡，升降挡专项教程除外。':'三种模式共用。拨片接管只影响本次驾驶。';
     $('gearChoice').hidden=$('hud-pref').hidden=input.touch;
     $('control-map').replaceChildren();
     const bindings=input.touch?
-      [['转向','体感 / 左右键'],['刹车','左手'],['油门','右手'],['换挡','随车速自动'],['开翼 / 超车','DRS / BOOST']]:
+      [['转向','体感 / 屏幕方向键'],['刹车','左手'],['油门','右手'],['换挡','随车速自动'],['开翼 / 超车','DRS / BOOST'],['预约进站','进站按钮']]:
       [['加速 / 制动',k.gas+' / '+k.brake],['转向',k.steer],['降挡 / 升挡',k.down+' / '+k.up],
        ['开翼 / 超车',k.drs+' / '+k.boost],['视角 / 复位',k.camera+' / '+k.reset],['暂停',k.pause]];
     for(const [name,key] of bindings){
