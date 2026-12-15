@@ -186,7 +186,7 @@ export function lobby(input,start) {
     $('track-place').textContent=meta(track).place;
     $('track-name').textContent=track.name;
     $('track-note').textContent=(track.length/1000).toFixed(3)+' km　/　'+track.turnCount+' 弯';
-    $('lesson-name').textContent=lesson==='free'?'关闭教程':lessons[lesson];
+    $('lesson-name').textContent=lesson==='free'?'教程已关闭':lessons[lesson];
     $('lesson-action').textContent=lesson==='free'?'开启　↗':'更换或关闭　↗';
     for(const b of $('tracks').children)press(b,b.dataset.track===track.id);
     for(const b of $('lessons').children)press(b,b.dataset.lesson===lesson);

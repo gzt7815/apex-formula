@@ -229,7 +229,7 @@ export class RaceTraffic {
     let lapping=null,blueGap=135,backOut=Infinity;
     let leftClear=true,rightClear=true,avoid=null,nearest=Infinity;
     for(const o of this.entries){
-      if(o===c || o.finished!=null || o.pit && (o.pit.pose.depth>2.25||Math.abs(o.offset)>room+3) ||
+      if(o===c || o.finished!=null || o.pit && (o.pit.pose?.depth>2.25||Math.abs(o.offset)>room+3) ||
           o.player&&this.elapsed<this.ghostUntil)continue;
       const gap=station(o.distance-d,this.length),across=o.offset-c.offset;
       if(o.distance-d>this.length*.5&&gap<0&&-gap<blueGap&&!o.pit&&
@@ -540,7 +540,7 @@ export class RaceTraffic {
     const p=game.pose,s=game.state,L=this.length;
     if(this.elapsed<this.ghostUntil)return;
     for(const c of this.cars){
-      if(c.finished!=null || c.pit&&(c.pit.pose.depth>2.25||Math.abs(c.offset-p.offset)>3))continue;
+      if(c.finished!=null || c.pit&&(c.pit.pose?.depth>2.25||Math.abs(c.offset-p.offset)>3))continue;
       const across=p.offset-c.offset;
       const along=station(c.distance-p.d,L);
       const span=clamp(1-p.k*(p.offset+c.offset)*.5,.5,1.5);

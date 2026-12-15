@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import {venue} from '../src/venues.js';
+import {venue,rounds} from '../src/venues.js';
 import {raceOptions,RaceTraffic} from '../src/race-traffic.js';
 import {RaceSession} from '../src/race.js';
 import {racingLine} from '../src/racing-line.js';
 import {garage} from '../src/garage.js';
 import {DT} from '../src/spec.js';
 import {lessonPlan,instructor} from '../src/instructor.js';
-import {PIT_LIMIT} from '../src/pit-lane.js';
+import {activeLane} from '../src/pit-lane.js';
 
 // Drive the player's normal physics and paddle/telemetry path, not a vehicle
 // moved to checkpoints. A test instructor supplies only pedals and rack.
@@ -29,7 +29,7 @@ function sprint(id){
     if(p.pit){
       if(p.pit.inBox){waiting+=DT;assert.equal(game.state.speed,0);}
       if(p.pit.phase==='lane'||p.pit.phase==='out')
-        assert.ok(game.state.speed<=PIT_LIMIT+1e-4);
+        assert.ok(game.state.speed<=activeLane(game.track).speedLimit/3.6+1e-4);
       assert.ok(game.distance-prior>=-.001&&game.distance-prior<1.55);
     }
     if(game.last&&game.last!==past) {
@@ -54,7 +54,11 @@ function sprint(id){
   assert.equal(game.hits,0,id+' wall strikes from the front row');
   assert.equal(field.contacts,0,id+' opening stint with a clear road');
 }
-for(const id of ['monza','spielberg','spa','silverstone','shanghai','interlagos','yunling'])sprint(id);
+const failures=[];
+for(const id of [...rounds.map(v=>v.id),'yunling']){
+  try{sprint(id);}catch(error){console.error('Sprint failure',id,error);failures.push(id);}
+}
+assert.deepEqual(failures,[],'Every circuit must complete its three-lap race with a stop');
 
 // Stress a full field with a stationary player. The pack must be able to
 // pass, lap a slower entry and finish after multiple independent strategies.

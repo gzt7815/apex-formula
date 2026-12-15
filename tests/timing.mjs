@@ -33,8 +33,11 @@ try{
   const driverTickets=await a.evaluate(()=>window.starts);
   const wait=new Promise(resolve=>setTimeout(resolve,66000));
   assert.deepEqual(await a.locator('#sections button').allTextContents(),['练习模式','排位赛','生涯模式','设置']);
-  assert.equal(await a.textContent('#lesson-name'),'关闭教程');
+  assert.equal(await a.textContent('#lesson-name'),'教程已关闭');
   await a.click('#lesson-open');await a.click('[data-lesson=coach]');
+  assert.match(await a.textContent('#lesson-action'),/更换或关闭/);
+  await a.click('#lesson-open');await a.click('[data-lesson=free]');
+  assert.equal(await a.textContent('#lesson-name'),'教程已关闭');
   await a.click('#rank-open');await a.waitForSelector('#rank-updated:not(:empty)');
   await a.click('#rank-track');assert.equal(await a.locator('#tracks button:visible').count(),24);
   await a.click('[data-track=monaco]');
@@ -45,6 +48,19 @@ try{
   await a.click('#backHome');await a.waitForSelector('#rank-driver');
   assert.equal(await a.inputValue('#rank-driver'),'计时甲');
   assert.match(await a.textContent('#rank-name'),/摩纳哥/);
+  await b.evaluate(()=>localStorage.setItem('apex.career.2027',JSON.stringify({
+    bahrain:['bot0','player','bot2','bot1']
+  })));
+  await openSite(b,'&race=1');
+  await b.waitForSelector('#career-progress');
+  assert.equal(await b.locator('#race-map').getAttribute('data-track'),'jeddah');
+  assert.match(await b.textContent('#career-progress'),/1 \/ 24 站.*18 分.*P2/);
+  await b.click('#career-table summary');
+  assert.match(await b.innerText('#career-table .my-rank'),/你[\s\S]*18 分/);
+  await b.click('#race-track');
+  assert.equal(await b.getAttribute('[data-track=bahrain]','data-finish'),'P2');
+  await b.evaluate(()=>localStorage.removeItem('apex.career.2027'));
+  await openSite(b);
   await b.setViewportSize({width:390,height:844});
   await b.click('#settings-open');assert.equal(await b.isVisible('#tilt-tab'),false);
   assert.equal(await b.isVisible('#controls-tab'),true);

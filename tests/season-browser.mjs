@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {openSite} from './live.mjs';
+
+// Use only the modules verified against the deployed commit by live.mjs.
+const {rounds}=await import('../src/venues.js');
+assert.equal(rounds.length,24);
+const browser=await chromium.launch({headless:true,channel:'chrome',args:['--enable-unsafe-swiftshader']});
+const failures=[];
+try{
+  for(const {id,name,round} of rounds){
+    const page=await browser.newPage({viewport:{width:960,height:540}});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300));});
+    try{
+      await openSite(page,'&track='+id);
+      await page.waitForSelector('#home');
+      assert.equal(await page.textContent('#track-name'),name);
+      await page.evaluate(()=>{
+        const stats=window.framesDrawn={chase:0,cockpit:0,invalid:0,geometry:0};
+        const gl=WebGL2RenderingContext.prototype;
+        const submit=gl.drawElements,matrix=gl.uniformMatrix4fv,buffer=gl.bufferData;
+        function scan(values){
+          for(let i=0;i<values.length;i++){
+            if(!Number.isFinite(values[i])){stats.invalid++;return;}
+          }
+        }
+        gl.bufferData=function(target,data,...rest){
+          if(this.canvas.parentElement?.id==='road'&&data instanceof Float32Array){
+            scan(data);stats.geometry+=data.length;
+          }
+          return buffer.call(this,target,data,...rest);
+        };
+        gl.uniformMatrix4fv=function(loc,transpose,values,...rest){
+          if(this.canvas.parentElement?.id==='road')scan(values);
+          return matrix.call(this,loc,transpose,values,...rest);
+        };
+        gl.drawElements=function(...args){
+          const road=this.canvas.parentElement;
+          if(road?.id==='road'&&(road.dataset.camera==='chase'||road.dataset.camera==='cockpit'))
+            stats[road.dataset.camera]++;
+          return submit.apply(this,args);
+        };
+      });
+      await page.click('#launch');
+      await page.waitForSelector('#road[data-renderer="3d"][data-camera="chase"] canvas');
+      assert.equal(await page.getAttribute('#road','aria-label'),name);
+      await page.waitForFunction(()=>window.framesDrawn.chase>20);
+      await page.click('#camera');await page.waitForSelector('#road[data-camera="roof"]');
+      await page.click('#camera');await page.waitForSelector('#road[data-camera="cockpit"]');
+      await page.waitForFunction(()=>window.framesDrawn.cockpit>20);
+      const counts=await page.evaluate(()=>window.framesDrawn);
+      console.log('Round',round,id,JSON.stringify(counts));
+      assert.ok(counts.geometry>10000);
+      assert.equal(counts.invalid,0,'finite mesh and camera data');
+      assert.deepEqual(errors,[]);
+    }catch(e){
+      console.error('Circuit rendering failure',id,e,errors);
+      failures.push(id);
+    }finally{await page.close();}
+  }
+}finally{await browser.close();}
+assert.deepEqual(failures,[]);
