@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {texture} from '../model/parts/studio.js';
 import {unit} from '../src/spec.js';
-import {skylineSlope} from '../src/relief.js';
+import {skyBearing,skylineSlope} from '../src/relief.js';
 import {sun,raceLight} from '../src/lighting.js';
 
 const tau=Math.PI*2;
@@ -64,37 +64,72 @@ function clouds(g,width,noise,cover){
   ctx.putImageData(pixels,0,0);g.drawImage(band,0,24,width,h*2);
 }
 
-function skyline(g,w,rng,top,id){
-  const city=id==='interlagos';
-  const lit=raceLight(id)!=='day';
-  for(let x=0;x<w-26;){
-    const y=top[x]+4,r=rng(),l=4+Math.floor(rng()*10);
-    const h=Math.round((lit?53:city?36:22)*r*r+5);
-    const tone=lit?'#1b263f':city?['#c1bec0','#c8c5c2','#adb8c4','#afbbbf'][x%4]:'#b8c7d2';
-    g.fillStyle=tone;g.fillRect(x,y-h,l,h+20);
-    g.fillStyle=lit?'#101729':city?'#8b9eaa':'#9caebb';g.fillRect(x+l*.68,y-h,l*.32,h+20);
-    if(h>22)g.fillRect(x+2,y-h-3,l*.4,3);
-    g.fillStyle='#7089a078';
-    for(let k=2;k<h;k+=3){
-      if(lit){
-        for(let j=1;j<l-1;j+=2.7){
-          const v=rng();
-          g.fillStyle=v>.79?'#fcd699':v>.43?'#7f9bbe':'#121d32';
-          g.fillRect(x+j,y-h+k,1.45,1.25);
-        }
-      }else g.fillRect(x+1,y-h+k,l*.54,1);
+// Far districts only. Use rough compass sectors (centre and half-angle in
+// degrees, apparent height) to leave the open sea and hills unobstructed.
+// Nearby buildings are drawn separately using projected map footprints.
+const districts={
+  abudhabi:[[205,43,13],[26,50,9],[271,21,7]],
+  jeddah:[[98,92,28],[159,38,47],[25,21,22]],
+  melbourne:[[2,32,38],[53,28,14],[278,25,14]],
+  montreal:[[305,39,31],[257,32,12],[80,29,9]],
+  monaco:[[315,64,24],[47,35,33]],
+  miami:[[140,54,12],[273,60,8]],madrid:[[243,38,26],[311,51,12]],
+  baku:[[26,75,25],[260,32,36],[337,41,18]],
+  singapore:[[233,43,65],[292,45,35],[345,49,28],[169,12,20]],
+  mexico:[[266,81,22],[52,70,14]],interlagos:[[2,90,32],[96,40,18],[330,30,21]],
+  vegas:[[202,51,40],[339,43,34],[270,32,19]],shanghai:[[156,83,12],[285,28,10]]
+};
+function skyline(g,w,rng,top,track){
+  const sectors=districts[track.id],light=raceLight(track.id);
+  const lit=light==='night',dusk=light==='dusk';
+  const facades=lit?['#263552','#2e3a54','#273149','#1c2741']:
+    dusk?['#765773','#906b7f','#966979','#765d78']:['#b6bcc2','#c8c5c2','#adb8c4','#afbbbf'];
+  for(let x=0;x<w-38;){
+    const bearing=skyBearing(track,x/w)*360;
+    let height=0;
+    for(const [centre,span,scale] of sectors){
+      const d=Math.abs((bearing-centre+540)%360-180);
+      if(d<span)height=Math.max(height,scale*smooth(1-d/span));
     }
-    if(lit&&h>33){g.fillStyle='#e74f54';g.fillRect(x+l*.5,y-h-4,1.58,1.67);}
-    if(!city && rng()<.08)g.fillRect(x+2,y-h-11,1.6,13);
-    x+=l+Math.floor(rng()*(city?5:10));
+    const spread=rng(),l=6+Math.floor(rng()*15);
+    const y=Math.max(498,top[x]+4);
+    const h=Math.round(2+height*(.19+.81*spread*spread));
+    if(h>4){
+      const step=spread>.84?3:0;
+      const colour=facades[Math.floor(rng()*4)];
+      const side=lit?'#151e35':dusk?'#694f69':'#95a5b5';
+      const tint=lit?'#65718b':dusk?'#e1aaa0':'#ced1ce';
+      g.fillStyle=colour;g.fillRect(x,y-h,l,h+16);
+      g.fillStyle=side;g.fillRect(x+l*.69,y-h,l*.31,h+16);
+      if(h>18&&step){
+        g.fillStyle=colour;g.fillRect(x+2,y-h-step,l*.6,step);
+        g.fillStyle=side;g.fillRect(x+l*.54,y-h-step,l*.21,step);
+      }
+      g.fillStyle=tint;g.fillRect(x,y-h,l,.87);
+      for(let k=2.5;k<h;k+=3){
+        if(lit||dusk){
+          for(let j=1;j<l-1;j+=2.7){
+            const v=rng();
+            if(v<(dusk?.67:.4))continue;
+            g.fillStyle=v>.79?'#fcd699':'#8daccf';
+            g.fillRect(x+j,y-h+k,1.45,1.25);
+          }
+        }else{
+          g.fillStyle='#758ca280';g.fillRect(x+1,y-h+k,l*.54,1);
+        }
+      }
+      if(h>30&&spread>.86){
+        g.fillStyle=side;g.fillRect(x+l*.46,y-h-step-6,1,7);
+        if(lit){g.fillStyle='#f46c72';g.fillRect(x+l*.46,y-h-step-7,1.3,1.4);}
+      }
+    }
+    x+=l+Math.floor(rng()*6);
   }
 }
-
 function ranges(g,w,h,track,rng,noise,[rise,relief,trees]) {
   const id=track.id;
   const light=raceLight(id);
-  const city=id==='interlagos'||id==='shanghai'||track.street||id==='melbourne'||id==='mexico'||
-    id==='vegas'||id==='singapore'||id==='abudhabi'||id==='jeddah';
+  const city=districts[id];
   for(let layer=0;layer<4;layer++){
     const tops=new Float32Array(w+1);
     const scale=[1,.79,.58,.29][layer],base=514-rise*scale+layer*1.5;
@@ -121,7 +156,7 @@ function ranges(g,w,h,track,rng,noise,[rise,relief,trees]) {
     }
     g.fillStyle=haze;
     g.beginPath();g.moveTo(0,h);tops.forEach((v,x)=>g.lineTo(x,v));g.lineTo(w,h);g.fill();
-    if(city && layer===1)skyline(g,w,rng,tops,id);
+    if(city && layer===1)skyline(g,w,rng,tops,track);
     if(layer<2)continue;
     for(let x=0;x<w;x++){
       const y=tops[x],t=trees*(.35+.65*rng());

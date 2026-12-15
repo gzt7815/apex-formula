@@ -37,6 +37,22 @@ The following 18 extracts use a 45 m² minimum area for closed polygons and keep
 | qa-2004 | 2026-12-15 (OSM API) | 25.481634, 51.445056, 25.499316, 51.462394 |
 | ae-2009 | 2026-12-15 (OSM API) | 24.460957, 54.59915, 24.480849, 54.611974 |
 
+## Coastlines, lakes and harbours
+
+The additional [waterfront data](src/waterfront-data.js) is also © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. A [deployed copy](https://gzt7815.github.io/apex-formula/src/waterfront-data.js) accompanies the game. The extracts were retrieved 2026-12-15 via Overpass and the OSM map API. The Melbourne extract has a base timestamp of 2026-05-31. Source IDs include the following.
+
+| Circuit | Boundary sources |
+| --- | --- |
+| Monaco | Coastline ways 166624054, 166624056, 1424754015 and adjoining ways, Port Hercule piers |
+| Yas Marina | Coastline ways 24293927, 168410972, 188205155, 188215353, 188215354, 226044426 and 312181485, including pontoons from 188466584 |
+| Jeddah | Coastline ways 40600375, 434970468 and relation 17098729 |
+| Singapore | Marina Reservoir 9542146 and Singapore River 9569901 |
+| Montréal | 1607596, 2223658, 15956768 and Olympic Basin 129924946 |
+| Melbourne | Albert Park Lake 346429 |
+| Baku | Caspian coastline ways 287035247 and 1528410534 |
+
+The derived polygons join shoreline ways, close against a local window and leave room for the track and pit infrastructure. Each basin or deck stores an outer ring, then any inner rings. Each ring encodes an absolute WGS84 microdegree pair followed by deltas. Boat placements are generated from the available mooring space, stored as absolute microdegrees, orientation from east in 0.0001 radians, and length in decimetres. Boats and water levels are illustrative.
+
 ## Reusing the database
 
 The rows contain the OSM way ID, one class letter, a numeric attribute, an absolute longitude and latitude followed by successive longitude and latitude **deltas**. Coordinates are signed integers in millionths of one degree. Rings close implicitly.

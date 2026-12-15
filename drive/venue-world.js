@@ -5,6 +5,7 @@ import { livery } from './landmarks.js';
 import { along,plant,seatingBay } from '../src/surroundings.js';
 import { clamp } from '../src/spec.js';
 import { raceLight } from '../src/lighting.js';
+import { waterMaterial,yacht } from './marina.js';
 
 function frontage(track){
   const dark=raceLight(track.id)!=='day';
@@ -42,8 +43,10 @@ function frontage(track){
 
 function lid(batch,shape,z,paint){
   const vertices=shape.pts.map(p=>new T.Vector2(p.x,p.y));
-  const points=vertices.map(p=>[p.x,z,-p.y]);
-  for(const [a,b,c] of T.ShapeUtils.triangulateShape(vertices,[]))
+  const holes=shape.holes?.map(h=>h.pts.map(p=>new T.Vector2(p.x,p.y)))??[];
+  const faces=T.ShapeUtils.triangulateShape(vertices,holes);
+  const points=vertices.concat(...holes).map(p=>[p.x,z,-p.y]);
+  for(const [a,b,c] of faces)
     batch.quad(points[a],points[b],points[c],points[c],paint);
 }
 
@@ -105,7 +108,8 @@ function shell(group,shape,elevation,track,rng){
   const foundation=pts.map(p=>elevation(p.x,p.y)).sort((a,b)=>a-b);
   const base=foundation[Math.floor(foundation.length*.64)];
   const estimate=stand?8.5:industrial?6.4:local?4.8+id%3*1.5:area>1200?10.8:5.5+id%3;
-  const height=clamp(value>0?value:value<0?-value*3.1+.95:estimate,2.7,55);
+  const height=clamp(value>0?value:value<0?-value*3.1+.95:estimate,2.7,
+    !stand&&track.street&&area>320?205:55);
   const top=Math.max(base+height,foundation.at(-1)+1.9);
   const roof=select(stand?['#bec8cb','#e5e8e7']:local?tile:metal,id);
   const body=new T.Color(select(stone,id));
@@ -140,10 +144,10 @@ function shell(group,shape,elevation,track,rng){
   lid(solid,shape,top,roof);
 }
 
-function lake(batch,shape){
+function lake(batch,shape,water,tint){
   if(!Number.isFinite(shape.level))return;
   const z=shape.level;
-  lid(batch,shape,z,'#5895a3');
+  lid(water,shape,z,tint);
   let a=shape.pts.at(-1);
   for(const b of shape.pts){
     const p=(q,h)=>point(q,z+h);
@@ -155,6 +159,19 @@ function lake(batch,shape){
       batch.quad(p(a,.016),p(b,.016),inset(b),inset(a),'#77a8aa');
     }
     a=b;
+  }
+}
+
+function jetty(batch,shape){
+  const z=shape.level;
+  lid(batch,shape,z,'#bfa589');
+  for(const ring of [shape,...shape.holes]){
+    let a=ring.pts.at(-1);
+    for(const b of ring.pts){
+      batch.quad(point(a,z-.85),point(b,z-.85),point(b,z),point(a,z),'#596774');
+      batch.quad(point(a,z-.12),point(b,z-.12),point(b,z+.035),point(a,z+.035),'#e8e2d6');
+      a=b;
+    }
   }
 }
 
@@ -188,7 +205,15 @@ export function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leav
     return districts.get(key);
   };
   for(const shape of plan.built)shell(group(shape.west,shape.south),shape,elevation,track,spectators);
-  for(const shape of plan.water)lake(group(shape.west,shape.south).solid,shape);
+  if(plan.water.length){
+    const surface=new Batch();
+    const tint=({monaco:'#166384',jeddah:'#093954',melbourne:'#396569',montreal:'#355c62',
+      singapore:'#0f2540',abudhabi:'#164763',baku:'#327282'})[track.id]??'#477f8f';
+    for(const shape of plan.water)lake(group(shape.west,shape.south).solid,shape,surface,tint);
+    surface.mesh(scene,waterMaterial(track,mat));
+  }
+  for(const pier of plan.decks)jetty(group(pier.west,pier.south).solid,pier);
+  for(const [i,boat] of plan.boats.entries())yacht(group(boat.x,boat.y).solid,boat,i);
   for(const shape of plan.lines)if(shape.kind==='s')stream(group,shape,elevation,plan);
   const tall=['monza','spa'].includes(track.id);
   plant(plan,rng,(x,y)=>{

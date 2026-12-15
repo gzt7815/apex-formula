@@ -1,4 +1,5 @@
 import { places } from './place-data.js';
+import { waterfronts } from './waterfront-data.js';
 import { fromWGS84 } from './relief.js';
 import { station,activeLane } from './pit-lane.js';
 import { protection } from './barriers.js';
@@ -29,7 +30,14 @@ export function within(x,y,shape){
     if((a.y>y)!==(b.y>y)&&x<a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y))inside=!inside;
     a=b;
   }
-  return inside;
+  return inside&&!shape.holes?.some(hole=>within(x,y,hole));
+}
+
+function basin(track,rings,id,level){
+  const parts=rings.map(points=>unpack(track,[id,'w',0,...points]));
+  const [shape,...holes]=parts;
+  return {...shape,level,holes,waterfront:true,
+    area:shape.area-holes.reduce((a,h)=>a+h.area,0)};
 }
 
 export function along(a,b,spacing,visit){
@@ -141,6 +149,14 @@ export function surroundings(track){
     window.west=Math.min(window.west,p.x-390);window.east=Math.max(window.east,p.x+390);
     window.north=Math.max(window.north,p.y+390);window.south=Math.min(window.south,p.y-390);
   }
+  const coast=waterfronts[track.source];
+  if(coast)for(const [i,rings] of coast.basins.entries()){
+    const shape=basin(track,rings,-i-1,coast.level);
+    if(clips(shape))continue;
+    water.push(shape);
+    ground.add(shape,shape.west,shape.east,shape.south,shape.north);
+  }
+  const waterside=(x,y)=>ground.some(x,y,p=>p.waterfront&&within(x,y,p));
   for(const row of places[track.source]){
     const shape=unpack(track,row);
     const {kind,west,east,south,north}=shape;
@@ -151,6 +167,9 @@ export function surroundings(track){
     }else if(kind==='s'||kind==='t'){
       lines.push(shape);
     }else if(shape.area>15&&!clips(shape)){
+      // Keep a single surface where the expanded lake or harbour extract
+      // includes a smaller polygon already present in the building survey.
+      if(coast&&shape.pts.some(p=>waterside(p.x,p.y)))continue;
       if(kind==='w')water.push(shape);
       else built.push(shape);
       ground.add(shape,west,east,south,north);
@@ -158,7 +177,24 @@ export function surroundings(track){
   }
   const paved=(x,y)=>ground.some(x,y,p=>within(x,y,p));
   const wooded=(x,y)=>cover.some(x,y,p=>within(x,y,p));
-  const plan={built,water,woods,lines,blocked,paved,wooded,window};
+  const decks=[],boats=[];
+  if(coast){
+    for(const [i,rings] of coast.decks.entries()){
+      const pier=basin(track,rings,i+1,coast.level+.73);
+      if(!clips(pier)&&pier.pts.some(p=>waterside(p.x,p.y)))decks.push(pier);
+    }
+    const basis=Math.atan2(track.geo.s,track.geo.c);
+    for(const [lon,lat,a,length] of coast.boats){
+      const {x,y}=fromWGS84(track,lon/1e6,lat/1e6);
+      const span=length*.1*track.geo.scale,heading=a*.0001-basis;
+      const c=Math.cos(heading),s=Math.sin(heading);
+      if(![-.5,0,.5].every(t=>waterside(x+c*t*span,y+s*t*span)))continue;
+      if(along({x:x-c*span/2,y:y-s*span/2},{x:x+c*span/2,y:y+s*span/2},3,
+        (u,v)=>blocked(u,v,span*.13)))continue;
+      boats.push({x,y,c,s,span,z:coast.level});
+    }
+  }
+  const plan={built,water,woods,lines,blocked,paved,wooded,window,decks,boats,waterside,coast};
   plans.set(track,plan);
   return plan;
 }

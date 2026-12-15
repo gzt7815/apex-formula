@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import { venue, venues } from '../src/venues.js';
 import { protection } from '../src/barriers.js';
 import { landscapeFloor, shoulderLimit } from '../src/terrain.js';
-import { relief,fromWGS84,toWGS84,skylineSlope,sceneryHeight } from '../src/relief.js';
+import { relief,fromWGS84,toWGS84,skylineSlope,sceneryHeight,skyBearing } from '../src/relief.js';
 
-test('六站 WGS84 地形与路线共用坐标，天际线闭合，近处地形在路面下方',()=>{
+test('24 站 WGS84 地形与路线共用坐标，天际线闭合，近处地形在路面下方',()=>{
   const summary=[];
   for(const {id,source} of venues){
     const t=venue(id),dem=relief(t);
     if(!source){assert.equal(dem,null);continue;}
     assert.ok(Number.isFinite(dem.datum));
+    const east=skyBearing(t,.25-Math.atan2(t.geo.s,t.geo.c)/(2*Math.PI));
+    assert.ok(Math.abs(east-.25)<1e-9,id+' sky compass');
     const floor=landscapeFloor(t);
     let min=Infinity,max=-Infinity;
     for(let d=0;d<t.length;d+=12){

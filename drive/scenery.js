@@ -311,6 +311,16 @@ export function buildScenery(scene,track,route) {
   const road=mat(asphalt(rng),{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
   const turfMap=verge(rng),grass=mat(turfMap,light.options);
   const plan=surroundings(track);
+  const shoulder=(q,side,w)=>{
+    const far=shoulderLimit(track,q.d,side,w);
+    if(!plan?.coast)return far;
+    // Keep the bank outside the wall, stop at the first quay. Never
+    // shorten an actual road, escape area or pit surface for scenery.
+    for(let m=w+2;m<=far;m+=3){
+      if(plan.waterside(q.x-q.s*m*side,q.y+q.c*m*side))return Math.max(w,m-3.1);
+    }
+    return far;
+  };
   const distanceTurf=mat(turfMap);
   const elevation=ground(scene,track,Batch,distanceTurf,plan);
   const leaves=mat(foliage(track.id,randomSource(909)),{alphaTest:.48,alphaToCoverage:true});
@@ -464,13 +474,14 @@ export function buildScenery(scene,track,route) {
           // Do not extrude tall skirts through a neighbouring hairpin.
           const bankHeight=d=>track.line?-2:6*Math.min(1,Math.max(0,(Math.min(d,track.length-d)-210)/45));
           const near=bankHeight(d),far=bankHeight(d+scale);
-          const shoulder=shoulderLimit(track,d,side,w),nextShoulder=shoulderLimit(track,d+scale,side,v);
+          const shelf=shoulder(q,side,w),nextShoulder=shoulder(r,side,v);
           const a=loc(q,side*w,-.1),b=loc(r,side*v,-.1);
           // Where the shoulder ends at the wall, share its edge instead of
           // collapsing onto a vertical strip above the neighbouring lane.
-          if(shoulder>w+.02 || nextShoulder>v+.02)
+          if(shelf>w+.02 || nextShoulder>v+.02)
             terrain.quad(a,b,nextShoulder>v+.02?loc(r,side*nextShoulder,far):b,
-              shoulder>w+.02?loc(q,side*shoulder,near):a,'#758e55',3,(i+1)/4,0,i/4);
+              shelf>w+.02?loc(q,side*shelf,near):a,
+              track.desert?'#b79e72':track.street?'#828689':'#758e55',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
           if(!occupied(track.id,d,side)&&!track.desert&&!track.street){
             if(rng()<(track.id==='shanghai'?.115:track.id==='silverstone'?.14:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w,light,plan);

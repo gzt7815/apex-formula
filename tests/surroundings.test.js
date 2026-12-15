@@ -5,8 +5,9 @@ import { activeLane,pitPose } from '../src/pit-lane.js';
 import { surroundings,plant,within,seatingBay } from '../src/surroundings.js';
 import { toWGS84 } from '../src/relief.js';
 import { places } from '../src/place-data.js';
+import { waterfronts } from '../src/waterfront-data.js';
 
-test('六站实际地图与高程共用坐标，建筑和水面不占用主赛道、维修通道和车位',()=>{
+test('24 站实际地图与高程共用坐标，建筑和水面不占用主赛道、维修通道和车位',()=>{
   const counts=[],fronts=[];
   for(const {id,source} of venues){
     const track=venue(id);
@@ -16,6 +17,24 @@ test('六站实际地图与高程共用坐标，建筑和水面不占用主赛�
     assert.equal(plan,surroundings(track));
     const raw=new Map(places[source].map(r=>[r[0],r]));
     assert.equal(raw.size,places[source].length);
+    if(waterfronts[source]){
+      const {basins}=waterfronts[source];
+      for(const [i,[outer]] of basins.entries())raw.set(-i-1,[-i-1,'w',0,...outer]);
+      const basinsDrawn=plan.water.filter(f=>f.waterfront);
+      const area=basinsDrawn.reduce((s,f)=>s+f.area,0);
+      console.log('Shoreline',id,Math.round(area),basinsDrawn.map(p=>p.id),plan.decks.length,plan.boats.length);
+      assert.equal(basinsDrawn.length,basins.length,id+' projected basin clipped');
+      assert.ok(area>300000,id+' substantial shoreline');
+      if(id==='monaco'||id==='abudhabi'){
+        assert.ok(plan.decks.length&&plan.boats.length>=8,id+' waterfront');
+        for(const boat of plan.boats){
+          for(const t of [-.5,0,.5]){
+            const x=boat.x+t*boat.span*boat.c,y=boat.y+t*boat.span*boat.s;
+            assert.ok(plan.waterside(x,y)&&!plan.blocked(x,y),id+' moorings');
+          }
+        }
+      }
+    }
     assert.ok(plan.built.length>5,id+' has usable buildings');
     if(id==='shanghai')assert.ok(plan.water.length>2);
     if(id==='interlagos')assert.ok(plan.water.some(s=>s.id===138417940));

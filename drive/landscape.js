@@ -119,7 +119,7 @@ function banks(plan,field,a,b,nx,ny,step){
     }
     if(!edge.size)continue;
     const levels=[...edge].map(f=>f.pt[1]).sort((x,y)=>x-y);
-    const z=levels[Math.floor(levels.length*.3)]-.12;
+    const z=lake.level??levels[Math.floor(levels.length*.3)]-.12;
     lake.level=z;
     for(let j=j1;j<=j2;j++)for(let i=i1;i<=i2;i++){
       const f=field[j*nx+i];

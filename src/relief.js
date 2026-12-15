@@ -70,12 +70,15 @@ export function sceneryHeight(site,f){
 
 // The cylinder is parametrised from world +Z towards +X. The bearing table
 // runs clockwise from true north. Each entry is a tangent, not an angle.
+export function skyBearing(track,u){
+  const turn=.5-u-Math.atan2(track.geo.s,track.geo.c)/tau;
+  return turn-Math.floor(turn);
+}
 export function skylineSlope(track,u,layer){
   const arcs=ridges[track.source];
   if(!arcs)return null;
   const a=arcs[Math.min(layer,arcs.length-1)];
-  const turn=.5-u-Math.atan2(track.geo.s,track.geo.c)/tau;
-  const t=(turn-Math.floor(turn))*a.length,i=Math.floor(t);
+  const t=skyBearing(track,u)*a.length,i=Math.floor(t);
   const v=k=>a[(k+a.length)%a.length];
   const blur=k=>(v(k-1)+v(k)*2+v(k+1))*.25;
   return lerp(blur(i),blur(i+1),t-i)*.001;
