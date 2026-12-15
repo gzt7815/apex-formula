@@ -14,7 +14,7 @@ function pipe(rate,hz,q) {
 // One pressure front per 120 degrees of crank rotation. Cylinder-to-cylinder
 // differences in the runners affect arrival at the collector, not crank speed.
 const runner=[.000016,.000113,.000046,.000081,.000025,.000097];
-const charge=[1.06,.91,.96,.89,1,.94];
+const charge=[1.12,.91,.94,.82,1,.98];
 const clamp=x=>Math.min(1,Math.max(0,x));
 
 export class TurboSix {
@@ -23,7 +23,7 @@ export class TurboSix {
     const lp=hz=>1-Math.exp(-2*Math.PI*hz/rate);
     const decay=seconds=>Math.exp(-1/(seconds*rate));
     this.k={
-      attack:decay(.000068),hot:decay(.00038),tail:decay(.0011),bank:decay(.00068),
+      attack:decay(.000054),hot:decay(.00038),tail:decay(.0011),bank:decay(.00068),jet:decay(.00052),
       throttle:1-decay(.008),rev:1-decay(.012),spool:1-decay(.17),
       shift:decay(.012),pop:decay(.019),blip:decay(.047),lift:decay(.116),
       drift:lp(38),bass:lp(310),mid:lp(1620),treble:lp(6700),dc:lp(43),
@@ -43,6 +43,7 @@ export class TurboSix {
     this.drift=this.grain=this.rasp=this.flow=this.dc=0;
     this.tube.fill(0);this.head=0;
     this.airbox=pipe(this.rate,252,1.24);
+    this.valves=pipe(this.rate,855,1.95);
     this.collector=pipe(this.rate,518,1.14);
     this.header=pipe(this.rate,1070,1.45);
     this.turbine=pipe(this.rate,3020,1.15);
@@ -77,8 +78,8 @@ export class TurboSix {
     const open=this.load*(1-this.cut)*(skip?.18:1);
     const residual=.26+.075*this.overrun-(misfire?.17:0);
     const energy=(residual+open*.89+.54*this.blip)*(1-.80*this.cut);
-    const burn=energy*charge[i]*(1+n*(.115+.25*this.overrun));
-    this.attack+=burn*Math.exp(-age/.000068);
+    const burn=energy*charge[i]*(1+n*(.173+.23*this.overrun));
+    this.attack+=burn*Math.exp(-age/.000054);
     this.hot+=burn*Math.exp(-age/.00038);
     this.tail+=burn*Math.exp(-age/.0011);
     // Opposite banks breathe in turn. Their difference excites a lower note
@@ -108,8 +109,8 @@ export class TurboSix {
       this.rasp+=k.mid*(air-this.rasp);
       this.flow+=k.treble*(air-this.flow);
       const turbulent=this.rasp-this.grain,edge=this.flow-this.rasp;
-      const pulse=1.43*this.hot-this.attack-.43*this.tail;
-      const blast=pulse+this.puff*(.65*turbulent+.43*edge);
+      const pulse=1.45*this.hot-this.attack-.45*this.tail;
+      const blast=pulse+this.puff*(.62*turbulent+.68*edge);
       const j=this.head;
       const reflected=tube[(j+tube.length-this.reflection)%tube.length];
       const tail=blast+.22*reflected-.16*tube[(j+1)%tube.length];
@@ -117,10 +118,15 @@ export class TurboSix {
       // Pressure and burst noise excite the same pipes. There is no
       // continuously pitched turbo voice behind the firing order.
       const growl=this.airbox(this.bank+.74*this.hot*turbulent);
+      const valves=this.valves(this.bank);
       const body=this.collector(tail);
       const bark=this.header(tail+.32*this.puff*turbulent);
-      const rasp=this.turbine(blast+.12*this.puff*air);
-      const exhaust=.81*tail+.78*body+.48*bark+.24*rasp+.46*growl;
+      const rasp=this.turbine(blast+.17*this.puff*air);
+      // The longer gaps between pulses at launch leave more room for the
+      // individual banks. Open up the high bands as the exhaust flow rises.
+      const low=clamp((10800-this.rpm)/5300);
+      const exhaust=.78*tail+(.44+.52*low)*body+.58*bark+.39*rasp+
+        (.39+.16*low)*growl+.19*valves;
       const dump=this.lift*(.22*edge+.19*turbulent)+this.spool*.044*edge;
       const shift=this.pop*(1.12*this.grain+.70*turbulent+.22*edge);
       const road=this.wind*(.33*this.grain+.075*this.rasp)+this.slip*(.32*this.rasp+.51*this.grain);
@@ -129,7 +135,7 @@ export class TurboSix {
       this.dc+=k.dc*(shaped-this.dc);
       out[i]=Math.max(-.6,Math.min(.6,.53*(shaped-this.dc)));
       this.attack*=k.attack;this.hot*=k.hot;this.tail*=k.tail;
-      this.bank*=k.bank;this.puff*=k.hot;
+      this.bank*=k.bank;this.puff*=k.jet;
       if(this.hold>0)this.hold--;else this.cut=this.cut>1e-6?this.cut*k.shift:0;
       this.pop=this.pop>1e-6?this.pop*k.pop:0;
       this.blip=this.blip>1e-6?this.blip*k.blip:0;

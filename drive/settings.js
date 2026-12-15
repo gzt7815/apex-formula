@@ -110,8 +110,9 @@ export function preferences(input,profile,onChange) {
   add('graphics-settings','chase-pref','chase','追尾距离',['close','wide'],labels({close:'近景',wide:'远景'}),'仅影响追尾视角，远景保留原来的距离');
   add('graphics-settings','hud-pref','instruments','赛道信息',['focus','full'],
     labels({focus:'精简',full:'完整'}),'精简只显示圈数、计时与当前动作。完整保留分段、最佳圈、投影引线和讲解');
-  add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff);
-  add('graphics-settings','music-pref','music','主页音乐',Object.keys(musicNames),labels(musicNames));
+  const quietNote=muted?'本次访问已静音，设置下次生效':'';
+  add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff,quietNote);
+  add('graphics-settings','music-pref','music','主页音乐',Object.keys(musicNames),labels(musicNames),quietNote);
   $('music').onclick=()=>{
     profile.music=profile.music==='off'?previousMusic:'off';
     commit();

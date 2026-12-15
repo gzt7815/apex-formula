@@ -60,9 +60,21 @@ test('实时排气 · 满载、牵引力控制和收油有不同的能量，升�
     assert.ok(lift.rms>closed.rms && blip.rms>1.2*closed.rms);
     if(rate===48000){
       const energy=bands(full,rate);
-      console.log('Exhaust energy % [30,180,400,850,1300,2300,4200,7000,11000] Hz',energy);
+      console.log('Exhaust energy % [30,180,400,850,1300,2300,4200,7000,11000] Hz',JSON.stringify(energy));
       assert.ok(energy[1]>2 && energy[2]>10 && energy[3]+energy[4]+energy[5]>5);
     }
+  }
+});
+
+test('实时排气 · 出弯和直道都保留低频、燃烧主音和高频脉冲',()=>{
+  const rate=48000,voice=new TurboSix(rate),window=new Float32Array(rate/10);
+  for(const rpm of [6000,9000,12000]){
+    voice.drive({...gas,rpm,speed:rpm/180,enginePower:Math.min(550000,46*rpm)});
+    for(let i=0;i<6;i++)voice.render(window);
+    const power=bands(window,rate),rms=stats(window).rms;
+    console.log('Exhaust by rpm',rpm,JSON.stringify({rms,power}));
+    assert.ok(rms>.055&&rms<.18);
+    assert.ok(power[1]+power[2]>25 && power[3]+power[4]>4 && power[5]+power[6]+power[7]>3);
   }
 });
 

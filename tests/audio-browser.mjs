@@ -13,19 +13,24 @@ async function visit({mobile=false,quiet=false}={}){
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200));});
   await page.addInitScript(legacy=>{
     const probe=window.probe={contexts:0,loops:0,worklets:0,legacy:0,failures:0};
-    const original=AudioNode.prototype.connect,taps=[];
+    const original=AudioNode.prototype.connect,taps=new Map();
     AudioNode.prototype.connect=function(dest,...args){
       const ac=this.context;
       if(dest!==ac.destination)return original.call(this,dest,...args);
-      const tap=ac.createAnalyser(),silent=ac.createGain();
-      tap.fftSize=2048;silent.gain.value=0;
-      original.call(this,tap);
-      original.call(tap,silent);
-      original.call(silent,dest);
-      taps.push([tap,new Float32Array(tap.fftSize)]);
+      // Sample the final mix. A disconnected analyser can keep returning
+      // its last nonzero block forever after a menu fade has ended.
+      if(!taps.has(ac)){
+        const tap=ac.createAnalyser(),silent=ac.createGain(),clock=ac.createConstantSource();
+        tap.fftSize=2048;silent.gain.value=0;clock.offset.value=0;
+        original.call(clock,tap);clock.start();
+        original.call(tap,silent);
+        original.call(silent,dest);
+        taps.set(ac,[tap,new Float32Array(tap.fftSize)]);
+      }
+      original.call(this,taps.get(ac)[0]);
       return dest;
     };
-    window.volume=()=>Math.max(0,...taps.map(([tap,pcm])=>{
+    window.volume=()=>Math.max(0,...Array.from(taps.values(),([tap,pcm])=>{
       tap.getFloatTimeDomainData(pcm);
       let energy=0;
       for(const x of pcm)energy+=x*x;
@@ -66,11 +71,17 @@ async function visit({mobile=false,quiet=false}={}){
   await openSite(page,quiet?'&mute=1':'');
   await page.waitForSelector('#home');
   const state=()=>page.evaluate(()=>({...window.probe,rms:window.volume()}));
-  const audible=async()=>{
-    await page.waitForFunction(()=>window.volume()>.002);
-    return state();
-  };
-  const silent=()=>page.waitForFunction(()=>!window.probe.loops && window.volume()<.00005);
+  async function waitForAudio(predicate){
+    try{
+      await page.waitForFunction(predicate);
+      return await state();
+    }catch(error){
+      console.error('Audio state at timeout',await state(),errors);
+      throw error;
+    }
+  }
+  const audible=()=>waitForAudio(()=>window.volume()>.002);
+  const silent=()=>waitForAudio(()=>!window.probe.loops && window.volume()<.00005);
   const profile=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('apex.driver')));
   const click=selector=>mobile?page.tap(selector):page.click(selector);
   assert.equal((await state()).contexts,0);
@@ -78,7 +89,9 @@ async function visit({mobile=false,quiet=false}={}){
   assert.equal(await page.evaluate(()=>{
     const m=document.querySelector('#music').getBoundingClientRect();
     const nav=document.querySelector('#sections').getBoundingClientRect();
-    return m.x>=0 && m.right<=innerWidth && (m.left>=nav.right || m.bottom<=nav.top);
+    const icon=document.querySelector('#music svg').getBoundingClientRect();
+    return m.x>=0 && m.right<=innerWidth && (m.left>=nav.right || m.bottom<=nav.top) &&
+      icon.width>=18 && icon.width<=24 && icon.height===icon.width;
   }),true);
   return {page,state,audible,silent,profile,click};
 }
@@ -114,7 +127,7 @@ try{
     await audible();
     await click('#drive-open');await click('#launch');
     await page.waitForSelector('#hud');
-    await silent();
+    console.log('Grid',JSON.stringify(await silent()));
     await page.keyboard.down('w');
     const driving=await audible();
     console.log('Live throttle',mobile?'fallback':'worklet',JSON.stringify(driving));

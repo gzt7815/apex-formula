@@ -54,9 +54,9 @@ body[data-controller=pad] :is(#home,#menu,#academy-result,#academy-demo) :is(but
 #track-open .pit-meta{position:relative;width:100%;gap:9px;z-index:1}
 #track-open strong{font:770 clamp(20px,1.72vw,31px)/1.25 system-ui;display:block;letter-spacing:-.025em;margin:0 0 5px}
 #track-ink{display:block;position:relative;padding:7px 0 14px;height:clamp(105px,20vh,265px);background:radial-gradient(circle,#c6dcff1f 1px,transparent 1px) 1px 1px/15px 15px;margin:7px 0}
-#home svg{display:block;width:100%;height:100%;overflow:visible;color:var(--course,#ff8b52)}
-#home svg path{fill:none;stroke:#e9f2ff;stroke-linejoin:round;stroke-linecap:round;stroke-width:3px;vector-effect:non-scaling-stroke}
-#home svg .map-rail{stroke:#93adc22b;stroke-width:11px}
+#pit-content svg{display:block;width:100%;height:100%;overflow:visible;color:var(--course,#ff8b52)}
+#pit-content svg path{fill:none;stroke:#e9f2ff;stroke-linejoin:round;stroke-linecap:round;stroke-width:3px;vector-effect:non-scaling-stroke}
+#pit-content svg .map-rail{stroke:#93adc22b;stroke-width:11px}
 #track-ink svg{filter:drop-shadow(0 6px 8px #070d1590)}
 #lesson-open{display:flex;align-items:center;justify-content:space-between;min-height:clamp(48px,7.2vh,82px);padding-inline:clamp(16px,1.55vw,30px)}
 #lesson-open b{font-size:1.08em}
