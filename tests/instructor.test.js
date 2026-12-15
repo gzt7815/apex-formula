@@ -13,7 +13,11 @@ for(const v of venues)test(v.name+' · 教练示范靠轮胎循线通过整圈�
   let error=0,peak=0,count=0,brakes=0,shifts=0,out=0,last=1,worst=0;
   console.log('Brake zones',v.id,plan.zones.map(z=>[z.turn,Math.round(z.start),z.gears.map(x=>x.gear).join('')]));
   assert.ok(plan.zones.length>=3 && plan.zones.some(z=>z.gears.length>1));
-  assert.ok(plan.launch.length>=3 && plan.launch[0].start>=plan.zones[0].start);
+  // In Las Vegas the flying lap's first stop starts on the preceding
+  // straight, before the timing line. Compare the same corner on both laps.
+  const launch=plan.launch[0],flying=plan.zones.find(z=>z.turn===launch.turn);
+  assert.ok(plan.launch.length>=3 && flying && launch.start>=flying.start-(flying.end<flying.start?track.length:0),
+    JSON.stringify({id:v.id,launch,flying}));
   console.log('Teaching start',v.id,plan.launch[0].start,plan.zones[0].start);
   assert.ok(lessonAt(game));
   for(let i=0;i<240*235 && !game.last && !game.hits;i++){

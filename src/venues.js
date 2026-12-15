@@ -84,10 +84,26 @@ function sampleRoute(config) {
   });
   // Symmetric low pass, then restore arc-length parametrization. A raw
   // GPS polyline has an infinite steering impulse at every vertex.
-  for(let pass=0;pass<(config.id==='monaco'?15:9);pass++) path=path.map((_,i)=>{
+  // At Fairmont the distance between the two branches is about one filter
+  // width. Reconstruct the hairpin with a tangent arc in the source's metre
+  // frame. An unconstrained average here would collapse it into a cusp.
+  if(config.id==='monaco'){
+    const r=14.3,span=Math.PI*r/2,theta=-.81;
+    for(let i=0;i<n;i++){
+      const u=i*step-1259;
+      if(Math.abs(u)>60)continue;
+      const t=clamp(u,-span,span),a=theta+t/r;
+      const x=194.8+r*Math.cos(a)-(u-t)*Math.sin(a);
+      const y=101.8+r*Math.sin(a)+(u-t)*Math.cos(a);
+      const f=clamp((60-Math.abs(u))/(60-span),0,1),w=f*f*(3-2*f);
+      path[i].x+=w*(x-path[i].x);path[i].y+=w*(y-path[i].y);
+    }
+  }
+  for(let pass=0;pass<(config.id==='monaco'?15:9);pass++) path=path.map((p,i)=>{
     let x=0,y=0;
-    for(let j=-4;j<=4;j++){const p=path[(i+j+n)%n];x+=p.x;y+=p.y;}
-    return {x:x/9,y:y/9};
+    for(let j=-4;j<=4;j++){const q=path[(i+j+n)%n];x+=q.x;y+=q.y;}
+    const w=config.id==='monaco'&&pass>0?clamp((Math.abs(i*step-1259)-26)/37,0,1):1;
+    return {x:p.x+(x/9-p.x)*w,y:p.y+(y/9-p.y)*w};
   });
   const base=path[0],dx=path[1].x-path[n-1].x,dy=path[1].y-path[n-1].y;
   const c=dx/Math.hypot(dx,dy),s=dy/Math.hypot(dx,dy);

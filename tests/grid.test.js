@@ -93,13 +93,13 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
       let last=protection(track,0,side).width;
       for(let d=0;d<track.length;d+=1.75){
         const wall=contact(track,track.at(d),side);
-        assert.ok(wall.width>=11.99 && wall.width<=39.01 && Math.abs(wall.width-last)<.92);
+        assert.ok(wall.width>=11.99 && wall.width<=39.01 && Math.abs(wall.width-last)<.92,JSON.stringify({track:v.id,d,side,last,wall}));
         types.add(wall.type);last=wall.width;
       }
     }
     assert.equal(types.size,4);
     const b=track.turns[0],d=(b.start+b.end)/2;
-    assert.ok(protection(track,d,-b.side).width>protection(track,d,b.side).width);
+    assert.ok(protection(track,d,-b.side).width>protection(track,d,b.side).width,v.id);
   }
   for(const spec of Object.values(barriers)){
     const graze=rebound(spec,1,65),hit=rebound(spec,12,-5);

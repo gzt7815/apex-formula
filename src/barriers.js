@@ -27,7 +27,11 @@ export function protection(track,d,side) {
   if(lane)return {type:'concrete',width:lane.fast?lane.boundary:Math.max(12,lane.apron+.2)};
   const base=track.wall(d);
   const grid=Math.min(d,track.length-d);
-  if(grid<=210) return {type:'concrete',width:base};
+  // A short run to T1 needs protection before the usual end of the pit
+  // straight. Keep the transition on the approach, away from the apex.
+  const first=track.turns[0],centre=(first.start+first.end)*.5;
+  const apron=d<track.length*.5?Math.min(210,Math.max(50,centre-112)):210;
+  if(grid<=apron) return {type:'concrete',width:base};
   let type='rail',extra=0;
   for(const t of track.turns) {
     if(side===t.side) continue;
@@ -39,13 +43,14 @@ export function protection(track,d,side) {
     if(gap<=36 && type!=='blocks') type=high && !tyreBed?'blocks':'tyres';
     // Ease the widening so a car running along the edge never hits a step.
     const f=clamp((135-gap)/120,0,1);
-    extra=Math.max(extra,(high?18:9)*(track.street?.16:1)*f*f*(3-2*f));
+    const transition=t.id!==first.id&&side===first.side?clamp(Math.abs(d-centre)/91,0,1):1;
+    extra=Math.max(extra,(high?18:9)*(track.street?.16:1)*f*f*(3-2*f)*transition);
   }
   // The Shanghai event notes also locate a tyre barrier on the inside
   // (driver's left) at T7, separate from the outside run-off.
   if(track.id==='shanghai' && side>0 && track.turns.some(t=>t.label==='07' && d>=t.start && d<t.end))
     type='tyres';
-  const ramp=clamp((grid-210)/110,0,1);
+  const ramp=clamp((grid-apron)/110,0,1);
   let width=base+extra*ramp*ramp*(3-2*ramp);
   if(track.clearance){
     const edge=side>0?track.clearance.left:track.clearance.right;
