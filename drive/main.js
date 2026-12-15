@@ -241,8 +241,11 @@ function start(input,config){
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
   const relabel=input.change;
   input.change=()=>{syncTouch();relabel();};
-  if(profile.sound && navigator.userActivation?.isActive)audio.unlock();
-  $('sound').setAttribute('aria-pressed',profile.sound);
+  // A quiet launch applies only to this tab. Do not alter the driver's
+  // saved preference, or even create an audio context while muted.
+  let sound=profile.sound&&new URLSearchParams(location.search).get('mute')!=='1';
+  if(sound && navigator.userActivation?.isActive)audio.unlock();
+  $('sound').setAttribute('aria-pressed',sound);
   $('coach-open').hidden=!!config.challenge||!!config.race||!!config.ranked;
   for(const [name,section] of [['coach-open','session-coach'],['controls-open','session-keys']]){
     const b=$(name),panel=$(section);
@@ -264,7 +267,7 @@ function start(input,config){
     $('camera').title='切换俯视远近 '+input.keys.camera;
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
-  let paused=false,mode=road.dataset.renderer==='plan'?0:profile.camera,sound=profile.sound,previous=0,dirty=true,drs=false,lastSample=0;
+  let paused=false,mode=road.dataset.renderer==='plan'?0:profile.camera,previous=0,dirty=true,drs=false,lastSample=0;
   let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
   const soundLabel=()=>write('mobile-sound',sound?'引擎声音 · 开':'引擎声音 · 关');
   $('mobile-sound').onclick=()=>$('sound').click();

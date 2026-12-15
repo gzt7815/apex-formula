@@ -14,7 +14,7 @@ try{
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300));});
     try{
-      await openSite(page,'&track='+id);
+      await openSite(page,'&mute=1&track='+id);
       await page.waitForSelector('#home');
       assert.equal(await page.textContent('#track-name'),name);
       await page.evaluate(()=>{
@@ -45,6 +45,7 @@ try{
       });
       await page.click('#launch');
       await page.waitForSelector('#road[data-renderer="3d"][data-camera="chase"] canvas');
+      assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
       assert.equal(await page.getAttribute('#road','aria-label'),name);
       await page.waitForFunction(()=>window.framesDrawn.chase>20);
       await page.click('#camera');await page.waitForSelector('#road[data-camera="roof"]');
