@@ -46,7 +46,7 @@ export function mountBoards(scene){
   return (game,camera)=>{
     const {track,pose}=game;
     const legacy=game.projection===false && game.lesson!=='free';
-    const z=legacy?lessonZones(game).find(x=>wrap(x.start-pose.d+8,track.length)<245):brakeMarker(game);
+    const z=game.guided?null:legacy?lessonZones(game).find(x=>wrap(x.start-pose.d+8,track.length)<245):brakeMarker(game);
     surface.visible=!!z;
     left.visible=right.visible=!!z&&!legacy;
     if(!z){pointAtMarker(null);return;}

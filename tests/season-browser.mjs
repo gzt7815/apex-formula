@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
+import {checkPitMeshes} from './pit-mesh.mjs';
 
 // Use only the modules verified against the deployed commit by live.mjs.
-const {rounds}=await import('../src/venues.js');
+const {rounds,venue}=await import('../src/venues.js');
+const {activeLane,pitBox,pitPose}=await import('../src/pit-lane.js');
 assert.equal(rounds.length,24);
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--enable-unsafe-swiftshader']});
 const failures=[];
@@ -19,6 +21,7 @@ try{
       assert.equal(await page.textContent('#track-name'),name);
       await page.evaluate(()=>{
         const stats=window.framesDrawn={chase:0,cockpit:0,invalid:0,geometry:0};
+        window.trackUploads=[];
         const gl=WebGL2RenderingContext.prototype;
         const submit=gl.drawElements,matrix=gl.uniformMatrix4fv,buffer=gl.bufferData;
         function scan(values){
@@ -29,6 +32,7 @@ try{
         gl.bufferData=function(target,data,...rest){
           if(this.canvas.parentElement?.id==='road'&&data instanceof Float32Array){
             scan(data);stats.geometry+=data.length;
+            if(target===this.ARRAY_BUFFER)window.trackUploads?.push(data);
           }
           return buffer.call(this,target,data,...rest);
         };
@@ -55,6 +59,16 @@ try{
       console.log('Round',round,id,JSON.stringify(counts));
       assert.ok(counts.geometry>10000);
       assert.equal(counts.invalid,0,'finite mesh and camera data');
+      const track=venue(id),cfg=activeLane(track),path=[];
+      track.pitLane=true;
+      for(let d=cfg.entry;d<=cfg.exit;d++){
+        const p=pitPose(track,d,pitBox(0));
+        path.push([d,p.x,p.z,-p.y,-Math.sin(p.heading),-Math.cos(p.heading)]);
+      }
+      const clearance=await page.evaluate(checkPitMeshes,path);
+      console.log('Pit mesh',id,JSON.stringify(clearance));
+      assert.ok(clearance.groups>10&&clearance.triangles>100,'scenery captured for clearance');
+      assert.deepEqual(clearance.hits,[],'pit lane must be clear of terrain and structures');
       assert.deepEqual(errors,[]);
     }catch(e){
       console.error('Circuit rendering failure',id,e,errors);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {venues,venue} from '../src/venues.js';
 import {activeLane,gridSlot,pitBox,pitPose,pitStrip,openPit,MAX_GRID,yasPass,pitWallHeight} from '../src/pit-lane.js';
 import {protection} from '../src/barriers.js';
+import {PitStop} from '../src/pit-service.js';
 
 const lengths={shanghai:305066,monza:306720,spielberg:307018,spa:308052,silverstone:306198,interlagos:305879};
 for(const {id,name} of venues)test(name+' · 发车线、维修通道与独立车位',()=>{
@@ -64,15 +65,20 @@ test('亚斯码头从右侧下坡，穿过一号弯下方后从左侧汇入',()=
   assert.ok(pitPose(track,start).offset< -14&&pitPose(track,end).offset>14);
   const cross=pitPose(track,283);
   assert.ok(Math.abs(cross.offset)<.01&&track.at(cross.d).z-cross.z>6);
+  const pilot=new PitStop(track,{grid:0,compound:'medium',distance:track.length,speed:20,offset:-16.6},track.length,'hard');
   for(let x=start;x<=end;x+=.25){
     const q=pitPose(track,x),r=pitPose(track,x+.25);
+    pilot.x=x;
+    const eye=pilot.behind(5.45);
+    const reach=Math.hypot(q.x-eye.x,q.y-eye.y,q.z-eye.z);
+    assert.ok(reach<=5.46&&reach>4.85,'camera at '+x+' reach '+reach);
     const ds=Math.hypot(q.x-r.x,q.y-r.y);
     assert.ok(ds>.04&&Math.abs(q.z-r.z)<ds*.27,'ramp at '+x);
     assert.ok(Number.isFinite(q.lengthScale)&&q.lengthScale>.16);
     if(Math.abs(q.offset)<track.halfWidth(x)+4){
       assert.ok(q.depth>6,'roof at '+x);
       const strip=pitStrip(track,x);
-      for(const edge of [-2.93,2.93]){
+      for(const edge of [-3.02,3.02]){
         const surface=track.at(x,strip.offset+edge).z;
         const cap=surface+pitWallHeight(strip)-strip.depth;
         assert.ok(cap<surface-1&&cap>q.z+3.6,'wall clearance at '+x);

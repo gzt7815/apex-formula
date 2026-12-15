@@ -416,7 +416,7 @@ export function buildScenery(scene,track,route) {
         if(type==='concrete') {
           outer(paintwork,-.2,.25,'#4b535d');
           // The counter-clockwise grid puts the boards on driver's right.
-          if(side!==pitSide)outer(ad,.25,1.35,white,5*side);
+          if(side!==pitSide&&!branch)outer(ad,.25,1.35,white,5*side);
           else outer(pits,.25,1.35,white,4);
           outer(paintwork,1.35,1.43,ink);
           const top=side===pitSide?3.84:4.54;

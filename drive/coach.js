@@ -17,7 +17,7 @@ export function mountLessonUI(session,input,change) {
   });
   return ()=>{
     const {state:s,lesson,elapsed,started,pose:p}=session, k=input.keys;
-    const demo=lesson==='demo',visible=lesson!=='free'&&!session.challenge;
+    const demo=lesson==='demo',visible=lesson!=='free'&&!session.challenge&&!session.guided;
     if(previous!==lesson) {
       for(const b of buttons)b.setAttribute('aria-pressed',lesson===b.dataset.lesson);
       $('gearbox').disabled=demo;
@@ -33,13 +33,13 @@ export function mountLessonUI(session,input,change) {
       }else gearTime=-1;
       lastGear=s.gear;
     }
-    if(!s.tick){gearTime=-1;hold=0;}
+    if(!s.tick||session.guided){gearTime=-1;hold=0;}
     if(s.aids.stabilizing)hold=elapsed+.18;
     const tilt=Math.atan(p.cross||0)*180/Math.PI;
     const bank=Math.abs(tilt)>.45,shift=s.downQueue.length>0 || elapsed<gearTime;
-    $('bank').hidden=!bank;
-    $('paddle').hidden=!shift;
-    $('stability').hidden=elapsed>=hold;
+    $('bank').hidden=!bank||!!session.guided;
+    $('paddle').hidden=!shift||!!session.guided;
+    $('stability').hidden=elapsed>=hold||!!session.guided;
     $('telemetry').classList.toggle('raised',elapsed<hold);
     if(bank)write('bank',(p.k*(p.cross||0)>.00003?'反倾 ':'横坡 ')+(tilt>0?'右低 ':'左低 ')+Math.abs(tilt).toFixed(1)+'°');
     if(shift)write('paddle',s.downQueue.length?'待降 '+s.downQueue.length+' 挡':gearFrom+' → '+s.gear+' 挡');

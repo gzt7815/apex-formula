@@ -60,6 +60,21 @@ export class PitStop {
   }
   get distance(){return this.crossing+this.x;}
   get inBox(){return this.phase==='service';}
+  // Use metres along the actual lane for a camera in a narrow underpass.
+  // Extrapolating the car's current tangent can put a chase lens through
+  // the outside wall while the car itself is still centred in the lane.
+  behind(metres){
+    const f=clamp(this.x-this.cfg.entry,0,this.map.length-1.000001);
+    let i=Math.floor(f),remaining=metres-(f-i)*this.map[i+1].ds;
+    if(remaining<0){
+      i++;
+      remaining+=this.map[i].ds;
+    }
+    while(i>0&&remaining>this.map[i].ds)remaining-=this.map[i--].ds;
+    const a=this.map[i],b=this.map[Math.max(0,i-1)];
+    const t=clamp(remaining/Math.max(.001,a.ds),0,1);
+    return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t};
+  }
   advance(dt,ceiling=Infinity) {
     const {entry,limit,release,exit,wallEnd}=this.cfg;
     this.elapsed+=dt;

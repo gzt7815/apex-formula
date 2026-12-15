@@ -337,6 +337,16 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
       const follow=(onboard?.076:high?.266:close?.196:.199)+.027*narrow-pitch;
       const down=follow+(Math.atan2(up-.36,Math.max(.1,back))-pitch-follow)*shot;
       camera.lookAt(camera.position.x+Math.cos(yaw),height-Math.tan(down),camera.position.z-Math.sin(yaw));
+      if(!onboard&&depth>0){
+        const behind=session.guided.behind(back);
+        const w=confined*confined*(3-2*confined);
+        const u=camera.position.x+(behind.x-camera.position.x)*w;
+        const v=camera.position.z+(-behind.y-camera.position.z)*w;
+        const h=height+(behind.z+up-height)*w;
+        const aim=height-Math.tan(down)*back;
+        camera.position.set(u,h,v);
+        camera.lookAt(s.x,aim+(p.z+.50-aim)*w,-s.y);
+      }
       camera.rotateZ(-rig.cross*(onboard?.88:high?.2:.46));
       camera.fov=(onboard?68:high?54:close?49.8+fit*6:47)+2.3*zoom+9*narrow;
       camera.fov+=shot*(Math.max(44,Math.atan(4.89/(8*camera.aspect))*360/Math.PI)-camera.fov);

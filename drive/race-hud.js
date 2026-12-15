@@ -118,9 +118,11 @@ export function raceHUD(session,input) {
     if(stop){
       const phase=stop.phase;
       note=phase==='entry'?'自动进站 · 正在减速':
-        phase==='service'?(stop.fitted?'已换'+compoundLabel[p.compound]:'换'+compoundLabel[stop.compound])+' · '+Math.max(0,changeSeconds-stop.wait).toFixed(1)+' s':
+        phase==='service'?(stop.wait>=changeSeconds?'等待安全放行':
+          (stop.fitted?'已换'+compoundLabel[p.compound]:'换'+compoundLabel[stop.compound])+' · '+Math.max(0,changeSeconds-stop.wait).toFixed(1)+' s'):
         phase==='lane'?'限速 '+stop.cfg.speedLimit+' · 距车位 '+Math.max(0,Math.ceil(stop.box-stop.x))+' m':
-        phase==='out'?'出站 · 限速 '+stop.cfg.speedLimit:'准备接管 · '+Math.ceil(stop.cfg.exit-stop.x)+' m';
+        phase==='out'?'出站 · 限速 '+stop.cfg.speedLimit:stop.pose.depth>1?'出站隧道 · 自动引导':
+        phase==='exit'&&stop.cfg.exit-stop.x>160?'出站 · 自动引导':'准备接管 · '+Math.ceil(stop.cfg.exit-stop.x)+' m';
     }else if(r.alert?.until>r.elapsed)note=r.alert.text;
     else if(r.blue&&!p.requested)note='蓝旗 · 后方快车接近';
     else if(session.state.aids.traffic&&!p.requested)note='跟车辅助 · 前车减速';

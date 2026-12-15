@@ -1,0 +1,82 @@
+// Inspect the rendered static quads as submitted by the live WebGL page.
+// The centreline tests can pass even if a terrain triangle, a stand or
+// the back of a sign is drawn across a perfectly driveable pit lane.
+export function checkPitMeshes(path){
+  const buffers=window.trackUploads;
+  delete window.trackUploads;
+  const step=10,bin=x=>Math.floor(x/step),cells=new Map();
+  const key=(i,j)=>i*32768+j;
+  function ray(d,ax,ay,az,bx,by,bz,low=false){
+    const r={d,ax,ay,az,dx:bx-ax,dy:by-ay,dz:bz-az,low};
+    for(let i=bin(Math.min(ax,bx));i<=bin(Math.max(ax,bx));i++)
+      for(let j=bin(Math.min(az,bz));j<=bin(Math.max(az,bz));j++){
+        const k=key(i,j);
+        if(!cells.has(k))cells.set(k,[]);
+        cells.get(k).push(r);
+      }
+  }
+  let last;
+  for(const [d,x,y,z,nx,nz] of path){
+    const row=[];
+    for(const side of [-.93,0,.93]){
+      const a=x+side*nx,b=z+side*nz,q=last?.[row.length];
+      ray(d,a,y-.015,b,a,y+1.51,b,true);
+      if(q)for(const h of [.22,.89,1.45])
+        ray(d,q.a,q.y+h,q.b,a,y+h,b);
+      row.push({a,b,y});
+    }
+    last=row;
+  }
+  const seen=new Set(),hits=[];
+  let triangles=0,groups=0;
+  function triangle(buf,color,i,j,k){
+    const x=buf[i],y=buf[i+1],z=buf[i+2];
+    const l=bin(Math.min(x,buf[j],buf[k])),r=bin(Math.max(x,buf[j],buf[k]));
+    const u=bin(Math.min(z,buf[j+2],buf[k+2])),v=bin(Math.max(z,buf[j+2],buf[k+2]));
+    if((r-l+1)*(v-u+1)>2300)return;
+    const ax=buf[j]-x,ay=buf[j+1]-y,az=buf[j+2]-z;
+    const bx=buf[k]-x,by=buf[k+1]-y,bz=buf[k+2]-z;
+    const floor=Math.min(y,buf[j+1],buf[k+1]),ceiling=Math.max(y,buf[j+1],buf[k+1]);
+    for(let a=l;a<=r;a++)for(let b=u;b<=v;b++){
+      const list=cells.get(key(a,b));
+      if(!list)continue;
+      triangles++;
+      for(const ray of list){
+        const {d,dx,dy,dz}=ray;
+        if(ceiling<Math.min(ray.ay,ray.ay+dy)||floor>Math.max(ray.ay,ray.ay+dy))continue;
+        const px=dy*bz-dz*by,py=dz*bx-dx*bz,pz=dx*by-dy*bx;
+        const det=ax*px+ay*py+az*pz;
+        if(Math.abs(det)<1e-8)continue;
+        const tx=ray.ax-x,ty=ray.ay-y,tz=ray.az-z;
+        const uu=(tx*px+ty*py+tz*pz)/det;
+        if(uu<0||uu>1)continue;
+        const qx=ty*az-tz*ay,qy=tz*ax-tx*az,qz=tx*ay-ty*ax;
+        const vv=(dx*qx+dy*qy+dz*qz)/det;
+        if(vv<0||uu+vv>1)continue;
+        const t=(bx*qx+by*qy+bz*qz)/det;
+        if(t<0||t>1)continue;
+        const green=color[i+1]>1.26*color[i]&&color[i+1]>1.48*color[i+2];
+        const rise=dy*t-.015;
+        if(ray.low&&rise<(green?.012:.139))continue;
+        const code=[color[i],color[i+1],color[i+2]].map(e=>Math.round(255*(e<.0031308?12.92*e:1.055*e**(1/2.4)-.055)));
+        const label=Math.floor(d/12)+'-'+code.join(',');
+        if(seen.has(label))continue;
+        seen.add(label);
+        if(hits.length<12)hits.push({d,color:code,rise:ray.low?+rise.toFixed(3):'side',
+          point:[x,y,z].map(n=>+n.toFixed(2)),size:buf.length/12});
+      }
+    }
+  }
+  for(let n=0;n<buffers.length-2;n++){
+    const buf=buffers[n],col=buffers[n+1],uv=buffers[n+2];
+    // Batch submits groups of four vertices with RGB, UV and optionally UV1.
+    if(buf.length%12!==0||col.length!==buf.length||uv.length*3!==buf.length*2)continue;
+    if(col[0]!==col[3]||col[1]!==col[4]||col[2]!==col[5])continue;
+    groups++;
+    for(let i=0;i<buf.length;i+=12){
+      triangle(buf,col,i,i+3,i+6);
+      triangle(buf,col,i,i+6,i+9);
+    }
+  }
+  return {groups,triangles,hits};
+}

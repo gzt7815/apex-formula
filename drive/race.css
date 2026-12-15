@@ -144,7 +144,7 @@
 #pit-radio{color:#a6f7e3;font-size:12px;font-variant-numeric:tabular-nums}
 #race-overlay[data-pitting] #pit-actions{display:none}
 #race-overlay[data-pitting] #pit-radio{font-size:14px}
-#hud[data-inlane] #message{display:none}
+#hud[data-inlane] :is(#message,#call,#coach,#projection,#cue){display:none}
 @media(max-width:880px),(max-height:550px){
   #hud[data-race][data-focus] #timing{width:149px}
   #hud[data-race][data-focus] #lap{font-size:14px}

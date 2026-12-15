@@ -1,4 +1,4 @@
-import {activeLane, pitBox, MAX_GRID, pitStrip,yasPass,pitWallHeight} from '../src/pit-lane.js';
+import {activeLane, pitBox, MAX_GRID, pitStrip,pitPose,yasPass,pitWallHeight} from '../src/pit-lane.js';
 import {livery} from './landmarks.js';
 import {texture,title} from '../model/parts/studio.js';
 
@@ -58,14 +58,21 @@ export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphal
     const {roof,daylight}=yasPass;
     const covered=x>=roof&&x<daylight;
     const section=(d,strip)=>{
-      const centre=track.at(d);
-      return (y,z=0)=>loc(centre,strip.offset+y,z-strip.depth);
+      // Sweep normal to the *pit* tangent. These tangents diverge by more
+      // than thirty degrees as the lane crosses under the first corner.
+      const centre=pitPose(track,d);
+      centre.c=Math.cos(centre.heading);centre.s=Math.sin(centre.heading);
+      return (y,z=0)=>{
+        const pt=loc(centre,y,z);
+        pt.offset=strip.offset+y;
+        return pt;
+      };
     };
     const p=section(x,a),q=section(to,c);
     const slab=(mesh,y,r,h,color,uv=false)=>
       mesh.quad(p(y,h),p(r,h),q(r,h),q(y,h),color,uv?(r-y)/7:1,uv?to/7:1,0,uv?x/7:0);
     const face=(y,low,high,color)=>metal.quad(p(y,low),q(y,low),q(y,high),p(y,high),color);
-    const w=2.55;
+    const w=2.64;
     slab(b,-w,w,.016,covered?'#959fae':'#c1c6ce',true);
     for(const s of [-1,1]){
       slab(paint,1.77*s,1.91*s,.033,white);
@@ -78,9 +85,9 @@ export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphal
       metal.quad(p(y,1.04),q(y,1.04),q(y,top(c)),p(y,top(a)),covered?'#788596':'#b5c2ca');
       metal.quad(p(y,top(a)),q(y,top(c)),q(y+.38*s,top(c)),p(y+.38*s,top(a)),'#e3e6e7');
       if(covered){
-        face(2.54*s,3.57,3.77,'#454e5d');
+        face((w-.012)*s,3.57,3.77,'#454e5d');
         if((x-roof)%10===0){
-          face(2.53*s,3.60,3.74,'#fbffff');
+          face((w-.023)*s,3.60,3.74,'#fbffff');
           slab(metal,1.23*s,1.54*s,4.16,'#e8ffff');
         }
       }
