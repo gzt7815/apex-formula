@@ -140,6 +140,7 @@ try {
   await page.keyboard.press('c');
   await page.waitForSelector('#road[data-camera="cockpit"]');
   await page.waitForFunction(()=>window.cockpitLCD.includes('ERS')&&window.cockpitLCD.includes('KM/H'));
+  assert.ok(await page.evaluate(()=>window.cockpitLCD.includes('INV')),'A reset invalidates the current lap on the wheel too');
   assert.ok(await page.evaluate(()=>['BB','MODE','DIFF','DRS','OT'].every(k=>window.switches.includes(k))));
   await page.keyboard.down('w');
   await page.waitForFunction(()=>window.cockpitLCD.some(v=>typeof v==='number'&&v>=12&&v<100));

@@ -212,6 +212,8 @@ export function mountCar(scene,vehicle) {
       if(inside&&!seat){
         seat=cockpitSeat(base,body,controls,vehicle);
         batchFixed(seat.hardware,new Set());
+        batchFixed(seat.cabin,new Set());
+        seat.cabin.traverse(node=>{if(node.isMesh)node.renderOrder=-6;});
         seat.hardware.traverse(node=>{if(node.isMesh)node.renderOrder=-8;});
       }
       seat?.visibility(inside);
@@ -301,7 +303,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     const onboard=mode===1,high=mode===3;
     if(cockpit){
       sky.position.copy(camera.position);
-      seat.render(renderer,scene,camera,s,rig,_snap);
+      seat.render(renderer,scene,camera,s,rig,_snap,session);
     }else{
       camera.near=onboard?.075:.45;
       const yaw=onboard?s.heading:rig.yaw;

@@ -63,14 +63,27 @@ function backhand(color){
     stitch(g,[...side,side[0]],1.9,black);
     for(let j=0;j<4;j++){
       const x=160+j*54;
-      g.fillStyle='#101624c0';
+      const y=86+Math.abs(1.5-j)*14;
+      const relief=g.createLinearGradient(x,y,x+36,y+47);
+      relief.addColorStop(0,'#586471');relief.addColorStop(.17,'#2f3844');
+      relief.addColorStop(1,'#0c1119');
+      g.fillStyle=relief;
       g.beginPath();g.roundRect(x,86+Math.abs(1.5-j)*14,40,61,12);g.fill();
-      g.fillStyle='#ffffff33';g.fillRect(x+6,107+Math.abs(1.5-j)*14,27,3);
+      for(let k=0;k<3;k++){
+        g.fillStyle='#060a11';g.fillRect(x+5,y+15+k*12,30,5);
+        g.fillStyle='#c5d2e274';g.fillRect(x+5,y+20+k*12,30,2);
+      }
+      stitch(g,[[x-5,y-7],[x-5,y+65],[x+39,y+67]],1.5,white);
     }
     g.fillStyle=black;
     g.beginPath();g.roundRect(212,188,88,72,15);g.fill();
     g.fillStyle=white;g.fill(new Path2D('M226 246L254 202H274L282 246H267L262 217L244 246Z'));
     g.fillStyle=paint(color);g.fillRect(251,236,10,5);
+    for(let j=0;j<4;j++){
+      g.beginPath();g.moveTo(174+3*j,260+j*8);
+      g.lineTo(218,282+j*8);g.lineTo(293,282+j*8);g.lineTo(337-3*j,260+j*8);
+      g.strokeStyle=j===3?white:'#121b28';g.lineWidth=4;g.stroke();
+    }
     stitch(g,[[184,295],[256,320],[321,295]],2,white);
     g.fillStyle='#242c38';g.fillRect(0,420,w,57);
     stitch(g,[[0,429],[w,429]]);stitch(g,[[0,465],[w,465]]);
@@ -102,6 +115,15 @@ function fingers(o,side,top,pad,ink,thumbPanel){
     const [x,z,rx,rz]=profile(y);
     return hand(x-rx*Math.cos(a),y,z+rz*Math.sin(a));
   },side);
+  // Articulated knuckle protection wraps the grip. A narrow raised welt
+  // separates the colour panels from the reinforced palm at close range.
+  for(const z of [-1,1]){
+    const welt=Array.from({length:14},(_,i)=>{
+      const y=mix(-.036,.041,i/13),[x,c,rx,rz]=profile(y);
+      return hand(x-rx*.68,y,c+rz*z*.747);
+    });
+    path(o,ink,welt,.0012,1,7);
+  }
   for(let i=0;i<4;i++){
     const y=.038-i*.024,r=.0121-i*.00032;
     const bent=[[-.036,y,.158],[-.019,y+.001,.168],[.007,y,.164],
@@ -112,8 +134,8 @@ function fingers(o,side,top,pad,ink,thumbPanel){
     path(o,ink,seamLine,.0013);
   }
   // The thumb approaches the inboard switch from below, clear of the LCD.
-  const thumb=[[-.043,-.011,.139],[-.047,.006,.129],[-.044,.021,.119],
-    [-.039,.023,.112],[-.024,.017,.106]];
+  const thumb=[[-.047,-.011,.139],[-.054,.005,.13],[-.052,.022,.12],
+    [-.043,.025,.112],[-.025,.018,.107]];
   const part=path(o,thumbPanel,thumb.map(p=>hand(...p)),.014,.95,18);
   const geo=part.geometry;
   const spine=geo.parameters.path;

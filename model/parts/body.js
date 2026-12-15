@@ -37,6 +37,13 @@ function bonnet(x,z,e) {
   const [,,width,r]=sections(x);
   return skin(x,Math.asin(power(z/width,1/r)),e);
 }
+// Cockpit trim uses the same body section as the painted survival cell.
+export const rimPoint=(x,side)=>skin(x,side*lip(x));
+export function haloLine(){
+  const half=[[-.173,.687,.243],[-.122,.754,.252],[-.011,.796,.263],
+    [.148,.83,.252],[.263,.849,.207],[.332,.854,.139],[.37,.857,.074]];
+  return [...half.map(([x,y,z])=>[x,y,-z]),[.378,.857,0],...half.reverse()];
+}
 
 export function monocoque(car,m) {
   const o=group(car,'Tapered nose and survival cell');
@@ -157,12 +164,12 @@ export function cockpit(car,m) {
   const inset=label((g,w,h)=>apex(g,w/2,h/2,w*.947,h*.874,'#f7f8fa'));
   const padding=group(o,'Headrest and harness');
   for(const s of S) {
-    const inner=x=>skin(x,s*lip(x));
+    const inner=x=>rimPoint(x,s);
     patch(o,m.dark,64,6,(u,v)=>{
       const p=inner(mix(-.278,.358,u));p[1]=mix(.16,p[1],v);return p;
     });
     path(o,m.carbon,Array.from({length:35},(_,i)=>inner(mix(-.278,.358,i/34))),.011,.59);
-    path(padding,m.dark,[[.104,.659,s*.182],[-.076,.688,s*.187],[-.189,.714,s*.163],
+    path(padding,m.dark,[[.127,.629,s*.202],[.084,.656,s*.183],[-.076,.688,s*.187],[-.189,.714,s*.163],
       [-.263,.73,s*.076],[-.271,.73,0]],.036);
     path(padding,m.ember,[[-.187,.632,s*.084],[-.136,.456,s*.081],[-.058,.34,s*.033]],.021,.62);
     box(padding,m.steel,[-.122,.428,s*.071],[.02,.055,.043]).rotation.z=.302;
@@ -195,9 +202,7 @@ export function cockpit(car,m) {
   // Sweep one continuous section through the centre. The two halves used
   // to meet with twisted tube normals right in the driver's field of view.
   const rail=group(o,'Continuous halo fairing');
-  const half=[[-.173,.687,.243],[-.122,.754,.252],[-.011,.796,.263],
-    [.148,.83,.252],[.263,.849,.207],[.332,.854,.139],[.37,.857,.074]];
-  const hoop=[...half.map(([x,y,z])=>[x,y,-z]),[.378,.857,0],...half.reverse()];
+  const hoop=haloLine();
   path(rail,m.black,hoop,.027,1,18);
   path(rail,m.orange,hoop.map(([x,y,z])=>[x+.004,y+.015,z*1.045]),.013,.94,10);
   path(rail,m.carbon,hoop.slice(1,-1).map(([x,y,z])=>[x+.011,y-.018,z*1.056]),.008,.59,8);

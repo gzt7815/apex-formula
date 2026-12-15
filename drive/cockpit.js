@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { CAR,clamp } from '../src/spec.js';
 import { group,texture } from '../model/parts/studio.js';
+import { fitCabin } from './cabin.js';
 
 // The cockpit is mounted on the very same column, mirrors and chassis as
 // the exterior. Local X goes forward, Y is up and positive Z is right.
@@ -33,17 +34,30 @@ function instruments(controls,vehicle){
     g.font='900 '+size+'px Raj, Arial, sans-serif';g.fillText(value,x,y);
   };
   let before='',lights=-1,updated=-1,lastGear=-1;
-  return (s)=>{
+  const bars=(x,y,w,h,amount,color,segments)=>{
+    const d=w/segments;
+    for(let i=0;i<segments;i++){
+      g.fillStyle=i<Math.round(segments*amount/100)?color:'#263344';
+      g.fillRect(x+i*d,y,d-2,h);
+    }
+  };
+  return (s,session)=>{
     const count=clamp(Math.floor((s.rpm-6100)/(CAR.shiftRPM-6100)*15),0,15);
     if(count!==lights){
       lights=count;leds.fillStyle='#05080c';leds.fillRect(0,0,768,48);
       for(let i=0;i<15;i++){
         const on=i<count;
-        const c=i<5?'#42ff95':i<10?'#ff3b24':'#9da6ff';
-        leds.shadowBlur=on?11:0;leds.shadowColor=c;
-        leds.beginPath();leds.arc(27+i*51,24,18,0,2*Math.PI);
-        leds.fillStyle=on?c:'#202933';leds.fill();
+        const c=i<5?'#42ff95':i<10?'#ff3b24':'#907cff';
+        const x=27+i*51;
+        leds.shadowBlur=0;
+        leds.beginPath();leds.arc(x,24,20,0,2*Math.PI);leds.fillStyle='#343945';leds.fill();
+        leds.shadowBlur=on?13:0;leds.shadowColor=c;
+        leds.beginPath();leds.arc(x,24,16,0,2*Math.PI);
+        leds.fillStyle=on?c:'#121925';leds.fill();
+        leds.fillStyle=on?'#f9ffff':'#ffffff22';
+        leds.beginPath();leds.arc(x-1,21,on?8:5,0,2*Math.PI);leds.fill();
       }
+      leds.shadowBlur=0;
       strip.needsUpdate=true;
     }
     if(s.time>=updated&&s.time-updated<1/30&&lastGear===s.gear)return;
@@ -51,21 +65,26 @@ function instruments(controls,vehicle){
     const speed=Math.round(s.speed*3.6),battery=Math.round(s.charge*100);
     const rpm=Math.round(s.rpm/50)*50;
     const gas=Math.round(s.throttle*100),brake=Math.round(s.brake*100);
-    const key=[s.gear,speed,battery,rpm,gas,brake,s.drs,s.drsAvailable,s.aids.stabilizing,document.fonts.status].join('/');
+    const flag=session.guided?'PIT':session.invalid?'INV':'L'+String(session.lap).padStart(2,'0');
+    const key=[s.gear,speed,battery,rpm,gas,brake,s.drs,s.drsAvailable,s.aids.stabilizing,flag,document.fonts.status].join('/');
     if(key===before)return;
     before=key;
-    g.fillStyle='#040911';g.fillRect(0,0,512,288);
-    g.fillStyle='#1a2534';g.fillRect(166,8,180,226);
-    g.fillStyle=vehicle.accent;g.fillRect(166,8,180,6);
-    text('ERS',85,55,38,'#87d6fa');text(battery+'%',85,118,60);
-    text('DRS',85,200,54,s.drs?'#5fffc1':s.drsAvailable?'#ffda5b':'#697c8c');
-    text(s.gear,256,201,212,lights>=14?'#ff9458':'#fff');
-    text('KM/H',426,53,37,'#ace7ff');text(speed,426,134,77);
-    text(rpm,425,204,49,'#a9cae4');
-    for(const [val,x,col] of [[brake,10,'#ff643b'],[gas,262,'#38f7ba']]){
-      g.fillStyle='#263349';g.fillRect(x,248,240,25);
-      g.fillStyle=col;g.fillRect(x,248,val*2.4,25);
-    }
+    g.fillStyle='#03070d';g.fillRect(0,0,512,288);
+    g.fillStyle='#112231';g.fillRect(166,7,175,224);
+    g.fillStyle=vehicle.accent;g.fillRect(166,6,175,7);
+    g.fillStyle='#1c303e';g.fillRect(0,157,158,3);g.fillRect(348,157,164,3);
+    text('ERS',80,42,37,'#86d4e7');text(battery+'%',81,106,63);
+    bars(11,121,143,14,battery,'#38edc0',12);
+    text('DRS',80,220,58,s.drs?'#5fffc1':s.drsAvailable?'#ffda5b':'#657887');
+    text(s.gear,254,180,196,lights>=14?'#ff7852':'#fcfdff');
+    text(flag,254,222,38,session.guided?'#ffd067':session.invalid?'#ff876b':'#9beed7');
+    text('KM/H',429,42,37,'#9ce3ef');text(speed,429,134,87);
+    text(rpm,429,218,56,lights>=14?'#ff9477':'#c0d9ed');
+    bars(10,247,243,25,brake,'#ff613f',16);
+    bars(261,247,243,25,gas,'#38f7ba',16);
+    const glass=g.createLinearGradient(0,0,92,287);
+    glass.addColorStop(0,'#a0d4ff16');glass.addColorStop(.51,'#9baad00b');glass.addColorStop(.52,'#00000000');
+    g.fillStyle=glass;g.fillRect(0,0,512,288);
     texture.needsUpdate=true;
   };
 }
@@ -112,23 +131,26 @@ function legends(controls) {
 function rearView(mirrors,base){
   // One rear panorama shared by both pieces of glass. Cropping separate
   // halves and reversing U preserves the driver's left/right convention.
-  const camera=new T.PerspectiveCamera(23,5,1,340);
-  const target=new T.WebGLRenderTarget(640,128);
+  const camera=new T.PerspectiveCamera(16.5,7,.55,380);
+  const target=new T.WebGLRenderTarget(896,128);
   target.texture.generateMipmaps=false;
   for(const mirror of mirrors){
     const glass=panel(mirror,target.texture,.198,.035,-.042,.003);
     const uv=glass.geometry.getAttribute('uv');
     const start=mirror.position.z<0?.978:.525;
-    for(let i=0;i<uv.count;i++)uv.setX(i,start-uv.getX(i)*.503);
+    // Each glass is much wider than half of the render target. Crop in
+    // height as well as width so cars behind retain their proportions.
+    const crop=.503*camera.aspect*.035/.198;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,start-uv.getX(i)*.503,.5+(uv.getY(i)-.5)*crop);
     glass.name='Live mirror glass';
   }
   let frame=-Infinity;
   return (renderer,scene,s,rig,force)=>{
-    if(!force&&s.time>=frame&&s.time-frame<.078)return;
+    if(!force&&s.time>=frame&&s.time-frame<.061)return;
     frame=s.time;
     camera.position.copy(base.position);
     camera.position.y+=.82;
-    camera.lookAt(camera.position.x-Math.cos(s.heading),camera.position.y-.051-Math.tan(rig.pitch),camera.position.z+Math.sin(s.heading));
+    camera.lookAt(camera.position.x-Math.cos(s.heading),camera.position.y-.029-Math.tan(rig.pitch),camera.position.z+Math.sin(s.heading));
     camera.rotateZ(rig.cross);
     base.visible=false;
     renderer.setRenderTarget(target);
@@ -139,6 +161,7 @@ function rearView(mirrors,base){
 
 export function cockpitSeat(base,body,controls,vehicle){
   const hardware=group(controls,'Driver controls');
+  const cabin=fitCabin(body,hardware,vehicle);
   legends(hardware);
   const display=instruments(hardware,vehicle);
   const mirrors=[];
@@ -147,23 +170,26 @@ export function cockpitSeat(base,body,controls,vehicle){
   const glass=mirrors.map(m=>m.getObjectByName('Live mirror glass'));
   const eye=new T.Vector3();
   return {
-    hardware,
+    hardware,cabin,
     visibility(active){
-      hardware.visible=active;
+      hardware.visible=cabin.visible=active;
       for(const pane of glass)pane.visible=active;
     },
-    render(renderer,scene,camera,s,rig,force){
-      display(s);
-      eye.set(-.106,.758,0);
+    render(renderer,scene,camera,s,rig,force,session){
+      display(s,session);
+      // Both front tyres and the inboard portions of both mirrors fit on
+      // a 16:9 display. A portrait screen leaves room for the whole wheel.
+      const narrow=clamp((1.25-camera.aspect)*1.6,0,1);
+      eye.set(-.128-.025*narrow,.777,0);
       body.localToWorld(eye);
       camera.position.copy(eye);
       // The camera rides with the chassis. The view follows the track's
       // slope and banking with the existing filtered horizon, never the stick.
-      const tilt=.144-rig.pitch;
+      const tilt=.101+.027*narrow-rig.pitch;
       camera.lookAt(eye.x+Math.cos(s.heading),eye.y-Math.tan(tilt),eye.z-Math.sin(s.heading));
       camera.rotateZ(-rig.cross);
       camera.near=.036;
-      camera.fov=clamp(2*Math.atan(1.39/camera.aspect)*180/Math.PI,69,88);
+      camera.fov=clamp(2*Math.atan(1.455/camera.aspect)*180/Math.PI,67,88);
       rear(renderer,scene,s,rig,force);
     }
   };
