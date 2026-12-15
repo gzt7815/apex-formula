@@ -37,7 +37,7 @@ async function handle(request,db) {
   if(request.method==='GET'){
     const offset=Number(url.searchParams.get('offset')??0);
     if(!Number.isSafeInteger(offset)||offset<0||offset>1000000)return reject('invalid_offset');
-    const result=await db.prepare('SELECT name, ms FROM laps WHERE course=? ORDER BY ms, achieved, driver LIMIT 51 OFFSET ?')
+    const result=await db.prepare('SELECT name, ms, compound FROM laps WHERE course=? ORDER BY ms, achieved, driver LIMIT 51 OFFSET ?')
       .bind(course,offset).all();
     return reply({track:id,rows:result.results.slice(0,50),more:result.results.length>50});
   }
@@ -66,20 +66,25 @@ async function handle(request,db) {
   const name=typeof data.name==='string'?data.name.normalize('NFKC').trim():'';
   if(!/^[\p{L}\p{N}][\p{L}\p{N} _.-]{0,15}$/u.test(name))return reject('invalid_name');
   const {ms,splits,ticket}=data;
+  // Previously published clients sent no compound. A missing value stays
+  // unknown until the driver improves the time on a known set of tyres.
+  const compound=data.compound??null;
+  if(compound!==null&&!['soft','medium','hard'].includes(compound))return reject('invalid_compound');
   if(!validTime(ms,splits,lengths[id]))return reject('invalid_lap');
   // Validate and consume the one-time start, compare and save atomically.
   // Tolerate transient latency on launch. A slower lap never replaces a PB.
   const [saved,used,personal]=await db.batch([
-    db.prepare(`INSERT INTO laps (course,driver,name,ms,achieved)
-      SELECT course,driver,?,?,? FROM starts WHERE ticket=? AND course=? AND driver=? AND opened BETWEEN ? AND ?
-      ON CONFLICT(course,driver) DO UPDATE SET ms=excluded.ms, name=excluded.name, achieved=excluded.achieved
-      WHERE excluded.ms < laps.ms`).bind(name,ms,now,ticket,course,driver,now-ttl,now-ms+3200),
+    db.prepare(`INSERT INTO laps (course,driver,name,ms,achieved,compound)
+      SELECT course,driver,?,?,?,? FROM starts WHERE ticket=? AND course=? AND driver=? AND opened BETWEEN ? AND ?
+      ON CONFLICT(course,driver) DO UPDATE SET ms=excluded.ms, name=excluded.name,
+        achieved=excluded.achieved, compound=excluded.compound
+      WHERE excluded.ms < laps.ms`).bind(name,ms,now,compound,ticket,course,driver,now-ttl,now-ms+3200),
     db.prepare('DELETE FROM starts WHERE ticket=? AND course=? AND driver=? AND opened BETWEEN ? AND ?')
       .bind(ticket,course,driver,now-ttl,now-ms+3200),
-    db.prepare('SELECT ms FROM laps WHERE course=? AND driver=?').bind(course,driver)
+    db.prepare('SELECT ms,compound FROM laps WHERE course=? AND driver=?').bind(course,driver)
   ]);
   if(!used.meta.changes)return reject('invalid_start',409);
-  return reply({improved:!!saved.meta.changes,best:personal.results[0].ms});
+  return reply({improved:!!saved.meta.changes,best:personal.results[0].ms,compound:personal.results[0].compound});
 }
 export default {async fetch(request,env) {
   try{return await handle(request,env.DB);}catch{return reject('timing_unavailable',503);}

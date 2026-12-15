@@ -19,7 +19,15 @@ function sprint(id){
   const laps=[];
   for(let i=0;i<205000 && field.phase!=='finished';i++){
     const control=field.phase==='running'&&!field.player.pit?instructor(game,{}):{throttle:1};
+    const contacts=field.contacts,hits=game.hits,inLane=field.player.pit;
     game.step(control);
+    if((contacts!==field.contacts||hits!==game.hits||inLane&&!field.player.pit)&&contacts<10&&hits<5){
+      const v=game.state,p=game.pose;
+      console.log('Race event',id,JSON.stringify({d:game.distance,offset:p.offset,target:game.line.at(p.d).offset,
+        heading:v.heading-p.heading,yaw:v.yawRate,speed:v.speed,gear:v.gear,safe:field.safeSpeed,damage:v.damage,
+        contacts:field.contacts,hits:game.hits,exit:!!inLane,
+        near:field.cars.filter(c=>Math.abs(c.distance-game.distance)<16).map(c=>[c.id,c.distance,c.offset,c.speed])}));
+    }
     if(!armed&&game.distance>game.track.length*.5){
       armed=field.request();
       tire=field.player.next;

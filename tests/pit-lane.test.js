@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {venues,venue} from '../src/venues.js';
-import {activeLane,gridSlot,pitBox,pitPose,pitStrip,openPit,MAX_GRID,yasPass} from '../src/pit-lane.js';
+import {activeLane,gridSlot,pitBox,pitPose,pitStrip,openPit,MAX_GRID,yasPass,pitWallHeight} from '../src/pit-lane.js';
 import {protection} from '../src/barriers.js';
 
 const lengths={shanghai:305066,monza:306720,spielberg:307018,spa:308052,silverstone:306198,interlagos:305879};
@@ -22,6 +22,12 @@ for(const {id,name} of venues)test(name+' · 发车线、维修通道与独立�
   let len=0,previous=null,minimum=Infinity;
   for(let x=cfg.entry;x<=cfg.exit;x++){
     const p=pitPose(track,x,pitBox(5),2);
+    const road=pitStrip(track,x);
+    if(road&&!road.under){
+      const end=road.fast?road.apron:Math.max(12,road.apron);
+      for(let u=track.halfWidth(x);u<end;u+=.55)
+        assert.equal(track.material(x,road.side*u),'asphalt',id+' verge at '+x+', '+u);
+    }
     if(previous) {
       const ds=Math.hypot(p.x-previous.x,p.y-previous.y,p.z-previous.z);
       assert.ok(ds<3.5&&ds>.045,id+' pit at '+x+' ds='+ds);
@@ -63,6 +69,14 @@ test('亚斯码头从右侧下坡，穿过一号弯下方后从左侧汇入',()=
     const ds=Math.hypot(q.x-r.x,q.y-r.y);
     assert.ok(ds>.04&&Math.abs(q.z-r.z)<ds*.27,'ramp at '+x);
     assert.ok(Number.isFinite(q.lengthScale)&&q.lengthScale>.16);
-    if(Math.abs(q.offset)<track.halfWidth(x)+3)assert.ok(q.depth>6,'roof at '+x);
+    if(Math.abs(q.offset)<track.halfWidth(x)+4){
+      assert.ok(q.depth>6,'roof at '+x);
+      const strip=pitStrip(track,x);
+      for(const edge of [-2.93,2.93]){
+        const surface=track.at(x,strip.offset+edge).z;
+        const cap=surface+pitWallHeight(strip)-strip.depth;
+        assert.ok(cap<surface-1&&cap>q.z+3.6,'wall clearance at '+x);
+      }
+    }
   }
 });

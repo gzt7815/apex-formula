@@ -1,4 +1,5 @@
 import {protection} from './barriers.js';
+import {openPit} from './pit-lane.js';
 
 // Approximate venue landmarks, measured along our in-game route from the
 // control line, not survey or ticketing coordinates. Positive is driver's left.
@@ -42,12 +43,14 @@ export function occupied(id,d,side) {
 // Use the footprint of each module, including the cantilever and the
 // supporting columns. A grandstand on one bend must not cross a nearby bend.
 export function standBase(track,d,side){
-  const y=Math.max(...[-9,0,9].map(x=>protection(track,d+x,side).width))+4;
+  const outer=(distance,side)=>Math.max(protection(track,distance,side).width,
+    openPit(track,distance,side)?.apron??0);
+  const y=Math.max(...[-9,0,9].map(x=>outer(d+x,side)))+4;
   const q=track.at(d);
   for(const dx of [-8.5,0,8.5])for(const dy of [-1.65,5,11.75]){
     const s=(y+dy)*side;
     const p=track.project(q.x+dx*q.c-s*q.s,q.y+dx*q.s+s*q.c);
-    if(Math.abs(p.offset)<protection(track,p.d,Math.sign(p.offset)).width+1)return null;
+    if(Math.abs(p.offset)<outer(p.d,Math.sign(p.offset))+1)return null;
   }
   return y;
 }

@@ -354,7 +354,7 @@ export function buildScenery(scene,track,route) {
           loc(q,side*(edge+b),h1),loc(r,side*(next+b1),h1),loc(r,side*(next+a),h),col,1,(i+1)/rep,0,i/rep);
         const branch=openPit(track,midpoint,side);
         if(!branch||branch.fast||i%4<2)band(paintwork,-.19,0,.012,white);
-        const kerb=branch && (!branch.fast || branch.boundary<edge+2.4)?null:track.kerbSpec(midpoint,side);
+        const kerb=branch?null:track.kerbSpec(midpoint,side);
         if(kerb) {
           const width=kerb.width,top=kerb.rise*(1-kerb.rib);
           const col=track.id==='monza'?['#dd2926',white,'#008357'][i%3]:
@@ -370,31 +370,41 @@ export function buildScenery(scene,track,route) {
         const turf=track.desert?'#dbbf8d':track.street?'#9b9e99':i%24<12?'#7e9f60':'#849f5a';
         // Follow the crossfall to the end of the apron. A single strip to
         // the gravel would cut through the low side of a banked corner.
-        band(terrain,0,2,-.011,turf,4);
-        const runoff=track.runoff(midpoint,side),start=runoff.start;
-        const left=Math.min(w,start),right=Math.min(v,start);
-        band(terrain,2,left-edge,-.011,turf,3,-.011,right-next);
-        if(w>start || v>start) {
-          const grit=runoff.material==='gravel',paved=runoff.material==='asphalt';
-          const target=grit?bed:paved?surface:terrain;
-          target.quad(loc(q,side*left,-.011),loc(q,side*w,-.011),
-            loc(r,side*v,-.011),loc(r,side*right,-.011),
-            grit?'#f4dcb6':paved?'#d9dce2':turf,Math.max(.1,(w+v-left-right)/8),(i+1)/4,0,i/4);
-          if(runoff.raidillon) {
-            const a=2.16;
-            band(paintwork,kerb?.width??0,a,.01,'#1d8667');
-            for(let j=0;j<3;j++) {
-              const l=Math.min(w-edge,a+j*1.8);
-              band(paintwork,l,Math.min(w-edge,a+(j+1)*1.8),.014,
-                ['#df3026','#edbe3a','#313640'][j],1,.014,Math.min(v-next,a+(j+1)*1.8));
-            }
-          }else if(paved && left+.18<w && right+.18<v)
-            paintwork.quad(loc(q,side*left),loc(q,side*(left+.18)),
-              loc(r,side*(right+.18)),loc(r,side*right),track.id==='monza'?'#f4c439':white);
-        }
-        if(gridZone && !kerb) {
-          band(paintwork,0,.78,.012,apron);
-          if(i%4===0) band(paintwork,0,.16,.014,'#f2f6f7');
+        // Cut the verge at the pit opening. Laying a second, almost coplanar
+        // road over grass produces green triangles on cambers and tight bends.
+        if(branch){
+          const near=Math.min(2,w-edge),far=Math.min(2,v-next);
+          band(surface,0,near,-.016,'#d6d9dd',5,-.016,far);
+          surface.quad(loc(q,side*(edge+near),-.016),loc(q,side*w,-.016),
+            loc(r,side*v,-.016),loc(r,side*(next+far),-.016),'#d6d9dd',
+            Math.max(.1,(w-edge-near)/8),(i+1)/4,0,i/4);
+        }else{
+          band(terrain,0,2,-.011,turf,4);
+          const runoff=track.runoff(midpoint,side),start=runoff.start;
+          const left=Math.min(w,start),right=Math.min(v,start);
+          band(terrain,2,left-edge,-.011,turf,3,-.011,right-next);
+          if(w>start || v>start) {
+            const grit=runoff.material==='gravel',paved=runoff.material==='asphalt';
+            const target=grit?bed:paved?surface:terrain;
+            target.quad(loc(q,side*left,-.011),loc(q,side*w,-.011),
+              loc(r,side*v,-.011),loc(r,side*right,-.011),
+              grit?'#f4dcb6':paved?'#d9dce2':turf,Math.max(.1,(w+v-left-right)/8),(i+1)/4,0,i/4);
+            if(runoff.raidillon) {
+              const a=2.16;
+              band(paintwork,kerb?.width??0,a,.01,'#1d8667');
+              for(let j=0;j<3;j++) {
+                const l=Math.min(w-edge,a+j*1.8);
+                band(paintwork,l,Math.min(w-edge,a+(j+1)*1.8),.014,
+                  ['#df3026','#edbe3a','#313640'][j],1,.014,Math.min(v-next,a+(j+1)*1.8));
+              }
+            }else if(paved && left+.18<w && right+.18<v)
+              paintwork.quad(loc(q,side*left),loc(q,side*(left+.18)),
+                loc(r,side*(right+.18)),loc(r,side*right),track.id==='monza'?'#f4c439':white);
+          }
+          if(gridZone && !kerb) {
+            band(paintwork,0,.78,.012,apron);
+            if(i%4===0) band(paintwork,0,.16,.014,'#f2f6f7');
+          }
         }
         const outer=(batch,h0,h1,col,span=1,y=0)=>batch.quad(
           loc(q,side*w,h0),loc(r,side*v,h0),loc(r,side*v,h1),loc(q,side*w,h1),col,

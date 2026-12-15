@@ -36,7 +36,7 @@ test('单人排位沿物理时钟采集 12 段，有效圈上传，复位和重�
   let ticket=0;
   const update=qualify(g,'测试车手',m=>messages.push(m),{
     start:async()=>++ticket,
-    finish:async(token,name,times)=>{sent.push({token,name,times});return {improved:true,best:times.at(-1)};}
+    finish:async(token,name,times,compound)=>{sent.push({token,name,times,compound});return {improved:true,best:times.at(-1)};}
   });
   assert.ok(!g.race&&!g.paddock.cars.length);
   for(let frame=0;frame<60*220&&!g.last;frame++){
@@ -49,6 +49,7 @@ test('单人排位沿物理时钟采集 12 段，有效圈上传，复位和重�
   assert.equal(sent.length,1);
   assert.equal(sent[0].token,1);
   assert.equal(sent[0].name,'测试车手');
+  assert.equal(sent[0].compound,'medium');
   assert.equal(sent[0].times.length,12);
   assert.ok(sent[0].times.every((v,i,t)=>v>(t[i-1]??0)));
   assert.equal(sent[0].times.at(-1),Math.round(g.last.time*1000));

@@ -1,4 +1,4 @@
-import {activeLane, pitBox, MAX_GRID, pitStrip,yasPass} from '../src/pit-lane.js';
+import {activeLane, pitBox, MAX_GRID, pitStrip,yasPass,pitWallHeight} from '../src/pit-lane.js';
 import {livery} from './landmarks.js';
 import {texture,title} from '../model/parts/studio.js';
 
@@ -74,7 +74,7 @@ export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphal
       face(y,.01,.43,'#343b44');
       face(y,.43,.92,'#15acb4');
       face(y,.92,1.04,white);
-      const top=strip=>Math.max(1.09,strip.depth+.4);
+      const top=pitWallHeight;
       metal.quad(p(y,1.04),q(y,1.04),q(y,top(c)),p(y,top(a)),covered?'#788596':'#b5c2ca');
       metal.quad(p(y,top(a)),q(y,top(c)),q(y+.38*s,top(c)),p(y+.38*s,top(a)),'#e3e6e7');
       if(covered){
@@ -102,8 +102,8 @@ export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphal
     if(yas&&x>=yasPass.start&&x<yasPass.end){tunnel(x,to,a,c);continue;}
     const f=track.pitLane&&(!a.fast||!c.fast);
     const edge=track.halfWidth(x),next=track.halfWidth(to);
-    const left=f?edge:a.boundary-.21,right=f?next:c.boundary-.21;
-    const end=f?Math.max(a.apron,12):a.apron,far=f?Math.max(c.apron,12):c.apron;
+    const left=f?edge-.12:a.boundary-.21,right=f?next-.12:c.boundary-.21;
+    const end=f?Math.max(a.apron+.32,12.25):a.apron,far=f?Math.max(c.apron+.32,12.25):c.apron;
     // Add a vertex at the end of the camber before running into the flat boxes.
     const mid=Math.max(left,edge+2),mid2=Math.max(right,next+2);
     if(f || mid>left || mid2>right)quad(b,x,to,left,mid,.016,'#d6d9dd',right,mid2,true);

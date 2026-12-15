@@ -24,6 +24,13 @@ function speedMap(track,box,offset) {
     const cap=x<limit?88:x<=release?speedLimit/3.6:46;
     rows.push({x:q.x,y:q.y,z:q.z,heading:q.heading,ds,k,v:Math.min(cap,Math.sqrt(8.2/Math.max(.0001,Math.abs(k))))});
   }
+  // Never release at straight-line speed when the end of the pit exit
+  // feeds directly into a tight bend. Allow room for the driver to react.
+  for(let m=0;m<=82;m+=2){
+    const k=Math.abs(track.at(exit+m).k);
+    const cap=Math.sqrt(10/Math.max(.001,k)+17*Math.max(0,m-12));
+    rows.at(-1).v=Math.min(rows.at(-1).v,cap);
+  }
   for(let j=rows.length-2;j>=0;j--) {
     const next=rows[j+1],p=rows[j];
     const decel=j+entry<limit?12.7:8.5;

@@ -234,7 +234,7 @@ export class Circuit {
     const edge=this.halfWidth(distance);
     if(a<=edge) return 'asphalt';
     const side=Math.sign(offset),lane=openPit(this,distance,side);
-    if(lane && a<=lane.apron && (!lane.fast || a>=lane.boundary))return 'asphalt';
+    if(lane && a<=(lane.fast?lane.apron:Math.max(12,lane.apron+.2)))return 'asphalt';
     const kerb=this.kerbSpec(distance,side);
     if(kerb && a<edge+kerb.width) return 'kerb';
     if(kerb && a<edge+kerb.width+this.gravelStrip(distance,side)) return 'gravel';

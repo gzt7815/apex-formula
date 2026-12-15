@@ -152,7 +152,7 @@ export function lobby(input,start) {
   const nav=[...$('sections').children];
   const maps=new Map(tracks.map(t=>[t.id,courseMap(outline(t))]));
   const race=raceSetup(input,params,()=>track,()=>desk.configured(car,track),maps,meta);
-  const rank=qualifying(input,()=>track,()=>car,maps);
+  const rank=qualifying(input,()=>track,()=>desk.configured(car,track),maps);
   const headings={rank:'排位赛',race:'生涯模式',tuning:'车辆调校',drive:'练习模式',school:'专项教程',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶教程'};
   const press=(b,value)=>b.setAttribute('aria-pressed',String(value));
   function button(parent,text,fn){

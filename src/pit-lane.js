@@ -19,7 +19,7 @@ export const raceVenues=Object.freeze({
   spa:layout(44,124,-1,-1,-205,-114,223,562,[[307,15.4],[368,9.87],[426,9.87],[483,15.4]]),
   silverstone:layout(52,134,1,-1,-370,-130,228,355),
   interlagos:layout(71,60,-1,1,-439,-158,201,904,[[341,14.9],[427,15.5],[497,20.5],[708,17.4]]),
-  bahrain:layout(57,246,1,-1,-366,-212,202,406,[[272,15.2],[314,14.6]]),
+  bahrain:layout(57,246,1,-1,-366,-212,202,364,[[245,15.2],[272,14.6]]),
   jeddah:layout(50,131,-1,1,-359,-151,205,525,[[310,15.4],[375,15],[434,14.4]]),
   melbourne:layout(58,110,1,-1,-385,-165,174,305,[],60),
   suzuka:layout(53,100,1,-1,-515,-295,156,382,[[245,14.7]]),
@@ -32,7 +32,7 @@ export const raceVenues=Object.freeze({
   baku:layout(51,104,-1,1,-460,-193,155,302,[[193,15.8],[224,15.1]]),
   istanbul:layout(58,19,-1,1,-556,-220,192,448,[[240,16.7],[284,15.3],[331,17.8]]),
   singapore:layout(62,80,-1,1,-465,-180,185,392,[[246,15.8],[301,13.7]],60),
-  austin:layout(56,323,-1,1,-688,-240,165,316,[[210,15.2]]),
+  austin:layout(56,323,-1,1,-688,-240,165,269,[[185,15.2]]),
   mexico:layout(71,230,1,-1,-303,-132,236,506,[[300,15.2],[376,14.7]]),
   vegas:layout(50,49,-1,1,-253,-111,158,292,[[194,15.2]]),
   lusail:layout(57,0,1,-1,-771,-255,241,486,[[345,15.2]]),
@@ -62,6 +62,9 @@ export function pitDepth(track,x){
   const {start,end,roof,daylight,depth}=yasPass;
   return depth*ease((x-start)/(roof-start))*ease((end-x)/(end-daylight));
 }
+// Concrete along the ramps may stand above ground, but the tunnel shell
+// (including the top edge of both walls) stays underneath the road deck.
+export const pitWallHeight=strip=>strip.under?4.42:Math.max(1.09,strip.depth+.4);
 
 // Distances in the race table always advance in control-line stations.
 // The car itself travels the physical length of the separate lane, including
@@ -73,7 +76,8 @@ export function pitPath(track,x,box=null,initial=0) {
   if(typeof initial==='object'&&x<limit)y=blend(x,initial.x,limit,initial.y*side,16.6);
   else if(x<split)y=blend(x,entry,split,initial*side,apron);
   else if(x<limit)y=blend(x,split,limit,apron,16.6);
-  else if(x>merge)y=blend(x,merge,exit,apron,edge*.48);
+  else if(x>merge)y=blend(x,merge,exit,apron,
+    track.id==='austin'?0:track.id==='bahrain'?-2.8:edge*.48);
   else if(x>cfg.wallEnd)y=blend(x,cfg.wallEnd,merge,16.6,apron);
   else if(x>release) {
     for(let j=1;j<bends.length;j++){

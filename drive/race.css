@@ -244,7 +244,7 @@
 .rank-board h3{margin:8px 0 0;color:#fff;font-size:clamp(21px,2vw,36px)}
 #home .rank-board button{min-height:36px;color:#ffc19b;font-size:13px;padding:6px 12px}
 #home .rank-board button:disabled{opacity:.35;cursor:default}
-.rank-head,#rank-list li{display:grid;grid-template-columns:10% minmax(0,1fr) 26% 20%;align-items:center;column-gap:5px;font-variant-numeric:tabular-nums}
+.rank-head,#rank-list li{display:grid;grid-template-columns:minmax(27px,8%) minmax(0,1fr) 54px max(78px,23%) max(54px,16%);align-items:center;column-gap:5px;font-variant-numeric:tabular-nums}
 .rank-head{font:500 12px system-ui;color:var(--muted);margin-top:16px;padding-block:10px;border-bottom:1px solid var(--hair)}
 .rank-head span:nth-last-child(-n+2),#rank-list strong,#rank-list small{text-align:right}
 #rank-notice{padding:28px 8px;text-align:center}
@@ -253,7 +253,13 @@
 #rank-list span{overflow-wrap:anywhere}
 #rank-list b,#rank-list strong{font:700 clamp(15px,1.4vw,24px) Raj,system-ui}
 #rank-list b,#rank-list small{color:#a8b9ca}
-#rank-list li:first-child:has(small:not(:empty)) :is(b,strong,small){color:#9bf5da}
+#rank-list li.fastest :is(b,strong,small){color:#9bf5da}
+#rank-list .rank-tyre{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;font:600 13px system-ui;color:#eef3fc}
+.rank-tyre[data-compound=soft]{--rubber:#ff545e}
+.rank-tyre[data-compound=medium]{--rubber:#ffda36}
+.rank-tyre[data-compound=hard]{--rubber:#f3f6fe}
+.rank-tyre::before{content:"";width:12px;height:12px;border-radius:50%;border:3px solid var(--rubber,#8292a5);background:#09101a;box-shadow:0 0 0 2px #0b111a;box-sizing:border-box}
+#rank-list .rank-tyre[data-compound=unknown]{color:#9babbe}
 .rank-pages{display:flex;align-items:center;gap:12px;margin-top:16px}
 #rank-updated{margin-right:auto;color:var(--muted);font:500 12px system-ui}
 @media(max-width:740px){
@@ -262,7 +268,9 @@
   #rank-map{height:13vh;min-height:72px}
   #rank-list li{font-size:13px}
   #rank-list b,#rank-list strong{font-size:14px}
-  .rank-head,#rank-list li{grid-template-columns:28px minmax(0,1fr) 68px 53px;gap:4px}
+  .rank-head,#rank-list li{grid-template-columns:26px minmax(0,1fr) 45px 64px 49px;gap:4px}
+  #rank-list .rank-tyre{font-size:12px;gap:4px}
+  .rank-tyre::before{width:10px;height:10px;border-width:2px}
   #career-progress{font-size:12px}
   #home .hero-actions{flex-wrap:wrap}
   #home .hero-actions button{gap:8px}

@@ -27,7 +27,7 @@ export function timingService(track,probe=null){
   return {
     page:offset=>call(null,offset),
     start:()=>call({action:'start'}).then(data=>data.ticket),
-    finish:(ticket,name,splits)=>call({action:'finish',ticket,name,ms:splits.at(-1),splits})
+    finish:(ticket,name,splits,compound)=>call({action:'finish',ticket,name,ms:splits.at(-1),splits,compound})
   };
 }
 
@@ -43,10 +43,10 @@ export function qualify(game,name,notify,service=timingService(game.track.id)){
       return null;
     });
   }
-  function post(promise,times){
+  function post(promise,times,compound){
     promise.then(token=>{
       if(!token)return notify('本圈未上传 · 计时服务未连接');
-      return service.finish(token,name,times).then(data=>{
+      return service.finish(token,name,times,compound).then(data=>{
         notify((data.improved?'个人最快 · 已上榜 ':'已完赛 · 榜单最佳 ')+formatLap(data.best));
       });
     }).catch(()=>notify('成绩未上传 · 请检查网络或重新跑圈'));
@@ -64,7 +64,8 @@ export function qualify(game,name,notify,service=timingService(game.track.id)){
       if(game.last?.valid&&!game.assisted&&!game.guided&&splits.length===11){
         const ms=Math.round(game.last.time*1000);
         notify('上传中 · '+formatLap(ms));
-        post(ticket,[...splits,ms]);
+        // Capture the tyres at the line before waiting on the network.
+        post(ticket,[...splits,ms],game.state.compound);
       }else notify('无效圈 · 下圈重新计时');
       lap=game.lap;
       begin();

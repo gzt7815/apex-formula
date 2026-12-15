@@ -1,4 +1,5 @@
 import {validName,displayName,formatLap,timingService} from '../src/timing.js';
+import {compoundLabel} from '../src/pit-service.js';
 
 const $=id=>document.getElementById(id);
 const saved='apex.timing.name';
@@ -28,15 +29,22 @@ export function qualifying(input,getTrack,getCar,maps){
     if(!auto){list.replaceChildren();message('正在读取圈速…');}
     controls();
     try{
-      const data=await timingService(course).page(start);
+      const service=timingService(course);
+      const [data,first]=await Promise.all([service.page(start),start?service.page(0):null]);
       if(request!==id||!active)return;
       more=data.more;
-      const top=data.rows[0]?.ms;
+      const top=(first??data).rows[0]?.ms;
       offset=start;
-      list.replaceChildren(...data.rows.map(({name,ms},i)=>{
+      list.replaceChildren(...data.rows.map(({name,ms,compound},i)=>{
         const row=document.createElement('li');
-        row.append(cell('b',String(offset+i+1).padStart(2,'0')),cell('span',name),
-          cell('strong',formatLap(ms)),cell('small',offset?'':i?'+'+((ms-top)/1000).toFixed(3):'最快'));
+        const known=Object.hasOwn(compoundLabel,compound);
+        const tyre=cell('span',known?compoundLabel[compound]:'未知');
+        tyre.className='rank-tyre';
+        tyre.dataset.compound=known?compound:'unknown';
+        tyre.title=known?'最快圈使用'+compoundLabel[compound]:'这条成绩没有记录轮胎';
+        if(!offset&&!i)row.className='fastest';
+        row.append(cell('b',String(offset+i+1).padStart(2,'0')),cell('span',name),tyre,
+          cell('strong',formatLap(ms)),cell('small',offset+i?'+'+((ms-top)/1000).toFixed(3):'最快'));
         return row;
       }));
       if(!auto)$('rank-scroll').scrollTop=0;
@@ -60,7 +68,8 @@ export function qualifying(input,getTrack,getCar,maps){
     course=track.id;
     $('rank-name').textContent=track.name;
     $('rank-location').textContent='R'+String(track.round).padStart(2,'0')+'　/　'+track.place+'　·　'+(track.length/1000).toFixed(3)+' KM';
-    $('rank-car').querySelector('b').textContent=getCar().name;
+    const car=getCar();
+    $('rank-car').querySelector('b').textContent=car.name+' · '+compoundLabel[car.compound??'medium'];
     $('rank-map').innerHTML=maps.get(course);
     keys();refresh();
     clearInterval(interval);
