@@ -24,7 +24,16 @@
       <button id="race-open" data-page="race">生涯模式</button>
       <button id="settings-open" data-page="settings">设置</button>
     </div>
-    <div id="device"></div>
+    <div class="pit-status">
+      <button id="music" aria-label="主页音乐" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 17V6.5L20 4v11M9 10l11-2.5"/>
+          <ellipse cx="6" cy="18" rx="3" ry="2.2"/><ellipse cx="17" cy="16" rx="3" ry="2.2"/>
+          <path class="music-off" d="M3 3l18 18"/>
+        </svg>
+      </button>
+      <span id="device"></span>
+    </div>
   </nav>
   <div id="pit-content">
     <article id="qualifying" data-screen="rank" class="full-page" hidden>

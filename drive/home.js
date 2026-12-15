@@ -10,6 +10,7 @@ import {techniqueTargets} from '../src/coach-data.js';
 
 import {readProfile,drivingAids} from '../src/preferences.js';
 import {preferences} from './settings.js';
+import {menuMusic} from './music.js';
 import {setupDesk} from './tuning.js';
 import {raceSetup} from './race-setup.js';
 import {qualifying} from './qualifying.js';
@@ -243,7 +244,8 @@ export function lobby(input,start) {
     selectChallenge(items.includes(selection)?selection:items.find(v=>!completed(v))??items[0]);
   }
   for(const g of groups)button('academy-groups',g.title,()=>showGroup(g.id)).dataset.group=g.id;
-  const settings=preferences(input,profile,()=>input.change());
+  const music=menuMusic(home,profile.music);
+  const settings=preferences(input,profile,()=>{music.setLevel(profile.music);input.change();});
   function primary(){
     if(page==='drive')return $('launch');
     if(page==='race')return $('race-launch');
@@ -364,11 +366,13 @@ export function lobby(input,start) {
       return;
     }
     if(e.code==='Escape'&&!e.repeat){e.preventDefault();back();return;}
+    if(e.code==='KeyM'&&!e.repeat&&!e.isComposing){e.preventDefault();$('music').click();return;}
     if(e.code==='Enter' && !e.repeat && !e.target.closest('button,input')){e.preventDefault();primary()?.click();return;}
     input.arrow(e,home,primary());
   }
   addEventListener('keydown',enter);
   function launch(challenge=null,event=null,ranked=null){
+    music.stop();
     race.stop();rank.close();
     removeEventListener('keydown',enter);
     clearInterval(timer);input.change=()=>{};

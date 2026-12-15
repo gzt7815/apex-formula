@@ -77,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [physics, model, driving, academy, graphics, race, timing, season]
+        suite: [physics, model, driving, academy, graphics, race, timing, season, audio]
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:

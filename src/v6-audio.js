@@ -11,99 +11,129 @@ function pipe(rate,hz,q) {
   };
 }
 
-// A four-stroke, alternating-bank V6. One cycle is two crank revolutions.
-// The worklet and the deterministic bench test use the same sample generator.
+// One pressure front per 120 degrees of crank rotation. Cylinder-to-cylinder
+// differences in the runners affect arrival at the collector, not crank speed.
+const runner=[.000016,.000113,.000046,.000081,.000025,.000097];
+const charge=[1.06,.91,.96,.89,1,.94];
+const clamp=x=>Math.min(1,Math.max(0,x));
+
 export class TurboSix {
   constructor(rate){
     this.rate=rate;
+    const lp=hz=>1-Math.exp(-2*Math.PI*hz/rate);
+    const decay=seconds=>Math.exp(-1/(seconds*rate));
+    this.k={
+      attack:decay(.000068),hot:decay(.00038),tail:decay(.0011),bank:decay(.00068),
+      throttle:1-decay(.008),rev:1-decay(.012),spool:1-decay(.17),
+      shift:decay(.012),pop:decay(.019),blip:decay(.047),lift:decay(.116),
+      drift:lp(38),bass:lp(310),mid:lp(1620),treble:lp(6700),dc:lp(43),
+      noise:Math.sqrt(rate/48000)
+    };
+    this.reflection=Math.round(rate*.00146);
+    this.outlet=Math.round(rate*.00386);
+    this.tube=new Float32Array(this.outlet+1);
     this.reset();
-    this.wave=new Float32Array(4096);
-    for(let i=0;i<4096;i++)this.wave[i]=Math.sin(2*Math.PI*i/4096);
   }
   reset(){
-    this.random=314159;this.rpm=3500;this.gear=0;this.aim=3500;this.gas=this.load=0;
-    this.phase=this.turboPhase=this.spool=this.wind=this.slip=0;
-    this.pop=this.cut=this.blip=this.lift=this.flow=this.rough=this.rasp=0;
-    this.low=this.mid=this.grain=this.overrun=0;
-    this.collector=pipe(this.rate,183,2.6);
-    this.box=pipe(this.rate,492,1.4);
-    this.header=pipe(this.rate,1110,2.1);
-    this.turbine=pipe(this.rate,2740,1.6);
-    this.burst=0;this.ignition=1;this.cylinder=-1;
-    this.tails=new Float32Array(2048);this.head=0;
-    this.primary=Math.round(this.rate*.0028);
-    this.returnPath=Math.round(this.rate*.0057);
+    this.random=314159;this.rpm=this.aim=3500;this.gear=0;
+    this.gas=this.power=this.load=this.spool=this.wind=this.slip=0;
+    this.pop=this.cut=this.blip=this.lift=this.overrun=this.stutter=0;
+    this.hold=0;this.clock=0;this.cylinder=0;this.delay=0;
+    this.attack=this.hot=this.tail=this.bank=this.puff=0;
+    this.drift=this.grain=this.rasp=this.flow=this.dc=0;
+    this.tube.fill(0);this.head=0;
+    this.airbox=pipe(this.rate,252,1.24);
+    this.collector=pipe(this.rate,518,1.14);
+    this.header=pipe(this.rate,1070,1.45);
+    this.turbine=pipe(this.rate,3020,1.15);
   }
-  drive({rpm,throttle,gear,speed,grit,brake}){
+  drive({rpm,throttle,gear,speed=0,grit=0,brake=0,enginePower,tc=false}){
     if(this.gear && gear!==this.gear){
-      if(gear>this.gear)this.cut=1;
-      else this.blip=1;
-      this.pop=1;
+      if(gear>this.gear){
+        this.cut=1;this.hold=Math.round(this.rate*.025);
+        this.blip=0;this.pop=.25+.65*this.load;
+      }else{
+        this.blip=1;this.hold=this.cut=0;this.pop=.28;
+      }
     }
-    if(this.gas>throttle)this.lift=Math.min(1,this.lift+(this.gas-throttle)*this.spool);
     this.aim=Math.min(13500,Math.max(2600,rpm));
+    if(this.gas>throttle)this.lift=clamp(this.lift+(this.gas-throttle)*this.spool);
     this.gear=gear;this.gas=throttle;
-    this.wind=Math.min(1,speed/94);
-    this.slip=grit;
-    this.overrun=(1-throttle)*Math.min(1,speed/30)*(.48+.52*brake);
+    // Power at the crank already includes traction control, cut, damage and
+    // fuel supply. Don't give motor deployment any exhaust energy.
+    const full=Math.min(550000,46*this.aim);
+    this.power=enginePower==null?throttle:Math.sqrt(throttle*clamp(enginePower/full));
+    this.wind=clamp(speed/94);this.slip=grit;
+    this.stutter=tc?clamp(throttle-this.power):0;
+    this.overrun=(1-throttle)*clamp(speed/30)*(.48+.52*brake);
+  }
+
+  // Inject the new pulse at its fractional sample time. The fast compression
+  // wave is followed by a longer rarefaction with nearly zero net pressure.
+  fire(age,n){
+    const i=this.cylinder;
+    const skip=this.stutter>0 && n<-.99+this.stutter;
+    const misfire=this.overrun>.2 && n<-.12;
+    const open=this.load*(1-this.cut)*(skip?.18:1);
+    const residual=.26+.075*this.overrun-(misfire?.17:0);
+    const energy=(residual+open*.89+.54*this.blip)*(1-.80*this.cut);
+    const burn=energy*charge[i]*(1+n*(.115+.25*this.overrun));
+    this.attack+=burn*Math.exp(-age/.000068);
+    this.hot+=burn*Math.exp(-age/.00038);
+    this.tail+=burn*Math.exp(-age/.0011);
+    // Opposite banks breathe in turn. Their difference excites a lower note
+    // even when both exhaust trains merge into one turbo outlet.
+    this.bank+=(i%2?-1:1)*burn*Math.exp(-age/.00068);
+    this.puff=burn;
+    if(this.lift>.12 && n>.85)this.pop=Math.max(this.pop,this.lift*.48);
+    this.cylinder=(i+1)%6;
+    this.delay=runner[this.cylinder]+.000014*n;
   }
   render(out){
-    const sr=this.rate,dt=1/sr,w=this.wave;
-    const cutoff=1-Math.exp(-2*Math.PI*(1250+1400*this.load)/sr);
-    const rumble=1-Math.exp(-2*Math.PI*310/sr);
-    const intake=1-Math.exp(-2*Math.PI*1450/sr);
-    const treble=1-Math.exp(-2*Math.PI*6800/sr);
-    const decay=Math.exp(-dt*32),relief=Math.exp(-dt*8);
-    const boost=1-Math.exp(-dt*(this.gas>this.spool?5:2.8));
-    const smooth=1-Math.exp(-dt*72);
-    const plume=Math.exp(-dt*2350);
+    const dt=1/this.rate,k=this.k,tube=this.tube;
     for(let i=0;i<out.length;i++){
       this.random=(Math.imul(this.random,1664525)+1013904223)>>>0;
-      const n=this.random/2147483648-1;
-      this.load+=smooth*(this.gas-this.load);
-      this.rpm+=smooth*(this.aim+480*this.blip-this.rpm);
-      const speed=this.rpm/12200;
-      this.spool+=boost*(speed*this.load-this.spool);
-      this.rough+=dt*260*(n-this.rough);
-      this.phase=(this.phase+this.rpm*dt/120*(1+.021*this.rough))%1;
-      const p=this.phase*4096;
-      // Strong third order exhaust beat, lower bank and crank harmonics.
-      // Slightly unequal runner lengths avoid a perfectly periodic buzz.
-      const bank=w[(p*3)&4095],firing=w[(p*6+65*bank)&4095];
-      const lower=.23*w[(p*2)&4095]+.31*bank+.16*w[(p*4)&4095]+.15*w[(p*5+220)&4095];
-      const open=.28+.65*this.load+.53*this.blip;
-      const pulse=lower+.61*firing+.33*w[(p*12+288)&4095]+.18*w[(p*18+904)&4095];
-      const cylinder=Math.floor(this.phase*6);
-      if(cylinder!==this.cylinder){
-        this.cylinder=cylinder;
-        this.ignition=1+n*(.22+.3*this.overrun);
-        this.burst=(1-.14*(cylinder%2))*this.ignition;
+      const n=this.random/2147483648-1,air=n*k.noise;
+      this.load+=k.throttle*(this.power-this.load);
+      this.rpm+=k.rev*(this.aim+380*this.blip-this.rpm);
+      this.spool+=k.spool*(this.rpm/12200*this.load-this.spool);
+      this.drift+=k.drift*(air-this.drift);
+      const hz=this.rpm/20*(1+.018*this.drift);
+      this.clock+=hz*dt;
+      if(this.clock>=this.delay*hz){
+        this.fire(this.clock/hz-this.delay,n);
+        this.clock-=1;
       }
-      this.burst*=plume;
-      this.grain+=rumble*(n-this.grain);
-      this.rasp+=intake*(n-this.rasp);
-      this.flow+=treble*(n-this.flow);
-      const pressure=this.burst*(.84+1.35*this.rasp+.85*n);
-      const tail=pressure+.33*this.tails[(this.head-this.primary)&2047]-.24*this.tails[(this.head-this.returnPath)&2047];
-      this.tails[this.head]=tail;this.head=(this.head+1)&2047;
-      const turbulence=(this.rasp-this.grain)*(.64+.29*firing);
-      const burn=pulse*(this.ignition+this.grain*1.48)+turbulence;
-      this.low+=rumble*(burn-this.low);
-      this.mid+=cutoff*(burn-this.mid);
-      const body=this.collector(tail+n*.91);
-      const induction=this.box(n*(1+.6*bank)+.35*tail);
-      const bark=this.header(tail+.37*n);
-      const edge=this.turbine(pressure+.15*n);
-      const gas=.29*this.low+.57*this.mid+.91*body+.82*induction+.58*bark+.29*edge;
-      const exhaust=gas*(open*(1-.94*this.cut)+.16*this.overrun);
-      const pop=this.pop*(1.7*this.grain+.86*this.rasp+.53*w[(p*2)&4095]);
-      this.turboPhase=(this.turboPhase+(780+1750*this.spool)*dt)%1;
-      const whistle=w[(this.turboPhase*4096)&4095]*.024*this.spool;
-      const hiss=(this.flow-this.rasp)*(.097*this.spool+.32*this.lift);
-      const road=this.wind*(.82*this.grain+.23*this.rasp)+this.slip*(.54*this.rasp+.57*this.grain);
-      const signal=exhaust+pop+whistle+hiss+road;
-      out[i]=.4*signal/(1+.91*Math.abs(signal));
-      this.cut*=decay;this.pop*=decay;this.blip*=1-dt*16;this.lift*=relief;
+      this.grain+=k.bass*(air-this.grain);
+      this.rasp+=k.mid*(air-this.rasp);
+      this.flow+=k.treble*(air-this.flow);
+      const turbulent=this.rasp-this.grain,edge=this.flow-this.rasp;
+      const pulse=1.43*this.hot-this.attack-.43*this.tail;
+      const blast=pulse+this.puff*(.65*turbulent+.43*edge);
+      const j=this.head;
+      const reflected=tube[(j+tube.length-this.reflection)%tube.length];
+      const tail=blast+.22*reflected-.16*tube[(j+1)%tube.length];
+      tube[j]=tail;this.head=(j+1)%tube.length;
+      // Pressure and burst noise excite the same pipes. There is no
+      // continuously pitched turbo voice behind the firing order.
+      const growl=this.airbox(this.bank+.74*this.hot*turbulent);
+      const body=this.collector(tail);
+      const bark=this.header(tail+.32*this.puff*turbulent);
+      const rasp=this.turbine(blast+.12*this.puff*air);
+      const exhaust=.81*tail+.78*body+.48*bark+.24*rasp+.46*growl;
+      const dump=this.lift*(.22*edge+.19*turbulent)+this.spool*.044*edge;
+      const shift=this.pop*(1.12*this.grain+.70*turbulent+.22*edge);
+      const road=this.wind*(.33*this.grain+.075*this.rasp)+this.slip*(.32*this.rasp+.51*this.grain);
+      const signal=exhaust+dump+shift+road;
+      const shaped=signal/(1+.78*Math.abs(signal));
+      this.dc+=k.dc*(shaped-this.dc);
+      out[i]=Math.max(-.6,Math.min(.6,.53*(shaped-this.dc)));
+      this.attack*=k.attack;this.hot*=k.hot;this.tail*=k.tail;
+      this.bank*=k.bank;this.puff*=k.hot;
+      if(this.hold>0)this.hold--;else this.cut=this.cut>1e-6?this.cut*k.shift:0;
+      this.pop=this.pop>1e-6?this.pop*k.pop:0;
+      this.blip=this.blip>1e-6?this.blip*k.blip:0;
+      this.lift=this.lift>1e-6?this.lift*k.lift:0;
     }
   }
 }

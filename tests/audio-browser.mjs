@@ -1,0 +1,161 @@
+import {chromium} from 'playwright';
+import {openSite} from './live.mjs';
+import assert from 'node:assert/strict';
+
+// Observe the actual published audio graph, including the worklet. A zero
+// gain stage AND a muted browser keep all measurements silent.
+const browser=await chromium.launch({channel:'chrome',headless:true,
+  args:['--mute-audio','--enable-unsafe-swiftshader','--autoplay-policy=user-gesture-required']});
+const errors=[];
+async function visit({mobile=false,quiet=false}={}){
+  const page=await browser.newPage({viewport:mobile?{width:375,height:812}:{width:1050,height:720},hasTouch:mobile});
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200));});
+  await page.addInitScript(legacy=>{
+    const probe=window.probe={contexts:0,loops:0,worklets:0,legacy:0,failures:0};
+    const original=AudioNode.prototype.connect,taps=[];
+    AudioNode.prototype.connect=function(dest,...args){
+      const ac=this.context;
+      if(dest!==ac.destination)return original.call(this,dest,...args);
+      const tap=ac.createAnalyser(),silent=ac.createGain();
+      tap.fftSize=2048;silent.gain.value=0;
+      original.call(this,tap);
+      original.call(tap,silent);
+      original.call(silent,dest);
+      taps.push([tap,new Float32Array(tap.fftSize)]);
+      return dest;
+    };
+    window.volume=()=>Math.max(0,...taps.map(([tap,pcm])=>{
+      tap.getFloatTimeDomainData(pcm);
+      let energy=0;
+      for(const x of pcm)energy+=x*x;
+      return Math.sqrt(energy/pcm.length);
+    }));
+    const start=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(this.loop){
+        probe.channels=this.buffer.numberOfChannels;
+        probe.seconds=this.buffer.duration;
+        probe.loops++;
+        this.addEventListener('ended',()=>probe.loops--);
+      }
+      return start.apply(this,args);
+    };
+    window.AudioContext=class extends AudioContext{
+      constructor(...args){
+        super(...args);probe.contexts++;
+        if(legacy)Object.defineProperty(this,'audioWorklet',{value:null});
+      }
+      createScriptProcessor(...args){probe.legacy++;return super.createScriptProcessor(...args);}
+    };
+    window.AudioWorkletNode=class extends AudioWorkletNode{
+      constructor(...args){
+        super(...args);probe.worklets++;
+        this.onprocessorerror=()=>probe.failures++;
+      }
+    };
+    if(legacy){
+      // Exercise the lean view and both mobile audio fallbacks.
+      window.Worker=undefined;
+      const get=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(kind,...args){
+        return kind.includes('webgl')?null:get.call(this,kind,...args);
+      };
+    }
+  },mobile);
+  await openSite(page,quiet?'&mute=1':'');
+  await page.waitForSelector('#home');
+  const state=()=>page.evaluate(()=>({...window.probe,rms:window.volume()}));
+  const audible=async()=>{
+    await page.waitForFunction(()=>window.volume()>.002);
+    return state();
+  };
+  const silent=()=>page.waitForFunction(()=>!window.probe.loops && window.volume()<.00005);
+  const profile=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('apex.driver')));
+  const click=selector=>mobile?page.tap(selector):page.click(selector);
+  assert.equal((await state()).contexts,0);
+  assert.equal(await page.getAttribute('#music','aria-pressed'),String(!quiet));
+  assert.equal(await page.evaluate(()=>{
+    const m=document.querySelector('#music').getBoundingClientRect();
+    const nav=document.querySelector('#sections').getBoundingClientRect();
+    return m.x>=0 && m.right<=innerWidth && (m.left>=nav.right || m.bottom<=nav.top);
+  }),true);
+  return {page,state,audible,silent,profile,click};
+}
+
+try{
+  for(const mobile of [false,true]){
+    const {page,state,audible,silent,profile,click}=await visit({mobile});
+    await click('#settings-open');
+    const music=await audible();
+    console.log('Menu after gesture',mobile?'touch':'desktop',JSON.stringify(music));
+    assert.equal(music.loops,1);
+    assert.equal(music.channels,2);
+    assert.ok(music.seconds>60);
+    await click('[data-pref=display]');
+    assert.equal(await page.textContent('#music-pref b'),'轻柔');
+    await click('#music-pref');
+    assert.equal((await profile()).music,'normal');
+    await click('#music-pref');
+    assert.equal((await profile()).music,'off');
+    assert.equal((await profile()).sound,true);
+    await silent();
+    assert.equal(await page.getAttribute('#music','aria-pressed'),'false');
+    if(mobile)await click('#music');else await page.keyboard.press('m');
+    assert.equal((await profile()).music,'normal');
+    await audible();
+    await click('#audio-pref');
+    assert.equal((await profile()).sound,false);
+    assert.equal((await audible()).loops,1);
+    await click('#audio-pref');
+    await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+    await silent();
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await audible();
+    await click('#drive-open');await click('#launch');
+    await page.waitForSelector('#hud');
+    await silent();
+    await page.keyboard.down('w');
+    const driving=await audible();
+    console.log('Live throttle',mobile?'fallback':'worklet',JSON.stringify(driving));
+    assert.equal(driving.loops,0);
+    assert.equal(driving.contexts,1);
+    assert.equal(driving.worklets,mobile?0:1);
+    assert.equal(driving.legacy,mobile?1:0);
+    assert.equal(driving.failures,0);
+    await page.keyboard.press('m');await silent();
+    await page.keyboard.press('m');await audible();
+    await page.keyboard.up('w');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#menu');await silent();
+    await click('#backHome');await page.waitForSelector('#home');
+    assert.equal((await state()).contexts,0);
+    await click('#music');
+    assert.equal((await profile()).music,'off');
+    await page.reload();
+    await page.waitForSelector('#home');
+    await click('#settings-open');
+    assert.equal(await page.getAttribute('#music','aria-pressed'),'false');
+    assert.equal((await state()).contexts,0);
+    await page.close();
+  }
+  const {page,state,click,profile}=await visit({quiet:true});
+  const before=await profile();
+  await click('#settings-open');
+  await page.keyboard.press('m');
+  await click('#drive-open');await click('#launch');await page.waitForSelector('#hud');
+  await page.keyboard.down('w');await page.keyboard.press('m');
+  await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>3);
+  await page.keyboard.up('w');
+  assert.equal((await state()).contexts,0);
+  assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
+  await page.keyboard.press('Escape');await click('#backHome');
+  await page.waitForSelector('#home');
+  assert.equal(new URL(page.url()).searchParams.get('mute'),'1');
+  await click('#settings-open');
+  assert.equal((await state()).contexts,0);
+  assert.deepEqual(await profile(),before);
+  await page.close();
+  assert.deepEqual(errors,[]);
+  console.log('Muted launch and return, saved levels, suspension, music handoff and engine pause passed');
+}finally{await browser.close();}

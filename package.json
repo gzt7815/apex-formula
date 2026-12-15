@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node tools/pages.mjs",
     "test": "npm run test:physics && npm run test:browser",
-    "test:browser": "npm run test:model && npm run test:driving && npm run test:academy && npm run test:graphics && npm run test:race && npm run test:timing && npm run test:season",
+    "test:browser": "npm run test:model && npm run test:driving && npm run test:academy && npm run test:graphics && npm run test:race && npm run test:timing && npm run test:season && npm run test:audio",
+    "test:audio": "node tests/audio-browser.mjs",
     "test:graphics": "node tests/graphics.mjs",
     "test:timing": "node tests/timing.mjs",
     "test:season": "node tests/season-browser.mjs",

@@ -13,7 +13,7 @@ import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
 import { checkGraphics } from './graphics-check.js';
 import { createPlanView } from './plan-view.js';
-import { soundEngine } from './sound.js';
+import { soundEngine, muted } from './sound.js';
 import { nextChallenge } from '../src/academy.js';
 import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { mountLessonUI } from './coach.js';
@@ -243,9 +243,13 @@ function start(input,config){
   input.change=()=>{syncTouch();relabel();};
   // A quiet launch applies only to this tab. Do not alter the driver's
   // saved preference, or even create an audio context while muted.
-  let sound=profile.sound&&new URLSearchParams(location.search).get('mute')!=='1';
+  let sound=profile.sound&&!muted;
   if(sound && navigator.userActivation?.isActive)audio.unlock();
   $('sound').setAttribute('aria-pressed',sound);
+  if(muted){
+    $('sound').disabled=$('mobile-sound').disabled=true;
+    $('sound').title='本次访问已静音';
+  }
   $('coach-open').hidden=!!config.challenge||!!config.race||!!config.ranked;
   for(const [name,section] of [['coach-open','session-coach'],['controls-open','session-keys']]){
     const b=$(name),panel=$(section);
@@ -570,6 +574,7 @@ function start(input,config){
     pause(false);
   };
   $('sound').onclick=()=>{
+    if(muted)return;
     sound=!sound;
     if(sound) audio.unlock();
     audio.mix(session.state,sound && session.started && !paused);

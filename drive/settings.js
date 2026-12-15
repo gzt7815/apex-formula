@@ -3,7 +3,8 @@ import {tiltFields} from './tilt.js';
 import {stickDefaults,stickDeadzones,stickCurves,stickOutput} from '../src/gamepad.js';
 import { PRESETS, aidLevels } from '../src/spec.js';
 import { levels } from '../src/garage.js';
-import { drivingAids, guides, qualityNames, cameraNames, padNames, saveProfile } from '../src/preferences.js';
+import { drivingAids, guides, qualityNames, cameraNames, padNames, musicNames, saveProfile } from '../src/preferences.js';
+import { muted } from './sound.js';
 
 const $=id=>document.getElementById(id);
 const next=(values,current)=>values[(values.indexOf(current)+1)%values.length];
@@ -13,6 +14,7 @@ const percent=v=>Math.round(v*100)+'%';
 
 export function preferences(input,profile,onChange) {
   const fields=[];
+  let previousMusic=profile.music==='off'?'soft':profile.music;
   let tab='driving';
   const tester=inputTester();
   function add(parent,id,key,name,values,text,detail='') {
@@ -44,6 +46,11 @@ export function preferences(input,profile,onChange) {
     });
   }
   function update(){
+    const music=$('music'),enabled=profile.music!=='off'&&!muted;
+    if(enabled)previousMusic=profile.music;
+    music.setAttribute('aria-pressed',enabled);
+    music.title=muted?'本次访问已静音':(enabled?'关闭':'开启')+'主页音乐'+(input.touch?'':' (M)');
+    music.disabled=muted;
     const custom=Object.keys(profile.overrides).length>0;
     for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===profile.mode);
     $('levelName').textContent=levels[profile.mode][0]+(custom?' · 自定义':'');
@@ -104,6 +111,11 @@ export function preferences(input,profile,onChange) {
   add('graphics-settings','hud-pref','instruments','赛道信息',['focus','full'],
     labels({focus:'精简',full:'完整'}),'精简只显示圈数、计时与当前动作。完整保留分段、最佳圈、投影引线和讲解');
   add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff);
+  add('graphics-settings','music-pref','music','主页音乐',Object.keys(musicNames),labels(musicNames));
+  $('music').onclick=()=>{
+    profile.music=profile.music==='off'?previousMusic:'off';
+    commit();
+  };
   function keys(){
     const k=input.keys;
     const previous=$('controls-tab').hidden;

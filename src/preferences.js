@@ -9,6 +9,7 @@ export const modes=['beginner','training','standard','advanced','manual'];
 export const guides={full:'全程',corners:'仅弯道',off:'关闭'};
 export const cameraNames=['追尾','车顶','座舱','高位追尾'];
 export const qualityNames={native:'原生',fine:'超采样',fast:'流畅'};
+export const musicNames={off:'关',soft:'轻柔',normal:'标准'};
 export const padNames={auto:'示范与复盘',review:'仅复盘',off:'隐藏'};
 export function driverProfile(raw={}) {
   const r=raw&&typeof raw==='object'?raw:{};
@@ -28,6 +29,7 @@ export function driverProfile(raw={}) {
     chase:r.chase==='wide'?'wide':'close',
     instruments:r.instruments==='full'?'full':'focus',
     quality:member(qualityNames,r.quality,'native'),sound:r.sound!==false,
+    music:member(musicNames,r.music,r.sound===false?'off':'soft'),
     pad:member(padNames,r.pad,'auto'),camera:[0,1,2,3].includes(r.camera)?r.camera:0,
     steeringCurve:typeof r.steeringCurve==='number'&&Object.hasOwn(stickCurves,r.steeringCurve)?
       r.steeringCurve:stickDefaults.steeringCurve,

@@ -1,5 +1,20 @@
 import {TurboSix} from '../src/v6-audio.js';
 
+// One browser audio session from the menu through to the grid. Muting a
+// test visit must also suppress audio unlocks and late worker callbacks.
+export const muted=new URLSearchParams(location.search).get('mute')==='1';
+const revision=document.querySelector('meta[name=revision]').content;
+let context;
+export function unlockContext(){
+  const Audio=window.AudioContext??window.webkitAudioContext;
+  if(muted||!Audio||document.hidden)return;
+  try{
+    context??=new Audio({latencyHint:'interactive'});
+    if(context.state!=='running')context.resume().catch(()=>{});
+    return context;
+  }catch{return null;}
+}
+
 // Load the matching processor from the deployed revision. Keep game audio
 // isolated from system volume and fade the output whenever play stops.
 export function soundEngine() {
@@ -14,15 +29,14 @@ export function soundEngine() {
     buffer.connect(out);
   }
   function unlock(){
-    if(!window.AudioContext)return;
-    if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return;}
-    ctx=new AudioContext({latencyHint:'interactive'});
+    const unlocked=unlockContext();
+    if(!unlocked||ctx)return;
+    ctx=unlocked;
     out=ctx.createGain();
     out.gain.value=0;
     out.connect(ctx.destination);
     if(!ctx.audioWorklet){fallback();return;}
-    const rev=document.querySelector('meta[name=revision]').content;
-    ctx.audioWorklet.addModule('./src/v6-audio.js?revision='+rev).then(()=>{
+    ctx.audioWorklet.addModule('./src/v6-audio.js?revision='+revision).then(()=>{
       node=new AudioWorkletNode(ctx,'apex-turbo-six',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
       node.connect(out);
       if(playing && current)node.port.postMessage(current);
@@ -41,7 +55,8 @@ export function soundEngine() {
     if(!on || last===s.tick)return;
     last=s.tick;
     const grit=Math.min(1,.33*s.haptics.weak+.72*s.haptics.strong+Math.min(1,(s.surfaceDrag||0)*3)*.64);
-    current={rpm:s.rpm,gear:s.gear,throttle:s.throttle,brake:s.brake,speed:s.speed,grit};
+    current={rpm:s.rpm,gear:s.gear,throttle:s.throttle,brake:s.brake,speed:s.speed,grit,
+      enginePower:s.enginePower,tc:s.aids.tcActive};
     node?.port.postMessage(current);
     voice?.drive(current);
   }
