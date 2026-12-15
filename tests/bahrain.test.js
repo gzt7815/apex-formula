@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {venue} from '../src/venues.js';
 import {garage} from '../src/garage.js';
 import {RaceSession} from '../src/race.js';
-import {protection} from '../src/barriers.js';
+import {protection,railDepth} from '../src/barriers.js';
 import {angle} from '../src/circuit.js';
 
 const track=venue('bahrain'),[turn,next]=track.turns;
@@ -14,11 +14,11 @@ const round=n=>Number(n.toFixed(3));
 // A positive value proves there is that much empty space on at least one
 // separating axis. Enclose the whole car from rear wing (-2.42 m) to
 // nose (+2.98 m) with a full two metres of width, even across the tail.
-function wallFaces(start,end,side){
+function wallFaces(start,end,side,back=false){
   const step=track.length/Math.ceil(track.length/2),panels=[];
   let a;
   for(let i=Math.floor(start/step);i<=Math.ceil(end/step);i++){
-    const d=i*step,b=track.at(d,side*protection(track,d,side).width);
+    const d=i*step,b=track.at(d,side*(protection(track,d,side).width+(back?railDepth(track,d,side):0)));
     if(a){
       const dx=(b.x-a.x)/2,dy=(b.y-a.y)/2,len=Math.hypot(dx,dy);
       panels.push({d:d-step/2,x:a.x+dx,y:a.y+dy,dx,dy,c:dx/len,s:dy/len});
@@ -81,7 +81,7 @@ test('巴林 T1 · 右侧路肩上车体与可见护栏分离时不弹车、不�
 });
 
 test('巴林 T1 · 弯心右侧护栏不折返，留出完整路肩和铺装边带',()=>{
-  const panels=wallFaces(turn.start,turn.end,-1);
+  const panels=wallFaces(turn.start,turn.end,-1).concat(wallFaces(turn.apex-8,turn.apex+8,-1,true));
   for(const face of panels){
     const p=track.at(face.d);
     const forward=2*(face.dx*p.c+face.dy*p.s);
@@ -131,7 +131,7 @@ test('巴林 T1 · 正面真正撞上右侧护栏仍会回弹、受损并取消�
     const {x,y}=s;
     game.pose=track.project(x,y,face.d);
     game.collide();
-    assert.deepEqual([s.x,s.y,s.speed,game.hits,game.invalid],[x,y,14,0,false]);
+    assert.deepEqual([s.x,s.y,s.speed,game.hits,game.invalid],[x,y,14,0,false],JSON.stringify({offset,face,x,y,sx:s.x,sy:s.y}));
     Object.assign(s,{x:face.x-2.90*face.s,y:face.y+2.90*face.c});
     game.pose=track.project(s.x,s.y,face.d);
     game.collide();

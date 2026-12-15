@@ -60,10 +60,10 @@ export function protection(track,d,side) {
   if(track.id==='bahrain' && side===first.side){
     // Sakhir T1 has only 12.46 m of centreline radius. The varying setback
     // for T2 used to push several inside panels beyond the bend centre.
-    // Allow for the 18 cm back of the steel rail as well. Limit the flat
-    // section to the tight arc, keeping the wider entry and exit intact.
-    const t=clamp((Math.abs(d-first.apex)-8)/32,0,1);
-    if(t<1&&width>12.1)width=12.1+(width-12.1)*t*t*(3-2*t);
+    // The tightest individual chord turns about a point only 12.07 m
+    // away. Limit the constant setback to that arc and retain both tapers.
+    const t=clamp((Math.abs(d-first.apex)-5)/32,0,1);
+    if(t<1)width=12+(width-12)*t*t*(3-2*t);
   }
   if(track.tunnel){
     // Move the rails inside the covered arcade. The 90 m tapers let a
@@ -76,6 +76,13 @@ export function protection(track,d,side) {
     }
   }
   return {type,width};
+}
+
+// Bend the steel sheet and its catch fence around the same tight return.
+// Interpolate at shared endpoints so adjacent meshes stay welded.
+export function railDepth(track,d,side){
+  if(track.id!=='bahrain'||side!==track.turns[0].side)return .18;
+  return .04+.14*clamp((Math.abs(d-track.turns[0].apex)-3)/5,0,1);
 }
 
 // Divider ends are open. Neither the mesh nor the contact solver should

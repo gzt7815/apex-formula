@@ -2,7 +2,7 @@ import * as T from 'three';
 import {roadLight} from './road-light.js';
 import { apex, texture, title } from '../model/parts/studio.js';
 import { HALF } from '../src/circuit.js';
-import { protection,dividerGap } from '../src/barriers.js';
+import { protection,dividerGap,railDepth } from '../src/barriers.js';
 import { foliage, ground, spectators } from './landscape.js';
 import { panorama } from './horizon.js';
 import { surroundings } from '../src/surroundings.js';
@@ -226,16 +226,16 @@ function barrierAtlas() {
   });
 }
 
-function fencePanel(batch,q,r,side,w,v,type,i) {
+function fencePanel(batch,q,r,side,w,v,type,i,backA,backB) {
   const row=type==='rail'?0:type==='blocks'?1:2;
-  const h=[1.04,1.16,1.28][row], depth=[.18,1.14,1.32][row];
+  const h=[1.04,1.16,1.28][row];
   const face=type==='blocks'?(i%6<3?'#f33b21':'#fefefe'):white;
   const a=loc(q,side*w,h), b=loc(r,side*v,h);
-  const ta=loc(q,side*(w+depth),h),tb=loc(r,side*(v+depth),h);
+  const ta=loc(q,side*backA,h),tb=loc(r,side*backB,h);
   batch.quad(loc(q,side*w,-.04),loc(r,side*v,-.04),b,a,face,1,1-row/4-.004,0,.754-row/4);
   if(row===2) batch.quad(a,b,tb,ta,white,1,.246,0,.004);
   else batch.quad(a,b,tb,ta,face,1,.492,0,.446);
-  batch.quad(ta,tb,loc(r,side*(v+depth),-.1),loc(q,side*(w+depth),-.1),'#747981',1,.996,0,.754);
+  batch.quad(ta,tb,loc(r,side*backB,-.1),loc(q,side*backA,-.1),'#747981',1,.996,0,.754);
   return h;
 }
 
@@ -473,12 +473,14 @@ export function buildScenery(scene,track,route) {
           }
         } else {
           const start=barrier.xyz.length;
-          const h=fencePanel(barrier,q,r,side,w,v,type,i);
+          const depth=type==='blocks'?1.14:1.32;
+          const backA=w+(type==='rail'?railDepth(track,d,side):depth);
+          const backB=v+(type==='rail'?railDepth(track,d+scale,side):depth);
+          const h=fencePanel(barrier,q,r,side,w,v,type,i,backA,backB);
           panels.push({start,end:barrier.xyz.length,side,d:midpoint});
           if(!covered&&(Math.abs(q.k)>.002 || type!=='rail')) {
-            const depth=type==='rail'?.18:1.3;
-            wire.quad(loc(q,side*(w+depth),h),loc(r,side*(v+depth),h),
-              loc(r,side*(v+depth),3.5),loc(q,side*(w+depth),3.5),white,(i+1)/2,1,i/2,0);
+            const a=side*(type==='rail'?backA:w+1.3),b=side*(type==='rail'?backB:v+1.3);
+            wire.quad(loc(q,a,h),loc(r,b,h),loc(r,b,3.5),loc(q,a,3.5),white,(i+1)/2,1,i/2,0);
           }
         }
         const deck=track.bridge&&Math.abs(d-track.bridge[1])<46||
