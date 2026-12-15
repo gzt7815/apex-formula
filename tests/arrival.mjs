@@ -11,15 +11,28 @@ const errors=[];
 async function visit(options={},freeze=false){
   const page=await browser.newPage(options);
   page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>{
+  await page.addInitScript(freeze=>{
     window.steps=[];
+    window.litFrames=0;
+    if(!freeze){
+      const observe=()=>{
+        const screen=document.getElementById('loading');
+        if(screen?.hidden)return;
+        const car=document.getElementById('launch-car');
+        if(screen?.hasAttribute('data-lit')&&car?.naturalWidth&&
+          Number(getComputedStyle(car.parentElement).opacity)>.9&&
+          Number(getComputedStyle(screen).opacity)>.9)window.litFrames++;
+        requestAnimationFrame(observe);
+      };
+      requestAnimationFrame(observe);
+    }
     new MutationObserver(changes=>{
       for(const {target} of changes){
         const v=target.dataset.step;
         if(v&&v!==steps.at(-1))steps.push(v);
       }
     }).observe(document,{subtree:true,attributes:true,attributeFilter:['data-step']});
-  });
+  },freeze);
   // Freeze the browser clock only for inspection of short-lived frames.
   // The subsequent navigation and the desktop playback run in real time.
   if(freeze){
@@ -32,6 +45,10 @@ async function visit(options={},freeze=false){
 }
 async function shot(page,name,width,height,scene){
   await page.setViewportSize({width,height});
+  if(scene==='intro'){
+    await page.waitForSelector('#loading[data-lit]');
+    await page.locator('#launch-car').evaluate(img=>img.decode());
+  }else await page.locator('#arrival-place img').evaluate(img=>img.decode());
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:join(dir,name+'.jpg'),type:'jpeg',quality:91,animations:'disabled'});
   const result=await page.evaluate(scene=>{
@@ -45,8 +62,11 @@ async function shot(page,name,width,height,scene){
     const base={scene:screen.dataset.scene,viewport:[innerWidth,innerHeight],
       full:rect('loading').width>=innerWidth-1&&rect('loading').height>=innerHeight-1};
     if(scene==='intro'){
-      const car=rect('launch-car'),lights=rect('launch-lights');
+      const car=rect('launch-car'),lights=rect('launch-lights'),skip=rect('skip-intro');
+      const arrow=document.querySelector('#skip-intro svg').getBoundingClientRect();
       return {...base,fits:['launch-brand','launch-lights','skip-intro'].every(fits),
+        skip:skip.width>=76&&skip.height>=44&&arrow.width>=16&&arrow.right<=skip.right,
+        lit:document.getElementById('launch-car').naturalWidth>0&&Number(getComputedStyle(document.querySelector('.studio-shot')).opacity)>.9,
         // The car spans 73.4% of its studio plate, from 17% to 86% vertically.
         wings:car.left+car.width*.13>=0&&car.right-car.width*.13<=innerWidth,
         gap:Math.round(car.top+car.height*.17-brand.bottom),
@@ -59,13 +79,11 @@ async function shot(page,name,width,height,scene){
   console.log('ARRIVAL',name,result);
   assert.equal(result.scene,scene);
   assert.ok(result.fits&&result.full&&result.gap>0&&result.floor>0);
-  if(scene==='intro')assert.ok(result.wings);
+  if(scene==='intro')assert.ok(result.wings&&result.skip&&result.lit);
 }
 
 try{
   const phone=await visit({isMobile:true,hasTouch:true,viewport:{width:390,height:844}},true);
-  await phone.locator('#launch-car').evaluate(img=>img.decode());
-  await phone.waitForSelector('#loading[data-lit]');
   assert.equal(await phone.evaluate(()=>document.getElementById('home').inert),true);
   assert.equal(await phone.locator('#launch-lights i').count(),5);
   await shot(phone,'phone-intro',390,844,'intro');
@@ -99,7 +117,6 @@ try{
   await phone.close();
 
   const desktop=await visit({viewport:{width:1440,height:900}},true);
-  await desktop.locator('#launch-car').evaluate(img=>img.decode());
   await shot(desktop,'desktop-intro',1440,900,'intro');
   await desktop.keyboard.press('Enter');
   await desktop.clock.runFor(180);
@@ -113,6 +130,9 @@ try{
     const page=await visit({reducedMotion});
     await page.waitForSelector('#home');
     await page.waitForSelector('#loading',{state:'hidden'});
+    const frames=await page.evaluate(()=>window.litFrames);
+    console.log('ARRIVAL live frames with car illuminated',reducedMotion,frames);
+    assert.ok(reducedMotion==='reduce'?frames===0:frames>0);
     assert.equal(await page.getAttribute('#loading','data-scene'),reducedMotion==='reduce'?'still':'intro');
     assert.equal(await page.locator('#road canvas').count(),0);
     assert.equal(await page.evaluate(()=>document.getElementById('home').inert),false);

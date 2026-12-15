@@ -88,6 +88,15 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - name: Render Chinese labels in the captured frames
+        if: matrix.suite == 'arrival'
+        run: |
+          if [ -z "$(fc-list :lang=zh)" ]; then
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk || {
+              sudo apt-get -qq update
+              sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+            }
+          fi
       - name: Check published ${{ matrix.suite }}
         run: npm run test:${{ matrix.suite }}
       - name: Save opening and circuit frames for visual review

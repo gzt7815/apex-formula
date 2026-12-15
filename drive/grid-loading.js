@@ -41,9 +41,13 @@ export function loadGrid(config,route){
   for(const path of map.querySelectorAll('path'))path.setAttribute('d',route.d);
   line.setAttribute('cx',start.x);
   line.setAttribute('cy',-start.y);
-  line.setAttribute('r',Math.max(...route.viewBox.split(' ').slice(2).map(Number))*.012);
+  // Stroke, dash length and moving tip all live in circuit coordinates.
+  // A non-scaling stroke would make a single lap repeat on small displays.
+  const span=Math.max(...route.viewBox.split(' ').slice(2).map(Number));
+  map.style.setProperty('--pen',span*.009+'px');
+  line.setAttribute('r',span*.013);
   screen.hidden=false;
-  return stage('grid','正在准备'+config.car.name+' · '+track.name);
+  return stage('grid','正在准备 '+config.car.name);
 }
 
 // The fade starts only after the selected renderer has delivered its first

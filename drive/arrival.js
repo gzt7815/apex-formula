@@ -44,7 +44,8 @@
     screen.dataset.skipped='';
     elapsed();
   };
-  const timer=setTimeout(elapsed,2500);
+  const began=performance.now();
+  let timer=setTimeout(elapsed,2500);
   const slow=setTimeout(()=>{
     if(ready||screen.dataset.scene==='track')return;
     hint.textContent='载入较慢，可以继续等待或重试';
@@ -63,7 +64,17 @@
     return;
   }
   // The shot is decorative. A missed request must not block a drive.
-  car.onload=()=>{screen.dataset.lit='';};
+  car.onload=()=>{
+    if(leaving)return;
+    screen.dataset.lit='';
+    const age=performance.now()-began;
+    if(age>950){
+      // Keep the reveal visible on a slower connection without adding a
+      // second wait to the normal sequence or delaying a requested skip.
+      screen.dataset.late='';
+      if(!done&&age>1800){clearTimeout(timer);timer=setTimeout(elapsed,700);}
+    }
+  };
   car.onerror=()=>{screen.dataset.noArt='';};
   car.src='./apex-27.jpg?revision='+document.querySelector('meta[name=revision]').content;
   screen.addEventListener('click',e=>{if(e.target!==retry)skip();},{signal});
