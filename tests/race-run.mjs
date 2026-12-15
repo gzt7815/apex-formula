@@ -21,6 +21,10 @@ function sprint(id){
     const control=field.phase==='running'&&!field.player.pit?instructor(game,{}):{throttle:1};
     const contacts=field.contacts,hits=game.hits,inLane=field.player.pit;
     game.step(control);
+    if(id==='bahrain'&&prior<610&&Math.floor(prior/20)!==Math.floor(game.distance/20)){
+      const snap=c=>[c.distance,c.offset,c.speed,c.line,c.velocity].map(n=>Math.round(n*10)/10);
+      console.log('T1 traffic',JSON.stringify([snap(field.player),...field.cars.slice(0,2).map(snap)]));
+    }
     if((contacts!==field.contacts||hits!==game.hits||inLane&&!field.player.pit)&&contacts<10&&hits<5){
       const v=game.state,p=game.pose;
       console.log('Race event',id,JSON.stringify({d:game.distance,offset:p.offset,target:game.line.at(p.d).offset,

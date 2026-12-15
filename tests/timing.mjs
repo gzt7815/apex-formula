@@ -99,7 +99,11 @@ try{
     await page.waitForSelector('#rank-list .rank-tyre');
     assert.deepEqual(await page.locator('#rank-list .rank-tyre').allTextContents(),['中胎','软胎']);
     assert.deepEqual(await page.locator('#rank-list strong').allTextContents(),['0:57.600','1:00.000']);
-    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#rank-list li')].every(el=>el.scrollWidth<=el.clientWidth+1)));
+    await page.evaluate(()=>document.fonts.ready.then(()=>true));
+    const widths=await page.locator('#rank-list li').evaluateAll(rows=>rows.map(el=>[el.clientWidth,el.scrollWidth,
+      ...Array.from(el.children,x=>[x.clientWidth,x.scrollWidth])]));
+    console.log('Leaderboard columns',page.viewportSize(),JSON.stringify(widths));
+    assert.ok(widths.every(([client,scroll])=>scroll<=client+1));
   }
   console.log('Two players saw the same times and PB tyres on desktop and narrow screens. Circuit isolation and replay checks passed.');
 }finally{await browser.close();}
