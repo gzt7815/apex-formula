@@ -49,7 +49,7 @@ try {
   await page.click('#chase-pref');
   assert.equal(await page.textContent('#quality b'),'自适应');
   assert.match(await page.textContent('#quality-note'),/60 FPS/);
-  for(const text of ['流畅','超采样','原生']){
+  for(const text of ['原生','超采样','流畅','自适应','原生']){
     await page.click('#quality');
     assert.equal(await page.textContent('#quality b'),text);
   }

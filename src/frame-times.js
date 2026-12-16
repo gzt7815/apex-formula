@@ -120,6 +120,32 @@ export class AdaptiveResolution {
 // second. Too few samples give no evidence about a sustainable graphics mode.
 export const insufficient=r=>r.ms<5000||r.n<20;
 
+// A covered Chromium window can still claim focus. Reject a heartbeat
+// close to 1 Hz, but let a slow renderer producing uneven frames be timed.
+export class RefreshWatch {
+  #last=null;
+  #limited=0;
+  #recovered=0;
+  suspended=false;
+  sample(now,focused){
+    const gap=this.#last===null?0:now-this.#last;
+    this.#last=now;
+    if(this.suspended){
+      this.#recovered=gap>0&&gap<250?this.#recovered+1:0;
+      if(this.#recovered>=5){
+        this.suspended=false;
+        this.#limited=this.#recovered=0;
+        return 'restart';
+      }
+      return 'hold';
+    }
+    this.#limited=Math.abs(gap-1000)<=(focused?45:150)?this.#limited+1:0;
+    if(this.#limited<3)return 'run';
+    this.suspended=true;
+    return 'hold';
+  }
+}
+
 // Compare the slower of both cameras. Within a target band, avoid trading
 // more than 12% of usable throughput for extra pixels. Cap this at 60 Hz.
 export function recommendQuality(results){

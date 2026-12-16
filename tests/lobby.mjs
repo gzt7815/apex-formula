@@ -4,7 +4,11 @@ import assert from 'node:assert/strict';
 
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
 try {
-  for(const [i,name,number] of [[1,'上海国际赛车场','08'],[2,'蒙扎国家赛车场','61'],[3,'红牛环','27']]) {
+  for(const [i,name,number,quality,clicks] of [
+    [1,'上海国际赛车场','08','fast',3],
+    [2,'蒙扎国家赛车场','61','fine',2],
+    [3,'红牛环','27','auto',0]
+  ]) {
     const page=await browser.newPage({viewport:{width:920,height:660}});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
@@ -109,7 +113,7 @@ try {
     await page.click('[data-pref=display]');
     assert.equal(await page.textContent('#hud-pref b'),'精简');
     if(i===1)await page.click('#hud-pref');
-    for(let j=1;j<=i%3;j++)await page.click('#quality');
+    for(let j=0;j<clicks;j++)await page.click('#quality');
     await page.click('#preferences-back');
     await sample(-1);
     await press(9);
@@ -118,7 +122,7 @@ try {
     assert.equal(await page.textContent('#track'),name);
     assert.equal(await page.getAttribute('#hud','data-focus'),i===1?null:'');
     assert.match(await page.getAttribute('#road canvas','aria-label'),new RegExp(number));
-    assert.equal(await page.getAttribute('#road','data-quality'),['auto','fast','fine'][i%3]);
+    assert.equal(await page.getAttribute('#road','data-quality'),quality);
     assert.match(await page.textContent('#bindings'),/RT/);
     await press(5);
     await page.waitForFunction(()=>document.querySelector('#gear').textContent==='2');

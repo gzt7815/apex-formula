@@ -1,4 +1,4 @@
-import { FrameTimes,recommendQuality,insufficient } from '../src/frame-times.js';
+import { FrameTimes,RefreshWatch,recommendQuality,insufficient } from '../src/frame-times.js';
 import { cameraNames,qualityNames,saveProfile } from '../src/preferences.js';
 import { createView } from './render.js';
 
@@ -34,7 +34,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
   back.onclick=exit;retry.onclick=()=>location.reload();
   const results=[];
   let index=0,running=true,begin=null,report,refresh,submitted=false,timer,previous=0,drawTime=0,update=0;
-  let lastTick=null,limited=0,recovered=0,suspended=false;
+  let watch;
   function stop(){
     running=false;
     clearInterval(timer);
@@ -118,8 +118,8 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     const {quality,camera}=trials[index];
     view.setQuality(quality,...target());
     session.restart();clock.reset();
-    drawTime=previous=update=0;begin=lastTick=null;
-    limited=recovered=0;suspended=false;
+    drawTime=previous=update=0;begin=null;
+    watch=new RefreshWatch();
     report=new FrameTimes();refresh=new FrameTimes();submitted=false;
     road.dataset.camera=inCar.dataset.camera=modeNames[camera];
     const {width,height}=view.graphicsInfo();
@@ -128,7 +128,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     progress.value=index/trials.length;
   }
   const advance=()=>{
-    if(!running||document.hidden||suspended||begin===null)return;
+    if(!running||document.hidden||watch.suspended||begin===null)return;
     const time=performance.now();
     let delta=previous?Math.min(500,time-previous):0;
     previous=time;
@@ -144,17 +144,10 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     if(document.hidden)return;
     // Windows can pace an occluded Chrome window at 1 Hz even when
     // visibilityState still says visible. Keep the already valid passes.
-    const gap=lastTick===null?0:now-lastTick;
-    lastTick=now;
-    if(suspended){
-      recovered=gap>0&&gap<250?recovered+1:0;
-      if(recovered>=5&&document.hasFocus())stage();
-      return;
-    }
-    limited=!document.hasFocus()&&gap>=850&&gap<=1150?limited+1:0;
-    if(limited>=3){
-      suspended=true;
-      info.textContent='检测暂停 · 窗口被限到约 1 FPS。请将游戏切回前台，点一下画面后会重测这一项。';
+    const state=watch.sample(now,document.hasFocus());
+    if(state==='restart'){stage();return;}
+    if(state==='hold'){
+      info.textContent='检测暂停 · 窗口被限到约 1 FPS。切回游戏并保持窗口可见，恢复后会自动重测这一项。';
       return;
     }
     advance();hud.update();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FrameTimes,FrameQueue,AdaptiveResolution,recommendQuality,insufficient} from '../src/frame-times.js';
+import {FrameTimes,FrameQueue,AdaptiveResolution,RefreshWatch,recommendQuality,insufficient} from '../src/frame-times.js';
 import {renderScale,initialStep,adaptiveSteps} from '../src/chase.js';
 
 test('绘制队列 · 首帧等待完成，行驶中最多三帧在途，同一刷新确认多帧只计一次',()=>{
@@ -32,6 +32,19 @@ test('绘制队列 · 首帧等待完成，行驶中最多三帧在途，同一�
   q.submit();assert.equal(q.ready(),true);assert.equal(q.completed,false);
   q.submit();done=6;assert.equal(q.ready(),true);assert.equal(q.completed,true);
   assert.deepEqual(disposed,[1,2,3,4,5,6]);
+});
+
+test('画质检测 · 窗口仍报告焦点时也能发现每秒一次调度，恢复后重测当前项',()=>{
+  for(const focused of [true,false]){
+    const w=new RefreshWatch();
+    for(const now of [0,16,1016,1033,2033,3017])assert.equal(w.sample(now,focused),'run');
+    assert.equal(w.sample(4033,focused),'hold');
+    assert.equal(w.suspended,true);
+    for(const now of [5033,5049,5066,5083,5100])assert.equal(w.sample(now,focused),'hold');
+    assert.equal(w.sample(5116,focused),'restart');
+    assert.equal(w.suspended,false);
+    assert.equal(w.sample(5133,focused),'run');
+  }
 });
 
 test('画质检测 · 只用完成帧的间隔算吞吐、慢帧和 95 分位',()=>{

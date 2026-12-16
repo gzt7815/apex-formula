@@ -133,12 +133,12 @@ export function preferences(input,profile,onChange) {
   add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent);
   $('rumble').addEventListener('click',()=>{stopTest();showRumble();});
   add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'示范时按 H 或十字键 ↑ 切换');
-  add('graphics-settings','quality','quality','画质',['auto','fast','fine','native'],labels(qualityNames));
+  add('graphics-settings','quality','quality','画质',Object.keys(qualityNames),labels(qualityNames));
   const hints={
     auto:'以 60 FPS 为目标，按负载调整三维画面。仪表保持清晰，暂停可查看近期帧率。',
-    native:'按屏幕像素绘制。高分屏如果掉帧，点击「画质」切换到自适应。',
+    native:'按屏幕像素绘制。高分屏如果掉帧，可用自适应。',
     fine:'以较高分辨率绘制，边缘更细腻，显卡负担较重。',
-    fast:'固定降低三维画面的分辨率，优先减轻显卡负担。'
+    fast:'固定降低三维分辨率。仍有掉帧时，点一下「画质」切换到自适应。'
   };
   fields.push(()=>{$('quality-note').textContent=hints[profile.quality];});
   add('graphics-settings','camera-pref','camera','默认视角',[0,1,2,3],labels(cameraNames),'驾驶时可切换，轻量模式仅支持俯视');
