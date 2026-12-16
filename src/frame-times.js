@@ -64,6 +64,7 @@ export class AdaptiveResolution {
   #start=0;
   #count=0;
   #late=0;
+  #healthy=0;
   #stable=0;
   #nextRaise=0;
   #raisedAt=-Infinity;
@@ -78,7 +79,7 @@ export class AdaptiveResolution {
     if(this.#last===null||now-this.#last>1000){
       this.#last=now;
       this.#start=now+700;
-      this.#count=this.#late=this.#stable=0;
+      this.#count=this.#late=this.#stable=this.#healthy=0;
       this.fps=0;
       return false;
     }
@@ -88,12 +89,13 @@ export class AdaptiveResolution {
     this.#count++;
     // A steady 48 Hz stream has 20.8 ms intervals. Count sustained
     // sub-target cadence even without a whole 60 Hz refresh being missed.
-    if(dt>1000/53)this.#late++;
+    if(dt>1000/53){this.#late++;this.#healthy=0;}
+    else this.#healthy+=dt;
     const ms=now-this.#start;
     if(ms<1250)return false;
     this.fps=1000*this.#count/ms;
     // A single hitch (e.g. compiling a shader) should not blur the track.
-    const slow=this.#late>=3&&(this.fps<53||this.#late>this.#count*.10);
+    const slow=this.#healthy<350&&this.#late>=3&&(this.fps<53||this.#late>this.#count*.10);
     this.#stable=this.fps>=58.5&&this.#late<=1?this.#stable+ms:0;
     this.#start=now;
     this.#count=this.#late=0;
@@ -107,7 +109,9 @@ export class AdaptiveResolution {
       this.#raisedAt=now;
     }else return false;
     this.#stable=0;
-    this.#start=now+500;
+    // Give a reduction time to take effect. Otherwise a partially slow
+    // window may force a second reduction after cadence already recovered.
+    this.#start=now+(slow?1050:500);
     return true;
   }
 }

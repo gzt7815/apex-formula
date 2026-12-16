@@ -26,7 +26,7 @@ export function preferences(input,profile,onChange) {
     unsupported:'已识别按键，浏览器未提供震动。可尝试用 USB 连接并切换到 XInput。',
     ready:'按当前强度短震一次。驾驶时可感受加速、换挡、刹车和路肩。',
     testing:'正在发送震动信号…',
-    complete:'浏览器已完成指令。若手柄没震，请检查手柄震动开关或用 USB 重连。',
+    complete:'浏览器已完成指令。没震感时，请先充电并检查手柄自身的震动档位，再拔下接收器、用 USB 数据线直连。',
     sent:'已发送指令，浏览器未确认结果。',
     interrupted:'震动被中断，请回到游戏后重试。',
     failed:'浏览器拒绝了震动指令。请重连手柄或换用 Chrome / Edge 后重试。',
