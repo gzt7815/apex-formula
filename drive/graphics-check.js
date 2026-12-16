@@ -1,5 +1,5 @@
 import { FrameTimes,RefreshWatch,recommendQuality,insufficient } from '../src/frame-times.js';
-import { cameraNames,qualityNames,saveProfile } from '../src/preferences.js';
+import { cameraNames,qualityNames,motionNames,saveProfile } from '../src/preferences.js';
 import { createView } from './render.js';
 
 const $=id=>document.getElementById(id);
@@ -60,7 +60,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     if(input.active)input.navigate(dialog,back,exit);
   };
   setInterval(poll,20);
-  const view=createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line,'auto');
+  const view=createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line,'auto',profile.motion);
   if(!view.graphicsInfo)return unavailable();
   if(full)road.querySelector('canvas').style.objectFit='contain';
   inCar.inert=true;
@@ -101,7 +101,8 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     }
     $('measure-pairs').replaceChildren(table);
     const {gpu,samples}=results[0];
-    $('measure-device').textContent=gpu+'　·　'+(samples>1?samples+'× MSAA':'未启用多重采样');
+    $('measure-device').textContent=gpu+'　·　'+(samples>1?samples+'× MSAA':'未启用多重采样')+
+      '　·　动态模糊 '+motionNames[view.motion];
     $('measure-detail').textContent='斯帕起步至 1 号弯 · '+(full?'按屏幕像素渲染，窗口显示':'按当前窗口渲染')+
       ' · 每项预热 1.8 秒，采样约 8 秒。统计 GPU 完成的主画面，95% 的帧间隔不超过 P95。结果仅在本页显示。';
     if(choice&&choice.quality!==profile.quality){

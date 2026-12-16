@@ -9,7 +9,7 @@
     "test:browser": "npm run test:arrival && npm run test:model && npm run test:driving && npm run test:academy && npm run test:graphics && npm run test:race && npm run test:timing && npm run test:season && npm run test:audio",
     "test:arrival": "node tests/arrival.mjs",
     "test:audio": "node tests/audio-browser.mjs",
-    "test:graphics": "node tests/graphics.mjs",
+    "test:graphics": "node tests/motion.mjs && node tests/graphics.mjs",
     "test:timing": "node tests/timing.mjs",
     "test:season": "node tests/season-browser.mjs",
     "test:race": "node --import ./tests/live.mjs tests/race-run.mjs && node tests/race-browser.mjs",

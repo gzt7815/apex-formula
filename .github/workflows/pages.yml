@@ -99,6 +99,14 @@ jobs:
           fi
       - name: Check published ${{ matrix.suite }}
         run: npm run test:${{ matrix.suite }}
+      - name: Save matched frames before and after speed blur
+        if: always() && matrix.suite == 'graphics'
+        uses: actions/upload-artifact@v4
+        with:
+          name: motion-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/motion/*.jpg
+          retention-days: 3
+          if-no-files-found: warn
       - name: Save opening and circuit frames for visual review
         if: always() && matrix.suite == 'arrival'
         uses: actions/upload-artifact@v4

@@ -3,8 +3,23 @@ import assert from 'node:assert/strict';
 import { FormulaCar, PhysicsClock, DT, CAR } from '../src/index.js';
 import { DrivingSession } from '../src/session.js';
 import { angle } from '../src/circuit.js';
-import { ChaseRig, renderScale } from '../src/chase.js';
+import { ChaseRig, renderScale, motionExposure } from '../src/chase.js';
 import { DriverFeedback } from '../src/feedback.js';
+
+test('速度感 · 近景模糊随车速增强，进站、重刹和失控时恢复清晰',()=>{
+  const car={speed:82,brake:0,yawRate:0,sideslip:0};
+  const amount=(values={})=>motionExposure({...car,...values},'standard');
+  assert.equal(amount({speed:25}),0);
+  assert.ok(amount({speed:35})>0);
+  assert.ok(amount({speed:35})<amount({speed:60})&&amount({speed:60})<amount());
+  assert.equal(amount({brake:.65}),0);
+  assert.ok(amount({yawRate:.37})<amount()*.2);
+  assert.equal(amount({yawRate:-.31}),amount({yawRate:.31}));
+  assert.equal(amount({sideslip:.28}),0);
+  assert.ok(motionExposure(car,'strong')>amount());
+  assert.equal(motionExposure(car,'off'),0);
+  assert.equal(motionExposure(car,'strong',true),0);
+});
 
 test('追尾视角跨越 ±π 和左右反打时连续，瞬时横摆与载荷不改变视线',()=>{
   const p={heading:0,slope:0};

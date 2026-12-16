@@ -274,7 +274,7 @@ async function start(input,config){
   }
   const road=$('road');
   await stage('scene','正在布置赛道');
-  let view=createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality);
+  let view=createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality,profile.motion);
   road.dataset.response=profile.response;
   if(road.dataset.renderer==='plan') labelPlanView();
   function labelPlanView(){

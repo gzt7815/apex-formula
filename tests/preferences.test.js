@@ -11,6 +11,9 @@ test('驾驶偏好 · 局部损坏的存档独立回退，不能覆盖整套设�
     chase:'wide',response:'direct',deadzone:.12,quality:'fine',guide:'corners',vibration:-1,pad:'on'});
   assert.deepEqual(profile.overrides,{abs:true,traction:'trace'});
   assert.equal(profile.vibration,.72);
+  assert.equal(profile.motion,'standard');
+  for(const motion of ['strong','standard','off'])assert.equal(driverProfile({motion}).motion,motion);
+  assert.equal(driverProfile({motion:'broken'}).motion,'standard');
   assert.equal(profile.pad,'auto');
   assert.equal(profile.projection,true);
   assert.equal(profile.instruments,'focus');

@@ -53,6 +53,18 @@ export function displayPose(session,remainder=0) {
   return {state:{...s,x,y,heading},pose:path,rig:camera,dt};
 }
 
+// Exposure is a fraction of the distance to the vanishing point. It is
+// independent of frame time, so a late frame cannot create a long smear.
+const ramp=value=>{const x=unit(value);return x*x*(3-2*x);};
+export function motionExposure(s,mode,service=false){
+  if(mode==='off'||service||!(s.speed>25))return 0;
+  const speed=ramp((s.speed-25)/52);
+  const braking=1-ramp(s.brake/.63);
+  const turn=1-.86*ramp((Math.abs(s.speed*s.yawRate)-5)/21);
+  const forward=1-ramp((Math.abs(s.sideslip)-.05)/.18);
+  return speed*braking*turn*forward*(mode==='strong'?.095:.061);
+}
+
 // Cap the backing store, not a percentage of the last frame rate. In
 // particular, native 3440x1440 and 3840x2160 displays fit at 1:1.
 export const adaptiveSteps=[.64,.75,.87,1,1.14,1.28];

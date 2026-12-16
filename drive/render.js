@@ -15,6 +15,7 @@ import { mountBoards } from './marker.js';
 import { createPlanView } from './plan-view.js';
 import { displayPose, renderScale } from '../src/chase.js';
 import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
+import { speedBlur } from './motion.js';
 import { clamp, CAR } from '../src/spec.js';
 import { mountRivals } from '../model/opponents.js';
 
@@ -260,9 +261,9 @@ export function mountCar(scene,vehicle,lighting='day') {
   return place;
 }
 
-export function createView(container,track,onLost,vehicle,chase='close',route,quality='native') {
+export function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard') {
   const canvas=document.createElement('canvas');
-  const attributes={antialias:true,powerPreference:'high-performance'};
+  const attributes={antialias:true,stencil:motion!=='off',powerPreference:'high-performance'};
   let context;
   try {context=canvas.getContext('webgl2',{...attributes,alpha:true});} catch {}
   if(!context || context.isContextLost()) return createPlanView(container,track);
@@ -279,6 +280,8 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
   scene.updateMatrixWorld(true);
   scene.matrixAutoUpdate=false;
   for(const part of scene.children)if(part!==sky)part.traverse(node=>{node.matrixAutoUpdate=false;});
+  const blur=speedBlur(renderer,scene,motion);
+  container.dataset.motion=blur?motion:'off';
   const pose=mountCar(scene,vehicle,raceLight(track.id));
   const spray=mountSpray(scene);
   const service=track.pitLane?pitEquipment(scene,track,container):null;
@@ -303,6 +306,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     density=next;
     frames.clear();
     renderer.setDrawingBufferSize(width,height,density);
+    blur?.resize(canvas.width,canvas.height);
   }
   function resize(w=innerWidth,h=innerHeight){
     width=Math.max(1,w);height=Math.max(1,h);
@@ -383,7 +387,9 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     camera.updateProjectionMatrix();
     boards(session,camera);
     sky.position.copy(camera.position);
+    blur?.prepare(seat);
     renderer.render(scene,camera);
+    blur?.draw(camera,s,rig,!!session.guided);
     frames.submit();
   }
   canvas.addEventListener('webglcontextlost',()=>{
@@ -392,7 +398,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     onLost();
     renderer.dispose();
   },{once:true});
-  return {draw,resize,ready:pipeline=>frames.ready(pipeline),complete,lost:()=>gl.isContextLost(),
+  return {draw,resize,motion:container.dataset.motion,ready:pipeline=>frames.ready(pipeline),complete,lost:()=>gl.isContextLost(),
     get completed(){return frames.completed;},
     suspend:()=>resolution.suspend(),
     frameInfo:()=>({width:canvas.width,height:canvas.height,fps:resolution.fps}),
