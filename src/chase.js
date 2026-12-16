@@ -1,6 +1,34 @@
 import { angle } from './circuit.js';
 import { DT, clamp, unit } from './spec.js';
 
+const ramp=value=>{const x=unit(value);return x*x*(3-2*x);};
+
+// Keep the speed cue through a short gear cut. Opening the lens depends
+// on delivered acceleration and electric power, not a button press.
+function pullTarget(s){
+  const coast=.58*ramp((s.speed-20)/60);
+  const thrust=.44*ramp(((s.ax??0)-.55)/10)*unit(s.throttle??0);
+  const pass=s.ersMode==='overtake'?.34*unit((s.ersPower??0)/120000):0;
+  const corner=1-.88*ramp((Math.abs(s.speed*(s.yawRate??0))-4)/22);
+  return unit(coast+thrust+pass)*ramp((s.speed-4)/23)*corner*
+    (1-ramp((s.brake??0)/.60))*(1-ramp((Math.abs(s.sideslip??0)-.05)/.15));
+}
+
+function followPull(value,s,dt){
+  if(s.shiftRemaining>0&&s.throttle>.35&&s.brake<.02)return value;
+  const target=pullTarget(s);
+  const rate=target>value?5.8:s.brake>.1?5:3.4;
+  return value+(target-value)*(1-Math.exp(-rate*dt));
+}
+
+// Only the external chase view travels. Inside the car the eye position
+// and the focal length remain fixed relative to the cockpit.
+export function chaseFraming(rig,motion,service=false){
+  const scale=service||motion==='off'?0:motion==='strong'?1.45:1;
+  const pull=rig.pull*scale;
+  return {back:.25*pull,fov:4*pull};
+}
+
 // Two cascaded poles at physics frequency. Use one axis both to place the
 // camera and to aim it. A yaw-rate change must never pan across the car.
 export class ChaseRig {
@@ -9,6 +37,7 @@ export class ChaseRig {
     this.cross=p.cross||0;
     this.pitch=Math.atan(p.slope*Math.cos(s.heading-p.heading)+(p.cross||0)*Math.sin(s.heading-p.heading));
     this.speed=unit(s.speed/86);
+    this.pull=pullTarget(s);
   }
   step(s,p) {
     const filter=1-Math.exp(-30*DT);
@@ -21,6 +50,7 @@ export class ChaseRig {
     this.cross+=(bank-this.cross)*(1-Math.exp(-6.5*DT));
     this.pitch+=(Math.atan(p.slope*Math.cos(s.heading-p.heading)+(p.cross||0)*Math.sin(s.heading-p.heading))-this.pitch)*(1-Math.exp(-13*DT));
     this.speed+=(unit(s.speed/86)-this.speed)*(1-Math.exp(-4*DT));
+    this.pull=followPull(this.pull,s,DT);
   }
 }
 
@@ -48,21 +78,21 @@ export function displayPose(session,remainder=0) {
     yaw:rig.yaw+angle(rig.target-rig.yaw)*decay(30),
     pitch:rig.pitch+(slope-rig.pitch)*decay(13),
     cross:rig.cross+(bank-rig.cross)*decay(6.5),
-    speed:rig.speed+(unit(s.speed/86)-rig.speed)*decay(4)
+    speed:rig.speed+(unit(s.speed/86)-rig.speed)*decay(4),
+    pull:followPull(rig.pull,s,dt)
   };
   return {state:{...s,x,y,heading},pose:path,rig:camera,dt};
 }
 
 // Exposure is a fraction of the distance to the vanishing point. It is
 // independent of frame time, so a late frame cannot create a long smear.
-const ramp=value=>{const x=unit(value);return x*x*(3-2*x);};
-export function motionExposure(s,mode,service=false){
+export function motionExposure(s,mode,service=false,pull=0){
   if(mode==='off'||service||!(s.speed>25))return 0;
   const speed=ramp((s.speed-25)/52);
   const braking=1-ramp(s.brake/.63);
   const turn=1-.86*ramp((Math.abs(s.speed*s.yawRate)-5)/21);
   const forward=1-ramp((Math.abs(s.sideslip)-.05)/.18);
-  return speed*braking*turn*forward*(mode==='strong'?.095:.061);
+  return speed*braking*turn*forward*(1+.26*unit(pull))*(mode==='strong'?.095:.061);
 }
 
 // Cap the backing store, not a percentage of the last frame rate. In

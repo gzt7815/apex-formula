@@ -13,7 +13,7 @@ import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
 import { createPlanView } from './plan-view.js';
-import { displayPose, renderScale } from '../src/chase.js';
+import { chaseFraming, displayPose, renderScale } from '../src/chase.js';
 import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
 import { speedBlur } from './motion.js';
 import { clamp, CAR } from '../src/spec.js';
@@ -273,15 +273,16 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
   renderer.domElement.setAttribute('aria-label',vehicle.name+' · '+track.name);
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
-  const {sky,updateWalls,sunlight}=buildScenery(scene,track,route);
+  const {sky,updateWalls,sunlight,brakeBoards}=buildScenery(scene,track,route);
   // Survey batches live in world coordinates. Wall deflection edits their
   // vertices, not their transforms. Avoid re-composing the whole circuit
   // for every frame and again for the mirrors. The sky follows the camera.
   scene.updateMatrixWorld(true);
   scene.matrixAutoUpdate=false;
   for(const part of scene.children)if(part!==sky)part.traverse(node=>{node.matrixAutoUpdate=false;});
-  const blur=speedBlur(renderer,scene,motion);
-  container.dataset.motion=blur?motion:'off';
+  const blur=speedBlur(renderer,scene,motion,brakeBoards);
+  const activeMotion=blur?motion:'off';
+  container.dataset.motion=activeMotion;
   const pose=mountCar(scene,vehicle,raceLight(track.id));
   const spray=mountSpray(scene);
   const service=track.pitLane?pitEquipment(scene,track,container):null;
@@ -356,7 +357,8 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
       // full-lock hairpins and the extra vertical crop on narrow screens.
       const fit=clamp((1.32-camera.aspect)*1.2,0,1);
       const confined=clamp(depth/4,0,1);
-      const reach=onboard?-.24:close?5.20+.15*zoom+1.93*fit:(high?10.9:8.28)+zoom*.16+1.7*narrow;
+      const pull=chaseFraming(rig,mode===0?activeMotion:'off',!!session.guided);
+      const reach=(onboard?-.24:close?5.20+.15*zoom+1.93*fit:(high?10.9:8.28)+zoom*.16+1.7*narrow)+pull.back;
       const heightAbove=onboard?1.16:close?1.56+.57*fit:(high?4.14:2.68)+narrow*.36;
       const baseReach=reach+(Math.min(reach,5.65)-reach)*confined;
       const baseUp=heightAbove+(Math.min(heightAbove,2.06)-heightAbove)*confined;
@@ -378,7 +380,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
         camera.lookAt(s.x,aim+(p.z+.50-aim)*w,-s.y);
       }
       camera.rotateZ(-rig.cross*(onboard?.88:high?.2:.46));
-      camera.fov=(onboard?68:high?54:close?49.8+fit*6:47)+2.3*zoom+9*narrow;
+      camera.fov=(onboard?68:high?54:close?49.8+fit*6:47)+2.3*zoom+9*narrow+pull.fov;
       camera.fov+=shot*(Math.max(44,Math.atan(4.89/(8*camera.aspect))*360/Math.PI)-camera.fov);
     }
     // Roll the camera with the handset so the world turns the other way

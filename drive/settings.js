@@ -142,7 +142,7 @@ export function preferences(input,profile,onChange) {
   };
   fields.push(()=>{$('quality-note').textContent=hints[profile.quality];});
   add('graphics-settings','camera-pref','camera','默认视角',[0,1,2,3],labels(cameraNames),'驾驶时可切换，轻量模式仅支持俯视');
-  add('graphics-settings','motion-pref','motion','动态模糊',Object.keys(motionNames),labels(motionNames),'高速时只模糊两侧近景，刹车转弯时减弱');
+  add('graphics-settings','motion-pref','motion','动态模糊',Object.keys(motionNames),labels(motionNames),'高速时模糊两侧近景，追尾镜头随加速拉开，入弯减弱');
   add('graphics-settings','chase-pref','chase','追尾距离',['close','wide'],labels({close:'近景',wide:'远景'}),'仅影响追尾视角，远景保留原来的距离');
   add('graphics-settings','hud-pref','instruments','赛道信息',['focus','full'],
     labels({focus:'精简',full:'完整'}),'精简只显示圈数、计时与当前动作。完整保留分段、最佳圈、投影引线和讲解');

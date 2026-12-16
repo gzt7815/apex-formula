@@ -23,7 +23,10 @@ const fragmentShader=`
   varying vec2 vUv, vRay;
   varying float vEdge;
   void main(){
-    float edge=smoothstep(.015,.98,vEdge);
+    // Open the near road slightly earlier than the distant fence. Keep
+    // contrast on the horizon where the driver is looking for the turn.
+    float ground=smoothstep(.02,.48,-vRay.y);
+    float edge=smoothstep(.015,.98-.19*ground,vEdge);
     vec2 travel=vRay*edge*exposure;
     // Symmetric taps keep the lane boundaries centred. Stable sub-pixel
     // offsets break up the repeated images of thin posts and fence wires.
@@ -40,20 +43,23 @@ const fragmentShader=`
 // Dynamic objects draw into the normal depth buffer and leave a stencil
 // mark on their visible samples. This also protects rivals in side-by-side
 // racing, wheel LCD, live mirrors, guidance arrows and the pit crew.
+function keepSharp(material){
+  material.stencilWrite=true;
+  material.stencilRef=1;
+  material.stencilZPass=T.ReplaceStencilOp;
+}
+
 function protect(root){
   root.traverse(node=>{
     if(!node.material)return;
     const materials=Array.isArray(node.material)?node.material:[node.material];
-    for(const material of materials){
-      material.stencilWrite=true;
-      material.stencilRef=1;
-      material.stencilZPass=T.ReplaceStencilOp;
-    }
+    for(const material of materials)keepSharp(material);
   });
 }
 
-export function speedBlur(renderer,world,mode){
+export function speedBlur(renderer,world,mode,brakeBoards){
   if(mode==='off'||!renderer.getContext().getContextAttributes()?.stencil)return null;
+  for(const sign of brakeBoards)keepSharp(sign);
   // Everything already in the scene is static scenery. New children are
   // vehicles, lights, service equipment and race information.
   const sceneryCount=world.children.length;
@@ -96,7 +102,7 @@ export function speedBlur(renderer,world,mode){
     }
   }
   function draw(camera,s,rig,service){
-    const amount=motionExposure(s,mode,service);
+    const amount=motionExposure(s,mode,service,rig.pull);
     const width=renderer.domElement.width;
     if(!(amount*width>1))return;
     const direction=s.heading+s.sideslip;
