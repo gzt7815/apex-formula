@@ -336,9 +336,10 @@ export function lobby(input,start) {
   };
   event();
   show(requested||params.has('academy')?'school':params.has('race')?'race':params.has('rank')?'rank':'drive');
-  if(params.get('settings')==='display'){
-    show('settings');document.querySelector('[data-pref="display"]').click();
-    $('graphics-check').focus();
+  const section=params.get('settings');
+  if(section==='display'||section==='controls'&&!input.touch){
+    show('settings');document.querySelector('[data-pref="'+section+'"]').click();
+    $(section==='display'?'graphics-check':'rumble').focus();
     const url=new URL(location.href);url.searchParams.delete('settings');
     history.replaceState(null,'',url);
   }

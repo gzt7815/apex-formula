@@ -28,6 +28,19 @@ test('驾驶偏好 · 局部损坏的存档独立回退，不能覆盖整套设�
   assert.deepEqual(readProfile({}),driverProfile());
 });
 
+test('驾驶偏好 · 新存档采用自适应，保留现有的固定画质与震动开关',()=>{
+  const store={getItem(){return this.value;},setItem(_,v){this.value=v;}};
+  assert.equal(readProfile(store).quality,'auto');
+  for(const quality of ['native','fine','fast','auto']){
+    store.value=JSON.stringify({quality,vibration:0});
+    const profile=readProfile(store);
+    assert.equal(profile.quality,quality);
+    assert.equal(profile.vibration,0);
+    saveProfile(profile,store);
+    assert.deepEqual(readProfile(store),profile);
+  }
+});
+
 test('驾驶偏好 · 只升级旧默认摇杆组合，手动选回原手感后可保存',()=>{
   const store={getItem(){return this.value;},setItem(_,v){this.value=v;}};
   for(const [deadzone,steeringCurve] of [[.05,1.4],[.12,1.4],[.05,1.25],[.16,1.85]]){

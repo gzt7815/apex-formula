@@ -131,6 +131,7 @@ body[data-controller=pad] :is(#home,#menu,#academy-result,#academy-demo) :is(but
 #menu h1{font-style:normal;font-weight:800;letter-spacing:-.03em;margin:0}
 #menu p{margin:0;font:500 13px/1.55 system-ui;color:#b6c9dc;overflow-wrap:anywhere}
 #menu #pause-profile{font-size:12px;color:#96abbf;margin-top:7px}
+#menu #pause-graphics{font:600 12px/1.4 system-ui;font-variant-numeric:tabular-nums;color:#a8c2cf}
 #menu button{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:43px;font-size:14px}
 #menu .ignite{min-height:51px;font-size:17px}
 #menu button:disabled{opacity:.55}

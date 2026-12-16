@@ -4,7 +4,7 @@ import { devices } from './input.js';
 import { tiltControl } from './tilt.js';
 import { liveController } from './controller.js';
 import { lobby, mapPath, cycle } from './home.js';
-import { setDriver,guides,cameraNames } from '../src/preferences.js';
+import { setDriver,guides,cameraNames,qualityNames } from '../src/preferences.js';
 import { levels } from '../src/garage.js';
 import { tyreName } from '../src/setup.js';
 import { CAR } from '../src/spec.js';
@@ -50,7 +50,7 @@ function instruments(session,input) {
   const lamps=Array.from({length:16},()=>$('rev').appendChild(document.createElement('i')));
   const sectors=document.querySelectorAll('.sectors i');
 
-  let notice='',until=0,lap=1,saved=null;
+  let notice='',until=0,lap=1,saved=null,mapped=-Infinity;
   const coach=mountLessonUI(session,input,lesson=>{
     if(session.challenge||session.race||session.ranked)return;
 
@@ -120,7 +120,13 @@ function instruments(session,input) {
     sectors.forEach((el,i)=>el.classList.toggle('on',i<sector));
     write('section','S'+sector);
     write('meters',(p.d/1000).toFixed(2)+' / '+(track.length/1000).toFixed(2)+' KM');
-    $('progress').setAttribute('stroke-dasharray',p.d+' '+track.length);
+    // The map path spans the entire circuit. Refresh its stroke at 15 Hz,
+    // independently of the live driver marker, instruments and turn cues.
+    const mapDue=elapsed<mapped||elapsed-mapped>=1/15;
+    if(mapDue){
+      $('progress').setAttribute('stroke-dasharray',p.d+' '+track.length);
+      mapped=elapsed;
+    }
     $('dot').setAttribute('cx',s.x);
     $('dot').setAttribute('cy',-s.y);
     write('gear',s.gear);write('speed',Math.round(3.6*s.speed));
@@ -186,7 +192,7 @@ function instruments(session,input) {
     const turned=hud.dataset.camera==='cockpit'&&Math.abs(s.steerAngle)*5.3>(lock ? .57 : .82);
     if(turned!==lock)hud.toggleAttribute('data-lock',turned);
     write('details',session.vehicle.name+(session.vehicle.custom?' · 自定义调校':'')+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+tyreName[s.compound]+' · '+s.fuel.toFixed(1)+' kg');
-    updateRace?.();
+    updateRace?.(mapDue);
   }
   return {update,message};
 }
@@ -268,10 +274,9 @@ async function start(input,config){
   }
   const road=$('road');
   await stage('scene','正在布置赛道');
-  let view=createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line);
+  let view=createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality);
   road.dataset.response=profile.response;
   if(road.dataset.renderer==='plan') labelPlanView();
-  else if(profile.quality!=='native')view.setQuality(profile.quality);
   function labelPlanView(){
     $('track').textContent=session.track.name+' · 轻量';
 
@@ -320,6 +325,7 @@ async function start(input,config){
     session.state.downQueue.length=0;
     for(const el of document.querySelectorAll('.held')) el.classList.remove('held');
     driver.stopFeedback();clock.reset();
+    view.suspend?.();
     audio.mix(session.state,false);
     previous=lastSample=0;
   }
@@ -331,6 +337,11 @@ async function start(input,config){
     if(on && sample) advance();
     clear();paused=on;panel.live(true);
     $('menu').hidden=!on;
+    if(on){
+      const info=view.frameInfo?.();
+      write('pause-graphics',info?qualityNames[profile.quality]+'　'+info.width+' × '+info.height+
+        (info.fps?'　最近 '+info.fps.toFixed(1)+' FPS':''):'轻量俯视');
+    }
     $('review-open').hidden=!!session.training||!session.lastData&&session.lapData.path<2;
     if(!on) {
       contextNotice.hidden=true;
@@ -796,7 +807,8 @@ async function start(input,config){
     }
     if(session.training?.result){updateTraining();return;}
     if(session.started) {
-      driver.feedback(session.state,profile.vibration,now);
+      if(usePad)driver.feedback(session.state,profile.vibration,now);
+      else if(driver.visual)driver.stopFeedback();
       audio.mix(session.state,sound);
     }
   }
@@ -836,6 +848,8 @@ async function start(input,config){
     if(!view.lost?.() && (dirty || (!trainingReport && !paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready()))) {
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
+      if(dirty)view.suspend?.();
+      else if(!document.hidden&&session.started)view.complete?.(now);
       view.draw(session,mode,dt,dirty,session.rivals,clock.remainder,academyDemo?0:tilt.wheel.roll);
       dirty=gridRedraw=false;
       hud.update();updateTraining();lastHud=performance.now();

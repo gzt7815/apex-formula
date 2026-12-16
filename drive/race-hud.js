@@ -67,7 +67,7 @@ export function raceHUD(session,input) {
     $('dot').before(dot);
     return dot;
   });
-  function update(){
+  function update(mapDue=true){
     const r=session.paddock,p=r.player,stop=p.pit,rank=p.order;
     const grid=r.phase==='grid',lights=r.phase==='lights',start=grid||lights;
     const pad=input.active,touch=input.touch;
@@ -90,9 +90,12 @@ export function raceHUD(session,input) {
     }
     let l=false,h=false;
     r.cars.forEach((c,i)=>{
-      const dot=dots[i];
-      dot.setAttribute('cx',c.x);dot.setAttribute('cy',-c.y);
-      dot.setAttribute('visibility',c.hidden?'hidden':'visible');
+      if(mapDue){
+        const dot=dots[i];
+        dot.setAttribute('cx',c.x);dot.setAttribute('cy',-c.y);
+        const visibility=c.hidden?'hidden':'visible';
+        if(dot.getAttribute('visibility')!==visibility)dot.setAttribute('visibility',visibility);
+      }
       if(c.hidden||c.pit||stop||start)return;
       const gap=station(c.distance-p.distance,r.length);
       if(gap< -7.8||gap>3.7||Math.abs(c.offset-p.offset)>5.3)return;

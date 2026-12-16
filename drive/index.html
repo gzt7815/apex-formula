@@ -211,6 +211,10 @@
           <div data-pref-page="controls" hidden>
             <h3>键盘与手柄</h3>
             <div id="pad-settings" class="fields"></div>
+            <div class="rumble-check">
+              <button id="rumble-test" type="button" aria-describedby="rumble-state" disabled>测试震动</button>
+              <span id="rumble-state" role="status"></span>
+            </div>
             <section id="pad-monitor" aria-label="左摇杆响应预览">
               <div class="stick-head"><span id="stick-status"></span><button type="button" id="stick-default">恢复摇杆推荐值</button></div>
               <div class="stick-read"><span>摇杆推量</span><i class="stick-scale"><i id="stick-zone"></i><i id="stick-raw"></i></i><b id="stick-input"></b></div>
@@ -223,8 +227,9 @@
           <div data-pref-page="display" hidden>
             <h3>画面与声音</h3>
             <div id="graphics-settings" class="fields"></div>
-            <button id="graphics-check">性能检测 <span>约 1 分钟　↗</span></button>
-            <p class="pref-note">在斯帕用追尾和座舱视角对比三档画质。结果只在本页显示，不改驾驶设置。</p>
+            <p id="quality-note" class="pref-note" role="status"></p>
+            <button id="graphics-check">性能检测 <span>约 1 分 20 秒　↗</span></button>
+            <p class="pref-note">在斯帕用追尾和座舱视角对比四档画质。结果只在本页显示，不会自动更改设置。</p>
             <p class="pref-note">地图数据 <a class="map-credit" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap 贡献者</a> · <a class="map-credit" target="_blank" rel="noopener noreferrer" href="https://github.com/gzt7815/apex-formula/blob/main/PLACES-LICENSE.md">ODbL 1.0 与数据说明</a>　地形 <a class="map-credit" target="_blank" rel="noopener noreferrer" href="https://github.com/gzt7815/apex-formula/blob/main/TERRAIN-LICENSE.md">Mapzen 与数据提供方</a></p>
           </div>
         </div>
@@ -444,6 +449,7 @@
       </div>
       <div class="options"><button id="restart">重新起跑</button><button id="backHome">返回主页</button></div>
       <p id="pause-profile"></p>
+      <p id="pause-graphics"></p>
     </section>
   </div>
 </div>

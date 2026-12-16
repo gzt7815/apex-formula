@@ -1,3 +1,5 @@
+import {adaptiveSteps,initialStep} from './chase.js';
+
 // The browser may deliver animation ticks even while a previous image is
 // still on the GPU. Only call complete for a frame which cleared its fence.
 export class FrameTimes {
@@ -19,6 +21,61 @@ export class FrameTimes {
   }
 }
 
+// Use completed images, never input ticks or queued renders. Give the
+// camera and the new drawing buffer time to settle after a transition.
+export class AdaptiveResolution {
+  step=initialStep;
+  fps=0;
+  #last=null;
+  #start=0;
+  #count=0;
+  #late=0;
+  #stable=0;
+  #nextRaise=0;
+  #raisedAt=-Infinity;
+
+  suspend(){
+    this.#last=null;
+    this.#stable=0;
+  }
+
+  complete(now,adaptive=true){
+    if(!Number.isFinite(now)||this.#last!==null&&now<=this.#last)return false;
+    if(this.#last===null||now-this.#last>1000){
+      this.#last=now;
+      this.#start=now+700;
+      this.#count=this.#late=this.#stable=0;
+      this.fps=0;
+      return false;
+    }
+    const previous=this.#last,dt=now-previous;
+    this.#last=now;
+    if(previous<this.#start){if(now>=this.#start)this.#start=now;return false;}
+    this.#count++;
+    if(dt>23)this.#late++;
+    const ms=now-this.#start;
+    if(ms<1250)return false;
+    this.fps=1000*this.#count/ms;
+    // A single hitch (e.g. compiling a shader) should not blur the track.
+    const slow=this.#late>=3&&(this.fps<53||this.#late>this.#count*.10);
+    this.#stable=this.fps>=58.5&&this.#late<=1?this.#stable+ms:0;
+    this.#start=now;
+    this.#count=this.#late=0;
+    if(!adaptive)return false;
+    if(slow&&this.step>0){
+      this.step=Math.max(0,this.step-(this.fps<37?2:1));
+      // If the last increase immediately overloaded the GPU, avoid hunting.
+      this.#nextRaise=now+(now-this.#raisedAt<5500?30000:9000);
+    }else if(this.#stable>=6000&&now>=this.#nextRaise&&this.step<adaptiveSteps.length-1){
+      this.step++;
+      this.#raisedAt=now;
+    }else return false;
+    this.#stable=0;
+    this.#start=now+500;
+    return true;
+  }
+}
+
 // Windows occlusion and background throttling can pace RAF at one tick per
 // second. Too few samples give no evidence about a sustainable graphics mode.
 export const insufficient=r=>r.ms<5000||r.n<20;
@@ -26,7 +83,7 @@ export const insufficient=r=>r.ms<5000||r.n<20;
 // Compare the slower of both cameras. Within a target band, avoid trading
 // more than 12% of usable throughput for extra pixels. Cap this at 60 Hz.
 export function recommendQuality(results){
-  const pairs=['fine','native','fast'].map(quality=>({quality,
+  const pairs=['fine','native','auto','fast'].map(quality=>({quality,
     views:[0,2].map(camera=>results.find(r=>r.quality===quality&&r.camera===camera))}));
   for(const target of [60,45,30]){
     const fitting=pairs.filter(p=>p.views.every(r=>r&&!insufficient(r)&&

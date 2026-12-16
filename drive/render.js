@@ -14,6 +14,7 @@ import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
 import { createPlanView } from './plan-view.js';
 import { displayPose, renderScale } from '../src/chase.js';
+import { AdaptiveResolution } from '../src/frame-times.js';
 import { clamp, CAR } from '../src/spec.js';
 import { mountRivals } from '../model/opponents.js';
 
@@ -259,7 +260,7 @@ export function mountCar(scene,vehicle,lighting='day') {
   return place;
 }
 
-export function createView(container,track,onLost,vehicle,chase='close',route) {
+export function createView(container,track,onLost,vehicle,chase='close',route,quality='native') {
   const canvas=document.createElement('canvas');
   const attributes={antialias:true,powerPreference:'high-performance'};
   let context;
@@ -271,7 +272,14 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
   renderer.domElement.setAttribute('aria-label',vehicle.name+' · '+track.name);
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
-  const {sky,updateWalls,sunlight}=buildScenery(scene,track,route),pose=mountCar(scene,vehicle,raceLight(track.id));
+  const {sky,updateWalls,sunlight}=buildScenery(scene,track,route);
+  // Survey batches live in world coordinates. Wall deflection edits their
+  // vertices, not their transforms. Avoid re-composing the whole circuit
+  // for every frame and again for the mirrors. The sky follows the camera.
+  scene.updateMatrixWorld(true);
+  scene.matrixAutoUpdate=false;
+  for(const part of scene.children)if(part!==sky)part.traverse(node=>{node.matrixAutoUpdate=false;});
+  const pose=mountCar(scene,vehicle,raceLight(track.id));
   const spray=mountSpray(scene);
   const service=track.pitLane?pitEquipment(scene,track,container):null;
   const line=mountLine(scene),boards=mountBoards(scene);
@@ -297,12 +305,23 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     rim.position.set(-4,3,-6);scene.add(rim);
   }
   let traffic;
-  let quality='native';
-  function resize(width=innerWidth,height=innerHeight){
-    camera.aspect=width/height;
-    const density=renderScale(width,height,devicePixelRatio,quality);
+  let resolution,width,height,density;
+  function setBuffer(){
+    const next=renderScale(width,height,devicePixelRatio,quality,resolution.step);
+    if(next===density)return;
+    density=next;
     renderer.setDrawingBufferSize(width,height,density);
+  }
+  function resize(w=innerWidth,h=innerHeight){
+    width=Math.max(1,w);height=Math.max(1,h);
+    camera.aspect=width/height;
+    resolution=new AdaptiveResolution();
+    density=null;
+    setBuffer();
     container.dataset.quality=quality;
+  }
+  function complete(now){
+    if(resolution.complete(now,quality==='auto'))setBuffer();
   }
   resize();
   function draw(session,mode,_dt,_snap,rivals=session.rivals,remainder=0,handRoll=0) {
@@ -382,7 +401,9 @@ export function createView(container,track,onLost,vehicle,chase='close',route) {
     onLost();
     renderer.dispose();
   },{once:true});
-  return {draw,resize,ready,lost:()=>gl.isContextLost(),
+  return {draw,resize,ready,complete,lost:()=>gl.isContextLost(),
+    suspend:()=>resolution.suspend(),
+    frameInfo:()=>({width:canvas.width,height:canvas.height,fps:resolution.fps}),
     setQuality(value,width,height){quality=value;resize(width,height);},
     // Only queried on explicit request, never during a normal drive.
     graphicsInfo(){

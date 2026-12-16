@@ -8,9 +8,11 @@ try {
   const errors=[];
   page.on('pageerror',e=>{console.error(e);errors.push(e.message);});
   page.on('console',m=>{if(m.type()==='error'){console.error(m.text());errors.push(m.text());}});
-  await openSite(page);
+  await openSite(page,'&mute=1');
   await page.click('#settings-open');
   await page.click('[data-pref=display]');
+  assert.equal(await page.textContent('#quality b'),'自适应');
+  await page.click('#quality');
   await page.click('#quality');
   const before=await page.evaluate(()=>({...localStorage}));
   await page.click('#graphics-check');
@@ -24,12 +26,14 @@ try {
   const passes=await page.locator('#measure td[data-pass]').evaluateAll(cells=>
     cells.map(el=>[el.dataset.pass,el.title]));
   console.log('GRAPHICS measured on the CI renderer',passes);
-  assert.deepEqual(passes.map(p=>p[0]),['fast-chase','fast-cockpit','native-chase',
+  assert.deepEqual(passes.map(p=>p[0]),['auto-chase','auto-cockpit','fast-chase','fast-cockpit','native-chase',
     'native-cockpit','fine-chase','fine-cockpit']);
   assert.ok(passes.every(([,desc])=>/[1-9]\d* 个三角形/.test(desc)));
   const rows=await page.locator('#measure tbody tr').allInnerTexts();
-  assert.equal(rows.length,3);
-  assert.match(rows[1],/650 × 400/);
+  assert.equal(rows.length,4);
+  assert.match(rows[0],/动态分辨率/);
+  assert.equal((rows[0].match(/末帧 \d+ × \d+/g)||[]).length,2);
+  assert.match(rows[2],/650 × 400/);
   for (const row of rows) {
     assert.equal((row.match(/FPS/g)||[]).length,2);
     assert.doesNotMatch(row,/NaN|Infinity/);
@@ -42,5 +46,5 @@ try {
   assert.equal(await page.locator('#quality b').textContent(),'超采样');
   assert.deepEqual(await page.evaluate(()=>({...localStorage})),before);
   assert.deepEqual(errors,[]);
-  console.log('GRAPHICS live 6-pass Spa replay, completed-frame table, no automatic changes, return to display preferences');
+  console.log('GRAPHICS live 8-pass Spa replay, completed-frame table, no automatic changes, return to display preferences');
 } finally {await browser.close();}

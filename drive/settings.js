@@ -17,6 +17,33 @@ export function preferences(input,profile,onChange) {
   let previousMusic=profile.music==='off'?'soft':profile.music;
   let tab='driving';
   const tester=inputTester();
+  const rumble=input.driver.rumble;
+  const test=$('rumble-test'),report=$('rumble-state');
+  const messages={
+    disconnected:'连接手柄后，在游戏里按一下手柄按键。',
+    layout:'未识别手柄布局，请切换到 XInput 模式后重连。',
+    off:'震动已关闭。调高震动强度后可测试。',
+    unsupported:'已识别按键，浏览器未提供震动。可尝试用 USB 连接并切换到 XInput。',
+    ready:'按当前强度短震一次。驾驶时可感受加速、换挡、刹车和路肩。',
+    testing:'正在发送震动信号…',
+    complete:'浏览器已完成指令。若手柄没震，请检查手柄震动开关或用 USB 重连。',
+    sent:'已发送指令，浏览器未确认结果。',
+    interrupted:'震动被中断，请回到游戏后重试。',
+    failed:'浏览器拒绝了震动指令。请重连手柄或换用 Chrome / Edge 后重试。',
+    timeout:'未收到浏览器回应。请保持窗口在前台，重连后再试。'
+  };
+  function showRumble(){
+    const state=!profile.vibration?'off':input.driver.unsupported?'layout':rumble.status;
+    if(state===report.dataset.state)return;
+    report.dataset.state=state;
+    report.textContent=messages[state];
+    test.disabled=['disconnected','layout','unsupported','off'].includes(state);
+    test.textContent=state==='testing'?'测试中…':'测试震动';
+  }
+  test.onclick=()=>{rumble.test(profile.vibration);showRumble();};
+  const stopTest=()=>{if(report.dataset.state==='testing')input.driver.stopFeedback();};
+  addEventListener('blur',stopTest);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTest();});
   function add(parent,id,key,name,values,text,detail='') {
     const b=document.createElement('button');
     b.id=id;
@@ -71,7 +98,7 @@ export function preferences(input,profile,onChange) {
     update();onChange();
   }
   function switchTab(page) {
-    if(tab!==page)tester.close();
+    if(tab!==page){tester.close();stopTest();}
     tab=page;
     for(const el of document.querySelectorAll('[data-pref]'))el.setAttribute('aria-pressed',el.dataset.pref===page);
     for(const p of document.querySelectorAll('[data-pref-page]'))p.hidden=p.dataset.prefPage!==page;
@@ -104,8 +131,16 @@ export function preferences(input,profile,onChange) {
     $('pad-center').focus({preventScroll:true});
   };
   add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent);
+  $('rumble').addEventListener('click',()=>{stopTest();showRumble();});
   add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'示范时按 H 或十字键 ↑ 切换');
-  add('graphics-settings','quality','quality','画面采样',Object.keys(qualityNames),labels(qualityNames));
+  add('graphics-settings','quality','quality','画质',['auto','fast','fine','native'],labels(qualityNames));
+  const hints={
+    auto:'以 60 FPS 为目标，按负载调整三维画面。仪表保持清晰，暂停可查看近期帧率。',
+    native:'按屏幕像素绘制。高分屏如果掉帧，点击「画质」切换到自适应。',
+    fine:'以较高分辨率绘制，边缘更细腻，显卡负担较重。',
+    fast:'固定降低三维画面的分辨率，优先减轻显卡负担。'
+  };
+  fields.push(()=>{$('quality-note').textContent=hints[profile.quality];});
   add('graphics-settings','camera-pref','camera','默认视角',[0,1,2,3],labels(cameraNames),'驾驶时可切换，轻量模式仅支持俯视');
   add('graphics-settings','chase-pref','chase','追尾距离',['close','wide'],labels({close:'近景',wide:'远景'}),'仅影响追尾视角，远景保留原来的距离');
   add('graphics-settings','hud-pref','instruments','赛道信息',['focus','full'],
@@ -145,6 +180,7 @@ export function preferences(input,profile,onChange) {
   }
   function monitor(p){
     if(tab!=='controls')return;
+    showRumble();
     tester.update(input);
     const v=input.driver.visual;
     const raw=v?v.x:.25,output=v?-p.steer:stickOutput(raw,profile);
@@ -162,5 +198,5 @@ export function preferences(input,profile,onChange) {
   $('settings-state').textContent='适用于所有赛道和课程';
   tiltFields($('home-tilt'),profile,showSaved);
   update();switchTab('driving');keys();
-  return {keys,monitor,leave:()=>tester.close()};
+  return {keys,monitor,leave:()=>{tester.close();stopTest();}};
 }

@@ -47,7 +47,9 @@ try {
   await page.click('#chase-pref');
   assert.equal(await page.textContent('#chase-pref b'),'远景');
   await page.click('#chase-pref');
-  for(const text of ['超采样','流畅','原生']){
+  assert.equal(await page.textContent('#quality b'),'自适应');
+  assert.match(await page.textContent('#quality-note'),/60 FPS/);
+  for(const text of ['流畅','超采样','原生']){
     await page.click('#quality');
     assert.equal(await page.textContent('#quality b'),text);
   }
@@ -116,6 +118,7 @@ try {
   await page.click('#controls-open');
   assert.equal(await page.textContent('#time'),paused);
   assert.equal(await page.locator('#road').getAttribute('data-quality'),'native');
+  assert.match(await page.textContent('#pause-graphics'),/原生.*×/);
   await page.click('#resume');
   await page.keyboard.press('c');
   await page.keyboard.down('s');

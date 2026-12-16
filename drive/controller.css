@@ -46,6 +46,11 @@
 #stick-raw{z-index:1;top:-3px;bottom:-3px;width:3px;transform:translateX(-50%);background:#fff;border-radius:2px}
 #stick-filtered{background:#6af2d1;box-shadow:0 0 6px #42f1b93b}
 #stick-hint{margin:0;color:#bacbd8;line-height:1.55}
+.rumble-check{display:flex;align-items:center;gap:12px;color:#c6d5e0;font:550 12px/1.55 system-ui;min-width:0}
+#home #rumble-test{flex:none;min-height:39px;padding:7px 13px;font-size:13px;color:#ffad73;background:#ff813312;border-color:#ff813396}
+#home #rumble-test:disabled{color:#8da2b5;border-color:#9bb1cd35;background:transparent;cursor:default}
+#rumble-state[data-state=complete]{color:#80ebcc}
+#rumble-state:is([data-state=failed],[data-state=unsupported],[data-state=timeout]){color:#ffbb89}
 @media(max-width:510px){
  #home #stick-default{min-height:41px}
  .stick-read{gap:7px}

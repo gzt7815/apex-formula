@@ -9,10 +9,19 @@ try{
     // Existing users may still have the retired "always" preference.
     if(!localStorage.getItem('apex.driver'))localStorage.setItem('apex.driver',JSON.stringify({pad:'on',deadzone:.05,steeringCurve:1.4}));
     let data={},polls=0;
+    window.signals=[];
+    const vibrationActuator={
+      playEffect:(effect,options)=>{
+        window.signals.push({effect,...options});
+        return window.denyMotor?Promise.reject(new Error('denied')):Promise.resolve('complete');
+      },
+      reset:()=>{window.signals.push({reset:true});}
+    };
     window.padSamples=()=>polls;
     window.pilot=v=>{data=v;};
     Object.defineProperty(navigator,'getGamepads',{value:()=>{polls++;return [{
       index:0,id:'GameSir (XInput)',connected:true,mapping:'standard',axes:data.axes??[0,0,0,0],
+      vibrationActuator:window.noMotor?undefined:vibrationActuator,
       buttons:Array.from({length:17},(_,i)=>({value:data[i]??0,pressed:(data[i]??0)>.5}))
     }];}});
   });
@@ -20,8 +29,27 @@ try{
     const before=await p.evaluate(v=>{window.pilot(v);return window.padSamples();},values);
     await p.waitForFunction(n=>window.padSamples()>=n+2,before);
   };
-  await openSite(p);
+  await openSite(p,'&mute=1');
   await p.click('#settings-open');await p.click('[data-pref=controls]');
+  const status=state=>p.waitForSelector('#rumble-state[data-state="'+state+'"]');
+  await status('ready');
+  assert.deepEqual(await p.evaluate(()=>window.signals),[]);
+  await p.click('#rumble-test');await status('complete');
+  const testSignal=await p.evaluate(()=>window.signals[0]);
+  assert.equal(testSignal.effect,'dual-rumble');
+  assert.equal(testSignal.strongMagnitude,.72);
+  assert.equal(testSignal.duration,440);
+  await p.evaluate(()=>{window.denyMotor=true;});
+  await p.click('#rumble-test');await status('failed');
+  await p.evaluate(()=>{window.denyMotor=false;window.noMotor=true;});
+  await status('unsupported');
+  assert.ok(await p.isDisabled('#rumble-test'));
+  await p.evaluate(()=>{window.noMotor=false;});
+  await p.click('#rumble');await p.click('#rumble');await status('off');
+  assert.ok(await p.isDisabled('#rumble-test'));
+  await p.click('#rumble');await p.click('#rumble');
+  await p.click('#rumble-test');await status('complete');
+  await p.evaluate(()=>{window.signals.length=0;});
   assert.equal(await p.textContent('#control-response b'),'顺滑');
   await p.click('#control-response');
   assert.equal(await p.textContent('#control-response b'),'直接');
@@ -80,6 +108,10 @@ try{
   try{await p.waitForFunction(()=>window.padGears.length===3,null,{polling:32,timeout:16000});}
   catch(e){console.error('Paddles',await p.evaluate(()=>[window.padGears,document.querySelector('#hud').innerText]));throw e;}
   const gears=await p.evaluate(()=>window.padGears);
+  const driveSignals=await p.evaluate(()=>window.signals.filter(item=>item.effect));
+  assert.ok(driveSignals.some(x=>x.weakMagnitude>.05&&x.duration<150));
+  assert.ok(driveSignals.every(x=>Math.max(x.weakMagnitude,x.strongMagnitude)<=.72));
+  console.log('RUMBLE XInput requests on throttle and shift, missing/denied motor, regain, test and off',driveSignals.length);
   console.log('CONTROL paddles',JSON.stringify(gears));
   assert.ok(gears.every(g=>!g.pad));
   assert.match(await p.textContent('#keyHelp'),/RT.*LT/);

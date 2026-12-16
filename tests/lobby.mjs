@@ -118,7 +118,7 @@ try {
     assert.equal(await page.textContent('#track'),name);
     assert.equal(await page.getAttribute('#hud','data-focus'),i===1?null:'');
     assert.match(await page.getAttribute('#road canvas','aria-label'),new RegExp(number));
-    assert.equal(await page.getAttribute('#road','data-quality'),['native','fine','fast'][i%3]);
+    assert.equal(await page.getAttribute('#road','data-quality'),['auto','fast','fine'][i%3]);
     assert.match(await page.textContent('#bindings'),/RT/);
     await press(5);
     await page.waitForFunction(()=>document.querySelector('#gear').textContent==='2');

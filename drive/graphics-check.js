@@ -4,7 +4,7 @@ import { createView } from './render.js';
 
 const $=id=>document.getElementById(id);
 const modeNames=['chase','roof','cockpit'];
-const trials=['fast','native','fine'].flatMap(quality=>[0,2].map(camera=>({quality,camera})));
+const trials=['auto','fast','native','fine'].flatMap(quality=>[0,2].map(camera=>({quality,camera})));
 const warm=1800,windowMs=8200;
 const pace={throttle:1};
 
@@ -59,7 +59,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     if(input.active)input.navigate(dialog,back,exit);
   };
   setInterval(poll,20);
-  const view=createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line);
+  const view=createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line,'auto');
   if(!view.graphicsInfo)return unavailable();
   if(full)road.querySelector('canvas').style.objectFit='contain';
   inCar.inert=true;
@@ -68,7 +68,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     const sparse=results.some(insufficient);
     const choice=sparse?null:recommendQuality(results);
     title.textContent=choice?'建议使用「'+qualityNames[choice.quality]+'」':'建议降低窗口分辨率';
-    info.textContent=choice?'两种视角都达到约 '+choice.target+' 帧的目标。':'两种视角未能同时稳定达到 30 帧。建议先用流畅档，缩小窗口后重测。';
+    info.textContent=choice?'两种视角都达到约 '+choice.target+' 帧的目标。':'两种视角未能同时稳定达到 30 帧。建议先用自适应，缩小窗口后重测。';
     if(sparse){
       title.textContent='有效帧数不足';
       info.textContent='窗口可能被遮挡或限频。请保持游戏在前台，重新检测。本次不推荐画质。';
@@ -86,9 +86,14 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
         td.append(sub);
         return td;
       };
-      cell(qualityNames[a.quality],a.width+' × '+a.height);
+      cell(qualityNames[a.quality],a.quality==='auto'?'动态分辨率':a.width+' × '+a.height);
       for(const item of [a,results[i+1]]){
         const td=cell(item.fps.toFixed(1)+' FPS',insufficient(item)?'样本不足':'P95 '+item.p95.toFixed(1)+' ms');
+        if(item.quality==='auto'){
+          const size=document.createElement('small');
+          size.textContent='末帧 '+item.width+' × '+item.height;
+          td.append(size);
+        }
         td.dataset.pass=item.pass;
         td.title=item.n+' 个帧间隔 · '+item.calls+' 次绘制 · '+item.triangles+' 个三角形（末帧主画面）';
       }
@@ -145,6 +150,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
       results.push({...trials[index],pass,...view.graphicsInfo(),...report.result()});
       index++;stage();return;
     }
+    if(submitted)view.complete(now);
     view.draw(session,trials[index].camera,drawTime?(now-drawTime)*.001:0,!drawTime,session.rivals,clock.remainder);
     $('loading').hidden=true;inCar.hidden=false;
     drawTime=now;submitted=true;
