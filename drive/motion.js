@@ -7,37 +7,43 @@ import { clamp } from '../src/spec.js';
 // once for both strips, then send the two rectangles in a single draw.
 const vertexShader=`
   uniform float cutoff;
+  uniform float turn;
   uniform vec2 focus;
-  varying vec2 vUv, vRay;
-  varying float vEdge;
+  varying vec2 vUv, vRay, vBand;
   void main(){
     gl_Position=vec4(position.xy,cutoff,1.);
     vUv=position.xy*.5+.5;
     vRay=vUv-focus;
-    vEdge=(abs(position.x)-.35)/.65;
+    // Each strip sits entirely to one side of the car. A left turn opens
+    // a wider clear area over the left apex without softening the right.
+    vBand=vec2((abs(position.x)-.35)/.65,max(0.,-sign(position.x)*turn));
   }`;
 
 const fragmentShader=`
   uniform sampler2D frame;
   uniform float exposure;
-  varying vec2 vUv, vRay;
-  varying float vEdge;
+  varying vec2 vUv, vRay, vBand;
   void main(){
-    // Open the near road slightly earlier than the distant fence. Keep
-    // contrast on the horizon where the driver is looking for the turn.
-    float ground=smoothstep(.02,.48,-vRay.y);
-    float edge=smoothstep(.015,.98-.19*ground,vEdge);
-    vec2 travel=vRay*edge*exposure;
+    // Strongest flow on the tarmac passing beside the wheels. Leave more
+    // of the approach in focus on the inside, tapering toward the ground.
+    float ground=smoothstep(.035,.52,-vRay.y);
+    float inside=vBand.y*(1.-.73*ground);
+    float edge=smoothstep(.02+.23*inside,.93-.27*ground,vBand.x);
+    float sweep=.86+.44*ground-.34*smoothstep(.06,.40,vRay.y);
+    vec2 travel=vRay*(edge*sweep*(1.-.78*inside)*exposure);
     // Symmetric taps keep the lane boundaries centred. Stable sub-pixel
     // offsets break up the repeated images of thin posts and fence wires.
     float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
     vec3 original=texture2D(frame,vUv).rgb;
+    // Taper both ends of the shutter to keep a crisp core on fine paint
+    // lines, using the same eight neighbouring samples at every quality.
     vec3 streak=vec3(0.);
     for(int i=0;i<4;i++){
-      vec2 offset=travel*((float(i)+.5+.72*jitter)*.125);
-      streak+=texture2D(frame,vUv-offset).rgb+texture2D(frame,vUv+offset).rgb;
+      vec2 offset=travel*((float(i)+.5+.88*jitter)*.125);
+      float weight=.155-.02*float(i);
+      streak+=weight*(texture2D(frame,vUv-offset).rgb+texture2D(frame,vUv+offset).rgb);
     }
-    gl_FragColor=vec4(mix(original,streak*.125,.82),1.);
+    gl_FragColor=vec4(mix(original,streak,.80+.08*ground),1.);
   }`;
 
 // Dynamic objects draw into the normal depth buffer and leave a stencil
@@ -73,9 +79,9 @@ export function speedBlur(renderer,world,mode,brakeBoards){
   ],3));
   geometry.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);
   const forward=new T.Vector4(),focus=new T.Vector2();
-  const exposure={value:0},frame={value:null},cutoff={value:0};
+  const exposure={value:0},turn={value:0},frame={value:null},cutoff={value:0};
   const material=new T.ShaderMaterial({
-    uniforms:{frame,exposure,cutoff,focus:{value:focus}},
+    uniforms:{frame,exposure,turn,cutoff,focus:{value:focus}},
     vertexShader,fragmentShader,toneMapped:false,depthWrite:false,
     // Draw only over nearby scenery. The sky and distant detail fail
     // this reversed depth comparison. No depth texture or readback.
@@ -102,17 +108,18 @@ export function speedBlur(renderer,world,mode,brakeBoards){
     }
   }
   function draw(camera,s,rig,service){
-    const amount=motionExposure(s,mode,service,rig.pull);
     const width=renderer.domElement.width;
+    const amount=motionExposure(s,mode,service,width);
     if(!(amount*width>1))return;
     const direction=s.heading+s.sideslip;
     forward.set(Math.cos(direction),Math.tan(rig.pitch),-Math.sin(direction),0)
       .applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
     if(forward.w<=.1)return;
     focus.set(clamp(.5+.5*forward.x/forward.w,.34,.66),clamp(.5+.5*forward.y/forward.w,.28,.74));
-    exposure.value=Math.min(amount,(mode==='strong'?112:78)/width);
+    exposure.value=amount;
+    turn.value=rig.turn;
     const projection=camera.projectionMatrix.elements;
-    cutoff.value=projection[14]/58-projection[10];
+    cutoff.value=projection[14]/38-projection[10];
     renderer.copyFramebufferToTexture(frame.value);
     const clear=renderer.autoClear,reset=renderer.info.autoReset;
     renderer.autoClear=renderer.info.autoReset=false;

@@ -16,12 +16,33 @@ try{
     await page.addInitScript(()=>{
       const proto=WebGL2RenderingContext.prototype;
       const copy=proto.copyTexSubImage2D,flush=proto.flush;
-      let before=null,velocity=0,copies=0,fov=0;
+      let before=null,velocity=0,copies=0,fov=0,turn=0,exposure=0,tyre=Infinity;
       window.copies=0;
+      window.lensRange=[180,0];
+      // Measure the nearest wheel in camera space as well as the lens.
+      // Changing the mount alone can still produce a zoom with fixed FOV.
+      const uniforms=new WeakMap(),wheels=new WeakSet();
+      const lookup=proto.getUniformLocation,scalar=proto.uniform1f;
+      proto.getUniformLocation=function(program,name){
+        const loc=lookup.call(this,program,name);
+        if(name==='contact')wheels.add(program);
+        if(loc)uniforms.set(loc,{name,program});
+        return loc;
+      };
+      proto.uniform1f=function(loc,value){
+        const name=uniforms.get(loc)?.name;
+        if(name==='turn')turn=value;
+        if(name==='exposure')exposure=value;
+        return scalar.call(this,loc,value);
+      };
       // Read the actual projection sent to the main camera. Ignore the
       // rear panorama (7:1), shadow/overlay transforms and the studio.
       const matrix=proto.uniformMatrix4fv;
       proto.uniformMatrix4fv=function(location,transpose,data,...rest){
+        const item=uniforms.get(location);
+        if(item?.name==='modelViewMatrix'&&wheels.has(item.program)){
+          tyre=Math.min(tyre,Math.hypot(data[12],data[13],data[14]));
+        }
         if(this.canvas.parentElement?.id==='road'&&data[11]===-1&&data[15]===0&&
           Math.abs(data[5]/data[0]-this.drawingBufferWidth/this.drawingBufferHeight)<.001){
           fov=360/Math.PI*Math.atan(1/data[5]);
@@ -62,16 +83,24 @@ try{
         if(this.canvas.parentElement?.id!=='road')return flush.apply(this,args);
         const speed=Number(document.getElementById('speed').textContent);
         const brake=Number(document.getElementById('brake').style.transform.match(/scaleX\(([^)]+)\)/)?.[1]);
+        if(fov>0){
+          window.lensRange[0]=Math.min(window.lensRange[0],fov);
+          window.lensRange[1]=Math.max(window.lensRange[1],fov);
+        }
         if(!window.gridFrame&&speed===0&&fov>0){
-          window.gridFrame={fov,jpg:snapshot(this,pixels(this))};
+          window.gridFrame={fov,tyre,jpg:snapshot(this,pixels(this))};
+        }
+        if(speed>=125&&speed<175&&copies)window.mid={speed,exposure};
+        if(window.proof&&window.collectTurn&&!window.bendFrame&&turn<-.06&&copies){
+          window.bendFrame={fov,speed,turn,tyre,jpg:snapshot(this,pixels(this))};
         }
         if(window.proof&&!window.brakingFrame&&brake>=.65&&!copies){
-          window.brakingFrame={fov,speed,brake,jpg:snapshot(this,pixels(this))};
+          window.brakingFrame={fov,speed,brake,tyre,jpg:snapshot(this,pixels(this))};
         }
         if(before){
           const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
           const after=pixels(this);
-          const result={left:0,right:0,centre:0,velocity,w,h,copies,fov};
+          const result={left:0,right:0,centre:0,velocity,w,h,copies,fov,tyre,exposure};
           for(let i=0;i<after.length;i+=4){
             const diff=Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
             const x=(i/4%w+.5)/w;
@@ -82,13 +111,14 @@ try{
           window.proof={result,before:snapshot(this,before),after:snapshot(this,after)};
           before=null;
         }
-        copies=0;
+        copies=0;tyre=Infinity;
         return flush.apply(this,args);
       };
     });
     await openSite(page,'&track=monza&mute=1');
     await page.click('#settings-open');await page.click('[data-pref=display]');
     assert.equal(await page.textContent('#motion-pref b'),'标准');
+    assert.match(await page.textContent('#chase-pref'),/不变焦/);
     await page.click('#quality');
     assert.equal(await page.textContent('#quality b'),'原生');
     if(camera==='cockpit'){
@@ -107,19 +137,34 @@ try{
       console.error('Motion capture',await page.evaluate(()=>[window.copies,document.querySelector('#hud').innerText]));
       throw error;
     }finally{await page.keyboard.up('w');}
+    if(camera==='chase'){
+      await page.evaluate(()=>{window.collectTurn=true;});
+      await page.keyboard.down('d');
+      try{await page.waitForFunction(()=>!!window.bendFrame,null,{timeout:15000,polling:30});}
+      finally{await page.keyboard.up('d');}
+    }
     await page.keyboard.down('s');
     try{await page.waitForFunction(()=>!!window.brakingFrame,null,{timeout:18000});}
     finally{await page.keyboard.up('s');}
     const {result,before,after}=await page.evaluate(()=>window.proof);
-    const [start,braking]=await page.evaluate(()=>[window.gridFrame,window.brakingFrame]);
+    const [start,braking,bend,range,mid]=await page.evaluate(()=>
+      [window.gridFrame,window.brakingFrame,window.bendFrame,window.lensRange,window.mid]);
     await writeFile(join(dir,camera+'-grid.jpg'),Buffer.from(start.jpg,'base64'));
     await writeFile(join(dir,camera+'-braking.jpg'),Buffer.from(braking.jpg,'base64'));
     await writeFile(join(dir,camera+'-before.jpg'),Buffer.from(before,'base64'));
     await writeFile(join(dir,camera+'-after.jpg'),Buffer.from(after,'base64'));
+    if(bend)await writeFile(join(dir,camera+'-turn.jpg'),Buffer.from(bend.jpg,'base64'));
     console.log('MOTION centre pixels altered, visible changes on left and right',camera,result);
     console.log('LENS',camera,'FOV grid / speed / braking',start.fov,result.fov,braking.fov,'brake',braking.brake,'at',braking.speed);
-    if(camera==='chase')assert.ok(result.fov>start.fov+2.5&&result.fov<start.fov+6.4);
-    else assert.ok(Math.abs(result.fov-start.fov)<.001&&Math.abs(braking.fov-start.fov)<.001);
+    console.log('LENS range',camera,range,'speed and exposure',mid,result.velocity,result.exposure);
+    assert.ok(range[0]>0&&range[1]-range[0]<.001);
+    assert.ok(mid?.exposure>0&&mid.exposure<result.exposure);
+    if(camera==='chase'){
+      console.log('LENS right turn',bend.fov,bend.speed,bend.turn,'tyre distances',start.tyre,result.tyre,bend.tyre,braking.tyre);
+      assert.ok(bend.turn<-.06&&Math.abs(bend.fov-start.fov)<.001);
+      assert.ok(start.tyre>3&&start.tyre<5);
+      for(const frame of [result,bend,braking])assert.ok(Math.abs(frame.tyre-start.tyre)<.1);
+    }
     assert.equal(result.copies,1);
     assert.equal(result.centre,0);
     assert.ok(result.left>result.w*result.h*.006&&result.right>result.w*result.h*.006);

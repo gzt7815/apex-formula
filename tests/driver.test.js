@@ -13,7 +13,8 @@ test('速度感 · 近景模糊随车速增强，进站、重刹和失控时恢�
   assert.ok(amount({speed:35})>0);
   assert.ok(amount({speed:35})<amount({speed:60})&&amount({speed:60})<amount());
   assert.equal(amount({brake:.65}),0);
-  assert.ok(amount({yawRate:.37})<amount()*.2);
+  assert.ok(amount({brake:.35})<amount());
+  assert.equal(amount({yawRate:.37}),amount());
   assert.equal(amount({yawRate:-.31}),amount({yawRate:.31}));
   assert.equal(amount({sideslip:.28}),0);
   assert.ok(motionExposure(car,'strong')>amount());

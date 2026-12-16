@@ -6,41 +6,54 @@ import {DrivingSession} from '../src/session.js';
 import {PhysicsClock} from '../src/clock.js';
 import {venue} from '../src/venues.js';
 
-test('速度感 · 同速加速、收油、超车与换挡有各自的节奏，重刹时平顺恢复',()=>{
-  const p={heading:0,slope:0},s={heading:0,speed:56,sideslip:0,yawRate:0,ax:0,throttle:0,brake:0};
+test('追尾 · 不同屏幕适配近景、远景、车顶和高位，距离与视野不随动态模糊切换',()=>{
+  const close=chaseFraming('close',1.6),wide=chaseFraming('wide',1.6);
+  assert.equal(close.back,5.38);
+  assert.equal(close.fov,52.5);
+  assert.ok(wide.back>close.back&&wide.height>close.height);
+  assert.ok(chaseFraming('high',1.6).back>wide.back);
+  assert.ok(chaseFraming('roof',1.6).back<0);
+  for(const view of ['close','wide','roof','high']){
+    const landscape=chaseFraming(view,16/9),portrait=chaseFraming(view,9/16);
+    assert.deepEqual(chaseFraming(view,21/9),landscape);
+    assert.ok(portrait.back>=landscape.back&&portrait.fov>landscape.fov);
+  }
+});
+
+test('速度感 · 连续左右变向时清晰区平滑换侧，直线同速收油、换挡和超车不抽动',()=>{
+  const p={heading:0,slope:0},s={heading:0,speed:65,sideslip:0,yawRate:0,ax:0,throttle:0,brake:0};
   const rig=new ChaseRig(s,p);
-  const advance=n=>{for(let i=0;i<n;i++)rig.step(s,p);};
-  const coast=rig.pull;
-  s.throttle=1;s.ax=10;
-  advance(1);
-  assert.ok(rig.pull>coast&&rig.pull-coast<.02);
-  advance(110);
-  const driving=rig.pull;
-  assert.ok(driving>coast+.3);
-  s.ax=0;s.shiftRemaining=.08;
-  advance(19);
-  assert.equal(rig.pull,driving);
-  s.shiftRemaining=0;s.ersMode='overtake';s.ersPower=0;
-  advance(340);
-  assert.ok(Math.abs(rig.pull-coast)<.01);
-  s.ersPower=120000;
-  advance(150);
-  assert.ok(rig.pull>coast+.3);
-  const pushed=rig.pull;
-  assert.ok(motionExposure(s,'standard',false,pushed)>motionExposure(s,'standard',false,coast));
-  const normal=chaseFraming(rig,'standard'),enhanced=chaseFraming(rig,'strong');
-  assert.ok(normal.fov>0&&normal.fov<enhanced.fov&&enhanced.fov<=5.8);
-  assert.ok(normal.back>0&&normal.back<enhanced.back&&enhanced.back<.37);
-  assert.deepEqual(chaseFraming(rig,'off'),{back:0,fov:0});
-  assert.deepEqual(chaseFraming(rig,'strong',true),{back:0,fov:0});
-  s.brake=1;s.ax=-35;s.throttle=0;
-  advance(1);
-  assert.ok(rig.pull<pushed&&rig.pull>pushed*.96);
-  assert.equal(motionExposure(s,'strong',false,rig.pull),0);
-  advance(230);
-  assert.ok(rig.pull<.01);
-  const still=new ChaseRig({...s,speed:0,ax:15,brake:0,throttle:1},p);
-  assert.equal(still.pull,0);
+  const amount=motionExposure(s,'standard');
+  assert.equal(rig.turn,0);
+  for(const input of [{ax:10,throttle:1},{shiftRemaining:.08},{ersMode:'overtake',ersPower:120000},
+      {ax:-4,throttle:0,ersPower:0}]){
+    Object.assign(s,input);
+    rig.step(s,p);
+    assert.equal(motionExposure(s,'standard'),amount);
+    assert.equal(rig.turn,0);
+  }
+  for(const sign of [1,-1,1,0]){
+    s.yawRate=sign*.5;
+    for(let n=0;n<125;n++){
+      const prev=rig.turn;
+      rig.step(s,p);
+      assert.ok(Math.abs(rig.turn-prev)<.1&&Math.abs(rig.turn)<=1);
+    }
+    assert.ok(Math.abs(rig.turn-sign)<.005);
+    assert.equal(motionExposure(s,'standard'),amount);
+  }
+  assert.equal(motionExposure({...s,brake:1},'strong'),0);
+});
+
+test('速度感 · 小屏和超宽屏都区分中速与高速，保留强度上限',()=>{
+  for(const width of [720,960,1920,3440,3840]){
+    for(const mode of ['standard','strong']){
+      const values=[25,40,55,70,82,86].map(speed=>motionExposure({speed},mode,false,width));
+      assert.equal(values[0],0);
+      assert.ok(values.every((v,i)=>!i||v>values[i-1]));
+      assert.ok(values.at(-1)*width<=(mode==='strong'?154:110)+1e-8);
+    }
+  }
 });
 
 test('追尾与座舱 · 帧间位移跟随实际显示间隔，绝不反写驾驶轨迹',()=>{
@@ -64,7 +77,7 @@ test('追尾与座舱 · 帧间位移跟随实际显示间隔，绝不反写驾�
         bare=Math.max(bare,error(s.x,s.y,raw.x,raw.y));
       }
       assert.ok(view.dt>=0 && view.dt<=DT && Math.abs(view.rig.yaw-s.heading)<.03);
-      assert.ok(view.rig.pull>=0&&view.rig.pull<=1);
+      assert.ok(Math.abs(view.rig.turn)<=1);
       assert.ok(Math.abs(view.pose.d-session.pose.d)<.4);
       last={x:view.state.x,y:view.state.y};raw={x:s.x,y:s.y};
     }
@@ -73,7 +86,7 @@ test('追尾与座舱 · 帧间位移跟随实际显示间隔，绝不反写驾�
       assert.ok(carried<.45 && carried<.1*bare);
     }
     const s=session.state;
-    return [session.distance,s.heading,s.x,s.y,s.rpm,s.time,session.rig.yaw,session.rig.pull,...s.wheels.map(w=>w.rotation)];
+    return [session.distance,s.heading,s.x,s.y,s.rpm,s.time,session.rig.yaw,session.rig.turn,...s.wheels.map(w=>w.rotation)];
   };
   for(const hz of [30,60,90,144]) assert.deepEqual(simulate(hz,true),simulate(hz,false));
 });

@@ -3,30 +3,25 @@ import { DT, clamp, unit } from './spec.js';
 
 const ramp=value=>{const x=unit(value);return x*x*(3-2*x);};
 
-// Keep the speed cue through a short gear cut. Opening the lens depends
-// on delivered acceleration and electric power, not a button press.
-function pullTarget(s){
-  const coast=.58*ramp((s.speed-20)/60);
-  const thrust=.44*ramp(((s.ax??0)-.55)/10)*unit(s.throttle??0);
-  const pass=s.ersMode==='overtake'?.34*unit((s.ersPower??0)/120000):0;
-  const corner=1-.88*ramp((Math.abs(s.speed*(s.yawRate??0))-4)/22);
-  return unit(coast+thrust+pass)*ramp((s.speed-4)/23)*corner*
-    (1-ramp((s.brake??0)/.60))*(1-ramp((Math.abs(s.sideslip??0)-.05)/.15));
+// The mount is chosen on resize, with no access to telemetry or blur settings.
+// Leave room for the rear tyres and HUD in portrait, even at full lock.
+export function chaseFraming(view,aspect){
+  const narrow=clamp((.93-aspect)*1.6,0,1),fit=clamp((1.32-aspect)*1.2,0,1);
+  const close=view==='close',roof=view==='roof',high=view==='high';
+  return {
+    back:roof?-.24:close?5.38+1.93*fit:(high?11:8.38)+1.7*narrow,
+    height:roof?1.16:close?1.56+.57*fit:(high?4.14:2.68)+narrow*.36,
+    down:(roof?.076:high?.266:close?.196:.199)+.027*narrow,
+    fov:(roof?69.4:high?55.4:close?52.5+fit*6:48.5)+9*narrow,
+    narrow
+  };
 }
 
-function followPull(value,s,dt){
-  if(s.shiftRemaining>0&&s.throttle>.35&&s.brake<.02)return value;
-  const target=pullTarget(s);
-  const rate=target>value?5.8:s.brake>.1?5:3.4;
-  return value+(target-value)*(1-Math.exp(-rate*dt));
-}
-
-// Only the external chase view travels. Inside the car the eye position
-// and the focal length remain fixed relative to the cockpit.
-export function chaseFraming(rig,motion,service=false){
-  const scale=service||motion==='off'?0:motion==='strong'?1.45:1;
-  const pull=rig.pull*scale;
-  return {back:.25*pull,fov:4*pull};
+// Positive means the inside of a left turn. Ease the clear area across
+// chicanes using lateral motion, independent of how fast the stick moves.
+function turnBias(s){
+  const lateral=s.speed*(s.yawRate??0);
+  return Math.sign(lateral)*ramp((Math.abs(lateral)-4)/24);
 }
 
 // Two cascaded poles at physics frequency. Use one axis both to place the
@@ -36,8 +31,7 @@ export class ChaseRig {
     this.target=this.yaw=s.heading;
     this.cross=p.cross||0;
     this.pitch=Math.atan(p.slope*Math.cos(s.heading-p.heading)+(p.cross||0)*Math.sin(s.heading-p.heading));
-    this.speed=unit(s.speed/86);
-    this.pull=pullTarget(s);
+    this.turn=turnBias(s);
   }
   step(s,p) {
     const filter=1-Math.exp(-30*DT);
@@ -49,8 +43,7 @@ export class ChaseRig {
     const bank=Math.atan((p.cross||0)*Math.cos(delta)-p.slope*Math.sin(delta));
     this.cross+=(bank-this.cross)*(1-Math.exp(-6.5*DT));
     this.pitch+=(Math.atan(p.slope*Math.cos(s.heading-p.heading)+(p.cross||0)*Math.sin(s.heading-p.heading))-this.pitch)*(1-Math.exp(-13*DT));
-    this.speed+=(unit(s.speed/86)-this.speed)*(1-Math.exp(-4*DT));
-    this.pull=followPull(this.pull,s,DT);
+    this.turn+=(turnBias(s)-this.turn)*(1-Math.exp(-12*DT));
   }
 }
 
@@ -78,21 +71,20 @@ export function displayPose(session,remainder=0) {
     yaw:rig.yaw+angle(rig.target-rig.yaw)*decay(30),
     pitch:rig.pitch+(slope-rig.pitch)*decay(13),
     cross:rig.cross+(bank-rig.cross)*decay(6.5),
-    speed:rig.speed+(unit(s.speed/86)-rig.speed)*decay(4),
-    pull:followPull(rig.pull,s,dt)
+    turn:rig.turn+(turnBias(s)-rig.turn)*decay(12)
   };
   return {state:{...s,x,y,heading},pose:path,rig:camera,dt};
 }
 
-// Exposure is a fraction of the distance to the vanishing point. It is
-// independent of frame time, so a late frame cannot create a long smear.
-export function motionExposure(s,mode,service=false,pull=0){
+// Set the maximum streak length before applying the speed curve. Capping
+// afterwards made medium and high speeds look identical on wide displays.
+export function motionExposure(s,mode,service=false,width=1){
   if(mode==='off'||service||!(s.speed>25))return 0;
-  const speed=ramp((s.speed-25)/52);
-  const braking=1-ramp(s.brake/.63);
-  const turn=1-.86*ramp((Math.abs(s.speed*s.yawRate)-5)/21);
-  const forward=1-ramp((Math.abs(s.sideslip)-.05)/.18);
-  return speed*braking*turn*forward*(1+.26*unit(pull))*(mode==='strong'?.095:.061);
+  const speed=ramp((s.speed-25)/61);
+  const braking=1-ramp(((s.brake??0)-.10)/.55);
+  const forward=1-ramp((Math.abs(s.sideslip??0)-.05)/.18);
+  const limit=mode==='strong'?Math.min(.127,154/width):Math.min(.089,110/width);
+  return speed*(1.65-.65*speed)*braking*forward*limit;
 }
 
 // Cap the backing store, not a percentage of the last frame rate. In
