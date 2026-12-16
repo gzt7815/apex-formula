@@ -1,18 +1,23 @@
 const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
 
-// Keep the engine and shift cues out of the tyre/contact channels used by
-// the audio mixer. A steady straight should feel lighter than losing grip.
-export function motorLevels(s,gain,shift=false){
-  const roll=unit(s.speed/5),power=unit(s.throttle)*unit((s.rpm-3200)/9000);
-  const corner=unit((Math.abs(s.yawRate)*s.speed-3)/29);
-  // An impact can stop the car within one physics step. Let the impulse
-  // reach both motors even if rolling tyre noise is already zero.
-  const braking=unit(s.brake),hit=unit(s.impactPulse*1.5);
-  const weak=Math.max(unit(s.haptics.weak)*1.25,
-    roll*(.18*unit(s.throttle)+.12*power+.17*corner),roll*.24*braking,.75*hit);
-  const strong=Math.max(unit(s.haptics.strong)*1.35,hit,roll*.4*braking,
-    roll*(.11*power+.12*corner),shift?roll*.78:0);
-  return {weak:unit(weak)*unit(gain),strong:unit(strong)*unit(gain)};
+const quiet=Object.freeze({weak:0,strong:0});
+
+// Only current tyre contact drives the pad. The audio mix carries impacts,
+// wheel slip and decaying events that can outlast a change of surface.
+export function motorLevels(s,gain){
+  const level=unit(s?.speed/5)*unit(gain);
+  if(!level||!s.wheels)return quiet;
+  let kerbs=0,grass=0;
+  for(const wheel of s.wheels){
+    if(!wheel?.grounded)continue;
+    if(wheel.material==='kerb')kerbs++;
+    else if(wheel.material==='grass')grass++;
+  }
+  if(!kerbs&&!grass)return quiet;
+  // Kerbs favour the heavy motor, grass the faster one.
+  const weak=grass ? .46+.08*grass : .28+.05*kerbs;
+  const strong=kerbs ? .68+.08*kerbs : .12+.04*grass;
+  return {weak:level*unit(weak),strong:level*unit(strong)};
 }
 
 // Some browsers expose only a single pulse motor. Older implementations
@@ -39,9 +44,6 @@ export class Rumble {
   #sequence=0;
   #last=-Infinity;
   #retryAt=0;
-  #gear;
-  #weak=0;
-  #strong=0;
   #timer;
   #report='ready';
 
@@ -60,25 +62,18 @@ export class Rumble {
     return this.#report;
   }
 
-  // Multiple input polls can share an actuator update. Keep the strongest
-  // short event between submissions, even when a longer frame skips a cut.
   drive(s,gain,now){
     if(!this.#pad)return false;
-    if(!unit(gain)||globalThis.document?.hidden||!s?.haptics){
-      this.stop();
+    const {weak,strong}=globalThis.document?.hidden ? quiet : motorLevels(s,gain);
+    // Stop before rate limiting. A brief return to asphalt must cancel the
+    // current effect and invalidate any pending single-motor fallback.
+    if(Math.max(weak,strong)<.025){
+      if(this.#motor)this.#cut();
       return false;
     }
-    if(now<this.#retryAt)return false;
-    const shifted=s.shiftRemaining>0||this.#gear!=null&&this.#gear!==s.gear;
-    this.#gear=s.gear;
-    const {weak,strong}=motorLevels(s,gain,shifted);
-    this.#strong=Math.max(this.#strong,strong);
-    this.#weak=Math.max(this.#weak,weak);
-    if(now-this.#last<44||Math.max(this.#weak,this.#strong)<.025)return false;
-    const w=this.#weak,h=this.#strong;
-    this.#weak=this.#strong=0;
+    if(now<this.#retryAt||now-this.#last<44)return false;
     this.#last=now;
-    return this.#send(w,h,h>.45*gain?128:86,now,false);
+    return this.#send(weak,strong,70,now,false);
   }
 
   test(gain){
@@ -125,9 +120,12 @@ export class Rumble {
   }
 
   stop(){
+    this.#retryAt=0;
+    this.#cut();
+  }
+
+  #cut(){
     this.#last=-Infinity;
-    this.#retryAt=this.#weak=this.#strong=0;
-    this.#gear=undefined;
     if(this.#report==='testing')this.#report='interrupted';
     clearTimeout(this.#timer);
     ++this.#sequence;
@@ -135,7 +133,8 @@ export class Rumble {
     this.#motor=null;
     if(!motor)return;
     try{
-      const result=motor.reset?motor.reset():motor.pulse?.(0,0);
+      const result=motor.reset ? motor.reset() : motor.pulse ? motor.pulse(0,0)
+        : motor.playEffect('dual-rumble',{startDelay:0,duration:0,weakMagnitude:0,strongMagnitude:0});
       result?.catch?.(()=>{});
     }catch{ /* Device disconnected. Pending effects are finite. */ }
   }

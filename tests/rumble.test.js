@@ -1,50 +1,105 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GamepadDriver,FormulaCar} from '../src/index.js';
+import {DrivingSession} from '../src/session.js';
 import {motorLevels} from '../src/rumble.js';
 
 const pad=motor=>({id:'test',index:0,mapping:'standard',connected:true,axes:[0],
   buttons:Array.from({length:8},()=>({value:0})),vibrationActuator:motor});
-const rolling={gear:4,rpm:10500,speed:48,brake:0,throttle:.9,yawRate:0,haptics:{strong:0,weak:0}};
+const rolling={gear:4,rpm:10500,speed:48,brake:0,throttle:.9,yawRate:0,haptics:{strong:0,weak:0},
+  wheels:Array.from({length:4},()=>({grounded:true,material:'asphalt'}))};
+const contact=(material,index=0,grounded=true)=>({...rolling,
+  wheels:rolling.wheels.map((w,i)=>i===index?{material,grounded}:w)});
+const kerb=contact('kerb'),grass=contact('grass',3),quiet={weak:0,strong:0};
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 
-test('震动 · 正常直线也能感到动力，换挡、重刹、路肩、锁死有区别，停车安静',()=>{
+test('震动 · 直道、转向、重刹、换挡、锁死、碰撞与砂石不触发，胎噪余量不串到手柄',()=>{
   const car=new FormulaCar({speed:40});
   for(let n=0;n<80;n++)car.step({throttle:.5});
-  const levels=motorLevels(car.state,.72);
-  assert.ok(levels.weak>.07);
-  console.log('RUMBLE straight at half throttle, contact only / mixed',car.state.haptics,levels);
-  const mix=(overrides={},shift=false)=>motorLevels({...rolling,...overrides},.72,shift);
-  const cruise=mix(),brake=mix({brake:1,throttle:0}),shift=mix({},true);
-  assert.ok(cruise.weak>.15&&cruise.weak>cruise.strong);
-  assert.ok(brake.strong>cruise.strong&&brake.strong<shift.strong);
-  assert.ok(mix({haptics:{strong:.52,weak:0}}).strong>.46);
-  assert.ok(mix({haptics:{strong:0,weak:.95}}).weak>shift.strong);
-  assert.deepEqual(mix({speed:0}),{weak:0,strong:0});
-  const stopped=new FormulaCar();
-  stopped.impact('frontWing',8);
-  stopped.step({});
-  const crash=motorLevels(stopped.state,.72);
-  assert.ok(crash.strong>.7&&crash.weak>.45);
-  assert.deepEqual(mix({throttle:0}),{weak:0,strong:0});
-  assert.deepEqual(motorLevels(rolling,0),{weak:0,strong:0});
+  assert.deepEqual(motorLevels(car.state,.72),quiet);
+  car.impact('frontWing',8);
+  car.step({brake:1});
+  assert.ok(car.state.haptics.strong>0);
+  assert.deepEqual(motorLevels(car.state,1),quiet);
+  const events={throttle:1,brake:1,rpm:14000,yawRate:2,shiftRemaining:.08,gear:5,
+    impactPulse:1,floorContact:true,haptics:{strong:1,weak:1}};
+  for(const material of ['asphalt','gravel','unknown',undefined]){
+    const wheels=[{grounded:true,material,locked:true,spinning:true,absActive:true}];
+    assert.deepEqual(motorLevels({...rolling,...events,wheels},1),quiet);
+  }
+  assert.deepEqual(motorLevels({...rolling,...events,wheels:undefined},1),quiet);
+  assert.deepEqual(motorLevels({...grass,...events},1),motorLevels(grass,1));
 });
 
-test('震动 · 留住两次发送之间的短冲击，跨帧换挡、零强度和拔线停振',()=>{
-  const requests=[];
-  const d=new GamepadDriver();
+test('震动 · 任意单轮接地就有对应震感，悬空、停车与强度为零时静默',()=>{
+  for(let i=0;i<4;i++)for(const material of ['kerb','grass']){
+    const s=contact(material,i),m=motorLevels(s,.72);
+    assert.ok(m.weak>0&&m.strong>0&&Math.max(m.weak,m.strong)<=.72);
+    assert.equal(m.strong>m.weak,material==='kerb');
+    assert.deepEqual(motorLevels(contact(material,i,false),1),quiet);
+    assert.deepEqual(motorLevels({...s,speed:0},1),quiet);
+    assert.deepEqual(motorLevels(s,0),quiet);
+  }
+  const mixed=motorLevels({...rolling,wheels:[kerb.wheels[0],grass.wheels[3]]},1);
+  assert.equal(mixed.strong,motorLevels(kerb,1).strong);
+  assert.equal(mixed.weak,motorLevels(grass,1).weak);
+});
+
+test('震动 · 赛道按轮采样，离开立即停，限频间隔内再次压上也能触发',()=>{
+  const game=new DrivingSession('standard'),d=new GamepadDriver(),requests=[];
   d.read(pad({playEffect:(name,x)=>requests.push(x),reset:()=>requests.push('stop')}));
-  assert.equal(d.feedback(rolling,.72,0),true);
-  assert.equal(d.feedback({...rolling,haptics:{strong:1}},.72,12),false);
-  assert.equal(d.feedback(rolling,.72,48),true);
-  assert.equal(requests[1].strongMagnitude,.72);
-  assert.equal(d.feedback({...rolling,gear:5},.72,120),true);
-  assert.ok(requests[2].strongMagnitude>.5);
-  assert.equal(d.feedback(rolling,0,240),false);
+  const sample=(distance,offset,now)=>{
+    const q=game.track.at(distance,offset);
+    const s=game.car.reset(40);
+    Object.assign(s,{x:q.x,y:q.y,heading:q.heading});
+    game.pose=game.track.project(q.x,q.y,distance);
+    game.car.step({},game.sample());
+    return d.feedback(s,.72,now);
+  };
+  const bend=game.track.bends[0].start+30;
+  assert.equal(sample(bend,0,0),false);
+  assert.equal(sample(bend,7.85,10),true);
+  assert.deepEqual(game.state.wheels.map(w=>w.material),['kerb','asphalt','kerb','asphalt']);
+  assert.equal(sample(bend,7.85,16),false);
+  assert.equal(sample(bend,0,22),false);
+  assert.equal(sample(bend,0,28),false);
+  assert.equal(requests.length,2);
+  assert.equal(requests[1],'stop');
+  assert.equal(sample(380,10.5,34),true);
+  assert.ok(game.state.wheels.every(w=>w.material==='grass'));
+  assert.ok(requests[0].strongMagnitude>requests[2].strongMagnitude);
+  assert.ok(requests[0].weakMagnitude<requests[2].weakMagnitude);
+  assert.equal(sample(380,15,40),false);
+  assert.ok(game.state.wheels.every(w=>w.material==='gravel'));
   assert.equal(requests[3],'stop');
-  d.read(null);
+  assert.equal(d.feedback(rolling,1,200),false);
   assert.equal(requests.length,4);
+  console.log('RUMBLE asphalt, kerb, asphalt, grass, gravel',requests);
+});
+
+test('震动 · 零强度、悬空、停车和断连立即停振',()=>{
+  const d=new GamepadDriver(),calls=[];
+  d.read({...pad(),hapticActuators:[{pulse:(v,ms)=>calls.push([v,ms])}]});
+  for(const [s,gain] of [[grass,0],[contact('grass',3,false),1],[{...grass,speed:0},1]]){
+    assert.equal(d.feedback(grass,1,0),true);
+    assert.equal(d.feedback(s,gain,5),false);
+    assert.deepEqual(calls.at(-1),[0,0]);
+  }
+  assert.equal(d.feedback(kerb,1,10),true);
+  d.read(null);
+  assert.deepEqual(calls.at(-1),[0,0]);
+  assert.equal(calls.length,8);
   assert.equal(d.rumble.status,'disconnected');
+});
+
+test('震动 · 驶回柏油路后，即使双马达迟报失败也不能再发单马达脉冲',async()=>{
+  const d=new GamepadDriver(),calls=[];
+  d.read({...pad({playEffect:()=>Promise.reject(new Error('unsupported')),reset:()=>calls.push('stop')}),
+    hapticActuators:[{pulse:()=>calls.push('pulse')}]});
+  assert.equal(d.feedback(kerb,1,0),true);
+  assert.equal(d.feedback(rolling,1,8),false);
+  await settle();
+  assert.deepEqual(calls,['stop']);
 });
 
 test('震动 · 浏览器拒绝双马达后使用 pulse，断开后迟到的回应不能启动新手柄',async()=>{
@@ -60,7 +115,7 @@ test('震动 · 浏览器拒绝双马达后使用 pulse，断开后迟到的回�
   d.read(null);
   assert.deepEqual(calls.at(-1),[0,0]);
   d.read({...pad(),hapticActuators});
-  assert.ok(d.feedback(rolling,1,100));
+  assert.ok(d.feedback(grass,1,100));
   assert.ok(calls.at(-1)[0]>.2);
   d.read(null);
   const before=calls.length;
@@ -83,11 +138,11 @@ test('震动 · 不把被中断、无回执和拒绝当成已完成，错误时�
     assert.equal(d.rumble.status,status);
   }
   d.read(pad({playEffect:()=>{tries++;throw Error('failed');}}));
-  d.feedback(rolling,1,0);
-  d.feedback(rolling,1,55);
+  d.feedback(kerb,1,0);
+  d.feedback(kerb,1,55);
   assert.equal(tries,1);
   assert.equal(d.rumble.status,'failed');
-  d.feedback(rolling,1,2200);
+  d.feedback(kerb,1,2200);
   assert.equal(tries,2);
   d.read(null);
 });

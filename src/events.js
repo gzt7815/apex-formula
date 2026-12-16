@@ -25,8 +25,8 @@ export function applyImpact(s,part,normalSpeed) {
 }
 
 export function feedback(s) {
-  // Keep short events perceptible across browser frames. Wheel hop yields a
-  // heavy knock while saturation and lock-up drive the higher-frequency motor.
+  // Preserve short contact and tyre events for the sound mixer across frames.
+  // The controller samples live wheel materials separately in rumble.js.
   let weak=0, strong=s.impactPulse;
   s.impactPulse*=.954;
   if (s.floorContact) {

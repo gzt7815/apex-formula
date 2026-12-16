@@ -120,6 +120,9 @@ test('手柄开翼边沿跨帧保留，超车键按住部署，振动限频且�
   assert.ok(car.state.drs && car.state.ersOut>0);
   run(car,.25,{brake:1});
   assert.ok(car.state.haptics.weak>0);
+  assert.equal(driver.feedback(car.state,1,90),false);
+  assert.deepEqual(calls,[]);
+  car.step({}, {material:'kerb'});
   assert.equal(driver.feedback(car.state,1,100),true);
   assert.equal(driver.feedback(car.state,1,110),false);
   assert.equal(calls[0][0],'dual-rumble');

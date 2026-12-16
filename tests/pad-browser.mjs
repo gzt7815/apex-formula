@@ -33,6 +33,7 @@ try{
   await p.click('#settings-open');await p.click('[data-pref=controls]');
   const status=state=>p.waitForSelector('#rumble-state[data-state="'+state+'"]');
   await status('ready');
+  assert.match(await p.textContent('#rumble'),/路肩.*草地/);
   assert.deepEqual(await p.evaluate(()=>window.signals),[]);
   await p.click('#rumble-test');await status('complete');
   const testSignal=await p.evaluate(()=>window.signals[0]);
@@ -103,15 +104,14 @@ try{
       }
     });
     for(const el of [speed,gear,document.querySelector('#time')])observe.observe(el,{childList:true});
-    window.pilot({7:.67,axes:[-.24,.07,0,0]});
+    window.pilot({7:.67});
   });
   try{await p.waitForFunction(()=>window.padGears.length===3,null,{polling:32,timeout:16000});}
   catch(e){console.error('Paddles',await p.evaluate(()=>[window.padGears,document.querySelector('#hud').innerText]));throw e;}
   const gears=await p.evaluate(()=>window.padGears);
   const driveSignals=await p.evaluate(()=>window.signals.filter(item=>item.effect));
-  assert.ok(driveSignals.some(x=>x.weakMagnitude>.05&&x.duration<150));
-  assert.ok(driveSignals.every(x=>Math.max(x.weakMagnitude,x.strongMagnitude)<=.72));
-  console.log('RUMBLE XInput requests on throttle and shift, missing/denied motor, regain, test and off',driveSignals.length);
+  assert.deepEqual(driveSignals,[]);
+  console.log('RUMBLE XInput effects on asphalt during throttle, shifts and braking',driveSignals.length);
   console.log('CONTROL paddles',JSON.stringify(gears));
   assert.ok(gears.every(g=>!g.pad));
   assert.match(await p.textContent('#keyHelp'),/RT.*LT/);

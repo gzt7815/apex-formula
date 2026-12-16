@@ -24,7 +24,7 @@ export function preferences(input,profile,onChange) {
     layout:'未识别手柄布局，请切换到 XInput 模式后重连。',
     off:'震动已关闭。调高震动强度后可测试。',
     unsupported:'已识别按键，浏览器未提供震动。可尝试用 USB 连接并切换到 XInput。',
-    ready:'按当前强度短震一次。驾驶时可感受加速、换挡、刹车和路肩。',
+    ready:'点「测试震动」可按当前强度短震一次。',
     testing:'正在发送震动信号…',
     complete:'浏览器已完成指令。没震感时，请先充电并检查手柄自身的震动档位，再拔下接收器、用 USB 数据线直连。',
     sent:'已发送指令，浏览器未确认结果。',
@@ -130,7 +130,7 @@ export function preferences(input,profile,onChange) {
     Object.assign(profile,stickDefaults);commit();
     $('pad-center').focus({preventScroll:true});
   };
-  add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent);
+  add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent,'行驶中仅压到路肩或草地时震动，离开即停');
   $('rumble').addEventListener('click',()=>{stopTest();showRumble();});
   add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'示范时按 H 或十字键 ↑ 切换');
   add('graphics-settings','quality','quality','画质',Object.keys(qualityNames),labels(qualityNames));
