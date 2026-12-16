@@ -273,14 +273,14 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
   renderer.domElement.setAttribute('aria-label',vehicle.name+' · '+track.name);
   container.append(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
-  const {sky,updateWalls,sunlight,brakeBoards}=buildScenery(scene,track,route);
+  const {sky,updateWalls,sunlight,brakeBoards,fence}=buildScenery(scene,track,route);
   // Survey batches live in world coordinates. Wall deflection edits their
   // vertices, not their transforms. Avoid re-composing the whole circuit
   // for every frame and again for the mirrors. The sky follows the camera.
   scene.updateMatrixWorld(true);
   scene.matrixAutoUpdate=false;
   for(const part of scene.children)if(part!==sky)part.traverse(node=>{node.matrixAutoUpdate=false;});
-  const blur=speedBlur(renderer,scene,motion,brakeBoards);
+  const blur=speedBlur(renderer,scene,motion,brakeBoards,fence);
   const activeMotion=blur?motion:'off';
   container.dataset.motion=activeMotion;
   const pose=mountCar(scene,vehicle,raceLight(track.id));
@@ -385,9 +385,9 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     camera.updateProjectionMatrix();
     boards(session,camera);
     sky.position.copy(camera.position);
-    blur?.prepare(seat);
+    blur?.prepare(seat,s,rig,!!session.guided);
     renderer.render(scene,camera);
-    blur?.draw(camera,s,rig,!!session.guided);
+    blur?.draw(camera,s,rig);
     frames.submit();
   }
   canvas.addEventListener('webglcontextlost',()=>{

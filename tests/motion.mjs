@@ -16,13 +16,13 @@ try{
     await page.addInitScript(()=>{
       const proto=WebGL2RenderingContext.prototype;
       const copy=proto.copyTexSubImage2D,flush=proto.flush;
-      let before=null,velocity=0,copies=0,fov=0,turn=0,exposure=0,tyre=Infinity;
+      let before=null,velocity=0,copies=0,fov=0,turn=0,exposure=0,wire=0,tyre=Infinity;
       window.copies=0;
       window.lensRange=[180,0];
       // Measure the nearest wheel in camera space as well as the lens.
       // Changing the mount alone can still produce a zoom with fixed FOV.
       const uniforms=new WeakMap(),wheels=new WeakSet();
-      const lookup=proto.getUniformLocation,scalar=proto.uniform1f;
+      const lookup=proto.getUniformLocation,scalar=proto.uniform1f,vector=proto.uniform3f;
       proto.getUniformLocation=function(program,name){
         const loc=lookup.call(this,program,name);
         if(name==='contact')wheels.add(program);
@@ -34,6 +34,10 @@ try{
         if(name==='turn')turn=value;
         if(name==='exposure')exposure=value;
         return scalar.call(this,loc,value);
+      };
+      proto.uniform3f=function(loc,x,y,z){
+        if(uniforms.get(loc)?.name==='wireSweep')wire=z;
+        return vector.call(this,loc,x,y,z);
       };
       // Read the actual projection sent to the main camera. Ignore the
       // rear panorama (7:1), shadow/overlay transforms and the studio.
@@ -88,19 +92,19 @@ try{
           window.lensRange[1]=Math.max(window.lensRange[1],fov);
         }
         if(!window.gridFrame&&speed===0&&fov>0){
-          window.gridFrame={fov,tyre,jpg:snapshot(this,pixels(this))};
+          window.gridFrame={fov,tyre,wire,jpg:snapshot(this,pixels(this))};
         }
         if(speed>=125&&speed<175&&copies)window.mid={speed,exposure};
         if(window.proof&&window.collectTurn&&!window.bendFrame&&turn<-.06&&copies){
           window.bendFrame={fov,speed,turn,tyre,jpg:snapshot(this,pixels(this))};
         }
         if(window.proof&&!window.brakingFrame&&brake>=.65&&!copies){
-          window.brakingFrame={fov,speed,brake,tyre,jpg:snapshot(this,pixels(this))};
+          window.brakingFrame={fov,speed,brake,tyre,wire,jpg:snapshot(this,pixels(this))};
         }
         if(before){
           const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
           const after=pixels(this);
-          const result={left:0,right:0,centre:0,velocity,w,h,copies,fov,tyre,exposure};
+          const result={left:0,right:0,centre:0,velocity,w,h,copies,fov,tyre,exposure,wire};
           for(let i=0;i<after.length;i+=4){
             const diff=Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
             const x=(i/4%w+.5)/w;
@@ -159,6 +163,9 @@ try{
     console.log('LENS range',camera,range,'speed and exposure',mid,result.velocity,result.exposure);
     assert.ok(range[0]>0&&range[1]-range[0]<.001);
     assert.ok(mid?.exposure>0&&mid.exposure<result.exposure);
+    assert.equal(start.wire,0);
+    assert.ok(result.wire>0&&result.wire<=18);
+    assert.equal(braking.wire,0);
     if(camera==='chase'){
       console.log('LENS right turn',bend.fov,bend.speed,bend.turn,'tyre distances',start.tyre,result.tyre,bend.tyre,braking.tyre);
       assert.ok(bend.turn<-.06&&Math.abs(bend.fov-start.fov)<.001);

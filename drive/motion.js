@@ -63,8 +63,28 @@ function protect(root){
   });
 }
 
-export function speedBlur(renderer,world,mode,brakeBoards){
+// Wire is transparent and writes no depth. With sky behind it, the main
+// pass correctly rejects the sky but misses the wires. Widen just the
+// fence texture's horizontal sampling footprint in its existing draw.
+function filterWire(fence){
+  const sweep=new T.Vector3();
+  fence.onBeforeCompile=shader=>{
+    shader.uniforms.wireSweep={value:sweep};
+    shader.fragmentShader='uniform vec3 wireSweep;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      float screenX=gl_FragCoord.x*wireSweep.x-1.;
+      float inner=max(0.,-sign(screenX)*wireSweep.y);
+      float edge=smoothstep(.35+.14*inner,.94,abs(screenX));
+      float nearWire=smoothstep(1./38.,1./13.,gl_FragCoord.w);
+      float span=1.+wireSweep.z*nearWire*edge*(1.-.78*inner);
+      diffuseColor*=textureGrad(map,vMapUv,dFdx(vMapUv)*span,dFdy(vMapUv));
+    `);
+  };
+  return sweep;
+}
+
+export function speedBlur(renderer,world,mode,brakeBoards,fence){
   if(mode==='off'||!renderer.getContext().getContextAttributes()?.stencil)return null;
+  const wire=filterWire(fence);
   for(const sign of brakeBoards)keepSharp(sign);
   // Everything already in the scene is static scenery. New children are
   // vehicles, lights, service equipment and race information.
@@ -98,7 +118,12 @@ export function speedBlur(renderer,world,mode,brakeBoards){
     const texture=frame.value=new T.FramebufferTexture(width,height);
     texture.minFilter=texture.magFilter=T.LinearFilter;
   }
-  function prepare(seat){
+  function prepare(seat,s,rig,service){
+    const width=renderer.domElement.width;
+    const amount=motionExposure(s,mode,service,width);
+    exposure.value=amount*width>1?amount:0;
+    turn.value=rig.turn;
+    wire.set(2/width,rig.turn,Math.min(18,exposure.value*width*.23));
     while(marked<world.children.length)protect(world.children[marked++]);
     // The cabin and mirror panes are attached lazily inside the existing
     // car hierarchy on the first switch to the driver's perspective.
@@ -107,17 +132,15 @@ export function speedBlur(renderer,world,mode,brakeBoards){
       for(let i=sceneryCount;i<marked;i++)protect(world.children[i]);
     }
   }
-  function draw(camera,s,rig,service){
-    const width=renderer.domElement.width;
-    const amount=motionExposure(s,mode,service,width);
-    if(!(amount*width>1))return;
+  function draw(camera,s,rig){
+    // The next cockpit mirror pass runs before prepare(). Leave it sharp.
+    wire.z=0;
+    if(!exposure.value)return;
     const direction=s.heading+s.sideslip;
     forward.set(Math.cos(direction),Math.tan(rig.pitch),-Math.sin(direction),0)
       .applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
     if(forward.w<=.1)return;
     focus.set(clamp(.5+.5*forward.x/forward.w,.34,.66),clamp(.5+.5*forward.y/forward.w,.28,.74));
-    exposure.value=amount;
-    turn.value=rig.turn;
     const projection=camera.projectionMatrix.elements;
     cutoff.value=projection[14]/38-projection[10];
     renderer.copyFramebufferToTexture(frame.value);

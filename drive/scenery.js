@@ -524,6 +524,6 @@ export function buildScenery(scene,track,route) {
   fans.mesh(scene,crowd);
   landmarks(scene,track,Batch,solid,loc,randomSource(3737),crowd,flags);
   flags?.attach(scene);
-  return {sky,updateWalls:deflect(chunks,track),sunlight:light.finish(),
+  return {sky,fence,updateWalls:deflect(chunks,track),sunlight:light.finish(),
     brakeBoards:numbers.map(([,material])=>material)};
 }
