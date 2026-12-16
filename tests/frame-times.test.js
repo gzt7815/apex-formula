@@ -1,7 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FrameTimes,AdaptiveResolution,recommendQuality,insufficient} from '../src/frame-times.js';
+import {FrameTimes,FrameQueue,AdaptiveResolution,recommendQuality,insufficient} from '../src/frame-times.js';
 import {renderScale,initialStep,adaptiveSteps} from '../src/chase.js';
+
+test('绘制队列 · 首帧等待完成，行驶中最多三帧在途，同一刷新确认多帧只计一次',()=>{
+  let next=0,done=0;
+  const disposed=[];
+  const gl={
+    TIMEOUT_EXPIRED:1,ALREADY_SIGNALED:2,CONDITION_SATISFIED:3,WAIT_FAILED:4,
+    SYNC_GPU_COMMANDS_COMPLETE:5,
+    flush(){},fenceSync(){return ++next;},
+    clientWaitSync(id,flags,wait){
+      assert.equal(flags,0);assert.equal(wait,0);
+      return id===5?4:id>done?1:id%2?2:3;
+    },
+    deleteSync(id){disposed.push(id);}
+  };
+  const q=new FrameQueue(gl);
+  q.submit();
+  assert.equal(q.ready(),false);
+  assert.equal(q.ready(true),true);
+  assert.equal(q.completed,false);
+  q.submit();q.submit();
+  assert.equal(q.ready(true),false);
+  done=2;
+  assert.equal(q.ready(true),true);assert.equal(q.completed,true);
+  assert.deepEqual(disposed,[1,2]);
+  assert.equal(q.ready(true),true);assert.equal(q.completed,false);
+  q.submit();q.clear();
+  assert.deepEqual(disposed,[1,2,3,4]);
+  q.submit();assert.equal(q.ready(),true);assert.equal(q.completed,false);
+  q.submit();done=6;assert.equal(q.ready(),true);assert.equal(q.completed,true);
+  assert.deepEqual(disposed,[1,2,3,4,5,6]);
+});
 
 test('画质检测 · 只用完成帧的间隔算吞吐、慢帧和 95 分位',()=>{
   const sample=new FrameTimes();

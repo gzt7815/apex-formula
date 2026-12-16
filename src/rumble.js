@@ -5,10 +5,12 @@ const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
 export function motorLevels(s,gain,shift=false){
   const roll=unit(s.speed/5),power=unit(s.throttle)*unit((s.rpm-3200)/9000);
   const corner=unit((Math.abs(s.yawRate)*s.speed-3)/29);
-  const braking=unit(s.brake);
+  // An impact can stop the car within one physics step. Let the impulse
+  // reach both motors even if rolling tyre noise is already zero.
+  const braking=unit(s.brake),hit=unit(s.impactPulse*1.5);
   const weak=Math.max(unit(s.haptics.weak)*1.25,
-    roll*(.18*unit(s.throttle)+.12*power+.17*corner),roll*.24*braking);
-  const strong=Math.max(unit(s.haptics.strong)*1.35,roll*.4*braking,
+    roll*(.18*unit(s.throttle)+.12*power+.17*corner),roll*.24*braking,.75*hit);
+  const strong=Math.max(unit(s.haptics.strong)*1.35,hit,roll*.4*braking,
     roll*(.11*power+.12*corner),shift?roll*.78:0);
   return {weak:unit(weak)*unit(gain),strong:unit(strong)*unit(gain)};
 }
@@ -76,7 +78,7 @@ export class Rumble {
     const w=this.#weak,h=this.#strong;
     this.#weak=this.#strong=0;
     this.#last=now;
-    return this.#send(w,h,86,now,false);
+    return this.#send(w,h,h>.45*gain?128:86,now,false);
   }
 
   test(gain){

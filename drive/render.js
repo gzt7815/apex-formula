@@ -14,7 +14,7 @@ import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
 import { createPlanView } from './plan-view.js';
 import { displayPose, renderScale } from '../src/chase.js';
-import { AdaptiveResolution } from '../src/frame-times.js';
+import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
 import { clamp, CAR } from '../src/spec.js';
 import { mountRivals } from '../model/opponents.js';
 
@@ -284,16 +284,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
   const service=track.pitLane?pitEquipment(scene,track,container):null;
   const line=mountLine(scene),boards=mountBoards(scene);
   const gl=renderer.getContext();
-  let fence=null;
-  // Avoid accumulating several stale views on a busy or software GPU. Never
-  // block physics/input waiting for a frame. Camera changes force a redraw.
-  function ready() {
-    if(!fence) return true;
-    if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED) return false;
-    gl.deleteSync(fence);
-    fence=null;
-    return true;
-  }
+  const frames=new FrameQueue(gl);
   const lighting=raceLight(track.id),night=lighting==='night',dusk=lighting==='dusk';
   const power=night?2.48:dusk?2.53:2.82;
   const key=new T.DirectionalLight(night?0xecf5ff:dusk?0xffc09b:0xfff1df,power);
@@ -310,6 +301,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     const next=renderScale(width,height,devicePixelRatio,quality,resolution.step);
     if(next===density)return;
     density=next;
+    frames.clear();
     renderer.setDrawingBufferSize(width,height,density);
   }
   function resize(w=innerWidth,h=innerHeight){
@@ -321,10 +313,11 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     container.dataset.quality=quality;
   }
   function complete(now){
-    if(resolution.complete(now,quality==='auto'))setBuffer();
+    if(frames.completed&&resolution.complete(now,quality==='auto'))setBuffer();
   }
   resize();
   function draw(session,mode,_dt,_snap,rivals=session.rivals,remainder=0,handRoll=0) {
+    if(_snap)frames.clear();
     const {state:s,pose:p,rig,dt}=displayPose(session,remainder);
     const cockpit=mode===2;
     const depth=session.guided?.pose.depth??0;
@@ -391,9 +384,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     boards(session,camera);
     sky.position.copy(camera.position);
     renderer.render(scene,camera);
-    if(fence) gl.deleteSync(fence);
-    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
-    gl.flush();
+    frames.submit();
   }
   canvas.addEventListener('webglcontextlost',()=>{
     if(!onLost) return;
@@ -401,7 +392,8 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     onLost();
     renderer.dispose();
   },{once:true});
-  return {draw,resize,ready,complete,lost:()=>gl.isContextLost(),
+  return {draw,resize,ready:pipeline=>frames.ready(pipeline),complete,lost:()=>gl.isContextLost(),
+    get completed(){return frames.completed;},
     suspend:()=>resolution.suspend(),
     frameInfo:()=>({width:canvas.width,height:canvas.height,fps:resolution.fps}),
     setQuality(value,width,height){quality=value;resize(width,height);},

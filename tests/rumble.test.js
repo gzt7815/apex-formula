@@ -21,6 +21,11 @@ test('震动 · 正常直线也能感到动力，换挡、重刹、路肩、锁�
   assert.ok(mix({haptics:{strong:.52,weak:0}}).strong>.46);
   assert.ok(mix({haptics:{strong:0,weak:.95}}).weak>shift.strong);
   assert.deepEqual(mix({speed:0}),{weak:0,strong:0});
+  const stopped=new FormulaCar();
+  stopped.impact('frontWing',8);
+  stopped.step({});
+  const crash=motorLevels(stopped.state,.72);
+  assert.ok(crash.strong>.7&&crash.weak>.45);
   assert.deepEqual(mix({throttle:0}),{weak:0,strong:0});
   assert.deepEqual(motorLevels(rolling,0),{weak:0,strong:0});
 });

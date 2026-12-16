@@ -341,6 +341,12 @@ async function start(input,config){
       const info=view.frameInfo?.();
       write('pause-graphics',info?qualityNames[profile.quality]+'　'+info.width+' × '+info.height+
         (info.fps?'　最近 '+info.fps.toFixed(1)+' FPS':''):'轻量俯视');
+      const status=driver.rumble.status;
+      const notice=!driver.visual?'':!profile.vibration?'震动已关闭':
+        status==='unsupported'?'手柄已连接，浏览器未提供震动。可尝试 USB 或 XInput。':
+        status==='failed'?'浏览器拒绝了震动指令。请在设置中测试震动。':'';
+      $('pause-rumble').hidden=!notice;
+      write('pause-rumble',notice);
     }
     $('review-open').hidden=!!session.training||!session.lastData&&session.lapData.path<2;
     if(!on) {
@@ -845,7 +851,7 @@ async function start(input,config){
     advance();
     if(trainingReport)replay?.tick(input);
     else if(!paused)panel.live();
-    if(!view.lost?.() && (dirty || (!trainingReport && !paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready()))) {
+    if(!view.lost?.() && (dirty || (!trainingReport && !paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready(true)))) {
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
       if(dirty)view.suspend?.();

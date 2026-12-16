@@ -33,7 +33,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
   };
   back.onclick=exit;retry.onclick=()=>location.reload();
   const results=[];
-  let index=0,running=true,begin=null,report,submitted=false,timer,previous=0,drawTime=0,update=0;
+  let index=0,running=true,begin=null,report,refresh,submitted=false,timer,previous=0,drawTime=0,update=0;
   function stop(){
     running=false;
     clearInterval(timer);
@@ -95,7 +95,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
           td.append(size);
         }
         td.dataset.pass=item.pass;
-        td.title=item.n+' 个帧间隔 · '+item.calls+' 次绘制 · '+item.triangles+' 个三角形（末帧主画面）';
+        td.title=item.n+' 个帧间隔 · 浏览器调度 '+item.refresh.toFixed(1)+' Hz · '+item.calls+' 次绘制 · '+item.triangles+' 个三角形（末帧主画面）';
       }
     }
     $('measure-pairs').replaceChildren(table);
@@ -118,7 +118,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     view.setQuality(quality,...target());
     session.restart();clock.reset();
     drawTime=previous=update=0;begin=null;
-    report=new FrameTimes();submitted=false;
+    report=new FrameTimes();refresh=new FrameTimes();submitted=false;
     road.dataset.camera=inCar.dataset.camera=modeNames[camera];
     const {width,height}=view.graphicsInfo();
     title.textContent=(index+1)+' / '+trials.length+'　'+qualityNames[quality]+' · '+cameraNames[camera];
@@ -141,13 +141,16 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     requestAnimationFrame(frame);
     if(document.hidden)return;
     advance();hud.update();
-    if(!view.ready())return;
     if(begin===null){begin=now;previous=performance.now();}
     const elapsed=now-begin;
-    if(submitted&&elapsed>=warm)report.complete(now);
-    if(elapsed>=windowMs+warm&&submitted){
+    if(elapsed>=warm)refresh.complete(now);
+    const ready=view.ready(true);
+    if(elapsed>windowMs+warm+6000&&!view.completed){unavailable();return;}
+    if(!ready)return;
+    if(submitted&&view.completed&&elapsed>=warm)report.complete(now);
+    if(elapsed>=windowMs+warm&&submitted&&view.completed){
       const pass=road.dataset.quality+'-'+road.dataset.camera;
-      results.push({...trials[index],pass,...view.graphicsInfo(),...report.result()});
+      results.push({...trials[index],pass,refresh:refresh.result().fps,...view.graphicsInfo(),...report.result()});
       index++;stage();return;
     }
     if(submitted)view.complete(now);

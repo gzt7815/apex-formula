@@ -1,5 +1,39 @@
 import {adaptiveSteps,initialStep} from './chase.js';
 
+// Pipeline rendering without forcing a full CPU/GPU round trip between
+// images. At most two earlier frames may be pending when we start a new
+// one. Count only refreshes where at least one fence actually signaled.
+export class FrameQueue {
+  #pending=[];
+  completed=false;
+  constructor(gl){this.gl=gl;}
+
+  ready(pipeline=false){
+    const gl=this.gl;
+    this.completed=false;
+    while(this.#pending.length){
+      const status=gl.clientWaitSync(this.#pending[0],0,0);
+      if(status===gl.TIMEOUT_EXPIRED)break;
+      if(status===gl.ALREADY_SIGNALED||status===gl.CONDITION_SATISFIED)this.completed=true;
+      gl.deleteSync(this.#pending.shift());
+    }
+    return this.#pending.length<(pipeline?3:1);
+  }
+
+  submit(){
+    const gl=this.gl;
+    const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    if(fence)this.#pending.push(fence);
+    gl.flush();
+  }
+
+  clear(){
+    for(const fence of this.#pending)this.gl.deleteSync(fence);
+    this.#pending.length=0;
+    this.completed=false;
+  }
+}
+
 // The browser may deliver animation ticks even while a previous image is
 // still on the GPU. Only call complete for a frame which cleared its fence.
 export class FrameTimes {
@@ -52,7 +86,9 @@ export class AdaptiveResolution {
     this.#last=now;
     if(previous<this.#start){if(now>=this.#start)this.#start=now;return false;}
     this.#count++;
-    if(dt>23)this.#late++;
+    // A steady 48 Hz stream has 20.8 ms intervals. Count sustained
+    // sub-target cadence even without a whole 60 Hz refresh being missed.
+    if(dt>1000/53)this.#late++;
     const ms=now-this.#start;
     if(ms<1250)return false;
     this.fps=1000*this.#count/ms;
