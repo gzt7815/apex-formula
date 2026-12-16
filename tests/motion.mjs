@@ -16,7 +16,7 @@ try{
     await page.addInitScript(()=>{
       const proto=WebGL2RenderingContext.prototype;
       const copy=proto.copyTexSubImage2D,flush=proto.flush;
-      let before=null,velocity=0;
+      let before=null,velocity=0,copies=0;
       window.copies=0;
       const pixels=gl=>{
         const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
@@ -29,6 +29,7 @@ try{
       proto.copyTexSubImage2D=function(...args){
         if(this.canvas.parentElement?.id==='road'){
           window.copies++;
+          copies++;
           const speed=Number(document.getElementById('speed').textContent);
           if(!before&&!window.proof&&speed>=195){
             velocity=speed;
@@ -41,7 +42,7 @@ try{
         if(before&&this.canvas.parentElement?.id==='road'){
           const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
           const after=pixels(this);
-          const result={left:0,right:0,centre:0,velocity,w,h};
+          const result={left:0,right:0,centre:0,velocity,w,h,copies};
           for(let i=0;i<after.length;i+=4){
             const diff=Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
             const x=(i/4%w+.5)/w;
@@ -61,6 +62,7 @@ try{
           window.proof={result,before:snapshot(before),after:snapshot(after)};
           before=null;
         }
+        if(this.canvas.parentElement?.id==='road')copies=0;
         return flush.apply(this,args);
       };
     });
@@ -88,13 +90,16 @@ try{
     await writeFile(join(dir,camera+'-before.jpg'),Buffer.from(before,'base64'));
     await writeFile(join(dir,camera+'-after.jpg'),Buffer.from(after,'base64'));
     console.log('MOTION centre pixels altered, visible changes on left and right',camera,result);
+    assert.equal(result.copies,1);
     assert.equal(result.centre,0);
     assert.ok(result.left>result.w*result.h*.006&&result.right>result.w*result.h*.006);
     assert.deepEqual(errors,[]);
     await page.close();
   }
   const reduced=await browser.newPage({viewport:{width:720,height:450},reducedMotion:'reduce'});
-  await openSite(reduced,'&settings=display&mute=1');
+  await openSite(reduced,'&mute=1');
+  await reduced.click('#settings-open');
+  await reduced.click('[data-pref=display]');
   await reduced.waitForSelector('#motion-pref');
   assert.equal(await reduced.textContent('#motion-pref b'),'关闭');
   await reduced.click('#motion-pref');

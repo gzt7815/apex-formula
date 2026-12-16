@@ -3,19 +3,18 @@ import { motionExposure } from '../src/chase.js';
 import { clamp } from '../src/spec.js';
 
 // Sample the current image, not a history buffer. No previous lap, camera
-// or steering position can bleed through on a cut. Both side strips read
-// the original resolved image before either strip writes to the screen.
+// or steering position can bleed through on a cut. Resolve the MSAA image
+// once for both strips, then send the two rectangles in a single draw.
 const vertexShader=`
-  uniform float side, band, cutoff;
+  uniform float cutoff;
   uniform vec2 focus;
   varying vec2 vUv, vRay;
   varying float vEdge;
   void main(){
-    vec2 screen=vec2(side*(1.-band)+position.x*band,position.y);
-    gl_Position=vec4(screen,cutoff,1.);
-    vUv=uv;
-    vRay=(screen*.5+.5-focus)/vec2(band,1.);
-    vEdge=side*position.x*.5+.5;
+    gl_Position=vec4(position.xy,cutoff,1.);
+    vUv=position.xy*.5+.5;
+    vRay=vUv-focus;
+    vEdge=(abs(position.x)-.35)/.65;
   }`;
 
 const fragmentShader=`
@@ -59,34 +58,33 @@ export function speedBlur(renderer,world,mode){
   // vehicles, lights, service equipment and race information.
   const sceneryCount=world.children.length;
   let marked=sceneryCount,seenCabin=false;
-  const overlay=new T.Scene(),screen=new T.Camera(),geometry=new T.PlaneGeometry(2,2);
+  const overlay=new T.Scene(),screen=new T.Camera(),geometry=new T.BufferGeometry();
+  // Leave the central 35% out of the mesh entirely. Coordinates are in
+  // clip space, so even odd-sized drawing buffers map to pixel centres.
+  geometry.setAttribute('position',new T.Float32BufferAttribute([
+    -1,-1,0, -.35,-1,0, -.35,1,0, -1,1,0,
+    .35,-1,0, 1,-1,0, 1,1,0, .35,1,0
+  ],3));
+  geometry.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);
   const forward=new T.Vector4(),focus=new T.Vector2();
-  const exposure={value:0},band={value:0},cutoff={value:0};
-  const strips=[-1,1].map(side=>{
-    const frame={value:null};
-    const material=new T.ShaderMaterial({
-      uniforms:{frame,exposure,band,cutoff,focus:{value:focus},side:{value:side}},
-      vertexShader,fragmentShader,toneMapped:false,depthWrite:false,
-      // Draw only over nearby scenery. The sky and distant detail fail
-      // this reversed depth comparison. No depth texture or readback.
-      depthTest:true,depthFunc:T.GreaterDepth,
-      stencilWrite:true,stencilFunc:T.EqualStencilFunc,stencilRef:0
-    });
-    const mesh=new T.Mesh(geometry,material);
-    mesh.frustumCulled=false;
-    overlay.add(mesh);
-    return {frame,side,origin:new T.Vector2()};
+  const exposure={value:0},frame={value:null},cutoff={value:0};
+  const material=new T.ShaderMaterial({
+    uniforms:{frame,exposure,cutoff,focus:{value:focus}},
+    vertexShader,fragmentShader,toneMapped:false,depthWrite:false,
+    // Draw only over nearby scenery. The sky and distant detail fail
+    // this reversed depth comparison. No depth texture or readback.
+    depthTest:true,depthFunc:T.GreaterDepth,
+    stencilWrite:true,stencilFunc:T.EqualStencilFunc,stencilRef:0
   });
+  const mesh=new T.Mesh(geometry,material);
+  mesh.frustumCulled=false;
+  overlay.add(mesh);
   renderer.compile(overlay,screen);
   function resize(width,height){
-    const span=Math.ceil(width*.325);
-    band.value=span/width;
-    for(const {frame,side,origin} of strips){
-      frame.value?.dispose();
-      const texture=frame.value=new T.FramebufferTexture(span,height);
-      texture.minFilter=texture.magFilter=T.LinearFilter;
-      origin.x=side<0?0:width-span;
-    }
+    if(frame.value?.image.width===width&&frame.value.image.height===height)return;
+    frame.value?.dispose();
+    const texture=frame.value=new T.FramebufferTexture(width,height);
+    texture.minFilter=texture.magFilter=T.LinearFilter;
   }
   function prepare(seat){
     while(marked<world.children.length)protect(world.children[marked++]);
@@ -109,7 +107,7 @@ export function speedBlur(renderer,world,mode){
     exposure.value=Math.min(amount,(mode==='strong'?112:78)/width);
     const projection=camera.projectionMatrix.elements;
     cutoff.value=projection[14]/58-projection[10];
-    for(const {origin,frame} of strips)renderer.copyFramebufferToTexture(frame.value,origin);
+    renderer.copyFramebufferToTexture(frame.value);
     const clear=renderer.autoClear,reset=renderer.info.autoReset;
     renderer.autoClear=renderer.info.autoReset=false;
     try{renderer.render(overlay,screen);}

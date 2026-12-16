@@ -23,17 +23,42 @@ function instruments(controls,vehicle){
   const screen=panel(controls,texture,.123,.071,-.030,.017);
   screen.name='Wheel LCD';
   const indicators=document.createElement('canvas');
-  indicators.width=768;indicators.height=48;
+  // Keep every shift-light state in one GPU texture. A change in RPM
+  // moves the UV window without repainting 15 halos or uploading a canvas.
+  indicators.width=768;indicators.height=48*16;
   const leds=indicators.getContext('2d');
+  function light(i,on){
+    const c=i<5?'#42ff95':i<10?'#ff3b24':'#907cff';
+    const x=27+i*51;
+    leds.shadowBlur=0;
+    leds.beginPath();leds.arc(x,24,20,0,2*Math.PI);leds.fillStyle='#343945';leds.fill();
+    leds.shadowBlur=on?13:0;leds.shadowColor=c;
+    leds.beginPath();leds.arc(x,24,16,0,2*Math.PI);
+    leds.fillStyle=on?c:'#121925';leds.fill();
+    leds.fillStyle=on?'#f9ffff':'#ffffff22';
+    leds.beginPath();leds.arc(x-1,21,on?8:5,0,2*Math.PI);leds.fill();
+  }
+  // Start with all lamps dark. Each following row adds one more light.
+  leds.fillStyle='#05080c';leds.fillRect(0,0,768,48);
+  for(let i=0;i<15;i++)light(i,false);
+  for(let i=0;i<15;i++){
+    const y=(i+1)*48;
+    leds.drawImage(indicators,0,y-48,768,48,0,y,768,48);
+    leds.save();leds.translate(0,y);
+    leds.beginPath();leds.rect(0,0,768,48);leds.clip();
+    light(i,true);
+    leds.restore();
+  }
   const strip=new T.CanvasTexture(indicators);
   strip.colorSpace=T.SRGBColorSpace;
   strip.generateMipmaps=false;strip.minFilter=T.LinearFilter;
+  strip.repeat.y=47/indicators.height;
   panel(controls,strip,.151,.011,-.023,.065);
   const text=(value,x,y,size,color='#fbffff',align='center')=>{
     g.fillStyle=color;g.textAlign=align;
     g.font='900 '+size+'px Raj, Arial, sans-serif';g.fillText(value,x,y);
   };
-  let before='',lights=-1,updated=-1,lastGear=-1;
+  let before='',updated=-1,lastGear=-1;
   const bars=(x,y,w,h,amount,color,segments)=>{
     const d=w/segments;
     for(let i=0;i<segments;i++){
@@ -42,24 +67,8 @@ function instruments(controls,vehicle){
     }
   };
   return (s,session)=>{
-    const count=clamp(Math.floor((s.rpm-6100)/(CAR.shiftRPM-6100)*15),0,15);
-    if(count!==lights){
-      lights=count;leds.fillStyle='#05080c';leds.fillRect(0,0,768,48);
-      for(let i=0;i<15;i++){
-        const on=i<count;
-        const c=i<5?'#42ff95':i<10?'#ff3b24':'#907cff';
-        const x=27+i*51;
-        leds.shadowBlur=0;
-        leds.beginPath();leds.arc(x,24,20,0,2*Math.PI);leds.fillStyle='#343945';leds.fill();
-        leds.shadowBlur=on?13:0;leds.shadowColor=c;
-        leds.beginPath();leds.arc(x,24,16,0,2*Math.PI);
-        leds.fillStyle=on?c:'#121925';leds.fill();
-        leds.fillStyle=on?'#f9ffff':'#ffffff22';
-        leds.beginPath();leds.arc(x-1,21,on?8:5,0,2*Math.PI);leds.fill();
-      }
-      leds.shadowBlur=0;
-      strip.needsUpdate=true;
-    }
+    const lights=clamp(Math.floor((s.rpm-6100)/(CAR.shiftRPM-6100)*15),0,15);
+    strip.offset.y=((15-lights)*48+.5)/indicators.height;
     if(s.time>=updated&&s.time-updated<1/30&&lastGear===s.gear)return;
     updated=s.time;lastGear=s.gear;
     const speed=Math.round(s.speed*3.6),battery=Math.round(s.charge*100);
