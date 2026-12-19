@@ -1,4 +1,6 @@
 import { linkedTurn } from '../src/steering.js';
+import { prepareLine } from '../src/racing-line.js';
+import { courseLines } from './survey-store.js';
 import { DrivingSession, RELEASE_SECONDS } from '../src/session.js';
 import { mountClock, mountDisplays } from './instruments.js';
 import { SurfacePulse } from '../src/rumble.js';
@@ -208,6 +210,7 @@ function instruments(session,input) {
 }
 
 export async function start(input,config){
+  prepareLine(config.track,courseLines[config.track.source]);
   const session=!config.challenge&&!config.check?new RaceSession(config.mode,config.track,config.car,config.race??{solo:true}):
     new DrivingSession(config.mode,config.track,config.car,config.challenge);
   const clock=new PhysicsClock(session);

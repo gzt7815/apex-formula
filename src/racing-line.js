@@ -4,7 +4,8 @@ import { entrySpeed } from './assists.js';
 
 // Optimise a closed chain in track-normal coordinates. Each knot can
 // move only inside the white lines, leaving a car width plus a margin.
-function solveOffsets(track,emphasis) {
+const penalty=track=>track.id==='spa'?150000:0;
+export function fitCourse(track,emphasis=penalty(track)) {
   const n=Math.ceil(track.length/7),step=track.length/n;
   const nodes=Array.from({length:n},(_,i)=>{
     const p=track.at(i*step);
@@ -102,10 +103,17 @@ function solveOffsets(track,emphasis) {
       p.value=x;
     }
   }
+  return {id:track.id,emphasis,knots:nodes.map(p=>p.value)};
+}
+
+// The knot positions depend on the circuit alone. Bake them with its survey
+// so small devices do not solve several hundred passes on the starting grid.
+function spline(track,{knots}){
+  const n=knots.length,step=track.length/n;
   // Cubic B-spline reconstruction keeps both sides of the timing line smooth.
   return d=>{
     const t=d/step,i=Math.floor(t),f=t-i;
-    const at=j=>nodes[(i+j+n)%n].value;
+    const at=j=>knots[(i+j+n)%n];
     return clamp((at(-1)*(1-f)**3+at(0)*(4-6*f*f+3*f**3)
       +at(1)*(1+3*f+3*f*f-3*f**3)+at(2)*f**3)/6,
       -track.halfWidth(d)+1.25,track.halfWidth(d)-1.25);
@@ -115,11 +123,19 @@ function solveOffsets(track,emphasis) {
 // Reuse the same geometry in the debrief, classroom and driving session.
 // Vehicle setup affects the speed advice below, not the width of the road.
 const fitted=new WeakMap();
-export function racingLine(track,vehicle,emphasis=track.id==='spa'?150000:0) {
+export function prepareLine(track,profile){
+  if(!profile||profile.id!==track.id||profile.emphasis!==penalty(track)||
+    !Array.isArray(profile.knots)||profile.knots.length!==Math.ceil(track.length/7)||
+    !profile.knots.every(Number.isFinite))return false;
+  fitted.set(track,{emphasis:profile.emphasis,offset:spline(track,profile)});
+  return true;
+}
+
+export function racingLine(track,vehicle,emphasis=penalty(track)) {
   const n=Math.ceil(track.length/2),step=track.length/n;
   const idx=i=>(i%n+n)%n;
   if(fitted.get(track)?.emphasis!==emphasis)
-    fitted.set(track,{emphasis,offset:solveOffsets(track,emphasis)});
+    fitted.set(track,{emphasis,offset:spline(track,fitCourse(track,emphasis))});
   const {offset}=fitted.get(track);
   const points=Array.from({length:n},(_,i)=>track.at(i*step,offset(i*step)));
   const aero=1+.095*((vehicle?.setup.rearWing??1)-1);

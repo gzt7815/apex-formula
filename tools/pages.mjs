@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { hostCountry } from '../src/calendar.js';
-import { venues } from '../src/venues.js';
+import { venues,venue } from '../src/venues.js';
+import { fitCourse } from '../src/racing-line.js';
 import { heights } from '../src/earth-heights.js';
 import { ridges } from '../src/earth-ridges.js';
 import { places } from '../src/place-data.js';
@@ -34,7 +35,7 @@ await mkdir('dist/survey',{recursive:true});
 for(const {id,source} of venues){
   if(!heights[source]||!ridges[source]||!places[source])throw Error('Missing survey '+id);
   const file=JSON.stringify({source,heights:heights[source],ridges:ridges[source],
-    places:places[source],waterfronts:waterfronts[source]});
+    places:places[source],waterfronts:waterfronts[source],line:fitCourse(venue(id))});
   const hash=createHash('sha256').update(file).digest('hex').slice(0,14);
   const path='survey/'+id+'-'+hash+'.json';
   await writeFile('dist/'+path,file);

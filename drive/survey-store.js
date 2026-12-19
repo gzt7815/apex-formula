@@ -4,6 +4,7 @@
 export const heights=Object.create(null),ridges=Object.create(null);
 export const places=Object.create(null),waterfronts=Object.create(null);
 
+export const courseLines=Object.create(null);
 const sheets=APEX_SURVEYS;
 const pending=new Map();
 async function read(source){
@@ -29,6 +30,7 @@ async function read(source){
   }
   if(sheet.source!==source||!sheet.heights||!sheet.ridges||!sheet.places)
     throw Error('Incomplete course survey '+source);
+  if(sheet.line)courseLines[source]=sheet.line;
   heights[source]=sheet.heights;
   ridges[source]=sheet.ridges;
   places[source]=sheet.places;

@@ -7,6 +7,7 @@ import {checkPitMeshes} from './pit-mesh.mjs';
 
 // Use only the modules verified against the deployed commit by live.mjs.
 const {rounds,venue}=await import('../src/venues.js');
+const {fitCourse,prepareLine,racingLine}=await import('../src/racing-line.js');
 const {heights}=await import('../src/earth-heights.js');
 const {ridges}=await import('../src/earth-ridges.js');
 const {places}=await import('../src/place-data.js');
@@ -34,7 +35,7 @@ try{
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300));});
     try{
       await openSite(page,'&mute=1&track='+id);
-      await page.waitForSelector('#home');
+      await page.waitForSelector('#home[data-page=drive]:not([inert])');
       assert.equal(await page.textContent('#track-name'),name);
       await page.click('#track-open');
       await page.waitForSelector('#survey-map[data-track='+id+'][data-survey=ready]');
@@ -87,15 +88,29 @@ try{
       await page.screenshot({type:'jpeg',quality:89,path:join(folder,id+'-cockpit.jpg')});
       assert.equal(surveys.length,1,id+' should share exactly one survey between preview and grid');
       assert.ok(new URL(surveys[0].url()).pathname.startsWith('/apex-formula/survey/'+id+'-'));
+      const track=venue(id),sheet=await surveys[0].json();
       const reference={source,heights:heights[source],ridges:ridges[source],
-        places:places[source],waterfronts:waterfronts[source]};
-      assert.equal(JSON.stringify(await surveys[0].json()),JSON.stringify(reference),id+' delivered survey');
+        places:places[source],waterfronts:waterfronts[source],line:fitCourse(track)};
+      assert.equal(JSON.stringify(sheet),JSON.stringify(reference),id+' delivered survey');
+      // Cover the spline closure, corner boundaries, and braking advice at
+      // every 2 m sample. Do not compare against another cached profile.
+      const dynamic=racingLine(track);
+      assert.ok(!prepareLine(track,{...sheet.line,knots:[]}));
+      assert.ok(!prepareLine(track,{...sheet.line,id:'other'}));
+      assert.ok(prepareLine(track,sheet.line));
+      const prefit=racingLine(track);
+      for(const [i,p] of dynamic.points.entries()){
+        const q=prefit.points[i];
+        assert.ok(p.x===q.x&&p.y===q.y&&p.z===q.z&&p.target===q.target&&p.braking===q.braking,
+          id+' compiled line at '+i);
+      }
+      console.log('LINE',id,sheet.line.knots.length,prefit.points.length);
       console.log('SURVEY',id,source,(await surveys[0].body()).length);
       const counts=await page.evaluate(()=>window.framesDrawn);
       console.log('Round',round,id,JSON.stringify(counts));
       assert.ok(counts.geometry>10000);
       assert.equal(counts.invalid,0,'finite mesh and camera data');
-      const track=venue(id),cfg=activeLane(track),path=[];
+      const cfg=activeLane(track),path=[];
       track.pitLane=true;
       // The approach and merge are shared. Inspect every distinct pull-in
       // and pull-out, plus the straight fast lane used by passing cars.

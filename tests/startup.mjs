@@ -2,6 +2,7 @@
 // No clock interception or changes to game state. One isolated run also
 // checks the rendering fallback with the worker request blocked.
 import {openSite} from './live.mjs';
+import {measureBay} from './bay-load.mjs';
 import {chromium} from 'playwright';
 import {appendFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -163,6 +164,7 @@ try{
   console.log('START_MEDIAN',JSON.stringify(results));
   report.push('', '限速首次打开三次的中位数，进入车库 '+results.garage+' ms，出发到可驾驶 '+
     results.readyToDrive+' ms，全程 '+results.hud+' ms。');
+  await measureBay(browser,report);
 }finally{
   await browser.close();
   await appendFile(process.env.GITHUB_STEP_SUMMARY,report.join('\n')+'\n');
