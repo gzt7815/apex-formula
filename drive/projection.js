@@ -25,8 +25,9 @@ export function updateProjection(game,input){
   const mobile=input.touch;
   const distance=gap>30?Math.ceil(gap/5)*5:Math.ceil(gap);
   const turn=controls?(game.challenge.id==='classic-drs'?'DRS':'ERS'):'T'+z.turn+(z.side>0?' 左弯':' 右弯');
-  const action=prepare?'刹车点':phase==='release'?'逐渐松刹':phase==='balance'?'稳住车速':
-    assisted?'辅助制动':braking?(demo?'教练制动':'正在制动'):'现在刹车';
+  const automated=game.lesson==='follow'&&game.car.assists.braking==='full';
+  const action=prepare?'刹车点':phase==='release'?(automated?'自动松刹':'逐渐松刹'):phase==='balance'?'稳住车速':
+    assisted||automated?'辅助制动':braking?(demo?'教练制动':'正在制动'):'现在刹车';
   let detail=controls?(game.challenge.id==='classic-drs'?'制动关翼':'制动回收'):Math.round(z.speed*3.6)+' km/h';
   if(press&&!controls){
     if(shift)detail=(mobile?'−':input.keys.down)+' 降至 '+shift+' 挡';
@@ -47,7 +48,7 @@ export function updateProjection(game,input){
   put('brake-action',action);
   $('brake-distance').hidden=!prepare;
   if(prepare)put('brake-gap',distance);
-  $('brake-key').hidden=!press||demo||assisted||braking||mobile;
+  $('brake-key').hidden=!press||demo||assisted||automated||braking||mobile;
   put('brake-key',input.keys.brake);
   $('brake-target').hidden=controls;
   put('brake-gear',gear??'');

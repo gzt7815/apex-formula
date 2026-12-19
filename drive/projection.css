@@ -186,7 +186,7 @@
 #hud[data-focus] #coach:not([data-phase=grid]) #lessonHint{display:none}
 /* A fixed driver display is useful at full steering lock. Otherwise the
    wheel LCD itself already shows speed, gear, ERS, revs and pedal pressure. */
-@media(min-width:700px) and (orientation:landscape){
+@media(orientation:landscape){
   #hud[data-camera=cockpit]:is([data-race],[data-focus]):not([data-touch]) #dash{
     right:auto;left:50%;bottom:max(2.2vh,env(safe-area-inset-bottom));
     transform:translateX(-50%)

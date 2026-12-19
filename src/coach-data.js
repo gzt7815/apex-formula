@@ -82,7 +82,7 @@ export class DrivingData {
     const automatic=Math.max(s.aids.autoBrake,game.lesson==='follow'?input.brake??0:0);
     const assisted=automatic>.12 && automatic>hand.lt+.03;
     const snapshot=()=>({d:Math.max(0,d),t,v:s.speed*3.6,g:s.throttle,b:s.brake,a:s.steerAngle*radians,gear:s.gear,
-        offset:pose.offset,auto:assisted,hand:{...game.lastCommand},rpm:s.rpm,
+        offset:pose.offset,yaw:s.heading-pose.heading,auto:assisted,hand:{...game.lastCommand},rpm:s.rpm,
         tc:!!s.aids.tcActive,follow:game.lesson==='follow',manual});
     const discrete=(reason,extra={})=>({at:station,t,gear:priorGear,rpm:priorRPM,
       speed:s.speed,hand:{...hand},sample:snapshot(),reason,...extra});

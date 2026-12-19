@@ -1,4 +1,5 @@
 import { DrivingSession, RELEASE_SECONDS } from '../src/session.js';
+import { mountDisplays } from './instruments.js';
 import { SurfacePulse } from '../src/rumble.js';
 import { PhysicsClock } from '../src/index.js';
 import { devices } from './input.js';
@@ -73,7 +74,8 @@ function instruments(session,input) {
     write('keyHelp',pairs.map(([a,t])=>a+' '+t).join('　')+'\n'+
       k.reset+' 复位　'+k.gear+' 换挡模式　'+k.drs+' 开翼　'+k.boost+' 超车\n'+
       k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(session.paddock?
-        (input.active?'按右摇杆 R3 预约 / 取消　左右改圈数　上下换胎':'I 预约 / 取消　[ ] 改圈数　T 换胎'):
+        (input.active?'按右摇杆 R3 预约 / 取消　左右改圈数　上下换胎':'I 预约 / 取消　[ ] 改圈数　T 换胎')+'\n'+
+          (input.active?'十字键 ↑ 赛车状态':'V 赛车状态')+(session.race?'':input.active?'　↓ 幽灵车':'　J 幽灵车'):
         (input.active?'十字键 ↑':'H')+' 示范时切换手柄模型')+(input.active?'\n左摇杆 / 十字键 选择　'+k.go+' 确认　'+k.back+' 返回':''));
     for(const [id,action] of Object.entries({sound:'audio',camera:'camera',recover:'reset',pause:'pause'})){
       const el=$(id);
@@ -96,6 +98,7 @@ function instruments(session,input) {
   function message(value,duration=2.2) {
     notice=value;until=session.elapsed+duration;
   }
+  const api={update,message};
   labels();loadBest();
   input.change=()=>{labels();update();};
   function update(){
@@ -159,14 +162,14 @@ function instruments(session,input) {
       Math.min(session.line.at(p.d+gap+Math.min(22,s.speed*.4)).target,session.line.at(p.d+gap+8).target)
       :entrySpeed(b.radius*.81)));
     const slow=s.speed>target/3.6+.4 && gap<Math.max(0,(s.speed**2-(target/3.6)**2)/26+s.speed*.28);
-    const steering=session.mode==='beginner' && s.speed>5 && gap<s.speed*(input.active?.88:1.38);
-    const release=!steering && session.mode==='beginner' && !track.inBend(p.d) && s.speed>5 &&
+    const steering=!session.assisted&&session.mode==='beginner' && s.speed>5 && gap<s.speed*(input.active?.88:1.38);
+    const release=!session.assisted&&!steering && session.mode==='beginner' && !track.inBend(p.d) && s.speed>5 &&
       track.turns.some(t=>p.d>=t.end && p.d-t.end<s.speed*RELEASE_SECONDS);
     const recovering=session.feedback.current && session.feedback.priority>=5 &&
       session.feedback.priority!==8;
     $('cue').hidden=!release && !steering;
     $('cue').classList.toggle('release',release);
-    write('cue',input.active?(release?'摇杆回中':b.side>0?'左摇杆 ←':'左摇杆 →'):
+    write('cue',session.assisted?'':input.active?(release?'摇杆回中':b.side>0?'左摇杆 ←':'左摇杆 →'):
       release?'松开方向':b.side>0?'按住左转':'按住右转');
     const focus=$('hud').hasAttribute('data-focus');
     const early=focus && session.projection && !steering && !slow && gap>Math.max(48,s.speed*1.75);
@@ -194,8 +197,9 @@ function instruments(session,input) {
     if(turned!==lock)hud.toggleAttribute('data-lock',turned);
     write('details',session.vehicle.name+(session.vehicle.custom?' · 自定义调校':'')+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+tyreName[s.compound]+' · '+s.fuel.toFixed(1)+' kg');
     updateRace?.(mapDue);
+    api.displays?.();
   }
-  return {update,message};
+  return api;
 }
 
 async function start(input,config){
@@ -252,6 +256,7 @@ async function start(input,config){
   write('pause-profile','个人设置 · '+levels[profile.mode][0]+(Object.keys(profile.overrides).length?'（自定义）':'')+'　/　在首页设置中调整');
   if(!config.challenge && !config.race && config.lesson) session.setLesson(config.lesson);
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
+  hud.displays=mountDisplays(session,profile,hud,stamp);
   const pulse=new SurfacePulse();
   clock.onStep=g=>{if(input.active&&!g.guided&&profile.vibration)pulse.capture(g.state);};
   const relabel=input.change;
@@ -598,7 +603,7 @@ async function start(input,config){
     if(academyDemo){replayAcademyDemo();return;}
     if(config.challenge){resetTraining();return;}
     if(session.lesson!=='demo')applyDriver();
-    session.restart();panel.reset();hud.message('',0);
+    session.restart();session.ghost?.update(session,profile.ghost);panel.reset();hud.message('',0);
     rankStart();seasonResult=null;
     $('career-result').hidden=$('career-next').hidden=true;
     pause(false);
@@ -654,6 +659,8 @@ async function start(input,config){
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
     if(paused){input.arrow(e,$('menu'),menuDefault());return;}
     if(session.paddock&&!e.repeat){
+      if(e.code==='KeyV')$('status-toggle').click();
+      if(e.code==='KeyJ'&&!session.race)$('ghost-toggle').click();
       if(e.code==='KeyI')$('pit-call').click();
       if(e.code==='KeyT')$('pit-cycle').click();
       if(session.paddock.player.requested){
@@ -737,6 +744,8 @@ async function start(input,config){
       return;
     }
     if(session.paddock){
+      if(input.press(12))$('status-toggle').click();
+      if(input.press(13)&&!session.race)$('ghost-toggle').click();
       // Some browsers first expose the controller on this very press.
       // Accept it on the grid, never arm a pit on a reconnect at speed.
       const first=driver.fresh&&!session.started?driver.buttons:0;
@@ -827,6 +836,7 @@ async function start(input,config){
       controls.upshift=controls.downshift=upshift=downshift=false;
       seconds-=step;
     } while(seconds>1e-8);
+    session.ghost?.update(session,profile.ghost);
     if(finished()){pause(true,false);return;}
     if(watching && session.lesson!=='demo')panel.reset();
     if(onGrid && !session.started) {

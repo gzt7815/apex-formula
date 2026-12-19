@@ -146,6 +146,8 @@ export function preferences(input,profile,onChange) {
   add('graphics-settings','chase-pref','chase','追尾距离',['close','wide'],labels({close:'近景',wide:'远景'}),'行驶中保持所选距离，加减速和转弯时不变焦');
   add('graphics-settings','hud-pref','instruments','赛道信息',['focus','full'],
     labels({focus:'精简',full:'完整'}),'精简只显示圈数、计时与当前动作。完整保留分段、最佳圈、投影引线和讲解');
+  add('graphics-settings','ghost-pref','ghost','最佳圈幽灵车',bool,onOff,'排位与自由练习分别记住本机最快有效圈，行驶中按 J 或十字键 ↓ 切换');
+  add('graphics-settings','status-pref','carStatus','实时赛车状态',bool,onOff,'查看四轮胎温、磨耗、动力与损伤，行驶中按 V 或十字键 ↑ 切换');
   const quietNote=muted?'本次访问已静音，设置下次生效':'';
   add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff,quietNote);
   add('graphics-settings','music-pref','music','主页音乐',Object.keys(musicNames),labels(musicNames),quietNote);
@@ -172,7 +174,8 @@ export function preferences(input,profile,onChange) {
       [['转向','体感 / 屏幕方向键'],['刹车','左手'],['油门','右手'],['换挡','随车速自动'],['开翼 / 超车','DRS / BOOST'],['预约进站','进站按钮']]:
       [['加速 / 制动',k.gas+' / '+k.brake],['转向',k.steer],['降挡 / 升挡',k.down+' / '+k.up],
        ['开翼 / 超车',k.drs+' / '+k.boost],['视角 / 复位',k.camera+' / '+k.reset],['暂停',k.pause]];
-    if(!input.touch)bindings.push(['预约 / 取消进站',input.active?'按右摇杆 R3':'I'],['圈数 / 胎型',input.active?'右摇杆 ↔ / ↕':'[ ] / T']);
+    if(!input.touch)bindings.push(['预约 / 取消进站',input.active?'按右摇杆 R3':'I'],['圈数 / 胎型',input.active?'右摇杆 ↔ / ↕':'[ ] / T'],
+      ['赛车状态 / 幽灵车',input.active?'十字键 ↑ / ↓':'V / J']);
     for(const [name,key] of bindings){
       const row=document.createElement('div');
       const keycap=document.createElement('kbd');

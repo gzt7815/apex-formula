@@ -97,7 +97,7 @@ test('实时排气 · 定转速时检验非谐波底噪，保留点火与倍频'
     total+=power;
   }
   console.log('Inter-harmonic energy at 12000 rpm (%)',100*floor/total);
-  assert.ok(floor/total<.035);
+  assert.ok(floor/total<.01);
 });
 
 test('实时排气 · 无论音频线程分块长度，输出保持连续且重置可重现',()=>{

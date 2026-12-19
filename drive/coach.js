@@ -105,6 +105,18 @@ export function mountLessonUI(session,input,change) {
         head=tip.split('  ·  ')[0];
       }
     }
+    if(started&&lesson==='follow'){
+      if(phase==='turn'){
+        head=turn.side>0?'自动循线 · 左弯':'自动循线 · 右弯';
+        tip='握稳方向，过弯心后逐渐给油。打方向会接管。';
+      }else if(phase==='exit'){
+        head='自动回正 · 加速';
+        tip='保持油门，转向时切换为自主练习。';
+      }else if(session.car.assists.braking==='full'){
+        head=phase==='prepare'?head:phase==='release'?'自动松刹':'辅助制动';
+        if(!manual)tip='保持油门，观察弯心和出弯位置。';
+      }
+    }
     if(takeover){
       head=handover.reason+'接管';
       tip='现在由你控制转向、油门和刹车。赛车不复位。';

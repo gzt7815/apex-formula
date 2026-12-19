@@ -25,6 +25,7 @@ export function driverProfile(raw={}) {
   }
   const member=(obj,v,otherwise)=>typeof v==='string'&&Object.hasOwn(obj,v)?v:otherwise;
   return {mode,overrides,guide:member(guides,r.guide,'full'),projection:r.projection!==false,
+    ghost:r.ghost!==false,carStatus:r.carStatus===true,
     response:r.response==='direct'?'direct':'smooth',
     steering:[1,1.1,1.2].includes(r.steering)?r.steering:1.1,
     chase:r.chase==='wide'?'wide':'close',

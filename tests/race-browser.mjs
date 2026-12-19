@@ -137,6 +137,13 @@ try{
   assert.equal(await p.getAttribute('#pit-cycle','data-compound'),next);
   await press(p,11);
   assert.equal(await p.getAttribute('#pit-call','aria-pressed'),'false');
+  await press(p,12);
+  await p.waitForSelector('#car-status');
+  assert.equal(await p.locator('.tyre-reading').count(),4);
+  assert.match(await p.textContent('#engine-temp'),/引擎 \d+°/);
+  await separate(p,['#timing','#message','#car-status','#race-pits','#race-lights','.tools']);
+  await press(p,12);
+  assert.equal(await p.isVisible('#car-status'),false);
   await press(p,9);await p.waitForSelector('#race-board');
   await p.click('#backHome');
   await p.waitForSelector('#race-event');

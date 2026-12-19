@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--enable-unsafe-swiftshader']});
 try{
   const run=randomBytes(16).toString('hex');
   const origin='https://apex-formula-timing.gongzhentao7815.chatgpt.site/';

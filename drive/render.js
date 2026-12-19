@@ -17,7 +17,7 @@ import { chaseFraming, displayPose, renderScale } from '../src/chase.js';
 import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
 import { speedBlur } from './motion.js';
 import { clamp, CAR } from '../src/spec.js';
-import { mountRivals } from '../model/opponents.js';
+import { mountGhost,mountRivals } from '../model/opponents.js';
 
 // Merge fixed meshes across assemblies, never across a moving pivot.
 function batchFixed(root,pivots) {
@@ -299,7 +299,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     const rim=new T.DirectionalLight(0xb9d8ff,night?.87:.58);
     rim.position.set(-4,3,-6);scene.add(rim);
   }
-  let traffic;
+  let traffic,reference;
   let resolution,width,height,density,lenses;
   function setBuffer(){
     const next=renderScale(width,height,devicePixelRatio,quality,resolution.step);
@@ -337,6 +337,10 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
     if(cars?.length)traffic??=mountRivals(scene,cars.length,container);
     traffic?.(cars,s);
+    const ghost=session.ghost?.car;
+    if(ghost?.fade)reference??=mountGhost(scene);
+    reference?.(ghost);
+    container.toggleAttribute('data-ghost',!!ghost?.fade);
     updateWalls(session);
     spray(session,canvas.height);
     line(session);

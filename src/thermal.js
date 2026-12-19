@@ -9,6 +9,7 @@ const compounds = {
   inter:  { target: 75, dry: .842,  damp: .847, wet: .56, drain: 64, wear: 1.12 },
   wet:    { target: 62, dry: .695,  damp: .744, wet: .69, drain: 88, wear: 1.24 },
 };
+export const operatingTemperature=name=>compounds[name]?.target??95;
 const ATM = 14.7; // psi
 const K = 273.15;
 

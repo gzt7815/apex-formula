@@ -32,7 +32,7 @@ export function raceOptions(track,choice={}) {
 // Closing speed and space, not position in the classification, determine
 // the pedal request. When the two cars have independent lanes, release it.
 export function followingSpeed(v,lead,gap,offset){
-  if(gap<=0||gap>155||Math.abs(offset)>2.62||gap<5.6&&Math.abs(offset)>1.62||lead.pit)return Infinity;
+  if(gap<=0||gap>155||Math.abs(offset)>2.62||gap<5.6&&Math.abs(offset)>1.62)return Infinity;
   const closing=Math.max(0,v-lead.speed);
   const space=gap-8.2-.16*v-.25*closing;
   let delta=space<=0?Math.max(-17,space*1.4):Math.min(space*.94,Math.sqrt(18*space));
@@ -535,8 +535,24 @@ export class RaceTraffic {
     this.leader=null;this.blue=null;this.safeSpeed=Infinity;
     let gap=180,blueGap=82;
     for(const c of this.cars) {
-      if(c.finished!=null||c.pit)continue;
+      if(c.finished!=null)continue;
       const ahead=station(c.distance-p.distance,this.length);
+      if(c.pit){
+        // A car under pit control still occupies the road until its rear
+        // clears the fork. Compare lines at the lead car's station, so a
+        // curved approach cannot disguise a car braking directly ahead.
+        const x=c.pit.x;
+        if(!p.pit&&this.elapsed>=this.ghostUntil&&ahead>0&&ahead<155&&
+            (x<this.layout.wallStart||x>this.layout.wallEnd)&&
+            Math.abs(c.offset)<this.track.halfWidth(c.distance)+1.4){
+          const dx=ahead*clamp(1-p.k*(c.offset+p.offset)*.5,.5,1.5);
+          const relative=p.offset-this.lineAt(p.distance);
+          const across=Math.min(Math.abs(c.offset-p.offset),
+            Math.abs(c.offset-this.lineAt(c.distance)-relative));
+          this.safeSpeed=Math.min(this.safeSpeed,followingSpeed(p.speed,c,dx,Math.max(0,across-.68)));
+        }
+        continue;
+      }
       if(!p.pit&&this.elapsed>=this.ghostUntil){
         const dx=ahead*clamp(1-p.k*(c.offset+p.offset)*.5,.5,1.5);
         this.safeSpeed=Math.min(this.safeSpeed,followingSpeed(p.speed,c,dx,this.passingRoom(p,c,dx)));

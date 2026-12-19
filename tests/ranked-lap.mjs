@@ -10,7 +10,7 @@ export async function rankedLap(browser,origin){
   const {formatLap}=await import('../src/timing.js');
   const track=venue('monaco'),probe=randomBytes(16).toString('hex');
   const path=origin+'v1/monaco',actions=[],errors=[];
-  const isolate=async page=>{
+  const isolate=async (page,expectEmpty=true)=>{
     page.on('pageerror',e=>errors.push(e.message));
     // Send *all* timing requests from this test to a short-lived partition.
     // Fail closed if the game ever targets a different route.
@@ -28,7 +28,7 @@ export async function rankedLap(browser,origin){
     });
     await openSite(page,'&mute=1&rank=1&track=monaco');
     await page.waitForSelector('#rank-updated:not(:empty)');
-    assert.equal(await page.locator('#rank-list li').count(),0);
+    if(expectEmpty)assert.equal(await page.locator('#rank-list li').count(),0);
   };
   const driver=await browser.newPage({viewport:{width:954,height:537}});
   const spectator=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
@@ -86,6 +86,9 @@ export async function rankedLap(browser,origin){
       .map(id=>document.getElementById(id).textContent));
     console.log('Monaco keyboard lap',status);
     assert.equal(status[0],'LAP 02');
+    await driver.waitForSelector('#reference-gap:not(:empty)');
+    assert.match(await driver.textContent('#reference-gap'),/^[+−]\d+\.\d{3}$/);
+    await driver.keyboard.press('Escape');
     await driver.waitForFunction(()=>/已上榜|未上传/.test(document.getElementById('rank-status').textContent));
     const result=await driver.textContent('#rank-status');
     assert.match(result,/已上榜.*软胎/);
@@ -94,7 +97,8 @@ export async function rankedLap(browser,origin){
     const [{ms,compound,splits}]=finishes;
     assert.equal(compound,'soft');assert.equal(splits.length,12);assert.equal(splits.at(-1),ms);
     assert.ok(result.includes(formatLap(ms)));
-    await driver.keyboard.press('Escape');await driver.click('#backHome');
+    assert.ok((await driver.textContent('#reference-time')).includes(formatLap(ms)));
+    await driver.click('#backHome');
     await spectator.click('#rank-refresh');
     for(const page of [spectator,driver]){
       await page.waitForSelector('#rank-list li');
@@ -105,6 +109,26 @@ export async function rankedLap(browser,origin){
       assert.equal(await row.locator('.rank-tyre').textContent(),'软胎');
       assert.equal(await row.locator('.rank-tyre').getAttribute('data-compound'),'soft');
     }
+    // A fresh WebGL page in the same browser must restore the preceding
+    // plan-view lap from disk. A short lift lets its car pull visibly ahead.
+    const repeat=await driver.context().newPage();
+    try{
+      await repeat.setViewportSize({width:840,height:480});
+      await isolate(repeat,false);
+      await repeat.fill('#rank-driver','街道圈速');
+      await repeat.click('#rank-launch');
+      await repeat.waitForSelector('#hud:not([hidden]) #reference');
+      await repeat.waitForFunction(time=>document.getElementById('reference-time').textContent.includes(time),formatLap(ms));
+      await repeat.keyboard.down('w');await repeat.waitForFunction(()=>+document.querySelector('#speed').textContent>=12);
+      await repeat.keyboard.up('w');
+      await repeat.waitForSelector('#road[data-renderer="3d"][data-ghost]');
+      assert.ok(parseFloat(await repeat.textContent('#reference-gap'))>0);
+      await repeat.keyboard.press('j');
+      await repeat.waitForSelector('#road:not([data-ghost])');
+      assert.equal(await repeat.isVisible('#reference'),false);
+      assert.equal(await repeat.getAttribute('#road','data-rivals'),null);
+      console.log('Live ghost recovered on a new WebGL page, positive gap on lift, J hides the car and delta.');
+    }finally{await repeat.close();}
     assert.deepEqual(errors,[]);
     console.log('Live ranked finish, tyre and milliseconds confirmed on a second browser',formatLap(ms),compound);
   }finally{await Promise.all([driver.close(),spectator.close()]);}

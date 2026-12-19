@@ -235,6 +235,32 @@ function level(scene,near,capacity) {
   };
 }
 
+// Reuse our lightweight car geometry only. The reference has no race entry,
+// shadow, sponsor plate, collision body, lights, pit box or engine channel.
+export function mountGhost(scene){
+  const g=body(false),rim=wheels(false).wheel,parts=[g.paint,g.hardware,g.lights];
+  for(const [x,z] of hubs)parts.push(rim.clone().translate(x,CAR.radius,z));
+  rim.dispose();
+  const all=mergeGeometries(parts);
+  for(const p of parts)p.dispose();
+  const fill=new T.MeshBasicMaterial({color:0x37dced,transparent:true,depthWrite:false});
+  const stroke=new T.LineBasicMaterial({color:0xc5fcff,transparent:true,depthWrite:false});
+  const car=new T.Mesh(all,fill);
+  car.add(new T.LineSegments(new T.EdgesGeometry(all,38),stroke));
+  car.visible=false;
+  scene.add(car);
+  return q=>{
+    car.visible=!!q?.fade;
+    if(!car.visible)return;
+    fill.opacity=.24*q.fade;
+    stroke.opacity=.61*q.fade;
+    const a=q.heading-q.roadHeading,c=Math.cos(a),s=Math.sin(a);
+    car.position.set(q.x,q.z+.006,-q.y);
+    car.rotation.set(Math.atan(q.cross*c-q.slope*s),q.heading,
+      Math.atan(q.slope*c+q.cross*s),'YZX');
+  };
+}
+
 export function mountRivals(scene,capacity,container) {
   const close=level(scene,true,capacity),far=level(scene,false,capacity);
   const pose=new T.Object3D();

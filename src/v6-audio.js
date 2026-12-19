@@ -47,6 +47,7 @@ export class TurboSix {
     this.collector=pipe(this.rate,518,1.14);
     this.header=pipe(this.rate,1070,1.45);
     this.turbine=pipe(this.rate,3020,1.15);
+    this.firingEdge=pipe(this.rate,3140,1.28);
   }
   drive({rpm,throttle,gear,speed=0,grit=0,brake=0,enginePower,tc=false}){
     if(this.gear && gear!==this.gear){
@@ -125,7 +126,10 @@ export class TurboSix {
       // The longer gaps between pulses at launch leave more room for the
       // individual banks. Open up the high bands as the exhaust flow rises.
       const low=clamp((10800-this.rpm)/5300);
-      const exhaust=.78*tail+(.44+.52*low)*body+.58*bark+.39*rasp+
+      // Bring back the leading edge of each firing event without
+      // amplifying the air-flow noise in the exhaust or wind channels.
+      const edgeTone=this.firingEdge(pulse);
+      const exhaust=(.61+.22*low)*edgeTone+.78*tail+(.44+.52*low)*body+.58*bark+.39*rasp+
         (.39+.16*low)*growl+.19*valves;
       const dump=this.lift*(.096*edge+.13*turbulent)+this.spool*.012*edge;
       const shift=this.pop*(1.12*this.grain+.70*turbulent+.22*edge);

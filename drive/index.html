@@ -241,14 +241,36 @@
 <main id="road" aria-label="云岭试车场"></main>
 <div id="hud" hidden>
   <header>
-    <section id="timing">
+    <div id="session-stack">
+    <section id="timing" aria-label="圈速与分段">
       <div class="bar"><canvas id="logo" width="470" height="100" aria-label="APEX"></canvas><span id="track">云岭试车场</span></div>
       <div class="time"><em id="lap">LAP 01</em><strong id="time">0:00.000</strong></div>
       <div class="record"><span id="valid">最佳圈速</span><b id="best">—:——.———</b></div>
       <div id="race-rank"><em id="race-position"></em><span id="race-interval"></span></div>
       <div class="sectors"><i></i><i></i><i></i></div>
+      <div id="reference" hidden><span id="reference-time"></span><b id="reference-gap"></b></div>
       <div id="rank-status" role="status" hidden></div>
     </section>
+    <div id="message" role="status"></div>
+    <aside id="car-status" aria-label="实时赛车状态" hidden>
+      <div class="health-title"><span id="status-compound"></span><span>胎温 / 磨耗</span></div>
+      <div id="wheel-status">
+        <svg viewBox="0 0 44 94" aria-hidden="true">
+          <g fill="currentColor">
+            <path id="wing-front" d="M0 8 18 4 22 7 26 4 44 8V3L26 0h-8L0 3Z"/>
+            <path d="m19 6-2 25-6 9 1 26 6 10v9h8v-9l6-10 1-26-6-9-2-25Z" opacity=".82"/>
+            <path d="M17 34H8l-2 9 1 17 7 8 2-18ZM27 34h9l2 9-1 17-7 8-2-18Z" opacity=".52"/>
+            <path id="wing-rear" d="M6 84h32v10H6z"/>
+          </g>
+          <path d="M1 17h42M1 72h42M1 24l19-8m4 0 19 8M1 78l18-8m6 0 18 8" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path fill="#051826" d="M18 38q4-8 8 0v13l-4 7-4-7Z"/>
+          <circle fill="#6be9dc" cx="22" cy="42" r="3"/>
+        </svg>
+      </div>
+      <div class="health-systems"><span id="engine-temp"></span><span id="fuel-state"></span></div>
+      <div class="health-systems"><span id="aero-damage"></span><span id="energy-state"></span></div>
+    </aside>
+    </div>
     <div class="tools">
       <button id="tilt" class="mobile" aria-label="开启体感转向"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 11h6l3 2 3-2h6m-9 2v8m0-18v3"/></svg><span>体感转向</span></button>
       <button id="sound" title="声音 M" aria-label="引擎声音" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9q3 3 0 6M19 6q6 6 0 12"/><path class="slash" d="M3 3L21 21"/></svg></button>
@@ -276,7 +298,6 @@
       <g id="brake-pin"><path d="M-15 0h7m16 0h7M0 -6l6 6 -6 6 -6 -6Z"></path><circle r="2"/></g>
     </svg>
   </aside>
-  <div id="message" role="status"></div>
   <div id="tilt-status" role="status"></div>
   <div id="driver-pad" hidden></div>
   <aside id="academy-coach" aria-label="关卡提示" hidden>
@@ -444,6 +465,10 @@
       <div id="session-coach" hidden>
         <div id="lessonMenu" aria-label="赛道教程"></div>
         <p id="lessonHelp"></p>
+      </div>
+      <div class="options" id="display-options">
+        <button id="ghost-toggle" type="button" aria-pressed="true">幽灵车</button>
+        <button id="status-toggle" type="button" aria-pressed="false">赛车状态</button>
       </div>
       <button id="controls-open">操作说明 <span>＋</span></button>
       <div id="session-keys" hidden>

@@ -250,6 +250,12 @@ export function createPlanView(container,track) {
     }
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
     if(cars)for(const rival of cars)if(!rival.hidden)drawCar(ctx,rival,rival.color);
+    const ghost=session.ghost?.car;
+    if(ghost?.fade){
+      ctx.save();ctx.globalAlpha=.62*ghost.fade;
+      drawCar(ctx,ghost,'#6cfcff');
+      ctx.restore();
+    }
     drawCar(ctx,s,session.vehicle.accent);
     ctx.restore();
   }
