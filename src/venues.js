@@ -65,7 +65,13 @@ function relocate(track,geo){
   const base=line[(n-shift)%n],a=base.heading,c=Math.cos(a),s=Math.sin(a);
   track.line=rotate(line).map(p=>{
     const x=p.x-base.x,y=p.y-base.y;
-    return {x:x*c+y*s,y:y*c-x*s,k:p.k,heading:angle(p.heading-a)};
+    const station=x*c+y*s,lateral=y*c-x*s,heading=angle(p.heading-a);
+    // Retain exact left/right symmetry on survey tangents. Rounding in
+    // longitude projection can otherwise put opposing wheels on different
+    // phases of a submillimetre ripple at launch. Never snap the vehicle.
+    if(Math.abs(lateral)<1e-6&&Math.abs(heading)<1e-8&&Math.abs(p.k)<1e-8)
+      return {x:station,y:0,k:0,heading:0};
+    return {x:station,y:lateral,k:p.k,heading};
   });
   track.sections=rotate(track.sections);
   track.geo={...geo,lon:geo.lon+(geo.c*base.x-geo.s*base.y)/(geo.mx*geo.scale),

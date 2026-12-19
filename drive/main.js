@@ -1,3 +1,4 @@
+import { linkedTurn } from '../src/steering.js';
 import { DrivingSession, RELEASE_SECONDS } from '../src/session.js';
 import { mountClock, mountDisplays } from './instruments.js';
 import { SurfacePulse } from '../src/rumble.js';
@@ -159,7 +160,9 @@ function instruments(session,input) {
     }
     lamps.forEach((el,i)=>el.style.background=s.rpm>6400+i*(CAR.shiftRPM-6400)/16 ?
       (i<6?'#49e9b4':i<12?'#ff5e36':'#928dff'):'');
-    const b=track.next(p.d), gap=track.gap(p.d,b);
+    const current=track.next(p.d);
+    const b=!session.assisted&&session.mode==='beginner'?linkedTurn(track,current,p.d,s.speed)??current:current;
+    const gap=track.gap(p.d,b);
     const target=Math.round(3.6*(track.line?
       Math.min(session.line.at(p.d+gap+Math.min(22,s.speed*.4)).target,session.line.at(p.d+gap+8).target)
       :entrySpeed(b.radius*.81)));

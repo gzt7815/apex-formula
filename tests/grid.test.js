@@ -5,6 +5,7 @@ import { garage,levels } from '../src/garage.js';
 import { DrivingSession } from '../src/session.js';
 import { venue,venues } from '../src/venues.js';
 import { angle } from '../src/circuit.js';
+import { linkedTurn } from '../src/steering.js';
 import { racingLine,lineColor } from '../src/racing-line.js';
 import { protection,contact,barriers,rebound } from '../src/barriers.js';
 
@@ -323,6 +324,26 @@ test('红牛环一号弯入门键盘提前约半秒松方向，出弯仍在白�
   assert.ok(used && game.pose.d>=500 && !game.invalid && peak<6);
   game.restart();
   assert.equal(game.exitHold,null);
+});
+
+test('蒙扎连续减速弯 · 读屏后延迟换向，跟上第二弯并保持有效圈',()=>{
+  const track=venue('monza');
+  for(const lag of [0,.21,.43,.61]){
+    const game=new DrivingSession('beginner',track);
+    const previous=[];
+    let changed=null;
+    while(game.pose.d<1010&&game.elapsed<33&&!game.invalid){
+      const {d}=game.pose,turn=track.next(d),speed=game.state.speed;
+      const linked=linkedTurn(track,turn,d,speed);
+      if(linked&&changed==null)changed=turn.end-d;
+      const hint=linked??turn;
+      previous.push(track.gap(d,hint)<speed*1.38?hint.side:0);
+      const axis=previous.length>lag*60?previous.shift():0;
+      for(let j=0;j<4;j++)game.step({throttle:1,axis});
+    }
+    assert.ok(changed>4&&game.pose.d>=1010&&!game.invalid&&!game.hits,
+      JSON.stringify({lag,changed,d:game.pose.d,hits:game.hits}));
+  }
 });
 
 test('提前显示提示后，正常、延迟和持续按键都能回正通过一号弯',()=>{

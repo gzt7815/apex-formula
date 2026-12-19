@@ -14,7 +14,16 @@ export function resetSteering(session) {
   const s=session.state;
   session.rack=clamp(s.steerAngle/rackTravel(s),-1,1);
   session.rackRate=0;
-  session.exitHold=null;
+  session.exitHold=session.changeover=null;
+}
+
+// Display a change of direction just before a linked apex. A cue at the
+// boundary itself gives the driver no time to release and reverse the input.
+export function linkedTurn(track,turn,d,speed){
+  if(d<Math.max(turn.start,(turn.start+turn.end)*.5)||d>turn.end||speed<=5)return null;
+  const next=track.turns[turn.id];
+  return next&&next.side!==turn.side&&next.start-turn.end<12&&
+    next.start-d<Math.min(14,speed*.43)?next:null;
 }
 
 // Use the same line as the instructor. The beginner still has to pick a
@@ -25,11 +34,23 @@ function guided(session,axis,demand,analog) {
     training.plan.length<track.length-1;
   if(session.mode!=='beginner'||straightDrill||speed<=5||
      Math.abs(angle(s.heading-p.heading))>=.53||Math.abs(p.offset)>=(p.edge??HALF)+2){
-    session.exitHold=null;
+    session.exitHold=session.changeover=null;
     return demand;
   }
   const turn=track.next(p.d),inTurn=track.inBend(p.d);
   const amount=Math.abs(axis),side=Math.sign(axis);
+  const linked=inTurn&&linkedTurn(track,turn,p.d,speed);
+  if(linked&&side===turn.side&&amount>.065){
+    if(session.changeover?.to!==linked)session.changeover={from:turn,to:linked};
+    session.changeover.until=s.time+.66;
+  }
+  const bridge=session.changeover;
+  // Only a driver already guiding the previous apex gets a short handover.
+  // A missed first turn, holding the old direction or a straight never
+  // creates a standing order to steer through subsequent bends.
+  const reversing=bridge&&bridge.to===turn&&s.time<bridge.until&&
+    p.d-turn.start<Math.min(14,speed*.6)&&(!side||side===bridge.from.side);
+  if(bridge&&(s.time>=bridge.until||turn===bridge.to&&side===turn.side))session.changeover=null;
   if(amount>.065) {
     session.exitHold=side===turn.side && p.d>=(turn.start+turn.end)/2 &&
       turn.end-p.d<Math.min(32,speed*.87)?turn:null;
@@ -50,6 +71,7 @@ function guided(session,axis,demand,analog) {
     const target=lineSteering(session,null,rejoin);
     return smooth?demand+(target-demand)*ramp((speed-5)/7):target;
   };
+  if(reversing||linked&&side===linked.side)return cue();
   if(!analog) return entering || leaving || !axis && (!inTurn||holding)?cue():demand;
 
   // Neutral on a stick is still analogue. Hand back a straight progressively
