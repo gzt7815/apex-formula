@@ -156,6 +156,16 @@ function sampleRoute(config) {
     let x=0,y=0;
     for(let j=-4;j<=4;j++){const q=path[(i+j+n)%n];x+=q.x;y+=q.y;}
     let w=1;
+    if(config.smoothing){
+      // Preserve the two opposing movements at T5 and T5A. A uniform
+      // nine-pass filter nearly straightens their 30-metre link.
+      const d=i*step*(config.scaleFrom??config.length)/config.length;
+      for(const [centre,reach,passes] of config.smoothing){
+        if(pass<passes-1)continue;
+        const t=clamp((Math.abs(d-centre)-reach)/38,0,1);
+        w=Math.min(w,Math.max(passes-pass,t*t*(3-2*t)));
+      }
+    }
     if(config.id==='monaco'&&pass>0){
       const d=i*step;
       w=clamp((Math.abs(d-1259)-26)/37,0,1);
@@ -258,9 +268,11 @@ class GrandPrix extends Circuit {
       else list.push(zone);
       return list;
     },[]);
+    this.fromSurvey=d=>shift(d*L/(config.scaleFrom??L));
+    if(config.crossings)this.crossings=config.crossings.map(pair=>pair.map(this.fromSurvey));
     if(config.bridge)this.bridge=config.bridge.map(shift);
     if(config.tunnel)this.tunnel=config.tunnel.map(shift);
-    if(config.urban)this.urban=config.urban.map(shift);
+    if(config.urban)this.urban=config.urban.map(this.fromSurvey);
     this.bends=this.turns=config.turns.map(([a,b,side,label,name],i)=>{
       const start=shift(a),end=shift(b);
       let peak=.001,apex=start;

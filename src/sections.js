@@ -89,6 +89,27 @@ function curve(nodes,d){
   return [0,0];
 }
 
+// For stations along a sustained grade, a cosine segment would flatten
+// the road at every sample. Monotone Hermite slopes keep crests and
+// hollows, with a continuous first derivative across survey stations.
+function roadGrade(nodes){
+  const slope=nodes.map(([d,z],i)=>{
+    if(!i||i===nodes.length-1)return 0;
+    const [a,u]=nodes[i-1],[b,v]=nodes[i+1];
+    const left=(z-u)/(d-a),right=(v-z)/(b-d);
+    if(left*right<=0)return 0;
+    const r=2*(b-d)+d-a,l=2*(d-a)+b-d;
+    return (r+l)/(r/left+l/right);
+  });
+  return d=>{
+    const j=nodes.findIndex(([s],i)=>i>0&&s>=d);
+    if(j===-1)return [0,0];
+    const [s,z]=nodes[j-1],[e,h]=nodes[j],w=e-s,t=(d-s)/w;
+    const a=slope[j-1],b=3*(h-z)/w-2*a-slope[j],c=a+slope[j]-2*(h-z)/w;
+    return [z+t*w*(a+t*(b+t*c)),a+t*(2*b+3*t*c)];
+  };
+}
+
 // TUM station zero and our timing line differ. Filter the satellite
 // silhouette, rescale for its systematic under-read, then honour the
 // published range. Smooth width changes before generating either edge.
@@ -97,6 +118,7 @@ export function prepareSections(config,line,step,station=d=>d) {
   if(config.profileData){
     const heights=spec.heights.map(([d,v])=>[station(d),v]);
     const width=spec.width.map(([d,v])=>[station(d),v]);
+    const elevation=config.surveyProfile?roadGrade(heights):d=>curve(heights,d);
     const banks=line.map(({k},i)=>{
       const d=i*step;
       if(d<135||d>config.length-135)return 0;
@@ -114,7 +136,7 @@ export function prepareSections(config,line,step,station=d=>d) {
       bahrain:[2390,2460,2510,2550,.026]
     }[config.id];
     if(bank){
-      const [a,b,c,e]=bank.slice(0,4).map(station);
+      const [a,b,c,e]=bank.slice(0,4).map(d=>station(config.surveyProfile?d*config.length/config.scaleFrom:d));
       for(let i=0;i<banks.length;i++){
         const d=i*step,t=clamp(Math.min((d-a)/(b-a),(e-d)/(e-c)),0,1);
         banks[i]+=(bank[4]-banks[i])*t*t*(3-2*t);
@@ -126,7 +148,7 @@ export function prepareSections(config,line,step,station=d=>d) {
       return sum/256;
     });
     return line.map((_,i)=>{
-      const d=i*step,[z,slope]=curve(heights,d),n=line.length;
+      const d=i*step,[z,slope]=elevation(d),n=line.length;
       return {z,slope,cross:cross[i],rate:(cross[(i+1)%n]-cross[(i+n-1)%n])/(2*step),edge:curve(width,d)[0]/2};
     });
   }

@@ -53,8 +53,13 @@ export function inspectKerbs(probes){
     if(c[0]!==c[3]||c[1]!==c[4]||c[2]!==c[5])continue;
     batches++;
     for(let i=0;i<v.length;i+=12){
-      const green=c[i+1]>c[i]*1.17&&c[i+1]>c[i+2]*1.3;
-      const paint=c[i]>.68&&Math.abs(v[i+1]-v[i+4])<.65;
+      // Red, yellow, green and blue kerbs all carry one full UV tile per
+      // segment. Soil is tiled at a different rate. A green Monza or
+      // Jeddah stripe must not be counted as a blade of grass.
+      const k=i*2/3;
+      const paint=uv[k]===0&&uv[k+2]===1&&uv[k+5]-uv[k+1]===1&&
+        Math.abs(v[i+1]-v[i+4])<.65&&Math.hypot(v[i]-v[i+3],v[i+2]-v[i+5])<.8;
+      const green=!paint&&c[i+1]>c[i]*1.17&&c[i+1]>c[i+2]*1.3;
       if(!green&&!paint)continue;
       const type=green?'ground':'paint';
       triangle(v,i,i+3,i+6,type);

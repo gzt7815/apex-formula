@@ -1,6 +1,7 @@
 import {Color,Vector3} from 'three';
 import {standBase,terraceGroups} from '../src/trackside.js';
 import {title,texture} from '../model/parts/studio.js';
+import {bowl,motorway} from './madring.js';
 import {seated} from './landscape.js';
 import {additions} from '../src/calendar.js';
 import {siteFrame} from '../src/venue-sites.js';
@@ -110,6 +111,12 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
   // and the much smaller mirrors can cull all the other corners at once.
   for(const {start,side,kind,rows} of terraceGroups(track)){
     const fans=new Batch();
+    if(kind==='bowl'){
+      bowl(track,rows,b,fans,loc,rng,flags);
+      fans.mesh(scene,spectatorMaterial);
+      b.mesh(scene,solid);b=new Batch();
+      continue;
+    }
     for(const {d,setback} of rows){
       const {point,face,box,tube}=frame(d);
       const y=v=>side*(setback+v);
@@ -128,12 +135,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
         box(x,y(9),0,.23,.28,roof,steel);
         if(!open)tube([x,y(9),8],[x,y(.2),roof],.14,.085,white,4);
       }
-      if(track.id==='madrid'&&start>2400&&start<2850){
-        // The curved upper bowl follows the outside of La Monumental.
-        for(let j=0;j<9;j++)box(0,y(9.7+j*.83),0,16.1,.86,8.3+j*.57,j%3?'#b75438':'#ebc27e');
-        for(const x of [-7,7])tube([x,y(15),9],[x,y(9),15],.18,.12,white);
-        box(0,y(13),15,16.05,10,.35,'#fff3e5');
-      }else if(high) {
+      if(high) {
         // Radial membrane roofs on the auxiliary stands.
         const ring=(i,r,z)=>[r*Math.cos(i*tau/22),y(5+r*Math.sin(i*tau/22)),z+.45*Math.cos(i*tau/11)];
         tube([0,y(5),0],[0,y(5),15],.31,.18,steel);
@@ -449,8 +451,9 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       for(const x of [-2,0,2])box(x,17,10.5,1,3,1.5,'#dbbc94');
     }
   }
-  if(track.id==='miami'||track.id==='madrid'){
-    const station=(track.id==='miami'?3320:1170)+track.surveyShift;
+  if(track.id==='madrid')motorway(track,b,frame,loc);
+  if(track.id==='miami'){
+    const station=3320+track.surveyShift;
     const {box}=frame(station);
     box(0,0,7.3,15,105,1.4,steel);
     for(const side of [-1,1])box(0,side*30,-3,9,5,11,navy);

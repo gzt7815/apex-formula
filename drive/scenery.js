@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {courseFinish,coverAtlas,coverUV} from './course-finish.js';
 import {drawQuay} from './quay.js';
 import {roadLight} from './road-light.js';
 import { apex, texture, title } from '../model/parts/studio.js';
@@ -211,8 +212,9 @@ function harbourStone(){
 
 // Four panels in one atlas. The top of a tyre bundle shows the open cores,
 // while the front is belted, so the driver sees a continuous contact face.
-function barrierAtlas() {
-  return texture(512,1280,g=>{
+function barrierAtlas(track) {
+  return texture(512,2560,g=>{
+    coverAtlas(g,venueName(track.id));
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
     const shade=(x,y,w,h,colors)=>{
       const f=g.createLinearGradient(x,y,x,y+h);
@@ -251,16 +253,17 @@ function barrierAtlas() {
   });
 }
 
-function fencePanel(batch,q,r,side,w,v,type,i,backA,backB) {
+function fencePanel(batch,q,r,side,w,v,type,i,backA,backB,cover) {
   const row=type==='rail'?0:type==='blocks'?1:2;
   const h=[1.04,1.16,1.28][row];
   const face=type==='blocks'?(i%6<3?'#f33b21':'#fefefe'):white;
   const a=loc(q,side*w,h), b=loc(r,side*v,h);
   const ta=loc(q,side*backA,h),tb=loc(r,side*backB,h);
-  batch.quad(loc(q,side*w,-.04),loc(r,side*v,-.04),b,a,face,1,1-row/4-.004,0,.754-row/4);
-  if(row===2) batch.quad(a,b,tb,ta,white,1,.246,0,.004);
-  else batch.quad(a,b,tb,ta,face,1,.492,0,.446);
-  batch.quad(ta,tb,loc(r,side*backB,-.1),loc(q,side*backA,-.1),'#747981',1,.996,0,.754);
+  const uv=cover?coverUV(cover,side,i):[1,1-row/8-.002,0,.877-row/8];
+  batch.quad(loc(q,side*w,-.04),loc(r,side*v,-.04),b,a,cover?white:face,...uv);
+  if(row===2) batch.quad(a,b,tb,ta,white,1,.623,0,.502);
+  else batch.quad(a,b,tb,ta,cover?white:face,1,.746,0,.723);
+  batch.quad(ta,tb,loc(r,side*backB,-.1),loc(q,side*backA,-.1),'#747981',1,.998,0,.877);
   return h;
 }
 
@@ -328,7 +331,7 @@ export function buildScenery(scene,track,route) {
   scene.background=new T.Color(night?'#111d34':dusk?'#b98e9b':'#93c2eb');
   scene.fog=new T.FogExp2(night?'#26334b':dusk?'#da9e91':'#bdd4e4',track.id==='shanghai'?.0035:night?.0036:.00295);
   const sky=panorama(scene,randomSource(431+track.id.length),track);
-  const walls=mat(barrierAtlas()),chunks=[];
+  const walls=mat(barrierAtlas(track)),chunks=[],finish=courseFinish(track);
   const concrete=mat(pitWall(livery(track.id)),light.options);
   const pitSide=activeLane(track).side;
   const apron=track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
@@ -424,22 +427,36 @@ export function buildScenery(scene,track,route) {
           loc(q,side*(edge+b),h1),loc(r,side*(next+b1),h1),loc(r,side*(next+a),h),col,1,(i+1)/rep,0,i/rep);
         const branch=openPit(track,midpoint,side);
         if(!harbour&&(!branch||branch.fast||i%4<2))band(paintwork,-.19,0,.012,white);
+        const style=!branch&&!harbour?finish(midpoint,side,i):null;
         const kerb=branch?null:track.kerbSpec(midpoint,side);
         if(kerb) {
           const width=kerb.width,top=kerb.rise*(1-kerb.rib);
-          const col=track.id==='monza'?['#dd2926',white,'#008357'][i%3]:
-            i%2?'#e82f27':track.id==='spa'?'#fbd049':white;
+          const col=style?.kerb??(track.id==='monza'?['#dd2926',white,'#008357'][i%3]:
+            i%2?'#e82f27':track.id==='spa'?'#fbd049':white);
+          const backing=style?.apron??apron;
           band(paintwork,0,width/6,.008,col,1,top);
           band(paintwork,width/6,width*.62,top,col);
-          band(paintwork,width*.62,width*.84,top,kerb.second?'#f2bf35':col,1,top+(kerb.second||0));
-          band(paintwork,width*.84,width,top+(kerb.second||0),col,1,.009);
+          band(paintwork,width*.62,width*.84,top,kerb.second?'#f2bf35':style?.outer??col,1,top+(kerb.second||0));
+          band(paintwork,width*.84,width,top+(kerb.second||0),style?.outer??col,1,.009);
           const gravel=track.gravelStrip(midpoint,side);
           if(gravel) band(bed,width,width+gravel,.006,'#f4dcb6',2);
-          else if(!harbour)band(paintwork,width,width+.77,.009,apron);
+          else if(style?.full){
+            // Keep the crown break at edge+2 m. A single triangle across
+            // it would float over the descending side of La Monumental.
+            const a=w-edge,b=v-next,lo=Math.min(2,a),hi=Math.min(2,b);
+            band(paintwork,width,lo,.009,style.bands?col:backing,1,.009,hi);
+            if(a>lo||b>hi)paintwork.quad(loc(q,side*(edge+lo),.009),loc(q,side*w,.009),
+              loc(r,side*v,.009),loc(r,side*(next+hi),.009),backing);
+            if(style.dashes){
+              band(paintwork,width,width+.42,.012,'#34383f');
+              paintwork.quad(loc(q,side*(edge+width+.28),.015),loc(q,side*(edge+width+.54),.015),
+                loc(q,side*(edge+width+.54),.015,.31),loc(q,side*(edge+width+.28),.015,.31),white);
+            }
+          }else if(!harbour)band(paintwork,width,width+.77,.009,backing);
           else if(side<0)band(paintwork,width,width+.14,.01,'#f0ece0');
-          if(!track.streetAt(midpoint)){
+          if(!track.pavedToWall(midpoint)){
             const end=width+(gravel||.77);
-            band(gravel?bed:paintwork,end,end,.009,gravel?'#d5c39e':apron,1,-.018);
+            band(gravel?bed:paintwork,end,end,.009,gravel?'#d5c39e':backing,1,-.018);
           }
         }
         if(harbour)continue;
@@ -449,7 +466,7 @@ export function buildScenery(scene,track,route) {
         // Pit branches and street shoulders are paved all the way up to
         // the line. No grass triangles beneath the tarmac or the kerbs.
         const covered=track.tunnel&&midpoint>=track.tunnel[0]&&midpoint<=track.tunnel[1];
-        if(branch||track.streetAt(midpoint)){
+        if(branch||track.pavedToWall(midpoint)){
           const near=Math.min(2,w-edge),far=Math.min(2,v-next);
           const tint=branch?'#d6d9dd':'#e4e5e6';
           band(surface,0,near,-.016,tint,5,-.016,far);
@@ -522,11 +539,15 @@ export function buildScenery(scene,track,route) {
           const depth=type==='blocks'?1.14:1.32;
           const backA=w+(type==='rail'?railDepth(track,d,side):depth);
           const backB=v+(type==='rail'?railDepth(track,d+scale,side):depth);
-          const h=fencePanel(barrier,q,r,side,w,v,type,i,backA,backB);
+          const h=fencePanel(barrier,q,r,side,w,v,type,i,backA,backB,style?.wall);
           panels.push({start,end:barrier.xyz.length,side,d:midpoint});
+          if(style?.wall&&i%2===0){
+            const a=side*(w+.18),z=3.78;
+            wire.quad(loc(q,a-.046,h),loc(q,a+.046,h),loc(q,a+.046,z),loc(q,a-.046,z),'#414f5b');
+          }
           const seaward=track.quay&&side>0&&d<track.quay.end+112&&d>track.tunnel[1];
-          if(!covered&&!seaward&&(Math.abs(q.k)>.002 || type!=='rail')) {
-            const a=side*(type==='rail'?backA:w+1.3),b=side*(type==='rail'?backB:v+1.3);
+          if(!covered&&!seaward&&(style?.wall || Math.abs(q.k)>.002 || type!=='rail')) {
+            const a=side*(style?.wall?w+.18:type==='rail'?backA:w+1.3),b=side*(style?.wall?v+.18:type==='rail'?backB:v+1.3);
             wire.quad(loc(q,a,h),loc(r,b,h),loc(r,b,3.5),loc(q,a,3.5),white,(i+1)/2,1,i/2,0);
           }
         }
@@ -555,7 +576,7 @@ export function buildScenery(scene,track,route) {
               shelf>w+.02?loc(q,side*shelf,near):a,
               track.desert?'#b79e72':track.streetAt(midpoint)?'#828689':'#758e55',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
-          if(!occupied(track.id,d,side)&&!track.desert&&!track.streetAt(midpoint)){
+          if(!occupied(track.id,d,side)&&!track.desert&&!track.pavedToWall(midpoint)){
             if(rng()<(track.id==='shanghai'?.115:track.id==='silverstone'?.14:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w,light,plan);
             if(track.id==='monza' && rng()<.56) grove(trees,q,side,rng,track,w,light,plan,13);
           }

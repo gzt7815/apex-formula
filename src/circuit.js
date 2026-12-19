@@ -34,6 +34,7 @@ export class Circuit {
     return t*t*(3-2*t);
   }
   streetAt(d){return this.urbanWeight(d)>=.5;}
+  pavedToWall(d){return this.id==='madrid'||this.streetAt(d);}
   kerb(distance,side=0) { return !!this.kerbSpec(distance,side); }
   kerbSpec(distance,side) {
     // Use the same two-metre panels for the mesh and all wheel samples.
@@ -50,6 +51,12 @@ export class Circuit {
       const span=t.end-t.start;
       const start=inside?t.start-6:t.start-Math.min(26,span*.25);
       if(d<start || d>t.end+(inside?5:18)) continue;
+      if(this.id==='madrid'){
+        // A low, almost flush inner apron runs right around the bowl.
+        // Its two painted zones share the same physical contact strip.
+        if(t.id===12)return {width:inside?1.3:.64,rise:inside?.016:.012,rib:.08};
+        return {width:inside?1.2:1.16,rise:inside?.032:.018,rib:.19};
+      }
       if(this.id==='lusail')return {width:inside?1.1:1.45,rise:inside?.031:.018,rib:.28};
       if(this.id==='monza') {
         const chicane=['01','02','04','05','08','09','10'].includes(t.label);
@@ -103,7 +110,7 @@ export class Circuit {
   runoff(distance,side) {
     // City circuits have pavement right up to the white line. The separate
     // kerb and four-wheel track-limit rules still take precedence.
-    if(this.streetAt(distance))return {start:this.halfWidth(distance),material:'asphalt'};
+    if(this.pavedToWall(distance))return {start:this.halfWidth(distance),material:'asphalt'};
     const step=this.length/Math.ceil(this.length/2);
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
     // The enlarged tarmac on the left of Raidillon has painted stripes.

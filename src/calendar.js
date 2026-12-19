@@ -17,6 +17,7 @@ const event=(id,source,name,place,length,theme,description,controls,spans,sector
   heights,width,features={})=>{
   const {scaleFrom=length,origin=0,...options}=features;
   const metres=d=>d*length/scaleFrom;
+  const profile=points=>features.surveyProfile?points.map(([d,v])=>[metres(d),v]):points;
   const turns=controls.map((d,i)=>{
     const a=Math.abs(d),reach=spans[i];
     const before=i?Math.abs(controls[i-1]):0;
@@ -25,9 +26,9 @@ const event=(id,source,name,place,length,theme,description,controls,spans,sector
       Math.sign(d),String(i+1).padStart(2,'0'),features.names?.[i+1]];
   });
   return {id,source,name,place,length,theme,description,turnCount:turns.length,turns,
-    origin,sectors:[0,...sectors],zones,season:true,...options,profileData:{
-      heights:[[0,0],[100,0],...heights,[length-90,0],[length,0]],
-      width:[[0,width[0]],...width.slice(1),[length,width[0]]]
+    origin,scaleFrom,sectors:[0,...sectors],zones,season:true,...options,profileData:{
+      heights:[[0,0],[100,0],...profile(heights),[length-90,0],[length,0]],
+      width:[[0,width[0]],...profile(width.slice(1)),[length,width[0]]]
     }};
 };
 
@@ -95,11 +96,20 @@ export const additions=[
     {names:{1:'First hairpin',6:'Chicane'}}),
   event('madrid','es-2026','马德里城市赛道','西班牙 · 马德里',5414,'#ff6848','会展区与大倾角长弯',
     [202,-252,-396,-1092,1302,1371,-1688,1751,-1856,-2026,2139,-2509,3088,-3287,3527,3730,-3791,4036,-4219,4586,-4742,-5048],
-    [39,34,83,175,40,42,33,36,52,66,54,250,72,67,151,31,36,62,70,41,42,50],
+    [39,34,83,175,40,42,33,36,52,66,54,276,72,67,151,31,36,62,70,41,42,50],
     [1839,3888],[[0,117],[531,1030],[2810,2980],[4790,4930],[5120,5414]],
-    [[580,-3],[970,3],[1260,11],[1560,23],[1850,14],[2060,8],[2480,2],[2960,7],[3380,13],[3810,1],[4080,-3],[4480,3],[5100,1]],
-    [15,[202,14],[1570,12],[1710,12.5],[2180,14],[2490,15.5],[3090,14],[3850,12],[4510,13],[4990,14]],
-    {scaleFrom:5474,urban:[470,1970],names:{3:'Hortaleza · Ribera del Sena',5:'5 / 5A',12:'La Monumental',14:'Valdebebas',15:'Valdebebas',16:'Valdebebas',20:'20 / 20A'}}),
+    // MADRING's published widths and an approximate grade fitted to the
+    // 2026 qualifying lap. Use the same 5474 m stationing as the plan.
+    [[202,0],[360,-1.4],[540,.3],[960,6.1],[1210,11.6],[1365,12.6],[1480,12.6],[1520,13],
+     [1565,15.5],[1630,20.65],[1685,23.1],[1740,21.5],[1850,15.8],[1970,12.3],[2140,9],
+     [2330,10.1],[2540,7.1],[2675,10.6],[2825,9.3],[2970,8.1],[3090,8.9],[3380,6.1],
+     [3610,5.25],[3750,4],[3850,1.35],[3950,.2],[4020,0],[4290,.2],[4510,0],[5130,0]],
+    [15,[197,15],[254,12.5],[380,12],[1050,12],[1200,13],[1287,12],[1325,13],[1365,12.1],
+     [1420,11.02],[1550,12],[2810,12],[3050,17],[3140,12],[3980,12],[4050,14],[4150,12],
+     [4300,11.1],[4530,12],[5010,12],[5090,14.88]],
+    {scaleFrom:5474,surveyProfile:true,layoutId:'madrid-las-carcavas',urban:[470,1970],
+     crossings:[[1383,1475],[3862,3997]],smoothing:[[224,69,5.8],[1327,64,2.6],
+       [1696,46,5.8],[3790,21,4.9],[4585,28,5.7],[4742,18,5.7]],names:{3:'Hortaleza · Ribera del Sena',5:'5 / 5A',12:'La Monumental',14:'Valdebebas',15:'Valdebebas',16:'Valdebebas',20:'20 / 20A'}}),
   event('baku','az-2016','巴库城市赛道','阿塞拜疆 · 巴库',6003,'#27aac9','城堡窄道与海滨长直道',
     [182,520,1391,-1623,1956,-2012,-2404,2606,2661,-2706,2776,2913,3175,3391,3629,3981,-4190,4422,-4584,-4930],
     [46,42,47,40,36,39,40,35,29,28,40,41,54,77,42,48,61,51,52,74],[2033,4058],

@@ -64,3 +64,19 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+### Harbour junction and Madrid gradients
+
+The Monte Carlo and Madrid corrections use the survey sources above.
+The [Madrid organiser's corner profiles](https://www.madring.com/circuito)
+inform track widths, notably 12 m on the bank, and its 24% maximum crossfall.
+The unbanked direction, elevation trend and order of features were checked
+against [OpenF1](https://openf1.org/docs/) historical qualifying observations
+(Monaco 2025, session 9975, driver 4, lap 26 and Madrid 2026,
+session 11365, driver 1, lap 18) and the F1 onboard footage
+[at the harbour](https://www.bilibili.com/video/BV1uEjMzcEyC/) and
+[at IFEMA](https://www.bilibili.com/video/BV1T2YY6dECn/).
+The line a driver took does not measure the road centre.
+Kerbs, verge depths, trackside structures, deck extents, the vertical profile
+and the spacing between barriers are estimates. The graphics are original.
+The repository contains no race footage or raw telemetry.

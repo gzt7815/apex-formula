@@ -51,6 +51,9 @@ async function onboard(id){
       track.turns[11].start-64+i*(track.turns[11].end-track.turns[11].start+90)/9),
       track.turns[15].apex-18,track.turns[19].apex-14]:[];
   const views=special.map((d,j)=>({d,name:(id==='monaco'?'harbour-':'bank-')+(j+1)}));
+  for(const [n,[a,b]] of (track.crossings??[]).entries()){
+    for(const [j,d] of [a-39,(a+b)*.5,b+24].entries())views.push({d,name:'M11-'+n+'-'+j});
+  }
   for(const [i,turn] of track.turns.entries())
     views.push({d:Math.max(12,turn.apex-Math.min(61,Math.max(18,turn.radius*.52))),
       name:'T'+String(i+1).padStart(2,'0')});
@@ -82,7 +85,7 @@ async function onboard(id){
     },{projection,carStatus});
     await openSite(page,'&mute=1&activity=follow&track='+id);
     assert.equal(await page.textContent('#track-name'),track.name);
-    if(id==='madrid')await page.evaluate(watchRoad);
+    await page.evaluate(watchRoad);
     await page.click('#launch');
     await page.waitForSelector('#hud:not([hidden])[data-lesson="follow"][data-camera="cockpit"]',{timeout:65000});
     assert.equal(await page.getAttribute('#road','data-renderer'),'3d');
@@ -147,7 +150,7 @@ async function onboard(id){
         if(!views[j].name.startsWith('T')||j%4===1)console.log('COCKPIT_JPEG '+file+' '+jpeg);
       }
     }
-    if(id==='madrid'){
+    {
       const {openPit}=await import('../src/pit-lane.js');
       track.pitLane=true;
       const audit=await page.evaluate(inspectKerbs,kerbProbes(track,openPit));

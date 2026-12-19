@@ -111,6 +111,22 @@ export function roadLight(track,line,lamps=[]){
         g.save();g.translate(delta,0);
         if(!night&&a-delta<500 && b-delta>-445)grid();
         if(line)markings(a-delta);
+        if(track.crossings){
+          for(const [entry,exit] of track.crossings){
+            const ramp=g.createLinearGradient(entry-5,0,exit+3,0);
+            for(const [u,c] of [[0,'#d6dae1'],[.055,'#828996'],[.16,'#484d5d'],
+              [.79,'#484d5d'],[.93,'#767d87'],[1,'#eaecee']])ramp.addColorStop(u,c);
+            g.fillStyle=ramp;g.fillRect(entry-5,-17,exit-entry+8,34);
+            for(const y of [-5.45,5.45]){
+              const pool=g.createLinearGradient(0,y-4,0,y+4);
+              pool.addColorStop(0,'#e3ebff00');pool.addColorStop(.5,'#e3ebff35');pool.addColorStop(1,'#e3ebff00');
+              g.fillStyle=pool;g.fillRect(entry,y-4,exit-entry,8);
+            }
+          }
+          g.fillStyle='#697893a8';
+          for(const [d,w] of [[1522,2],[2875,3.5],[3207,2.3],[4302,8],[4447,2.2]])
+            g.fillRect(track.fromSurvey(d)-w/2,-14,w,28);
+        }
         if(track.tunnel){
           const [start,end]=track.tunnel;
           const portal=g.createLinearGradient(start,0,end,0);

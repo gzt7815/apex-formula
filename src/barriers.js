@@ -1,5 +1,6 @@
 import { clamp } from './spec.js';
 import {openPit} from './pit-lane.js';
+import {marginAt} from './track-margins.js';
 import {footprint} from './race-contact.js';
 
 // Game calibration, not data from a homologation test. Normal restitution,
@@ -52,6 +53,11 @@ export function protection(track,d,side) {
     type='tyres';
   const ramp=clamp((grid-apron)/110,0,1);
   let width=base+extra*ramp*ramp*(3-2*ramp);
+  const margin=marginAt(track,d,side);
+  if(margin!=null){
+    const u=clamp((grid-apron)/86,0,1);
+    width=12+(track.halfWidth(d)+margin-12)*u*u*(3-2*u);
+  }
   if(track.clearance){
     const edge=side>0?track.clearance.left:track.clearance.right;
     width=Math.min(width,edge[Math.round(d/track.step)%edge.length]);
