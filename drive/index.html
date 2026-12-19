@@ -214,7 +214,20 @@
     </article>
     <article id="track-picker" class="full-page" data-screen="tracks" hidden>
       <div class="pit-title"><div><div class="eyebrow">CIRCUITS</div><h2>选择赛道</h2></div><button class="pit-back" id="tracks-back">←　返回大厅</button></div>
-      <div id="tracks"></div>
+      <div class="itinerary">
+        <div id="tracks" aria-label="赛历"></div>
+        <aside id="circuit-brief" aria-label="赛道预览">
+          <div class="brief-title"><img id="survey-flag" alt=""><span id="survey-event"></span><span id="survey-light"></span></div>
+          <h3 id="survey-name"></h3>
+          <div id="survey-map"></div>
+          <div class="race-facts">
+            <span><strong id="survey-length"></strong>单圈 · KM</span>
+            <span><strong id="survey-bends"></strong>弯道</span>
+            <span><strong id="survey-laps"></strong>正赛圈数</span>
+          </div>
+          <div id="survey-note"></div>
+        </aside>
+      </div>
       <small>真实赛道基于公开路线，周边场景、高程与横坡为近似建模。</small>
     </article>
     <article id="lesson-picker" class="full-page" data-screen="lessons" hidden>

@@ -29,6 +29,15 @@ try{
       await openSite(page,'&mute=1&track='+id);
       await page.waitForSelector('#home');
       assert.equal(await page.textContent('#track-name'),name);
+      await page.click('#track-open');
+      await page.waitForSelector('#survey-map[data-track='+id+'][data-survey=ready]');
+      assert.equal(await page.textContent('#survey-name'),name);
+      const preview=await page.locator('#survey-map .survey-path').evaluate(c=>({
+        width:c.width,height:c.height,d:Number(c.dataset.distance),segment:Number(c.dataset.segment)
+      }));
+      assert.ok(preview.width>160&&preview.height>100&&Number.isFinite(preview.d)&&preview.segment>0);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#entry');
       await page.evaluate(()=>{
         const stats=window.framesDrawn={chase:0,cockpit:0,invalid:0,geometry:0};
         window.trackUploads=[];

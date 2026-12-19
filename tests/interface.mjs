@@ -119,17 +119,40 @@ try {
   }
   await p.click('#drive-open');await p.click('#track-open');
   assert.equal(await p.locator('#tracks button').count(),24);
+  const waitMap=async(parent,id)=>{
+    const host=p.locator('#'+parent+'[data-survey=ready][data-track='+id+']');
+    await host.waitFor({timeout:15000});
+    assert.equal(await host.locator('canvas').count(),2);
+    assert.ok(await host.locator('.survey-path').evaluate(canvas=>
+      Number.isFinite(+canvas.dataset.distance)&&canvas.width>80&&canvas.height>60));
+  };
+  await waitMap('survey-map','monza');
   await photograph(p,'circuits');
+  for(const id of ['spa','monaco','abudhabi']){
+    await p.locator('#tracks button[data-track='+id+']').focus();
+    await waitMap('survey-map',id);
+    await photograph(p,'survey-'+id);
+  }
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#entry');
+  assert.match(await p.textContent('#track-name'),/蒙扎/,'Preview does not change practice course');
+  await p.click('#track-open');
   await p.click('#tracks [data-track=monaco]');await p.click('#lesson-open');
   await photograph(p,'instruction');
   await p.click('#drive-open');await p.click('#academy-open');await photograph(p,'academy');
   await p.click('#settings-open');await photograph(p,'assistance');
   await p.click('[data-pref=display]');await photograph(p,'display');
-  await p.click('#rank-open');await photograph(p,'qualifying');
+  await p.click('#rank-open');await waitMap('rank-map','bahrain');await photograph(p,'qualifying');
   await p.click('#rank-ghost');assert.equal(await p.getAttribute('#rank-ghost','aria-pressed'),'false');
   await p.click('#rank-ghost');assert.equal(await p.getAttribute('#rank-ghost','aria-pressed'),'true');
-  await p.click('#race-open');await photograph(p,'career',['#race-launch','#race-rehearse']);
+  await p.click('#race-open');await waitMap('race-map','bahrain');
+  await photograph(p,'career',['#race-launch','#race-rehearse']);
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.waitForFunction(()=>+document.querySelector('#race-map .survey-path').dataset.distance>50);
+  await photograph(p,'career-moving',['#race-launch']);
+  await p.emulateMedia({reducedMotion:'reduce'});
   await p.click('#grid-open');
+  assert.equal(await p.isVisible('#race-map canvas.survey-path'),false);
   assert.equal(await p.locator('#formation li').count(),parseInt(await p.textContent('#race-size b')));
   assert.equal(await p.getAttribute('#formation [aria-current]','data-grid'),(await p.textContent('#race-start')).slice(1));
   await photograph(p,'formation',['#race-rehearse','#race-launch']);

@@ -1,6 +1,8 @@
 import {defaultVenue} from '../src/venues.js';
 import {inspection} from './inspection.js';
+import {circuitTable} from './circuit-table.js';
 import {hostCountry} from '../src/calendar.js';
+import {activeLane} from '../src/pit-lane.js';
 import {raceLight} from '../src/lighting.js';
 import {apex} from '../model/parts/studio.js';
 import {garage,levels} from '../src/garage.js';
@@ -146,7 +148,7 @@ export function lobby(input,start) {
   const meta=t=>venues.find(v=>v.id===t.id);
   home.hidden=false;
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
-  const view=inspection($('display'),flat);
+  const view=inspection($('display'),flat),table=circuitTable();
   let selection=requested??challenges[0],group=selection.group;
   let page='',parent='drive',previewCar=car;
   const nav=[...$('sections').children];
@@ -208,12 +210,38 @@ export function lobby(input,start) {
     for(const b of $('tracks').children)press(b,b.dataset.track===track.id);
     for(const b of $('lessons').children)press(b,b.dataset.lesson===lesson);
   }
+  // Hover and focus only inspect the event. Selection still requires
+  // a click or confirm, and Escape always restores the previous circuit.
+  let previewTimer=0,scouted=null;
+  function inspectEvent(id){
+    clearTimeout(previewTimer);
+    if(page!=='tracks')return;
+    const location=meta({id}),index=tracks.findIndex(t=>t.id===id);
+    $('survey-event').textContent='R'+numbered(index+1)+'　/　'+location.place;
+    $('survey-flag').src=flag(id);
+    $('survey-light').textContent=light(id);
+    $('survey-name').textContent=location.name;
+    $('survey-length').textContent=(location.length/1000).toFixed(3);
+    $('survey-bends').textContent=location.turnCount;
+    $('survey-laps').textContent=activeLane(location).laps;
+    $('survey-note').textContent=location.description;
+    for(const b of $('tracks').children)b.toggleAttribute('data-inspecting',b.dataset.track===id);
+    if(scouted?.id!==id)scouted=byId(id);
+    $('survey-map').innerHTML=maps.get(id);
+    table.activate($('survey-map'),scouted);
+  }
+  function queueEvent(id){
+    clearTimeout(previewTimer);
+    if(page==='tracks'&&id!==scouted?.id)previewTimer=setTimeout(()=>inspectEvent(id),110);
+  }
   tracks.forEach((v,index)=>{
     const loc=meta(v);
     const b=button('tracks','<small><img alt="" src="'+flag(v.id)+'" loading="lazy"> R'+numbered(index+1)+'　'+loc.place+'<em>'+light(v.id)+'</em></small>'+maps.get(v.id)+'<b>'+v.name+'</b><span>'+(v.length/1000).toFixed(3)+' km　·　'+v.turnCount+' 弯</span>',()=>{
-      track=byId(v.id);choices[parent]=track.id;event();back();
+      track=scouted?.id===v.id?scouted:byId(v.id);choices[parent]=track.id;event();back();
     });
-    b.title=loc.description;b.dataset.track=v.id;
+    b.dataset.track=v.id;
+    b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')queueEvent(v.id);});
+    b.addEventListener('focus',()=>queueEvent(v.id));
     b.style.setProperty('--course',loc.theme);
   });
   Object.entries(lessons).forEach(([id,label],i)=>{
@@ -310,6 +338,15 @@ export function lobby(input,start) {
     else chooseCar(id==='garage'&&focus===$('tune-open')?previewCar:car);
     home.scrollTop=0;
     input.change();
+    clearTimeout(previewTimer);
+    if(id==='tracks'){
+      inspectEvent(track.id);
+      const list=$('tracks'),selected=list.querySelector('[aria-pressed=true]');
+      if(selected)list.scrollTop=selected.offsetTop-list.offsetTop-list.clientHeight*.38;
+    }else{
+      scouted=null;
+      table.activate(id==='race'?$('race-map'):id==='rank'?$('rank-map'):null,track);
+    }
     const target=focus??(id==='garage'?$('cars').querySelector('[aria-pressed=true]'):
       id==='school'?$('academy-lessons').querySelector('[aria-pressed=true]'):primary());
     if(input.active||focus||(document.activeElement!==document.body&&document.activeElement.closest('[hidden]'))){
@@ -414,7 +451,7 @@ export function lobby(input,start) {
     race.stop();rank.close();
     removeEventListener('keydown',enter);
     clearInterval(timer);input.change=()=>{};
-    settings.leave();view.dispose();
+    settings.leave();clearTimeout(previewTimer);table.dispose();view.dispose();
     depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked);
   }
   $('launch').onclick=()=>launch();

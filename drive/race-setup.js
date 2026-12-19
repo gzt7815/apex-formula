@@ -55,6 +55,7 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
       row.style.gridColumn=gridSlot(track,i).offset>0?'1':'2';
       row.style.gridRow=String(1+Math.floor(i/2));
       row.style.setProperty('--paint',color);
+      row.style.setProperty('--grid-delay',i*36+'ms');
       row.dataset.compound=tyre;row.dataset.grid=i+1;
       if(mine)row.setAttribute('aria-current','true');
       const style=mine?car.role:temperament(index,level).label;

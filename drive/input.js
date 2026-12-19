@@ -42,7 +42,7 @@ export function devices() {
   compact.addEventListener('change',()=>{keyboardDrive=false;select(pad);});
   select(false);
   let lastX=0,lastY=0,lastLT=0,lastRT=0,lastRX=0,lastRY=0,unsupported=false;
-  let held=0,repeat=0,screen=null;
+  let held=0,heldMs=0,lastSample=0,screen=null;
   state.poll=()=>{
     const p=driver.poll();
     const {x=0,y=0,rx=0,ry=0,lt=0,rt=0}=driver.visual??{};
@@ -61,6 +61,8 @@ export function devices() {
   // Menus use the physical stick, independent of the steering curve. Latch
   // one axis, rearm near centre, and repeat only after a deliberate hold.
   function direction(now) {
+    const dt=Math.max(0,Math.min(44,now-lastSample));
+    lastSample=now;
     const v=driver.visual;
     const buttons=driver.buttons;
     const x=(buttons&1<<14)?-1:(buttons&1<<15)?1:v?.x??0;
@@ -71,9 +73,12 @@ export function devices() {
     const vertical=ay>ax || (ay===ax && Math.abs(held)!==1);
     const next=vertical?Math.sign(y)*2:Math.sign(x);
     if(held && Math.abs(held)!==Math.abs(next) && Math.abs(ax-ay)<.18)return 0;
-    if(next!==held){held=next;repeat=now+410;return held;}
-    if(now<repeat)return 0;
-    repeat=now+148;
+    // A shader compilation or a slow GPU can delay polling. A pause in
+    // samples is not evidence of a long press; require a sustained input.
+    if(next!==held){held=next;heldMs=410;return held;}
+    heldMs-=dt;
+    if(heldMs>0)return 0;
+    heldMs=148;
     return next;
   }
   state.arrow=(event,panel,primary)=>{

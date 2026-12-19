@@ -406,3 +406,116 @@
   #formation{column-gap:4px}
   #home #grid-open,#home #race-rehearse{font-size:10px;padding:5px 6px}
 }
+
+/* Event planning, qualifying and the track browser share one moving table. */
+#home :is(#race-track,#rank-track){
+  border:0;background:none;padding:0;gap:10px;
+  border-radius:0;overflow:hidden;
+  border-block:1px solid #87919855;
+  padding-top:11px;text-align:left
+}
+#home #race-track:before{display:none}
+#home :is(#rank-track,#race-track):is(:hover,:focus-visible){border-color:var(--orange)}
+#home #race-event:not([data-theatre]){width:100%}
+#home :is(#race-map,#rank-map,#survey-map){
+  overflow:hidden;position:relative;isolation:isolate;display:block;
+  width:100%;padding:0;filter:none;background:#171b1e
+}
+#home :is(#race-map,#rank-map,#survey-map) svg{padding:14px}
+#home [data-survey=ready] svg{display:none}
+#home :is(.survey-ground,.survey-path){position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#home .survey-ground{mask-image:radial-gradient(ellipse 82% 96%,#000 45%,#0004 97%)}
+#home .survey-path{z-index:1}
+#home #race-strategy{padding-block:6px}
+#home #race-map{height:clamp(207px,34vh,524px)}
+#home #rank-map{height:clamp(142px,23vh,374px)}
+#home #race-location,#home #rank-location{color:#d7dbdf}
+#home :is(.race-field,#rank-ghost[aria-pressed=true]){
+  border:0;border-radius:0;border-bottom:1px solid var(--line);
+  padding-inline:4px;font-weight:510;color:#c7cbd0;background:none
+}
+#home button.race-field b{font-weight:600}
+#home :is(button.race-field,#rank-ghost[aria-pressed=true]):is(:hover,:focus-visible){
+  border-color:var(--orange);background:linear-gradient(90deg,#fd8d3810,#ffffff05)
+}
+#home :is(#rank-ghost,#rank-car){margin-top:-6px}
+#home #race-brief{border-top:0}
+#home #rank-driver{background:#171a1e;border-color:#41484e}
+#home .rank-board{padding-inline:0;padding-top:0;background:none;border:0}
+#home .rank-head{border-top:1px solid var(--line)}
+#home .rank-head,#home #rank-list li{padding-inline:9px}
+#home .rank-pages{border-top:1px solid var(--line);padding-top:12px}
+#home .rank-board .eyebrow:before{content:"";background:var(--ready);height:6px;width:6px}
+#home .rank-board button,#home :is(#grid-open,#race-rehearse){background:#171a1dc7;color:#e8ecee;border:1px solid #a3acb35e;border-radius:0}
+#home :is(#grid-open,#race-rehearse)[aria-pressed=true],#home :is(#grid-open,#race-rehearse):is(:hover,:focus-visible){border-color:var(--orange)}
+#home #scouting{background:linear-gradient(114deg,#22272b91,#15181b88);border-inline:none;padding-inline:6px}
+#home #formation li{border-left:2px solid var(--paint)}
+#home #formation b{font:650 1.42em var(--read)}
+#home .pit-title h2,#home .full-page h2{font-weight:680;letter-spacing:-.016em}
+#home .pit-back{background:none;font-weight:520;border-color:#e0e5ea42}
+#home .itinerary{
+  display:grid;grid-template-columns:minmax(328px,.82fr) minmax(0,1.45fr);
+  gap:clamp(22px,4vw,84px);margin-bottom:14px
+}
+#home #track-picker{max-width:1690px;width:100%}
+#home #tracks{
+  display:flex;flex-direction:column;gap:0;overflow:auto;overscroll-behavior:contain;
+  position:relative;border-block:1px solid #a4aeb548;
+  margin-bottom:0;max-height:clamp(315px,calc(100svh - 320px),994px);
+  scrollbar-width:thin;scrollbar-color:#646b71 #202327
+}
+#home #tracks button{
+  display:grid;grid-template-columns:minmax(0,1fr) 18%;grid-template-rows:auto auto;flex:none;
+  padding:clamp(9px,1.1vh,20px) clamp(13px,1.3vw,27px);background:none;border-radius:0;
+  border:0;border-left:3px solid transparent;border-bottom:1px solid #a9b0b533;gap:4px;align-items:center
+}
+#home #tracks button[aria-pressed=true]{border-left-color:var(--orange)}
+#home #tracks button:is([data-inspecting],:focus-visible,:hover){
+  background:linear-gradient(90deg,#a7b8cb22,#79889408);border-left-color:var(--orange);outline-offset:-3px
+}
+#home #tracks button img{display:block;flex:none}
+#home #tracks button b{font-weight:590;letter-spacing:.006em}
+#home #tracks button svg{grid-area:1 / 2 / 3 / 3;height:clamp(41px,5.4vh,66px);margin:0}
+#home #tracks button small{grid-area:1/1;gap:.65em}
+#home #tracks button :is(em,span){display:none}
+#home #tracks button[data-finish]:after{top:auto;bottom:5px;right:22%;padding:2px 5px;background:#15251d;border-radius:0}
+#circuit-brief{display:grid;grid-template-rows:auto auto 1fr auto auto;min-width:0;gap:clamp(10px,1.85vh,28px)}
+.brief-title{display:flex;align-items:center;gap:12px;font-size:.95em;letter-spacing:.06em}
+#survey-flag{width:29px;height:21px;object-fit:cover}
+#survey-light{margin-left:auto;color:#d8dee2}
+#home #survey-name{font:680 clamp(23px,2.3vw,44px)/1.2 system-ui}
+#home #survey-map{min-height:180px;border-block:1px solid #91999f45}
+#survey-note{border-top:1px solid var(--line);padding-top:14px;font:500 1em/1.56 system-ui;color:#c6cacf}
+@media(min-width:741px) and (max-height:720px){
+  #home #race-map{height:clamp(164px,29vh,205px)}
+  #home #rank-map{height:clamp(118px,19vh,170px)}
+  #home #race-strategy{padding-block:0;margin-top:4px}
+}
+@media(max-width:740px){
+  #home #race-map{height:clamp(119px,20vh,210px)}
+  #home #rank-map{height:clamp(96px,17vh,188px)}
+  #home .itinerary{display:flex;flex-direction:column-reverse;gap:12px}
+  #home #tracks{max-height:clamp(210px,48svh,660px)}
+  #home #tracks button{padding:8px 11px}
+  #home #tracks button b{font-size:15px}
+  #home #tracks button svg{height:38px}
+  #home #circuit-brief{grid-template-columns:minmax(0,1fr) 42%;grid-template-rows:auto auto auto;gap:7px}
+  #home #survey-map{grid-area:1/2/4/3;min-height:88px}
+  #home #survey-name{font-size:17px}
+  #circuit-brief .brief-title{font-size:11px;gap:6px}
+  #circuit-brief .race-facts{font-size:9px;grid-template-columns:1.27fr 1fr 1fr}
+  #circuit-brief .race-facts span{padding-left:5px}
+  #circuit-brief .race-facts strong{font-size:16px}
+  #survey-note,#survey-light{display:none}
+  #home .rank-board{padding-inline:2px}
+  #home .rank-head,#home #rank-list li{padding-inline:1px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #home :is(#formation,#rank-list) li{animation:row-in .38s ease both}
+  #home #formation li{animation-delay:var(--grid-delay)}
+  #home #career-timeline [data-selected]{animation:tick-line 1s ease both}
+  #home .rank-board .eyebrow:before{animation:orbit-pulse 2.2s infinite}
+  #home .survey-path{animation:readout .4s ease both}
+}
+@keyframes row-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes tick-line{from{transform:scale(.15,1)}to{transform:scale(1,1.55)}}
