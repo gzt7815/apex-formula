@@ -104,7 +104,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: engine-audio-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/apex-engine.wav
+          path: ${{ runner.temp }}/apex-engine*.wav
           retention-days: 5
           if-no-files-found: warn
       - name: Save matched frames before and after speed blur

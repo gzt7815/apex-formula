@@ -8,11 +8,11 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({channel:'chrome',headless:true,
   args:['--mute-audio','--enable-unsafe-swiftshader','--autoplay-policy=user-gesture-required']});
 const errors=[];
-async function visit({mobile=false,quiet=false}={}){
+async function visit({mobile=false,quiet=false,lean=false}={}){
   const page=await browser.newPage({viewport:mobile?{width:375,height:812}:{width:1050,height:720},hasTouch:mobile});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200));});
-  await page.addInitScript(legacy=>{
+  await page.addInitScript(({legacy,lean})=>{
     const probe=window.probe={contexts:0,loops:0,started:0,stopped:0,ended:0,worklets:0,legacy:0,failures:0};
     const original=AudioNode.prototype.connect,taps=new Map(),Node=window.AudioWorkletNode;
     AudioNode.prototype.connect=function(dest,...args){
@@ -76,12 +76,14 @@ async function visit({mobile=false,quiet=false}={}){
     if(legacy){
       // Exercise the lean view and both mobile audio fallbacks.
       window.Worker=undefined;
+    }
+    if(legacy||lean){
       const get=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(kind,...args){
         return kind.includes('webgl')?null:get.call(this,kind,...args);
       };
     }
-  },mobile);
+  },{legacy:mobile,lean});
   await openSite(page,quiet?'&mute=1':'');
   await page.waitForSelector('#home');
   const state=()=>page.evaluate(()=>({...window.probe,rms:window.volume()}));
@@ -177,6 +179,16 @@ try{
     assert.equal(await page.getAttribute('#music','aria-pressed'),'false');
     assert.equal((await state()).contexts,0);
     await page.close();
+  }
+  // Same production worklet under higher-frequency physics updates.
+  // Compare the full 3D launch on a software GPU with the light renderer.
+  {
+    const {page,audible,click}=await visit({lean:true});
+    await click('#launch');await page.waitForSelector('#hud');
+    assert.equal(await page.getAttribute('#road','data-renderer'),'plan');
+    await page.keyboard.down('w');await audible();
+    await engineClip(page,'apex-engine-lean.wav');
+    await page.keyboard.up('w');await page.close();
   }
   const {page,state,click,profile}=await visit({quiet:true});
   const before=await profile();

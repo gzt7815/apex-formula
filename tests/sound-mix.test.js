@@ -100,6 +100,24 @@ test('实时排气 · 定转速时检验非谐波底噪，保留点火与倍频'
   assert.ok(floor/total<.01);
 });
 
+test('实时排气 · 慢帧补间连续升转，正常采样与升挡不额外拖延',()=>{
+  for(const rate of [32000,44100,48000]){
+    const voice=new TurboSix(rate),step=ms=>voice.render(new Float32Array(Math.round(ms*.001*rate)));
+    const drive=(rpm,gear=3)=>voice.drive({...gas,rpm,gear});
+    drive(7200);step(240);
+    drive(10500);
+    const trace=[];
+    for(let i=0;i<6;i++){step(40);trace.push(voice.rpm);}
+    assert.ok(trace.every((v,i)=>v>=(trace[i-1]??7200)&&v<=(trace[i-1]??7200)+750));
+    assert.ok(Math.abs(trace.at(-1)-10500)<20);
+    drive(8700,4);step(45);
+    assert.ok(voice.rpm<8800);
+    drive(8700,4);step(12);drive(9000,4);step(36);
+    assert.ok(Math.abs(voice.rpm-9000)<20);
+    console.log('Slow-frame sweep',rate,trace.map(Math.round));
+  }
+});
+
 test('实时排气 · 无论音频线程分块长度，输出保持连续且重置可重现',()=>{
   const voice=new TurboSix(48000),whole=new Float32Array(48000),parts=new Float32Array(whole.length);
   voice.drive(gas);voice.render(whole);

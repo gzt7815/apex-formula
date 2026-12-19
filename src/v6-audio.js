@@ -35,14 +35,16 @@ export class TurboSix {
     this.reset();
   }
   reset(){
-    this.random=314159;this.rpm=this.aim=3500;this.gear=0;
+    this.random=314159;this.rpm=this.aim=this.pitch=3500;this.gear=0;
+    this.elapsed=this.sweep=this.increment=0;
     this.gas=this.power=this.load=this.spool=this.wind=this.slip=0;
     this.pop=this.cut=this.blip=this.lift=this.overrun=this.stutter=0;
     this.hold=0;this.clock=0;this.cylinder=0;this.delay=0;
-    this.attack=this.hot=this.tail=this.bank=this.puff=0;
+    this.attack=this.hot=this.tail=this.bank=this.puff=this.mount=0;
     this.drift=this.grain=this.rasp=this.flow=this.dc=this.filtered=0;
     this.tube.fill(0);this.head=0;
     this.airbox=pipe(this.rate,252,1.24);
+    this.block=pipe(this.rate,184,1.14);
     this.valves=pipe(this.rate,855,1.95);
     this.collector=pipe(this.rate,518,1.14);
     this.header=pipe(this.rate,1070,1.45);
@@ -59,6 +61,14 @@ export class TurboSix {
       }
     }
     this.aim=Math.min(13500,Math.max(2600,rpm));
+    // Audio continues while a slow renderer holds the main thread. On
+    // sparse updates sweep toward the new measured RPM over the expected
+    // gap. No extrapolation, no delayed throttle cut, no glide across gears.
+    const sparse=this.elapsed>this.rate*.03&&gear===this.gear;
+    this.sweep=sparse?Math.round(Math.min(.25*this.rate,this.elapsed*.84)):0;
+    this.increment=this.sweep?(this.aim-this.pitch)/this.sweep:0;
+    if(!this.sweep)this.pitch=this.aim;
+    this.elapsed=0;
     if(this.gas>throttle)this.lift=clamp(this.lift+(this.gas-throttle)*this.spool);
     this.gear=gear;this.gas=throttle;
     // Power at the crank already includes traction control, cut, damage and
@@ -86,6 +96,9 @@ export class TurboSix {
     // Opposite banks breathe in turn. Their difference excites a lower note
     // even when both exhaust trains merge into one turbo outlet.
     this.bank+=(i%2?-1:1)*burn*Math.exp(-age/.00068);
+    // A small first-order response through the engine mounts adds body
+    // below the collector note. Excite it from the actual combustion events.
+    this.mount+=(i%3===0?1:-.5)*burn*Math.exp(-age/.0011);
     this.puff=burn;
     if(this.lift>.12 && n>.85)this.pop=Math.max(this.pop,this.lift*.48);
     this.cylinder=(i+1)%6;
@@ -93,11 +106,13 @@ export class TurboSix {
   }
   render(out){
     const dt=1/this.rate,k=this.k,tube=this.tube;
+    this.elapsed+=out.length;
     for(let i=0;i<out.length;i++){
       this.random=(Math.imul(this.random,1664525)+1013904223)>>>0;
       const n=this.random/2147483648-1,air=n*k.noise;
       this.load+=k.throttle*(this.power-this.load);
-      this.rpm+=k.rev*(this.aim+380*this.blip-this.rpm);
+      if(this.sweep>0)this.pitch=--this.sweep?this.pitch+this.increment:this.aim;
+      this.rpm+=k.rev*(this.pitch+380*this.blip-this.rpm);
       this.spool+=k.spool*(this.rpm/12200*this.load-this.spool);
       this.drift+=k.drift*(air-this.drift);
       const hz=this.rpm/20*(1+.018*this.drift);
@@ -129,8 +144,8 @@ export class TurboSix {
       // Bring back the leading edge of each firing event without
       // amplifying the air-flow noise in the exhaust or wind channels.
       const edgeTone=this.firingEdge(pulse);
-      const exhaust=(.61+.22*low)*edgeTone+.78*tail+(.44+.52*low)*body+.58*bark+.39*rasp+
-        (.39+.16*low)*growl+.19*valves;
+      const exhaust=(.73+.28*low)*edgeTone+.73*tail+(.37+.47*low)*body+.56*bark+.36*rasp+
+        (.37+.16*low)*growl+.17*valves+.27*this.block(this.mount);
       const dump=this.lift*(.096*edge+.13*turbulent)+this.spool*.012*edge;
       const shift=this.pop*(1.12*this.grain+.70*turbulent+.22*edge);
       const road=this.wind*(.16*this.grain+.023*this.rasp)+this.slip*(.21*this.rasp+.39*this.grain);
@@ -140,7 +155,7 @@ export class TurboSix {
       this.filtered+=k.out*(shaped-this.dc-this.filtered);
       out[i]=Math.max(-.6,Math.min(.6,.53*this.filtered));
       this.attack*=k.attack;this.hot*=k.hot;this.tail*=k.tail;
-      this.bank*=k.bank;this.puff*=k.jet;
+      this.bank*=k.bank;this.puff*=k.jet;this.mount*=k.tail;
       if(this.hold>0)this.hold--;else this.cut=this.cut>1e-6?this.cut*k.shift:0;
       this.pop=this.pop>1e-6?this.pop*k.pop:0;
       this.blip=this.blip>1e-6?this.blip*k.blip:0;

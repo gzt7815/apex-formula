@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 // The browser test already taps the game's final output upstream of a
 // zero-gain monitor. Keep six seconds of that exact output for listening.
 // No microphone, desktop capture, game clock changes or substitute synth.
-export async function engineClip(page){
+export async function engineClip(page,filename='apex-engine.wav'){
   const {rate,data}=await page.evaluate(async()=>{
     const {ac,tap,silent,Node}=window.monitor;
     const source=`registerProcessor('witness',class extends AudioWorkletProcessor{
@@ -43,7 +43,7 @@ export async function engineClip(page){
   h.writeUInt32LE(rate,24);h.writeUInt32LE(rate*2,28);
   h.writeUInt16LE(2,32);h.writeUInt16LE(16,34);
   h.write('data',36);h.writeUInt32LE(body.length,40);
-  await writeFile(join(process.env.RUNNER_TEMP,'apex-engine.wav'),Buffer.concat([h,body]));
+  await writeFile(join(process.env.RUNNER_TEMP,filename),Buffer.concat([h,body]));
   const levels=[];
   let peak=0;
   for(let block=0;block<12;block++){
@@ -54,7 +54,7 @@ export async function engineClip(page){
     }
     levels.push(+Math.sqrt(power*2/rate).toFixed(4));
   }
-  console.log('Live audio',JSON.stringify({rate,peak,levels}));
+  console.log('Live audio',JSON.stringify({filename,rate,peak,levels}));
   assert.ok(peak<.62&&Math.max(...levels)>.02);
   assert.equal(body.length,12*rate);
 }
