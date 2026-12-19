@@ -143,7 +143,7 @@ export class Circuit {
   }
   halfWidth(){return HALF;}
   urbanWeight(d){
-    if(this.streetAt(distance))return 1;
+    if(this.street)return 1;
     if(!this.urban)return 0;
     const [start,end]=this.urban,t=unit(.5+Math.min(d-start,end-d)/120);
     return t*t*(3-2*t);
