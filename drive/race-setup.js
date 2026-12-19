@@ -141,7 +141,7 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
       (wearScale>1?'短赛磨耗 ×'+wearScale.toFixed(1)+'。':'正常磨耗。')+
       '预约后自动限速换胎。';
   }
-  return {update,stop,save(){
+  return {update,stop,get compound(){return current().compound;},save(){
     const {distance,level,grid,size,compound}=current();
     const config={distance,level,grid,size,compound};
     try{localStorage.setItem(key,JSON.stringify(config));}catch{}

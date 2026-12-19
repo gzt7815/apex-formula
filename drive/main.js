@@ -293,7 +293,8 @@ export async function start(input,config,returnToMenu){
   const times=config.startTimes;
   // The shell can come from another circuit. Only skip the assembly
   // caption when the new course and matching body are both complete.
-  const assembled=config.planned?.built&&bodyReady(session.vehicle,config.planned.body);
+  const assembled=config.planned?.built&&bodyReady(session.vehicle,config.planned.body)&&
+    (!config.race||!!config.planned.rivals?.model);
   times.configured=performance.now();
   await stage('scene','正在布置赛道',!assembled,times.loaded);
   times.scene=performance.now();
@@ -914,6 +915,11 @@ export async function start(input,config,returnToMenu){
   } while(dirty);
   times.rendered=performance.now();
   times.size=view.frameInfo?.();
+  if(road.dataset.gridBuild){
+    times.gridPhase=road.dataset.gridBuild;
+    times.gridMs=Number(road.dataset.gridMs);
+    times.opponents=Number(road.dataset.gridModels);
+  }
   await enterGrid();
   entering=false;
   $('hud').hidden=false;

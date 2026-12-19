@@ -60,24 +60,13 @@ function remap(uv,[x,y,w,h],W,H){
   for(let i=0;i<uv.count;i++)uv.setXY(i,(x+w*uv.getX(i))/W,1-(y+h*(1-uv.getY(i)))/H);
 }
 
-export function gridArtwork(cars){
-  const ids=new Map(cars.map((c,i)=>[c.id,i]));
-  const rows=cars.length;
-  const entries=texture(width,height*rows,g=>cars.forEach((car,i)=>drawEntry(g,car,i)));
-  const walls=texture(512,512*tyres.length,g=>tyres.forEach((compound,i)=>{
-    const mat=sidewall(compound,512);
-    g.drawImage(mat.map.image,0,512*i);mat.map.dispose();mat.dispose();
-  }));
+// The mechanical labels and UVs are independent of who lines up on the
+// grid. Only this atlas can accompany an unoccupied set of chassis parts.
+export function gridAtlas(){
   const common=texture(2048,2048,()=>{}),regions=new Map();
   const g=common.image.getContext('2d');
-  const colors=cars.map((car,i)=>({
-    orange:new T.Color(car.color??'#dde5ea'),ember:new T.Color(accent[i%accent.length])
-  }));
   return {
-    colors,
-    index:car=>ids.get(car.id)??0,
-    compound:car=>Math.max(0,tyres.indexOf(car.compound??'medium')),
-    entries,walls,common,
+    common,
     map(geo,material){
       const artwork=panels[material.name],uv=geo.attributes.uv;
       if(artwork){
@@ -95,7 +84,26 @@ export function gridArtwork(cars){
       }
       remap(uv,regions.get(map),2048,2048);
       return 'common';
-    },
+    }
+  };
+}
+
+export function gridArtwork(cars,common){
+  const ids=new Map(cars.map((c,i)=>[c.id,i]));
+  const rows=cars.length;
+  const entries=texture(width,height*rows,g=>cars.forEach((car,i)=>drawEntry(g,car,i)));
+  const walls=texture(512,512*tyres.length,g=>tyres.forEach((compound,i)=>{
+    const mat=sidewall(compound,512);
+    g.drawImage(mat.map.image,0,512*i);mat.map.dispose();mat.dispose();
+  }));
+  const colors=cars.map((car,i)=>({
+    orange:new T.Color(car.color??'#dde5ea'),ember:new T.Color(accent[i%accent.length])
+  }));
+  return {
+    colors,
+    index:car=>ids.get(car.id)??0,
+    compound:car=>Math.max(0,tyres.indexOf(car.compound??'medium')),
+    entries,walls,common,
     bind(mesh,key,count){
       const size=key==='entries'?rows:tyres.length;
       const row=new T.InstancedBufferAttribute(new Float32Array(count),1);

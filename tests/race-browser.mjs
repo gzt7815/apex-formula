@@ -48,6 +48,110 @@ async function separate(p,selectors){
   },selectors);
   assert.deepEqual(problems,[],JSON.stringify([p.viewportSize(),problems]));
 }
+
+// Exercise a capable desktop even on a small runner. The published renderer
+// must send a fresh identity sheet for each field size to a new GL context.
+async function careerLoads(){
+  const p=await browser.newPage({viewport:{width:1120,height:660},reducedMotion:'reduce'});
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',m=>{
+    if(m.type()==='error'&&/WebGL|Shader Error|THREE/.test(m.text()))errors.push(m.text().slice(0,320));
+  });
+  try{
+    await p.addInitScript(()=>{
+      Object.defineProperties(navigator,{hardwareConcurrency:{value:8},deviceMemory:{value:8}});
+      const gl=WebGL2RenderingContext.prototype;
+      const sheets=new WeakMap();
+      window.sheetFor=ctx=>sheets.get(ctx);
+      for(const name of ['texImage2D','texSubImage2D']){
+        const upload=gl[name];
+        gl[name]=function(...args){
+          const src=args.at(-1);
+          if(this.canvas.parentNode?.id==='road'&&src?.width===1504)sheets.set(this,src);
+          return upload.apply(this,args);
+        };
+      }
+      document.addEventListener('click',e=>{
+        if(e.target.closest('#race-launch'))window.launchAt=performance.now();
+      },true);
+      new MutationObserver(()=>{
+        const hud=document.getElementById('hud');
+        if(window.launchAt&&hud&&!hud.hidden){
+          window.elapsed=Math.round(performance.now()-window.launchAt);
+          window.launchAt=null;
+        }
+      }).observe(document,{attributes:true,attributeFilter:['hidden'],subtree:true});
+    });
+    await openSite(p,'&race=1&track=bahrain&size=12&grid=last&compound=medium&mute=1');
+    await p.waitForFunction(()=>performance.getEntriesByName('apex-course-ready').some(m=>m.detail==='bahrain'),
+      null,{timeout:65000});
+    assert.equal(await p.locator('#road canvas').count(),0);
+    const open=async(size,phase)=>{
+      await p.click('#race-launch');
+      await p.waitForSelector('#hud:not([hidden]) #race-overlay[data-phase=grid]',{timeout:65000});
+      const grid=await p.locator('#road').evaluate(el=>{
+        const d=el.dataset,c=el.querySelector('canvas'),ctx=c.getContext('webgl2'),sheet=window.sheetFor(ctx);
+        const fresh=!window.lastGrid||window.lastGrid!==ctx&&window.lastGrid.isContextLost()&&sheet!==window.oldSheet;
+        window.lastGrid=ctx;window.oldSheet=sheet;
+        return {fresh,rows:sheet?.height/256,models:+d.gridModels,triangles:+d.gridTriangles,
+          counts:d.gridDetail.split('/').map(Number),phase:d.gridBuild,assembly:+d.gridMs,elapsed:window.elapsed,
+          layout:+c.dataset.courseBytes||0,body:+c.dataset.bodyBytes||0,field:+d.gridBytes||0};
+      });
+      console.log('CAREER GRID',JSON.stringify(grid));
+      assert.equal(grid.phase,phase);
+      assert.equal(grid.models,size-1);
+      assert.equal(grid.rows,grid.models);
+      assert.ok(grid.fresh&&grid.triangles>140000&&grid.counts[0]>=2);
+      assert.equal(grid.counts.reduce((a,b)=>a+b,0),grid.models);
+      assert.ok(grid.elapsed>=grid.assembly&&grid.assembly>=0);
+      if(phase==='reused'){
+        assert.ok(grid.layout>0&&grid.body>0&&grid.field>0);
+        assert.ok(grid.layout+grid.body+grid.field<=192*1024**2);
+      }
+      assert.equal(await p.textContent('#race-position'),'P'+size+' / '+size);
+      assert.equal(await p.textContent('#time'),'00:00.000');
+      await p.keyboard.press('Escape');
+      await p.waitForSelector('#race-board');
+      assert.equal(await p.locator('#race-list tr').count(),size);
+      await p.click('#backHome');
+      await p.waitForSelector('#home[data-page=race]:not([inert])');
+      assert.match(await p.textContent('#career-progress'),/已完成 0 \/ 24 站/);
+      assert.ok((await p.textContent('#grid-times')).includes(grid.models+' 辆对手车装配 '+grid.assembly+' ms'));
+      return grid;
+    };
+    const first=await open(12,'staged');
+    for(const size of [4,8,12]){
+      await p.click('#race-size');
+      const next=await open(size,'reused');
+      assert.equal(next.triangles,first.triangles);
+      if(size===12)assert.deepEqual(next.counts,first.counts);
+    }
+    // Discard the parked grid. Interrupt just the next idle slice of the
+    // replacement and confirm that the launch can finish it synchronously.
+    await p.click('#settings-open');
+    await p.evaluate(()=>{
+      performance.clearMarks('apex-course-rivals');
+      const schedule=requestIdleCallback.bind(window),cancel=cancelIdleCallback.bind(window);
+      window.requestIdleCallback=(fn,opt)=>{
+        if(!window.heldGrid&&performance.getEntriesByName('apex-course-rivals').length){
+          window.heldGrid=true;
+          return -71;
+        }
+        return schedule(fn,opt);
+      };
+      window.cancelIdleCallback=id=>{
+        if(id===-71)window.gridClaimed=true;
+        else cancel(id);
+      };
+    });
+    await p.click('#preferences-back');
+    await p.waitForFunction(()=>window.heldGrid,null,{timeout:65000});
+    const early=await open(12,'partial');
+    assert.equal(await p.evaluate(()=>window.gridClaimed),true);
+    assert.equal(early.triangles,first.triangles);
+    assert.deepEqual(early.counts,first.counts);
+  }finally{await p.close();}
+}
 try{
   const p=await pageFor();
   await openSite(p,'&race=1&track=monza&distance=100%25&size=12&grid=last&compound=soft');
@@ -214,6 +318,7 @@ try{
   await m.tap('#pause');await m.waitForSelector('#race-board');
   assert.equal(await m.locator('#race-list tr').count(),4);
   await m.close();
+  await careerLoads();
   assert.deepEqual(errors,[]);
   console.log('Official races: Spa 12 cars, pad, review and restart; Interlagos touch, 320–1280px, isolated controls.');
 }finally{

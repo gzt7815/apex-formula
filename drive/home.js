@@ -484,10 +484,12 @@ export function lobby(input,start,warmGrid) {
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
-    if(['drive','race','rank'].includes(id))warmGrid(track,!input.touch,profile.motion,desk.configured(car,track));
-    else{
+    if(['drive','race','rank'].includes(id)){
+      const vehicle=desk.configured(car,track);
+      warmGrid(track,!input.touch,profile.motion,id==='race'?{...vehicle,compound:race.compound}:vehicle,id);
+    }else{
       cancelMaps();
-      warmGrid(id==='school'?null:undefined,!input.touch,null,null,id==='tracks');
+      warmGrid(id==='school'?null:undefined,!input.touch,null,null,id);
     }
     document.title='APEX Formula · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);

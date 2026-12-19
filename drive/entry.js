@@ -18,7 +18,8 @@ function showBreakdown(t){
   dl.replaceChildren();
   const info=t.size?t.size.width+' × '+t.size.height:'轻量俯视';
   const body={reused:'复用车身模型',staged:'车身已预载',partial:'接续装配车身'}[t.bodyPhase];
-  details.querySelector('p').textContent=[t.track,info,t.prepared,body].filter(Boolean).join('　·　');
+  const field={reused:'复用对手模型',staged:'对手模型已预载',partial:'接续装配对手模型',new:'现场装配对手模型'}[t.gridPhase];
+  details.querySelector('p').textContent=[t.track,info,t.prepared,body,field].filter(Boolean).join('　·　');
   const build=details.querySelector('small');
   const configured=Math.round(t.configured-t.start)-Math.round(t.loaded-t.start);
   const wait=Math.round(t.scene-t.start)-Math.round(t.configured-t.start);
@@ -30,9 +31,10 @@ function showBreakdown(t){
     build.textContent='场景搭建分项　'+labels.map((s,i)=>s+' '+t.buildCosts[i]+' ms').join('　·　');
   }
   let previous=t.start;
+  const submit=t.opponents?'提交起跑画面（含 '+t.opponents+' 辆对手车装配 '+t.gridMs+' ms）':'提交起跑画面';
   for(const [label,end] of [
     ['载入文件与切页',t.loaded],['设置车辆与计时',t.scene],['搭建赛道与赛车',t.built],
-    ['提交起跑画面',t.submitted],['等待画面完成',t.rendered],['显示仪表',t.end]
+    [submit,t.submitted],['等待画面完成',t.rendered],['显示仪表',t.end]
   ]){
     const cost=Math.round(end-t.start)-Math.round(previous-t.start);
     previous=end;
@@ -72,8 +74,8 @@ function leaveEvent(keep){
   old.planned?.cancel();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveEvent();});
-function warmGrid(track,desktop,motion,previous,vehicle,carry){
-  if(track&&preview?.track===track)return;
+function warmGrid(track,desktop,motion,previous,vehicle,carry,career){
+  if(track&&preview?.track===track&&preview.career===career)return;
   leaveEvent();
   if(track===undefined||navigator.connection?.saveData)return;
   const module=driver();
@@ -87,13 +89,19 @@ function warmGrid(track,desktop,motion,previous,vehicle,carry){
   if(!desktop||!window.requestIdleCallback||!window.WebGL2RenderingContext||
      (navigator.hardwareConcurrency??0)<4||(navigator.deviceMemory??4)<4||
      /2g/.test(navigator.connection?.effectiveType))return;
-  const ticket=preview={track};
+  const ticket=preview={track,career};
   const repeat=previous?.id===track.id&&previous.layout===track.layoutId;
   async function prepare(){
     let game;
     try{[game]=await Promise.all([module,survey]);}catch{return;}
-    if(preview!==ticket||document.hidden||document.getElementById('home')?.inert)return;
-    ticket.planned=game.planCourse(track,motion,repeat?previous:null,vehicle,carry());
+    if(preview!==ticket||document.hidden)return;
+    // A direct event link can finish downloading before the short welcome
+    // ends. Resume that selection when the menu actually accepts input.
+    if(document.getElementById('home')?.inert){
+      document.addEventListener('garage-open',prepare,{once:true});
+      return;
+    }
+    ticket.planned=game.planCourse(track,motion,repeat?previous:null,vehicle,carry(),career);
   }
   if(repeat){
     // The engine and survey already resolved before the previous start.
@@ -197,9 +205,9 @@ try{
       if(!config.challenge&&!config.check&&!input.touch)config.spareBody=carry();
       release();
       return drive(input,config,reopen).catch(failed);
-    },(track,desktop,motion,vehicle,selecting)=>{
-      if(!desktop||(!track&&!selecting))release();
-      warmGrid(track,desktop,motion,previous,vehicle,carry);
+    },(track,desktop,motion,vehicle,page)=>{
+      if(!desktop||(!track&&page!=='tracks'))release();
+      warmGrid(track,desktop,motion,previous,vehicle,carry,page==='race');
       previous=null;
     });
     if(next)showTimes();

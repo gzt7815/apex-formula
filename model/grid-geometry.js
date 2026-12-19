@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CAR} from '../src/spec.js';
-import {createCar} from './car.js';
+import {assembleCar} from './car.js';
 import {fitDriver} from './parts/driver.js';
 
 const shift=CAR.wheelbase*(1-CAR.frontFraction)-1.49;
@@ -14,11 +14,12 @@ const vertex=new T.Vector3();
 // Collapse sub-pixel features only after the whole car has been assembled.
 // Fetch actual samples to keep the crown, swept wing tips and wheel rims
 // rounded. Each moving part and each paint boundary has its own lattice.
-function simplify(geo,cell){
+function* simplify(geo,cell){
   const {position:p,normal:n,color:c}=geo.attributes;
   const lookup=new Map(),keep=[],indices=[],assign=new Uint32Array(p.count);
   const inv=1/cell,score=[];
   for(let i=0;i<p.count;i++){
+    if(i&&!(i&8191))yield;
     const x=p.getX(i)*inv,y=p.getY(i)*inv,z=p.getZ(i)*inv;
     const a=Math.round(x),b=Math.round(y),d=Math.round(z);
     const key=(a*1024+b)*1024+d;
@@ -32,6 +33,7 @@ function simplify(geo,cell){
   }
   const source=geo.index.array,seen=new Set(),N=keep.length;
   for(let i=0;i<source.length;i+=3){
+    if(i&&!(i&8191))yield;
     const a=assign[source[i]],b=assign[source[i+1]],c=assign[source[i+2]];
     if(a===b||b===c||a===c)continue;
     const lo=Math.min(a,b,c),hi=Math.max(a,b,c);
@@ -62,9 +64,10 @@ function finish(geo,tint){
 
 // A single driving spec car supplies the full production mesh for every
 // entrant. The front and rear tyres have different profiles, not just widths.
-export function gridGeometry(art){
-  const car=createCar({driving:true,vehicle:{name:'Grid',number:'00',paint:0xffffff,
+export function* gridGeometry(art,cells){
+  const car=yield* assembleCar({driving:true,vehicle:{name:'Grid',number:'00',paint:0xffffff,
     trim:0xffffff,wing:1,pod:1,compound:'medium'}});
+  yield;
   const controls=car.getObjectByName('Display and controls');
   const pilot=fitDriver(car,controls,0xf0f3f4,'00');
   pilot.pose({ax:0,ay:0,steerAngle:0});
@@ -87,11 +90,12 @@ export function gridGeometry(art){
     return hub;
   });
   let triangles=0,carbon;
-  function visit(obj,key='body',from=null){
+  function* visit(obj,key='body',from=null){
     const part=pivots.get(obj);
     if(part){key=part.key;from=part.from;}
     if(!obj.isMesh){
-      for(const child of obj.children)visit(child,key,from);
+      for(const child of obj.children)yield* visit(child,key,from);
+      yield;
       return;
     }
     const m=obj.material;
@@ -108,44 +112,51 @@ export function gridGeometry(art){
     if(!parts.has(id))parts.set(id,{key,type,geometries:[],map:m.map});
     parts.get(id).geometries.push(geo);
     triangles+=geo.index.count/3*(key==='front'||key==='rear'?2:1);
+    if(geo.attributes.position.count>4096)yield;
   }
-  visit(car);
+  yield* visit(car);
   const exact=[];
   for(const {key,type,geometries,map} of parts.values()){
     const geo=mergeGeometries(geometries);
     if(!geo)throw Error('Incompatible grid part '+key+'/'+type);
     for(const g of geometries)g.dispose();
     exact.push({key,type,geo,map:type==='tread'?map:null});
+    yield;
   }
+  parts.clear();
+  car.clear();
   // At distance the whole suspension stays visible with the chassis. Tiny
   // labels and individual fasteners disappear, then the shadow fades out.
-  function lod(cell){
-    const buckets=new Map(),result=[];
-    for(const {key,type,geo} of exact){
-      if(type.endsWith('-decal')||type==='stencil')continue;
-      const rubber=key==='front'||key==='rear';
-      const group=key==='DRS hinge'||rubber?key:'body';
-      const kind=type==='orange'||type==='ember'?'orange':type==='lamp'?'lamp':'hardware';
-      const id=group+'/'+kind;
-      if(!buckets.has(id))buckets.set(id,{key:group,type:kind,list:[]});
-      const g=geo.clone();
-      if(key!==group){
-        const c=centers[key];g.translate(c.x,c.y,c.z);
-      }
-      const paint={carbon:.021,common:.059,walls:.024,entries:rubber?.087:.26,tread:.023}[type];
-      if(paint!=null)g.attributes.color.array.fill(paint);
-      buckets.get(id).list.push(g);
+  // Translate and merge a group once. Both reduced meshes sample the same
+  // original vertices, so the distant one never accumulates rounding error.
+  const buckets=new Map(),levels=cells.map(()=>[]);
+  for(const {key,type,geo} of exact){
+    if(type.endsWith('-decal')||type==='stencil')continue;
+    const rubber=key==='front'||key==='rear';
+    const group=key==='DRS hinge'||rubber?key:'body';
+    const kind=type==='orange'||type==='ember'?'orange':type==='lamp'?'lamp':'hardware';
+    const id=group+'/'+kind;
+    if(!buckets.has(id))buckets.set(id,{key:group,type:kind,list:[]});
+    const paint={carbon:.021,common:.059,walls:.024,entries:rubber?.087:.26,tread:.023}[type];
+    const g=key!==group||paint!=null?geo.clone():geo;
+    if(key!==group){
+      const c=centers[key];g.translate(c.x,c.y,c.z);
     }
-    for(const {key,type,list} of buckets.values()){
-      const all=mergeGeometries(list);
-      for(const g of list)g.dispose();
-      const geo=simplify(all,type==='lamp'?.015:cell);
-      all.dispose();
-      if(geo)result.push({key,type,geo});
-    }
-    return result;
+    if(paint!=null)g.attributes.color.array.fill(paint);
+    buckets.get(id).list.push(g);
+    yield;
   }
-  return {hubs,centers,triangles,carbon,exact,lod};
+  for(const {key,type,list} of buckets.values()){
+    const all=mergeGeometries(list);
+    list.length=0;
+    yield;
+    for(const [i,cell] of cells.entries()){
+      const geo=yield* simplify(all,type==='lamp'?.015:cell);
+      if(geo)levels[i].push({key,type,geo});
+    }
+    all.dispose();
+  }
+  return {hubs,centers,triangles,carbon,exact,levels};
 }
 
 // Use the same shell outline for the reference lap. No opaque wheels,
@@ -153,8 +164,11 @@ export function gridGeometry(art){
 let outline;
 export function referenceShell(){
   if(outline)return outline;
-  const {lod,hubs,centers,exact}=gridGeometry(null),shapes=[];
-  for(const {key,geo} of lod(.067)){
+  const work=gridGeometry(null,[.067]),shapes=[];
+  let step;
+  do{step=work.next();}while(!step.done);
+  const {levels,hubs,centers,exact}=step.value;
+  for(const {key,geo} of levels[0]){
     const add=(g,v)=>{
       if(v)g.translate(v.x,v.y,v.z);
       shapes.push(g);

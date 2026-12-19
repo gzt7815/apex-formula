@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { CAR, clamp } from '../src/spec.js';
 import { pitMotion } from '../src/pit-motion.js';
-import { gridArtwork } from './rival-markings.js';
+import { gridAtlas, gridArtwork } from './rival-markings.js';
 import { gridGeometry, referenceShell } from './grid-geometry.js';
 
 const pi=Math.PI;
@@ -145,17 +145,70 @@ export function mountGhost(scene){
   };
 }
 
-export function mountRivals(scene,cars,container,lighting,lacquer){
-  const art=gridArtwork(cars),model=gridGeometry(art),pose=new T.Object3D();
+// The neutral mesh has neither a roster nor a renderer. Assembly can pause
+// in the menu and resume synchronously on the first frame of an early start.
+function* neutralGrid(){
+  const atlas=gridAtlas();
+  const model=yield* gridGeometry(atlas,[.039,.11]);
+  model.common=atlas.common;
+  return model;
+}
+
+export function stageRivals(){
+  const work=neutralGrid();
+  return {
+    model:null,
+    advance(){
+      if(this.model)return true;
+      const step=work.next();
+      if(step.done)this.model=step.value;
+      return step.done;
+    }
+  };
+}
+
+function parkRivals(model,limit){
+  const buffers=new Set(),maps=new Set([model.common,model.carbon]);
+  for(const parts of [model.exact,...model.levels]){
+    for(const {geo,map} of parts){
+      // Release the old renderer's bindings before removing the per-race
+      // instance attribute. Its new length depends on the next field size.
+      geo.dispose();
+      geo.deleteAttribute('sheetRow');
+      for(const a of Object.values(geo.attributes))buffers.add(a.array.buffer);
+      if(geo.index)buffers.add(geo.index.array.buffer);
+      if(map)maps.add(map);
+    }
+  }
+  let bytes=0;
+  for(const b of buffers)bytes+=b.byteLength;
+  for(const map of maps){
+    if(!map)continue;
+    map.dispose();
+    bytes+=4*map.image.width*map.image.height;
+  }
+  if(bytes>0&&bytes<=limit)return {model,bytes};
+}
+
+export function mountRivals(scene,cars,container,lighting,lacquer,prepared){
+  const phase=!prepared?'new':prepared.bytes?'reused':prepared.model?'staged':'partial';
+  const start=performance.now();
+  const slot=prepared??stageRivals();
+  while(!slot.model)slot.advance();
+  const {model}=slot;
+  const art=gridArtwork(cars,model.common),pose=new T.Object3D();
   const level=(detail,key)=>fleet(scene,cars,detail,art,model,lighting,lacquer,key);
   // Derive both decimated meshes before binding any per-instance sheet
   // rows to the full mesh. Only vertices may participate in the merge.
-  const midMesh=model.lod(.039),farMesh=model.lod(.11);
+  const [midMesh,farMesh]=model.levels;
   const close=level(model.exact,'full'),middle=level(midMesh,'mid'),far=level(farMesh,'far');
   let previous='',visible=-1;
   container.dataset.gridTriangles=String(model.triangles);
   container.dataset.gridModels=String(cars.length);
-  return (entries,player)=>{
+  container.dataset.gridBuild=phase;
+  container.dataset.gridMs=String(Math.round(performance.now()-start));
+  if(slot.bytes)container.dataset.gridBytes=String(slot.bytes);
+  function draw(entries,player){
     close.clear();middle.clear();far.clear();
     let nearby=0,full=0,mid=0,distant=0;
     for(const car of entries??[]){
@@ -176,5 +229,6 @@ export function mountRivals(scene,cars,container,lighting,lacquer){
     if(nearby!==visible)container.dataset.nearby=String(visible=nearby);
     const lod=full+'/'+mid+'/'+distant;
     if(lod!==previous)container.dataset.gridDetail=previous=lod;
-  };
+  }
+  return {draw,park:limit=>parkRivals(model,limit)};
 }

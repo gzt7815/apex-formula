@@ -5,6 +5,7 @@ import {buildScenery} from './scenery.js';
 import {raceSurface} from './race-surface.js';
 import {canRetainCourse} from './atlas-loader.js';
 import {bodyReady,stageBody} from './driving-body.js';
+import {stageRivals} from '../model/opponents.js';
 
 // Take only the meshes added by buildScenery, before a vehicle, pit crew,
 // mirrors or racing guide enter the scene. Release the old GL resources and
@@ -45,8 +46,9 @@ function keepLayout(track,background,parts,built){
 
 // One settled event at a time. No driving frame, input, physics or sound
 // until launch. Leaving the event also releases an unused graphics context.
-export function planCourse(track,motion,previous,vehicle,carried){
-  let body=previous?.body??(bodyReady(vehicle,carried)?carried:null);
+export function planCourse(track,motion,previous,vehicle,carried,career){
+  let body=bodyReady(vehicle,previous?.body)?previous.body:bodyReady(vehicle,carried)?carried:null;
+  let rivals=career?previous?.rivals:null;
   const scenery=new Scene(),textures=[];
   let cancelled=false,claimed=false,complete=false,release,until=0,upload,spare;
   function mark(step){
@@ -159,6 +161,19 @@ export function planCourse(track,motion,previous,vehicle,carried){
         if(!cancelled)console.warn('车身预载中断，出发时重新装配',error);
       }
     }
+    if(career&&!rivals&&!claimed&&!cancelled&&canRetainCourse()){
+      try{
+        await rest();
+        if(!claimed){
+          rivals=stageRivals();
+          mark('rivals');
+          while(!claimed&&!rivals.advance())await rest();
+        }
+      }catch(error){
+        rivals=null;
+        if(!cancelled)console.warn('对手赛车预载中断，发车时重新装配',error);
+      }
+    }
     if(!claimed&&!cancelled)mark('ready');
     return built;
   }
@@ -172,6 +187,7 @@ export function planCourse(track,motion,previous,vehicle,carried){
       mark('cancel');
     },
     get body(){return body;},
+    get rivals(){return rivals;},
     get built(){return complete;},
     surface(requested){
       if(!spare)return null;

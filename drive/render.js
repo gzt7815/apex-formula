@@ -68,7 +68,8 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   const line=mountLine(scene),boards=mountBoards(scene);
   const gl=renderer.getContext();
   const frames=new FrameQueue(gl);
-  let traffic,reference;
+  let traffic,reference,grid=planned?.rivals;
+  planned=null;
   let resolution,width,height,density,lenses;
   function setBuffer(){
     const next=renderScale(width,height,devicePixelRatio,quality,resolution.step);
@@ -109,8 +110,11 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     const tools=pitMotion(session.guided);
     const seat=pose(s,p,cockpit,daylight,dt,tools);
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
-    if(cars?.length)traffic??=mountRivals(scene,cars,container,lighting,lacquer);
-    traffic?.(cars,s);
+    if(cars?.length&&!traffic){
+      traffic=mountRivals(scene,cars,container,lighting,lacquer,grid);
+      grid=null;
+    }
+    traffic?.draw(cars,s);
     const ghost=session.ghost?.car;
     if(ghost?.fade)reference??=mountGhost(scene);
     reference?.(ghost);
@@ -185,6 +189,10 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
       try{
         layout=park();
         if(layout&&parked&&layout.bytes+parked.bytes<=192*1024**2)layout.body=parked;
+        if(layout&&traffic){
+          const remaining=192*1024**2-layout.bytes-(layout.body?.bytes??0);
+          layout.rivals=traffic.park(remaining);
+        }
       }
       catch(error){console.warn('返回时无法保留赛道，下次重新布置',error);}
     }
