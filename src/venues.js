@@ -188,6 +188,21 @@ function sampleRoute(config) {
     }
     return {x:p.x+(x/9-p.x)*w,y:p.y+(y/9-p.y)*w};
   });
+  if(config.widenRight){
+    // Albert Park T6. Taper the extra asphalt along the right side of the
+    // original road. Moving both white lines symmetrically would add a
+    // spurious strip outside the corner. Follow a single bisector so a
+    // rotating normal cannot compress the inner edge on the approach.
+    const [apex,reach,metres]=config.widenRight;
+    const a=path[Math.round((apex-21)/step)],b=path[Math.round((apex+21)/step)];
+    const heading=Math.atan2(b.y-a.y,b.x-a.x);
+    for(let i=Math.floor((apex-reach)/step);i<=Math.ceil((apex+reach)/step);i++){
+      const q=path[i],t=clamp((i*step-apex)/reach,-1,1);
+      const half=q.flare=metres*.25*(1+Math.cos(Math.PI*t));
+      q.x+=half*Math.sin(heading);
+      q.y-=half*Math.cos(heading);
+    }
+  }
   if(config.id==='monaco')fitQuay(path,step,{lon,lat,mx});
   const base=path[0],dx=path[1].x-path[n-1].x,dy=path[1].y-path[n-1].y;
   const c=dx/Math.hypot(dx,dy),s=dy/Math.hypot(dx,dy);
@@ -203,7 +218,9 @@ function sampleRoute(config) {
     while(arc[j+1]<d) j++;
     const f=(d-arc[j])/(arc[j+1]-arc[j]),a=path[j],b=path[(j+1)%n];
     const x=(a.x+f*(b.x-a.x)-base.x)*scale,y=(a.y+f*(b.y-a.y)-base.y)*scale;
-    return {x:x*c+y*s,y:y*c-x*s};
+    const p={x:x*c+y*s,y:y*c-x*s};
+    if(config.widenRight)p.flare=(a.flare??0)*(1-f)+(b.flare??0)*f;
+    return p;
   });
   for(let i=0;i<n;i++) {
     const a=line[(i+n-1)%n],b=line[(i+1)%n];

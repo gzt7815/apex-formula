@@ -66,7 +66,7 @@ async function onboard(id){
     austin:[380,506,603,713,1000,1270,1810,2500,3820,4232,4750,5180,5272,5370],
     mexico:[1030,1190,1270,2090,2232,2751,3542,3627,3690,3768,3820,3920,3974,4088],
     interlagos:[305,365,418,497,545,594,750,1400,2180,2690,2768,3242,3375,3480,3690,3710,3730,3750],
-    baku:[1511,2055,2106,2515,2696,2722,2745,2770,2802,2825,2865,3712,3806,4352],
+    baku:[1511,2055,2106,2515,2696,2722,2745,2770,2802,2825,2865,3712,3806,4352,3630,3680,3730,3750,3770,3890],
     monza:[845,901,927,951,1380,2103,2149,3411,3480,3501,3521,3530,3960,4134,5075],
     hungary:[649,997,1115,1400,2327,2391,2424,2460,3186,3790,4072],
     silverstone:[892,1032,2155,2240,2818,3960,5520,5585],
@@ -76,7 +76,7 @@ async function onboard(id){
     miami:[1560,1650,3320,3410,3443,3461,3485,3510,3540,3580,3620],
     suzuka:[track.bridge?.[0]-55,track.bridge?.[0]-14,track.bridge?.[1]-38,track.bridge?.[1]+16],
     bahrain:[795,2245,2687,2770,4910],jeddah:[2390,2440,4277,4340,5574],
-    melbourne:[730,2750,3486,4680,4740],shanghai:[875,1564,3490,4780]
+    melbourne:[730,2750,3486,4680,4740,1740,1797,1830,1860,1900,1945,3150,3230,3270,3300,3330,3385,3420,3450,3505],shanghai:[875,1564,3490,4780]
   };
   for(const [i,d] of (sections[id]??[]).entries())views.push({d,name:'ref-'+(i+1)});
   for(const [i,turn] of track.turns.entries())
@@ -172,7 +172,7 @@ async function onboard(id){
         console.log('CORNER',file,Math.round(d),speed,clock);
         // Keep the full series as workflow artifacts without duplicating
         // every single frame into the textual job log.
-        if(!views[j].name.startsWith('T')||j%4===1)console.log('COCKPIT_JPEG '+file+' '+jpeg);
+        if(['baku','melbourne','monaco','madrid'].includes(id)&&!views[j].name.startsWith('T'))console.log('COCKPIT_JPEG '+file+' '+jpeg);
       }
     }
     {
@@ -182,6 +182,9 @@ async function onboard(id){
       console.log('SIGHTLINES',id,JSON.stringify(sight));
       const audit=await page.evaluate(inspectKerbs,kerbProbes(track,openPit));
       console.log('KERB MESH',id,JSON.stringify(audit));
+      await writeFile(folder+'/'+id+'-audit.json',JSON.stringify({
+        sha:process.env.GITHUB_SHA,id,sight,kerbs:audit
+      },null,2));
       assert.ok(audit.total>3000&&audit.missed<audit.total*.005,'uploaded kerb paint missing');
       assert.equal(audit.covered,0,'turf above a kerb');
       assert.ok(sight.checked>track.length&&sight.batches>1,'missing scenery uploads');

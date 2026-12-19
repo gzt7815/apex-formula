@@ -183,7 +183,7 @@ export function prepareSections(config,line,step,station=d=>d) {
     });
     return line.map((_,i)=>{
       const d=i*step,[z,slope]=elevation(d),n=line.length;
-      return {z,slope,cross:cross[i],rate:(cross[(i+1)%n]-cross[(i+n-1)%n])/(2*step),edge:curve(width,d)[0]/2};
+      return {z,slope,cross:cross[i],rate:(cross[(i+1)%n]-cross[(i+n-1)%n])/(2*step),edge:curve(width,d)[0]/2+(line[i].flare??0)};
     });
   }
   if(spec.width){

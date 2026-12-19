@@ -81,6 +81,15 @@ Kerbs, verge depths, trackside structures, deck extents, the vertical profile
 and the spacing between barriers are estimates. The graphics are original.
 The repository contains no race footage or raw telemetry.
 
+### Albert Park and Baku
+
+The Albert Park T6 reconstruction uses the [Australian GP track guide](https://program.grandprix.com.au/issue-0-formula-1/track-guide/)
+and the [direction of the widening](https://www.autosport.com/f1/news/f1-australian-gp-track-changes-albert-park/9517500/).
+The right-side extension reaches 7.5 m. Its taper and the width of the
+unchanged road are estimates. The lakeside left/right at T9–10 and the
+downhill left at Baku T15 use shorter smoothing lengths. The driving aid
+also leaves more room at the kerb to preserve the two changes of direction.
+
 ### Onboard references
 
 2026 年 12 月 19 日逐站校对。车载链接定位到真实排位赛录像中的一个代表性片段，时间按视频播放器计。地标、路线、高低变化与路面材质参照了同一站的多处画面。拉斯维加斯的影像来自 2025 年雨地排位，干地参考取 2024 年。另在[新加坡 2026 年正赛车载](https://www.bilibili.com/video/BV1cRp961E38/?t=54)复核了桥梁与弯道的相对位置。

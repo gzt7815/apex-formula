@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {angle} from '../src/circuit.js';
 import {venue} from '../src/venues.js';
 import {protection} from '../src/barriers.js';
 
@@ -151,4 +152,23 @@ test('亚斯码头 · 过 2 号弯持续爬升、3 号弯后下坡、酒店区�
   assert.equal(t.kerbSpec(apex,side).paint,'#fb711b');
   for(let d=4300;d<4620;d+=8)for(const sign of [-1,1])
     assert.equal(t.material(d,sign*(t.halfWidth(d)+2.05)),'asphalt');
+});
+
+test('墨尔本 · T6 右侧加宽，T9 和 T10 仍是两个独立的高速弯',()=>{
+  const track=venue('melbourne'),at=d=>track.at(track.fromSurvey(d));
+  assert.ok(Math.abs(2*at(1860).edge-21)<.05);
+  assert.ok(Math.abs(at(1778).edge-6.75)<.02&&Math.abs(at(1942).edge-6.75)<.02);
+  const [left,right]=track.turns.slice(8,10);
+  assert.ok(left.side>0&&right.side<0&&left.apex+70<right.apex);
+  assert.ok(angle(at(3345).heading-at(3210).heading)>.58);
+  assert.ok(angle(at(3355).heading-at(3490).heading)>.58);
+  assert.ok(Math.abs(at(3362).k)<.004);
+});
+
+test('巴库 · T15 下坡左弯短促，出弯后才是最陡的下坡',()=>{
+  const track=venue('baku'),at=d=>track.at(track.fromSurvey(d));
+  const bend=track.turns[14];
+  assert.ok(bend.radius<22&&bend.side===1,'T15 radius '+bend.radius);
+  assert.ok(angle(at(3655).heading-at(3604).heading)>.87);
+  assert.ok(at(3610).slope<-.015&&at(3694).slope<-.07);
 });
