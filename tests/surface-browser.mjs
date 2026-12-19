@@ -49,8 +49,9 @@ async function leaveTrack(target){
     assert.ok(events.at(-1).stop);
     assert.notEqual(fuel,await p.textContent('#fuel-state'));
     if(target==='kerb'){
+      // No diagonal drift off the straight before reaching the kerb.
       // Hands off through the right bend. LF/LR touch the outside kerb.
-      assert.ok(effects[0].d>710);
+      assert.ok(effects[0].d>850);
       assert.ok(effects.some(e=>e.strongMagnitude>=.54));
     }else{
       // The launch straight has no kerb. Steer left over the white line.

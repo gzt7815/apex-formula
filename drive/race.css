@@ -17,7 +17,31 @@
 .service-strip{padding:6px 12px 6px 16px}
 #service-stage{font-size:14px}
 #service-clock{font:700 20px Raj,system-ui;color:#a6f8e8;font-variant-numeric:tabular-nums}
-#home #service-pause{width:72px;justify-items:center}
+#home .service-strip button{display:block;flex:1 1 0;min-height:36px;padding:6px 4px;text-align:center;font-size:12px;font-weight:700;white-space:nowrap}
+#home .service-strip #service-camera{flex:1.42 1 0}
+#home .service-strip #service-pause{color:#ffc29f}
+#home .service-strip{padding:6px 8px 8px;gap:5px}
+.service-sensors{display:flex;align-items:center;gap:10px;padding:8px 12px 3px;border-top:1px solid #52606b55}
+#service-locks{display:flex;gap:10px;font-size:11px;font-weight:600;letter-spacing:.02em;margin-right:auto}
+#service-locks span{border-top:3px solid #66727b;padding:4px 1px 1px}
+#service-locks [data-state=locked]{border-color:#53efb4;color:#9bfbd5}
+#service-locks [data-state=gun]{border-color:#ffad34}
+#service-locks [data-state=open]{border-color:#fa533d}
+#service-clock{font:700 15px ui-monospace,Consolas,monospace;min-width:6ch;text-align:right}
+#race-event[data-theatre]{grid-template-columns:minmax(0,1fr);gap:0}
+#race-event[data-theatre] :is(.race-right,.race-facts,#career-table,h2,#career-progress){display:none}
+#race-event[data-theatre] #race-stage{height:clamp(212px,calc(100dvh - 311px),950px)}
+#race-event[data-theatre] #race-service{margin:8px 0 0}
+@media(max-width:610px){
+  #home .service-strip button{font-size:11px;min-height:40px}
+  .service-sensors{gap:6px;padding-inline:6px}
+  #service-locks{gap:4px;font-size:10px}
+  #service-stage{font-size:11px}
+  #service-clock{font-size:12px}
+}
+@media(max-height:540px){
+  #race-event[data-theatre] #race-stage{height:clamp(154px,calc(100dvh - 186px),320px)}
+}
 @media(max-width:740px){
   #race-stage{height:clamp(145px,27vh,285px)}
   #race-service{margin-block:10px}

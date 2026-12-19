@@ -40,8 +40,8 @@ function word(g,text,angle,span,height,ink) {
 
 export const compoundInk={soft:'#ff3844',medium:'#ffda34',hard:'#f8f6ed',inter:'#47d35c',wet:'#419aff'};
 
-export function sidewall(compound) {
-  const map=texture(1536,1536,(g,w,h)=>{
+export function sidewall(compound,size=1536) {
+  const map=texture(size,size,(g,w,h)=>{
     g.scale(w/1024,h/1024);
     g.translate(512,512);
     const grad=g.createRadialGradient(0,0,342,0,0,490);
@@ -147,7 +147,7 @@ function rubber(driving) {
 
 // A radial material carries the small vents and machined rings in the
 // driving LOD. Keep a faceted centre lock proud of the recessed dish.
-function hubFace(m) {
+export function hubFace(m) {
   return material(0xffffff,.45,.26,{map:texture(512,512,(g,w,h)=>{
     g.translate(w/2,h/2);
     const ring=(r,c,width)=>{

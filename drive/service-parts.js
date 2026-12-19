@@ -1,0 +1,150 @@
+import * as T from 'three';
+import {sidewall,hubFace} from '../model/parts/wheels.js';
+
+const tau=Math.PI*2,sgnPow=(x,n)=>Math.sign(x)*Math.abs(x)**n;
+
+// Tailored cross sections about the local vertical axis. The leading edge is
+// +X. Duplicate the back seam for UVs, but weld its shading normals.
+function shell(rows,count=24,exponent=.82,extent=Math.PI){
+  const mesh=new T.BufferGeometry(),p=[],index=[],uv=[],stride=count+1;
+  for(let j=0;j<rows.length;j++){
+    const [y,rx,rz,x=0]=rows[j];
+    for(let i=0;i<=count;i++){
+      const a=(2*i/count-1)*extent;
+      p.push(x+rx*sgnPow(Math.cos(a),exponent),y,rz*sgnPow(Math.sin(a),exponent));
+      uv.push(i/count,(y-rows[0][0])/(rows.at(-1)[0]-rows[0][0]));
+      const a0=j*stride+i;
+      if(i<count&&j<rows.length-1)index.push(a0,a0+stride,a0+1,a0+1,a0+stride,a0+stride+1);
+    }
+  }
+  mesh.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  mesh.setIndex(index);mesh.computeVertexNormals();
+  const n=mesh.attributes.normal;
+  if(extent===Math.PI)for(let j=0;j<rows.length;j++){
+    const a=j*stride,b=a+count;
+    const average=new T.Vector3().fromBufferAttribute(n,a).add(new T.Vector3().fromBufferAttribute(n,b)).normalize();
+    for(const i of [a,b])n.setXYZ(i,average.x,average.y,average.z);
+  }
+  return mesh;
+}
+function finish(w,h,paint,shininess=8,specular=0x151920){
+  const canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  paint(canvas.getContext('2d'),w,h);
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  return new T.MeshPhongMaterial({map,shininess,specular});
+}
+function suit(g,w,h){
+  // Place the seam on the flank, with a wraparound stencil on the back.
+  g.fillStyle='#272d34';g.fillRect(0,0,w,h);
+  function label(str,x,y,size){
+    g.font='italic 900 '+size+'px Arial, sans-serif';g.textAlign='center';g.fillStyle='#eff2f1';
+    g.fillText(str,x,y);
+  }
+  for(const x of [0,512,1024]){
+    g.fillStyle='#14191f';g.fillRect(x-99,0,198,h);
+    g.strokeStyle='#525866';g.lineWidth=2.5;
+    for(const s of [-1,1]){
+      g.beginPath();g.moveTo(x+s*188,12);g.lineTo(x+s*123,144);
+      g.lineTo(x+s*123,313);g.lineTo(x+s*178,430);g.stroke();
+      g.fillStyle='#343b44';g.fillRect(x+s*142-9,154,18,163);
+      g.fillStyle='#cbd1d4';g.fillRect(x+s*146-3,167,6,119);
+      for(let i=0;i<14;i++){
+        g.fillStyle='#15191e';g.fillRect(x+s*143-19,188+i*9,38,2);
+      }
+    }
+  }
+  for(const x of [0,1024]){
+    label('APEX',x,214,57);label('M O T O R S P O R T',x,242,15);
+    g.fillStyle='#636a6e';g.fillRect(x-91,256,182,2);
+    label('P I T   C R E W',x,286,16);
+    for(let i=-2;i<3;i++){g.fillStyle='#48525b';g.fillRect(x-18,338+i*7,36,3);}
+  }
+  g.fillStyle='#888f94';g.fillRect(510,52,4,370);
+  g.fillStyle='#090e14';g.fillRect(516,52,8,370);
+  label('APEX',453,204,30);
+  label('RACING',578,201,18);
+  g.fillStyle='#e8e9e9';g.fillRect(544,213,68,6);
+  for(let y=248;y<=405;y+=22){
+    g.fillStyle='#0a111966';g.fillRect(0,y,w,4);
+    g.fillStyle='#69747a38';g.fillRect(0,y+4,w,2);
+  }
+  for(let y=0;y<h;y+=5)for(let x=0;x<w;x+=7){
+    g.fillStyle=(y+x)%3?'#00000020':'#ffffff18';g.fillRect(x+(y%2)*3,y,3,1);
+  }
+}
+// Heat-reflective polycarbonate with a dark lower seal and a reflected pit roof.
+function shield(g,w,h){
+  const tint=g.createLinearGradient(0,0,0,h);
+  for(const [t,c] of [[0,'#03070d'],[.12,'#101620'],[.31,'#26394a'],[.46,'#7495a7'],
+    [.49,'#324856'],[.53,'#111d2a'],[.83,'#060c10'],[1,'#17232c']])tint.addColorStop(t,c);
+  g.fillStyle=tint;g.fillRect(0,0,w,h);
+  for(let i=0;i<12;i++){
+    g.fillStyle=i%2?'#a6c2cf38':'#0a101930';
+    g.fillRect(i*w/12,18,7,h-34);
+  }
+  g.fillStyle='#b8d7e9aa';g.fillRect(54,26,88,3);g.fillRect(290,26,146,3);
+  g.fillStyle='#040708';g.fillRect(0,0,w,10);g.fillRect(0,h-13,w,13);
+}
+
+export function uniform(batch){
+  const torso=batch('Crew • quilted overalls',shell([
+    [-.273,.106,.153],[-.23,.142,.178],[-.182,.151,.184],[-.143,.139,.177],
+    [-.128,.144,.175],[-.116,.138,.175],[-.041,.136,.18],[.048,.148,.193],
+    [.144,.158,.212],[.211,.144,.228],[.25,.114,.2],[.286,.071,.103],[.292,.011,.013]
+  ]),32,6,finish(1024,512,suit));
+  const yoke=batch('Crew • shoulder reinforcement',shell([
+    [.106,.16,.209],[.15,.163,.22],[.214,.15,.237],[.256,.119,.205],[.292,.072,.104]
+  ]),32);
+  const belt=batch('Crew • webbing',shell([
+    [-.223,.146,.186],[-.214,.153,.19],[-.167,.151,.187],[-.159,.15,.18]
+  ],20,.78),32);
+  const helmet=batch('Crew • carbon helmets',shell([
+    [-.142,.077,.091,.024],[-.125,.136,.126,.027],[-.095,.161,.139,.021],
+    [-.071,.163,.142,.013],[-.035,.152,.148,.002],[.03,.151,.145,-.004],
+    [.088,.138,.132,-.01],[.128,.095,.099,-.013],[.142,.058,.056,-.013],[.151,.006,.005,-.013]
+  ],28,.92),32,50);
+  const visor=batch('Crew • wraparound visors',shell([
+    [-.065,.165,.14,.016],[-.052,.16,.147,.016],[-.014,.158,.153,.009],
+    [.03,.153,.151,.003],[.045,.148,.149,.003]
+  ],24,.92,1.58),32,60,finish(512,128,shield,72,0x45626f));
+  const chin=batch('Crew • chin guards',shell([
+    [-.142,.085,.094,.025],[-.124,.139,.132,.027],[-.095,.164,.144,.021],
+    [-.078,.166,.144,.013],[-.065,.163,.145,.014]
+  ],24,.92),32,20);
+  const boot=batch('Crew • fireproof boots',shell([
+    [-.104,.151,.066,.047],[-.089,.156,.071,.047],[-.054,.154,.069,.045],
+    [-.031,.121,.067,.024],[.016,.079,.063,-.008],[.095,.065,.059,-.008]
+  ],14,.63),64);
+  // Surface folds break up the arm silhouette at elbow and gauntlet.
+  const sleeve=batch('Crew • articulated sleeves',shell([
+    [-.5,.4,.41],[-.45,.449,.447],[-.35,.46,.48],[-.18,.52,.5],[-.04,.491,.49],
+    [.11,.478,.491],[.24,.46,.47],[.29,.5,.49],[.33,.443,.44],[.4,.472,.45],[.49,.423,.417]
+  ],12,.92),256);
+  return {torso,yoke,belt,helmet,visor,chin,boot,sleeve};
+}
+
+export function serviceWheels(batch){
+  const walls=new Map(),faces=new Map();
+  const asPhong=m=>{
+    const material=new T.MeshPhongMaterial({map:m.map,shininess:22,specular:0x22282c});
+    m.dispose();return material;
+  };
+  const flank=shell([[-.023,.34,.34],[-.009,.327,.327],[0,.301,.301],
+    [.001,.284,.284],[.002,.263,.263],[.004,.237,.237]],48,1).rotateX(Math.PI/2);
+  const {position,uv}=flank.attributes;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/.72,.5+position.getY(i)/.72);
+  return {
+    wall(type){
+      if(!walls.has(type))walls.set(type,batch('Service • '+type+' shoulder',flank,32,22,asPhong(sidewall(type,512))));
+      return walls.get(type);
+    },
+    face(color){
+      const ink=new T.Color(color),key=ink.getHex();
+      if(!faces.has(key))faces.set(key,batch('Service • machined rim '+key,new T.CircleGeometry(.244,48),32,22,
+        asPhong(hubFace({orange:{color:ink}}))));
+      return faces.get(key);
+    }
+  };
+}

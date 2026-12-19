@@ -79,9 +79,17 @@
         </button>
         <div id="race-service" hidden>
           <div id="race-stage" aria-label="车组换胎演示"></div>
-          <div class="service-strip">
+          <div class="service-sensors">
+            <div id="service-locks" aria-label="轮母锁定状态">
+              <span>左前</span><span>右前</span><span>左后</span><span>右后</span>
+            </div>
             <span id="service-stage"></span><strong id="service-clock"></strong>
+          </div>
+          <div class="service-strip">
+            <button id="service-camera" title="切换维修区视角">全景</button>
+            <button id="service-rate" title="更换回放速度">1×</button>
             <button id="service-pause">暂停</button>
+            <button id="service-expand" aria-pressed="false">放大</button>
           </div>
         </div>
         <div class="race-facts">

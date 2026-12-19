@@ -69,7 +69,27 @@ try {
   await p.click('#race-rehearse');await p.waitForFunction(()=>document.querySelector('#service-pause').textContent==='继续');
   await photograph(p,'service');
   await p.locator('#race-stage canvas').screenshot({path:join(folder,'crew.jpg'),type:'jpeg',quality:96});
-  await p.click('#race-rehearse');await p.click('#race-launch');
+  assert.equal(await p.getAttribute('#race-service','data-mechanics'),'16');
+  assert.equal(await p.locator('#service-locks [data-state=open]').count(),4);
+  const handoff=await p.textContent('#service-clock');
+  await p.click('#service-expand');
+  await p.click('#service-rate');await p.click('#service-rate');
+  assert.equal(await p.textContent('#service-rate'),'0.25×');
+  for(const view of ['hub','rail','wide']){
+    await p.click('#service-camera');
+    assert.equal(await p.getAttribute('#race-service','data-view'),view);
+    await photograph(p,'pit-'+view,['#service-pause']);
+    assert.equal(await p.textContent('#service-clock'),handoff);
+  }
+  await p.click('#service-expand');
+  await p.click('#service-rate');await p.click('#service-pause');
+  await p.waitForSelector('#race-service[data-step=finished]');
+  assert.equal(await p.locator('#service-locks [data-state=locked]').count(),4);
+  assert.equal(await p.textContent('#service-clock'),'2.70 s');
+  await p.click('#race-rehearse');
+  for(let i=0;i<3&&await p.textContent('#race-size b')!=='12 辆';i++)await p.click('#race-size');
+  assert.equal(await p.textContent('#race-size b'),'12 辆');
+  await p.click('#race-grid');await p.click('#race-launch');
   await p.waitForSelector('#hud:not([hidden]) #race-overlay[data-phase=grid]');
   await photograph(p,'grid',['#timing','#race-lights']);
   await p.keyboard.press('Escape');await p.waitForSelector('#menu');await photograph(p,'pause');

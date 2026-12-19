@@ -55,6 +55,7 @@ function boxFloor(team){
 function studio(canvas,track,car,anchor) {
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
   if(!gl)return plan(canvas,car);
+  const side=$('race-service');side.dataset.view='wide';
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(40,1,.1,55);
   const pose=mountCar(scene,car);
@@ -63,6 +64,7 @@ function studio(canvas,track,car,anchor) {
   stage.position.set(anchor.x,anchor.z,-anchor.y);
   stage.rotation.set(Math.atan(anchor.cross??0),anchor.heading,Math.atan(anchor.slope),'YZX');
   scene.add(stage);
+  scene.background=new T.Color(0x171d23);
   const floor=new T.Mesh(new T.PlaneGeometry(54,36).rotateX(-Math.PI/2),
     new T.MeshLambertMaterial({map:boxFloor(car.accent)}));
   stage.add(floor);
@@ -74,21 +76,38 @@ function studio(canvas,track,car,anchor) {
   stage.updateMatrixWorld();
   const target=new T.Vector3(),eye=new T.Vector3();
   return {
-    draw(field,state,q,m){
+    three:true,
+    draw(field,state,q,m,angle){
       service(field,state);
       pose(state,q,false,1,0,m);
       const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
-      const scale=Math.min(2,devicePixelRatio);
+      const scale=Math.min(2,devicePixelRatio*1.18);
       if(canvas.width!==Math.floor(w*scale)||canvas.height!==Math.floor(h*scale))
         renderer.setSize(w*scale,h*scale,false);
       camera.aspect=w/h;
       const pan=m.x*.39,t=clamp(m.t),arc=t*t*(3-2*t);
-      const yaw=-.47+.80*arc+.027*m.x,r=9.22+.72*(1-m.inPlace);
-      const across=field.player.pit.cfg.side*Math.min(1.2,Math.abs(m.x)*.18);
-      eye.set(Math.sin(yaw)*r+pan,6.28+.89*Math.sin(Math.PI*t)**2,Math.cos(yaw)*r+across).applyMatrix4(stage.matrixWorld);
-      target.set(.26+pan,.49,across).applyMatrix4(stage.matrixWorld);
+      const sign=field.player.pit.cfg.side;
+      const yaw=.39-.61*arc-.025*m.x,r=9.18+.94*(1-m.inPlace);
+      const across=sign*Math.min(1.2,Math.abs(m.x)*.18);
+      let vertical;
+      if(angle==='hub'){
+        // Look across the leading tyre shoulder, above the gunner's wrist
+        // and between the two carriers. No camera shake or depth blur.
+        eye.set(2.46,2.14,3.14*sign);
+        target.set(1.98,.53,1.06*sign);
+        vertical=Math.max(.818,1.38/camera.aspect);
+      }else if(angle==='rail'){
+        eye.set(-4.39,2.28,3.84*sign);
+        target.set(-1.59,.58,.94*sign);
+        vertical=Math.max(1.10,2.02/camera.aspect);
+      }else{
+        eye.set(Math.sin(yaw)*r+pan,5.39+.71*Math.sin(Math.PI*t)**2,Math.cos(yaw)*r*sign+across);
+        target.set(.18+pan,.52,across);
+        vertical=Math.max(2.81,5.35/camera.aspect);
+      }
+      camera.fov=2*Math.atan(vertical/eye.distanceTo(target))*180/Math.PI;
+      eye.applyMatrix4(stage.matrixWorld);target.applyMatrix4(stage.matrixWorld);
       camera.position.copy(eye);camera.lookAt(target);
-      camera.fov=2*Math.atan(Math.max(2.91,5.21/camera.aspect)/Math.hypot(r,5.79))*180/Math.PI;
       camera.updateProjectionMatrix();
       renderer.render(scene,camera);
     },
@@ -154,7 +173,29 @@ export function serviceDemo(config,track,car){
   toggle.textContent='返回地图';toggle.setAttribute('aria-pressed','true');
   host.replaceChildren(canvas);
   const view=studio(canvas,track,{...car,compound:player.compound},anchor);
-  const play=$('service-pause');
+  const play=$('service-pause'),rate=$('service-rate'),cam=$('service-camera'),expand=$('service-expand');
+  const event=$('race-event'),locks=[...$('service-locks').children];
+  const cameras=[['wide','全景'],['hub','前轮特写'],['rail','后桥特写']];
+  const rates=[1,.5,.25];
+  let camera=0,tempo=0;
+  cam.hidden=!view.three;
+  cam.textContent=cameras[0][1];rate.textContent='1×';
+  function zoom(on){
+    event.toggleAttribute('data-theatre',on);
+    expand.setAttribute('aria-pressed',String(on));
+    expand.textContent=on?'缩小':'放大';
+    if(on)root.scrollIntoView({block:'nearest'});
+  }
+  cam.onclick=()=>{
+    camera=(camera+1)%cameras.length;
+    root.dataset.view=cameras[camera][0];cam.textContent=cameras[camera][1];
+    render();
+  };
+  rate.onclick=()=>{
+    tempo=(tempo+1)%rates.length;
+    rate.textContent=rates[tempo]+'×';
+  };
+  expand.onclick=()=>zoom(!event.hasAttribute('data-theatre'));
   function restart(){
     finished=paused=false;previous=debt=0;
     player.speed=6.8;player.x=anchor.x;player.y=anchor.y;
@@ -169,7 +210,14 @@ export function serviceDemo(config,track,car){
   function render(){
     const state=vehicle.state,q=stop.pose,m=pitMotion(stop);
     state.x=player.x=q.x;state.y=player.y=q.y;state.heading=q.heading;
-    view.draw(field,state,{...q,heading:q.roadHeading},m);
+    view.draw(field,state,{...q,heading:q.roadHeading},m,cameras[camera][0]);
+    for(const [i,w] of m.wheels.entries()){
+      const status=w.lock===1?'locked':w.spinning?'gun':w.vacant?'open':'waiting';
+      if(locks[i].dataset.state!==status){
+        locks[i].dataset.state=status;
+        locks[i].title=['左前','右前','左后','右后'][i]+({locked:'已锁定',gun:'风炮作业',open:'已卸轮',waiting:'待锁定'})[status];
+      }
+    }
     const label=finished?'换胎完成':stop.departed?'驶离车位':!stop.inBox?'对准停车线':
       m.t<.16?'顶起赛车':m.t<.34?'卸下'+compoundLabel[stop.oldCompound]:
       m.t<.62?'装上'+compoundLabel[next]:m.t<.82?'锁紧轮母':'落车放行';
@@ -180,7 +228,7 @@ export function serviceDemo(config,track,car){
   }
   function frame(now){
     if(paused||finished)return;
-    debt+=previous&&!document.hidden?Math.min(.125,(now-previous)*.001):0;
+    debt+=previous&&!document.hidden?Math.min(.125,(now-previous)*.001)*rates[tempo]:0;
     previous=now;
     while(debt>=DT&&!finished){
       debt-=DT;
@@ -211,7 +259,9 @@ export function serviceDemo(config,track,car){
   observer.observe(canvas);
   restart();
   return ()=>{
-    cancelAnimationFrame(handle);observer.disconnect();play.onclick=null;
+    cancelAnimationFrame(handle);observer.disconnect();
+    play.onclick=cam.onclick=rate.onclick=expand.onclick=null;
+    zoom(false);
     view.dispose();host.replaceChildren();root.hidden=true;$('race-track').hidden=false;
     toggle.textContent='换胎演示';toggle.setAttribute('aria-pressed','false');
   };
