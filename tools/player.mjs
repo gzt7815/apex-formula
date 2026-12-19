@@ -1,0 +1,94 @@
+import {rollup} from '@rollup/wasm-node';
+import {transform as compile} from 'esbuild';
+import {resolve,relative,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+// Keep one copy of shared modules without turning every small combination
+// of consumers into a separate HTTP request. A slow link should need just
+// the menu and a few kilobytes shared with the independent showroom.
+export async function player(define,atlasPattern){
+  const menu=resolve('drive/entry.js'),studio=resolve('model/viewer.js');
+  const drive=resolve('drive/main.js'),inspect=resolve('drive/inspection.js');
+  const vendor=resolve('node_modules/three')+sep;
+  const path=id=>relative(process.cwd(),id).split(sep).join('/');
+  const optimize={format:'esm',legalComments:'none',target:'es2022'};
+  const bundle=await rollup({
+    input:{garage:menu,exhibit:studio},preserveEntrySignatures:false,
+    plugins:[{
+      name:'player',
+      resolveId(source){
+        if(atlasPattern.test(source))return resolve('drive/survey-store.js');
+        if(source==='three'||source.startsWith('three/'))return fileURLToPath(import.meta.resolve(source));
+      },
+      async transform(code,id){
+        if(!code.includes('APEX_'))return;
+        const result=await compile(code,{...optimize,sourcefile:id,define});
+        return {code:result.code,map:null};
+      },
+      async renderChunk(code){
+        const result=await compile(code,{...optimize,minify:true});
+        return {code:result.code,map:null};
+      }
+    }]
+  });
+  const roots=new Map();
+  function membership(entry,id,graph){
+    if(!roots.has(entry)){
+      const seen=new Set();
+      const visit=key=>{
+        if(seen.has(key))return;
+        seen.add(key);
+        // Never follow a dynamic import from the initial menu.
+        for(const link of graph.getModuleInfo(key)?.importedIds??[])visit(link);
+      };
+      visit(entry);
+      roots.set(entry,seen);
+    }
+    return roots.get(entry).has(id);
+  }
+  const {output}=await bundle.write({
+    dir:'dist/code',format:'es',onlyExplicitManualChunks:true,
+    entryFileNames:'[name]-[hash].js',chunkFileNames:'[name]-[hash].js',
+    manualChunks(id,graph){
+      const exhibition=membership(studio,id,graph);
+      if(membership(menu,id,graph))return exhibition?'common':'garage';
+      if(id.startsWith(vendor))return membership(drive,id,graph)?'three':undefined;
+      if(membership(drive,id,graph)){
+        if(exhibition)return 'bodywork';
+        if(membership(inspect,id,graph))return 'vehicle';
+        return 'main';
+      }
+    }
+  });
+  await bundle.close();
+  const chunks=output.filter(c=>c.type==='chunk');
+  const byName=new Map(chunks.map(c=>[c.fileName,c]));
+  function graph(entry){
+    const root=chunks.find(c=>c.facadeModuleId===entry)??chunks.find(c=>c.moduleIds.includes(entry));
+    if(!root)throw Error('Missing entry '+path(entry));
+    const files=new Set();
+    function visit(chunk){
+      if(files.has(chunk))return;
+      files.add(chunk);
+      for(const name of chunk.imports){
+        if(!byName.has(name))throw Error('Unexpected external import '+name);
+        visit(byName.get(name));
+      }
+    }
+    visit(root);
+    const bytes=[...files].reduce((n,c)=>n+Buffer.byteLength(c.code),0);
+    console.log('BOOT',path(entry),files.size,bytes,[...files].map(c=>c.name).join(' '));
+    for(const chunk of files)for(const id of chunk.moduleIds){
+      const name=path(id);
+      if(/^src\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/.test(name))
+        throw Error('Whole season atlas in '+path(entry));
+      if(entry===menu&&/^(node_modules\/three\/|model\/car\.js|drive\/(render|scenery|main)\.js)/.test(name))
+        throw Error('Unexpected startup dependency '+name);
+      if(entry===studio&&id===menu)throw Error('Showroom should not initialise the game');
+    }
+    return [...files].map(c=>'./code/'+c.fileName);
+  }
+  const menuCode=graph(menu),studioCode=graph(studio);
+  const extra=entry=>graph(entry).filter(code=>!menuCode.includes(code));
+  return {menuCode,studioCode,drivingCode:extra(drive),inspectionCode:extra(inspect)};
+}

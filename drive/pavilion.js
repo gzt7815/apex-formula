@@ -85,6 +85,18 @@ export function pavilion(home){
     keys[index].style.setProperty('--elapsed',frozen?1:elapsed/period);
     if(active&&!frozen&&!document.hidden)frame=requestAnimationFrame(step);
   }
+  // At normal density the embedded sheet often already has enough pixels.
+  // Measure the *cropped* image, including the two panels outside the frame.
+  const cards=$('events');
+  function sizeCards(){
+    const face=cards.querySelector('.mode-image');
+    if(!face||!active)return;
+    const pixels=Math.max(face.clientWidth,3.1*face.clientHeight)*devicePixelRatio;
+    if(pixels>510&&!navigator.connection?.saveData)cards.toggleAttribute('data-large',true);
+  }
+  const sizes=new ResizeObserver(sizeCards);
+  sizes.observe(cards);
+  addEventListener('resize',sizeCards,listen);
   keys.forEach((key,i)=>key.onclick=()=>select(i));
   play.onclick=()=>{
     paused=!paused;
@@ -99,7 +111,7 @@ export function pavilion(home){
       schedule();
     },
     dispose(){
-      dispose=true;stop.abort();cancelAnimationFrame(frame);
+      dispose=true;sizes.disconnect();stop.abort();cancelAnimationFrame(frame);
       for(const img of shots)img.removeAttribute('src');
     }
   };

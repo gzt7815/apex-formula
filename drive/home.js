@@ -158,6 +158,7 @@ function carViewer(){
       const poster=Promise.resolve(cards??photo).then(()=>
         new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0))));
       const ready=Promise.race([poster,new Promise(done=>setTimeout(done,1250))]);
+      document.dispatchEvent(new Event('bay-intent'));
       pending=Promise.all([import('./inspection.js'),ready]).then(([{inspection}])=>mount(inspection),e=>{
         console.warn('3D 车库暂时不可用，已使用平面视图',e);
         mount(canvas=>{

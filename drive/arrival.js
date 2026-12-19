@@ -8,12 +8,10 @@
   const returning=params.has('fromTrack')||params.has('benchmark')||params.get('drive')==='1'||params.get('settings')==='display';
   if(!returning&&!['track','activity','rank','race','academy'].some(k=>params.has(k))){
     const art=document.querySelector('meta[name=art]').content;
-    for(const shot of ['pavilion','events']){
-      const image=document.createElement('link');
-      image.rel='preload';image.as='image';
-      image.href='./art/'+shot+'.webp?v='+art;
-      document.head.append(image);
-    }
+    const image=document.createElement('link');
+    image.rel='preload';image.as='image';image.fetchPriority='low';
+    image.href='./art/pavilion.webp?v='+art;
+    if(!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType))document.head.append(image);
   }
   if(params.has('fromTrack')){
     params.delete('fromTrack');

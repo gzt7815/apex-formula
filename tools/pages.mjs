@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import {player} from './player.mjs';
 import sharp from 'sharp';
 import {catalogue} from './car-art.mjs';
 import { createHash } from 'node:crypto';
@@ -41,10 +42,11 @@ for(const {id,source} of venues){
   await writeFile('dist/'+path,file);
   sheets[source]='./'+path;
 }
+const atlasPattern=/^\.\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/;
 const selectSurvey={
   name:'select-venue',
   setup(builder){
-    builder.onResolve({filter:/^\.\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/},
+    builder.onResolve({filter:atlasPattern},
       ()=>({path:resolve('drive/survey-store.js')}));
   }
 };
@@ -58,42 +60,10 @@ const {metafile:{outputs:workerFiles}}=await build({
 const atlasWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/atlas-worker.js')
   .replace(/^dist\//,'./');
 console.log('Surface worker',atlasWorker);
-// Fingerprint each module by content. Garage, track preview and cockpit
-// share one copy of their dependencies, including the car and Three.js.
-const {metafile:{outputs}}=await build({
-  entryPoints:{garage:'drive/entry.js',exhibit:'model/viewer.js'},
-  plugins:[selectSurvey],define:{APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
-    APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates)},
-  outdir:'dist/code',entryNames:'[name]-[hash]',chunkNames:'[name]-[hash]',
-  metafile:true,splitting:true,bundle:true,minify:true,format:'esm',
-  legalComments:'none',target:'es2022'
-});
-function graph(source){
-  const entry=Object.keys(outputs).find(path=>outputs[path].entryPoint===source);
-  if(!entry)throw Error('Missing entry '+source);
-  const files=new Set();
-  const visit=file=>{
-    if(files.has(file))return;
-    files.add(file);
-    for(const link of outputs[file].imports){
-      if(!link.external&&link.kind==='import-statement')visit(link.path);
-    }
-  };
-  visit(entry);
-  const inputs=new Set([...files].flatMap(path=>Object.keys(outputs[path].inputs)));
-  const bytes=[...files].reduce((n,p)=>n+outputs[p].bytes,0);
-  console.log('BOOT',source,files.size,bytes);
-  if([...inputs].some(p=>/^src\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/.test(p)))
-    throw Error('Whole season atlas in '+source);
-  if(source==='drive/entry.js'){
-    for(const input of inputs)if(/(^node_modules\/three\/|^model\/car\.js|^drive\/(?:render|scenery|main)\.js|^src\/(?:earth-heights|place-data)\.js)/.test(input))
-      throw Error('Unexpected startup dependency '+input);
-  }
-  return [...files].map(p=>p.replace(/^dist\//,'./'));
-}
-const menuCode=graph('drive/entry.js'),studioCode=graph('model/viewer.js');
-const drivingCode=graph('drive/main.js').filter(code=>!menuCode.includes(code));
-graph('drive/inspection.js');
+const {menuCode,studioCode,drivingCode,inspectionCode}=await player({
+  APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
+  APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates)
+},atlasPattern);
 // Discover all static imports in parallel, while HTML is still streaming.
 const before=`(()=>{
   const studio=location.hash==='#showroom';
@@ -106,6 +76,7 @@ const before=`(()=>{
   }
   preload(studio?${JSON.stringify(studioCode)}:${JSON.stringify(menuCode)},'high');
   if(studio||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return;
+  document.addEventListener('bay-intent',()=>preload(${JSON.stringify(inspectionCode.filter(code=>!drivingCode.includes(code)))},'high'),{once:true});
   // Let a deep link load the driver immediately. On the hub, give the
   // menu priority and let the browser fetch future modules in parallel
   // at low priority once it is interactive. Do not execute them yet.
