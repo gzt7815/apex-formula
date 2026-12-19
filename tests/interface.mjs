@@ -45,7 +45,7 @@ async function photograph(p,name,required=[]){
   console.log('VIEW',name,JSON.stringify(metrics));
   const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|live|camera|orange/.test(name)?96:85,path:join(folder,name+'.jpg'),
     mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)')]:[]});
-  if(['home','service','grid','phone','landscape'].includes(name))
+  if(['home','service','grid','phone','landscape','garage','phone-garage'].includes(name))
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
 }
@@ -64,6 +64,7 @@ try {
   }));
   assert.match(await p.textContent('#current-car'),/APEX 27/);
   assert.equal(await p.getAttribute('#display','data-view'),null,'Start without a live GPU garage');
+  assert.equal(await p.locator('#tracks button svg').count(),0,'no off-screen track grid on launch');
   const main=await photograph(p,'home',paths);
   assert.ok(main.edges.every(e=>e.at(-1)));
   assert.deepEqual(main.collisions,[]);
@@ -183,6 +184,7 @@ try {
   }
   await p.click('#drive-open');await p.click('#track-open');
   assert.equal(await p.locator('#tracks button').count(),24);
+  assert.equal(await p.locator('#tracks button svg').count(),24,'all track outlines on first open');
   const waitMap=async(parent,id)=>{
     const host=p.locator('#'+parent+'[data-survey=ready][data-track='+id+']');
     await host.waitFor({timeout:15000});
@@ -309,11 +311,18 @@ try {
   await touch.waitForFunction(()=>performance.getEntriesByName('plates-ready').length>0);
   const strip=await touch.evaluate(()=>{
     const requests=performance.getEntriesByType('resource').filter(r=>r.name.includes('/art/garage-'));
-    return {count:requests.length,bytes:requests[0]?.transferSize,ms:Math.round(performance.measure('browse-cars','browse','plates-ready').duration)};
+    const sheet=requests[0],start=performance.getEntriesByName('browse')[0].startTime;
+    const card=document.querySelector('#cars canvas');
+    return {count:requests.length,bytes:sheet?.transferSize,
+      ms:Math.round(performance.measure('browse-cars','browse','plates-ready').duration),
+      fetch:Math.round(sheet.responseEnd-sheet.startTime),began:Math.round(sheet.startTime-start),
+      source:+card.dataset.sourceWidth,display:Math.ceil(card.clientWidth*devicePixelRatio),
+      model:Math.round(performance.now()-start)};
   });
-  console.log('Garage cards touch',strip);
+  console.log('Garage cards touch',JSON.stringify(strip));
   assert.equal(strip.count,1);
-  assert.ok(strip.bytes>0&&strip.bytes<540000);
+  assert.ok(strip.bytes>0&&strip.bytes<220000);
+  assert.ok(strip.source>=strip.display&&strip.source===432);
   assert.ok(await touch.locator('#display').evaluate(c=>c.width>=780&&c.height>=1688));
   await photograph(touch,'phone-garage',bay);
   await touch.tap('#car-apply');await touch.tap('#drive-open');

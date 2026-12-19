@@ -104,6 +104,19 @@ function sourcePoints(config){
   return {pts,lon,lat,mx};
 }
 
+// Both previews and the physics line interpolate between the last
+// point at or before d and the first point after d. Skip repeated
+// coordinates exactly as a strict linear search would.
+function after(pts,d){
+  let lo=1,hi=pts.length-1;
+  while(lo<hi){
+    const mid=(lo+hi)>>1;
+    if(pts[mid].d>d)hi=mid;
+    else lo=mid+1;
+  }
+  return lo;
+}
+
 // Keep the selection grid light. Only the selected event needs sampled
 // sections, racing geometry and clearance calculations.
 export function outline(config){
@@ -111,7 +124,7 @@ export function outline(config){
   const origin=config.origin??0,shift=config.shift??0;
   return {length:config.length,at(distance){
     const d=wrap(distance+origin-shift-(origins[config.id]??0),config.length)*total/config.length;
-    const j=pts.findIndex(p=>p.d>d),a=pts[j-1],b=pts[j],t=(d-a.d)/(b.d-a.d);
+    const j=after(pts,d),a=pts[j-1],b=pts[j],t=(d-a.d)/(b.d-a.d);
     return {x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)};
   }};
 }
@@ -121,7 +134,7 @@ function sampleRoute(config) {
   const origin=config.origin??0,shift=config.shift??0;
   let path=Array.from({length:n},(_,i)=>{
     const d=wrap(i*step+origin-shift,config.length)*total/config.length;
-    const j=pts.findIndex(p=>p.d>d);
+    const j=after(pts,d);
     const a=pts[j-1],b=pts[j],t=(d-a.d)/(b.d-a.d);
     return {x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)};
   });
@@ -241,15 +254,28 @@ function sampleRoute(config) {
 function clearances(line,step){
   const n=line.length;
   const left=new Float32Array(n).fill(45),right=new Float32Array(n).fill(45);
+  // Each candidate within 90 m lies in the same cell or one of its
+  // eight neighbours. Retain the original stride, thresholds and taper.
+  const cells=new Map(),key=(x,y)=>x+65536*y;
+  for(let j=0;j<n;j+=4){
+    const p=line[j],k=key(Math.floor(p.x/90),Math.floor(p.y/90));
+    if(!cells.has(k))cells.set(k,[]);
+    cells.get(k).push(p);
+  }
   for(let i=0;i<n;i++){
     const a=line[i],c=Math.cos(a.heading),s=Math.sin(a.heading);
-    for(let j=0;j<n;j+=4){
-      const x=line[j].x-a.x,y=line[j].y-a.y;
-      const r2=x*x+y*y;
-      if(r2>90*90 || r2<16*16) continue;
-      const yLocal=y*c-x*s;
-      const edge=yLocal>0?left:right;
-      edge[i]=Math.min(edge[i],Math.max(12,r2/(2*Math.abs(yLocal))-1.5));
+    const centre=key(Math.floor(a.x/90),Math.floor(a.y/90));
+    for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
+      const points=cells.get(centre+key(u,v));
+      if(!points)continue;
+      for(const p of points){
+        const x=p.x-a.x,y=p.y-a.y;
+        const r2=x*x+y*y;
+        if(r2>90*90 || r2<16*16)continue;
+        const yLocal=y*c-x*s;
+        const edge=yLocal>0?left:right;
+        edge[i]=Math.min(edge[i],Math.max(12,r2/(2*Math.abs(yLocal))-1.5));
+      }
     }
   }
   for(const edge of [left,right]){

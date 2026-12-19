@@ -142,3 +142,31 @@ test('墨西哥城 · 同速同温下验证压力、气动力、制动盘与水�
   for(const key of ['dragX','downforce'])assert.ok(b[key]/a[key]>.74&&b[key]/a[key]<.78);
   assert.ok(b.cooling<a.cooling&&b.engineTemp>a.engineTemp&&b.wheels[0].brakeTemp>a.wheels[0].brakeTemp);
 });
+
+test('全赛历 · 空间索引与逐点查找给出相同的左右净空',()=>{
+  let samples=0;
+  for(const {id} of rounds){
+    const {line,step,clearance}=venue(id),n=line.length;
+    const left=new Float32Array(n).fill(45),right=left.slice();
+    for(const [i,a] of line.entries()){
+      const c=Math.cos(a.heading),s=Math.sin(a.heading);
+      for(let j=0;j<n;j+=4){
+        const dx=line[j].x-a.x,dy=line[j].y-a.y,sq=dx*dx+dy*dy;
+        if(sq<256||sq>8100)continue;
+        const normal=dy*c-dx*s,edge=normal>0?left:right;
+        edge[i]=Math.min(edge[i],Math.max(12,sq/(2*Math.abs(normal))-1.5));
+      }
+    }
+    for(const side of ['left','right']){
+      const width=side==='left'?left:right;
+      for(let k=0;k<n*2;k++){
+        const i=k%n;
+        width[i]=Math.min(width[i],width[(i+n-1)%n]+step*.31);
+        width[n-1-i]=Math.min(width[n-1-i],width[(n-i)%n]+step*.31);
+      }
+      assert.deepEqual(clearance[side],width,id+' '+side);
+      samples+=n;
+    }
+  }
+  console.log('CLEARANCE reference samples',samples);
+});

@@ -24,10 +24,15 @@ export async function catalogue(){
     layers.push({input,left:0,top:i*height});
     rows[id+'-'+paint]=i;
   }
-  const plate=await sharp({create:{width,height:height*layers.length,channels:4,background:'#00000000'}})
-    .composite(layers).webp({quality:91,alphaQuality:96,effort:5}).toBuffer();
-  const file='art/garage-'+createHash('sha256').update(plate).digest('hex').slice(0,14)+'.webp';
-  await writeFile('dist/'+file,plate);
-  console.log('Garage',layers.length+' liveries,',width+' x '+height,plate.length+' bytes');
-  return {file,rows,width,height};
+  const strip=await sharp({create:{width,height:height*layers.length,channels:4,background:'#00000000'}})
+    .composite(layers).png().toBuffer();
+  async function encode(w,h){
+    const plate=await sharp(strip).resize(w,h*layers.length)
+      .webp({quality:91,alphaQuality:96,effort:5}).toBuffer();
+    const file='art/garage-'+createHash('sha256').update(plate).digest('hex').slice(0,14)+'.webp';
+    await writeFile('dist/'+file,plate);
+    console.log('Garage',layers.length+' liveries,',w+' x '+h,plate.length+' bytes');
+    return {file,width:w,height:h};
+  }
+  return {rows,full:await encode(width,height),small:await encode(432,192)};
 }

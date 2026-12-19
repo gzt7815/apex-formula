@@ -21,7 +21,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   let context;
   try {context=canvas.getContext('webgl2',{...attributes,alpha:true});} catch {}
   if(!context || context.isContextLost()){
-    cancelMaps();
+    cancelMaps(true);
     return createPlanView(container,track);
   }
   const renderer=new T.WebGLRenderer({canvas,context,...attributes});

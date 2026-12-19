@@ -44,7 +44,7 @@ function flat(canvas){
   return {
     show(car){
       selection=car;
-      catalogue().then(image=>{
+      catalogue(true).then(image=>{
         if(selection!==car||!canvas.isConnected)return;
         if(image)paintCar(image,canvas,car);
         else canvas.setAttribute('aria-label',car.name+' · 预览暂时无法载入');
@@ -131,13 +131,19 @@ function carViewer(){
   };
   return {
     show(...args){selection=args;view?.show(...args);},
-    activate(on){
+    activate(on,cards){
       shown=on;
       if(view)return view.activate?.(on);
       if(!on||pending||disposed)return;
       hero.setAttribute('aria-busy','true');
       controls.inert=true;
-      pending=import('./inspection.js').then(({inspection})=>mount(inspection),e=>{
+      // Run both downloads in parallel. Allow the selection strip a
+      // paint before shader compilation, bounded on a slow image link.
+      const strip=cards&&Promise.race([
+        cards.then(()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0)))),
+        new Promise(done=>setTimeout(done,150))
+      ]);
+      pending=Promise.all([import('./inspection.js'),strip]).then(([{inspection}])=>mount(inspection),e=>{
         console.warn('3D 车库暂时不可用，已使用平面视图',e);
         mount(canvas=>{
           controls.hidden=$('inspection-tags').hidden=true;
@@ -223,7 +229,11 @@ export function lobby(input,start,warmGrid) {
   let selection=requested??challenges[0],group=selection.group;
   let page='',parent='hub',previewCar=car;
   const nav=[...$('sections').querySelectorAll('[data-page]')];
-  const maps=new Map(tracks.map(t=>[t.id,courseMap(outline(t))]));
+  const maps=new Map();
+  function route(id){
+    if(!maps.has(id))maps.set(id,courseMap(outline(meta({id}))));
+    return maps.get(id);
+  }
   const race=raceSetup(input,params,()=>track,()=>desk.configured(car,track),maps,meta);
   const rank=qualifying(input,()=>track,()=>desk.configured(car,track),maps);
   const headings={hub:'车库',rank:'排位赛',race:'生涯模式',tuning:'车辆调校',drive:'练习模式',school:'驾驶学院',garage:'更换赛车',settings:'设置',tracks:'选择赛道',lessons:'驾驶教程'};
@@ -248,7 +258,7 @@ export function lobby(input,start,warmGrid) {
       else $('garage').insertBefore(hero,document.querySelector('.bay-controls'));
       view.show(tuned,spec);
     }
-    view.activate(visible);
+    view.activate(visible,page==='garage'?paintCards(collection):null);
   }
   function events(){
     const circuit=id=>tracks.find(v=>v.id===id);
@@ -283,7 +293,6 @@ export function lobby(input,start,warmGrid) {
     $('cars').firstElementChild.style.setProperty('--paint',collection[0].accent);
     $('finish').hidden=v.id!=='apex';
     $('finish').textContent='车漆　'+(orange?'竞速橙':'石墨银');
-    if(page==='garage')paintCards(collection);
     displayCar(v,tuned,spec);
   }
   collection.forEach(v=>{
@@ -334,7 +343,7 @@ export function lobby(input,start,warmGrid) {
     if(scouted?.id!==id)scouted=byId(id);
     const stops=[...scouted.sectors,scouted.length].map(Math.round);
     for(const [i,item] of [...$('splits').children].entries())item.lastElementChild.textContent=(stops[i+1]-stops[i])+' m';
-    $('survey-map').innerHTML=maps.get(id);
+    $('survey-map').innerHTML=route(id);
     table.activate($('survey-map'),scouted);
   }
   function queueEvent(id){
@@ -345,8 +354,8 @@ export function lobby(input,start,warmGrid) {
   }
   tracks.forEach((v,index)=>{
     const loc=meta(v);
-    const b=button('tracks','<small><img alt="" src="'+flag(v.id)+'" loading="lazy"> R'+numbered(index+1)+'　'+loc.place+'<em>'+light(v.id)+'</em></small>'+maps.get(v.id)+'<b>'+v.name+'</b><span>'+(v.length/1000).toFixed(3)+' km　·　'+v.turnCount+' 弯</span>',()=>{
-      track=scouted?.id===v.id?scouted:byId(v.id);choices[parent]=track.id;event();back();
+    const b=button('tracks','<small><img alt="" src="'+flag(v.id)+'" loading="lazy"> R'+numbered(index+1)+'　'+loc.place+'<em>'+light(v.id)+'</em></small><b>'+v.name+'</b><span>'+(v.length/1000).toFixed(3)+' km　·　'+v.turnCount+' 弯</span>',()=>{
+      track=scouted?.id===v.id?scouted:byId(v.id);choices[parent]=track.id;back();
     });
     b.dataset.track=v.id;
     // Opening or scrolling the list under a parked pointer also fires pointerenter.
@@ -365,7 +374,7 @@ export function lobby(input,start,warmGrid) {
     selection=item;
     const layout=tracks.find(t=>t.id===item.venue)??track;
     const aids=drivingAids(profile);
-    $('academy-route').innerHTML=maps.get(layout.id);
+    $('academy-route').innerHTML=route(layout.id);
     $('academy-venue').textContent=layout.name+'  ·  '+(item.tag??'滚动出发');
     $('academy-name').textContent=item.name.replace(/^\d+ \/ /,'');
     $('academy-goal').textContent=item.skill;
@@ -421,16 +430,23 @@ export function lobby(input,start,warmGrid) {
     }else if(previous==='hub'){
       for(const b of [$('drive-open'),$('rank-open'),$('race-open')])$('sections').insertBefore(b,$('academy-open'));
     }
-    if(id==='hub'||Object.hasOwn(choices,id)){
-      const picked=choices[id]??choices.drive;
-      track=byId(picked);
+    if(id==='hub')track=byId(choices.drive);
+    if(Object.hasOwn(choices,id)){
+      track=byId(choices[id]);
       event();
     }
     if((id==='garage' && page!=='tuning' && page!=='garage')||id==='settings'&&page!=='settings'||id==='tracks'){
       if(!['garage','settings','tracks','tuning'].includes(page))parent=['school','race','rank','drive'].includes(page)?page:'hub';
       if(id==='tracks'){
         $('tracks-back').textContent='←　返回'+headings[parent];
+        // Defer the 24 static outlines until the selection grid opens.
+        // Keep the active timing animation confined to the event pane.
         for(const b of $('tracks').children){
+          if(!b.querySelector('svg')){
+            const course=meta({id:b.dataset.track});
+            const path=mapped.has(course.id)?courseMap(outline(course)):route(course.id);
+            b.querySelector('b').insertAdjacentHTML('beforebegin',path);
+          }
           const result=parent==='race'&&season.events[b.dataset.track];
           if(result)b.dataset.finish='P'+(1+result.indexOf('player'));
           else delete b.dataset.finish;
@@ -512,9 +528,10 @@ export function lobby(input,start,warmGrid) {
   for(const id of ['choose-car','practice-car','school-car','race-car','rank-car']){
     const button=$(id);
     button.onclick=()=>show('garage');
-    button.addEventListener('pointerenter',e=>{
-      if(e.pointerType==='mouse'&&!navigator.connection?.saveData)catalogue();
-    },{once:true});
+    const warmCards=()=>{if(!navigator.connection?.saveData)catalogue();};
+    button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')warmCards();});
+    button.addEventListener('pointerdown',warmCards,{passive:true});
+    button.addEventListener('focus',warmCards);
   }
   function openSetup(link){
     garageOrigin=page;
@@ -550,7 +567,6 @@ export function lobby(input,start,warmGrid) {
     url.searchParams.set('activity',lesson);url.searchParams.set('benchmark','1');
     location.assign(url);
   };
-  event();
   show(requested||params.has('academy')?'school':params.has('race')?'race':params.has('rank')?'rank':params.has('track')||params.has('activity')?'drive':'hub');
   const section=params.get('settings');
   if(section==='display'||section==='controls'&&!input.touch){

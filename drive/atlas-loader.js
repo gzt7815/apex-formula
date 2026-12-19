@@ -1,59 +1,74 @@
 import {prepareSurvey,ridges} from './survey-store.js';
 
-// Only one event can be on deck. A quick launch uses whatever is already
-// finished, never waiting for a worker or a second network trip.
-let active;
-export function cancelMaps(){
-  if(!active)return;
-  active.worker.terminate();
-  for(const {image} of Object.values(active.items))image.close();
-  active=null;
+// The road pair is the same for every circuit. Keep just that pair while
+// browsing. The skyline, crowd and trees belong to the selected venue.
+let road,active;
+function stop(job){
+  if(!job)return;
+  job.worker.terminate();
+  for(const {image} of Object.values(job.items))image.close();
+  job.items={};
 }
-export function beginMaps(track){
-  if(active?.id===track.id)return;
-  cancelMaps();
-  if(!track.geo||typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||
+export function cancelMaps(all=false){
+  stop(active);active=null;
+  if(all){stop(road);road=null;}
+}
+
+function painter(id){
+  if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||
      !OffscreenCanvas.prototype.transferToImageBitmap||navigator.connection?.saveData)return;
-  const {source,id,desert,street,geo:{s,c}}=track;
   let worker;
   try{
-    worker=new Worker(new URL(APEX_ATLAS_WORKER,document.baseURI),{name:'course-textures'});
+    worker=new Worker(new URL(APEX_ATLAS_WORKER,document.baseURI),{name:id?'course-textures':'road-textures'});
   }catch{return;}
-  const job=active={id,worker,items:{}};
+  const job={id,worker,items:{}};
   worker.onerror=event=>{
     event.preventDefault();
     job.done=true;
     worker.terminate();
   };
   worker.onmessage=({data})=>{
-    if(job!==active){data.image?.close();return;}
+    if(job!==road&&job!==active){data.image?.close();return;}
     if(data.image)job.items[data.name]=data;
     if(data.done){job.done=true;worker.terminate();}
   };
+  return job;
+}
+
+export function beginRoad(){
+  if(road)return;
+  road=painter(null);
+  road?.worker.postMessage({});
+}
+
+export function beginMaps(track){
+  if(active?.id===track.id)return;
+  cancelMaps();
+  if(!track.geo)return;
+  beginRoad();
+  const job=active=painter(track.id);
+  if(!job)return;
+  const {source,id,desert,street,geo:{s,c}}=track;
   prepareSurvey(track).then(()=>{
-    if(job===active)worker.postMessage({track:{source,id,desert,street,geo:{s,c}},arcs:ridges[source]});
+    if(job===active)job.worker.postMessage({track:{source,id,desert,street,geo:{s,c}},arcs:ridges[source]});
   }).catch(()=>{if(job===active)cancelMaps();});
 }
 
 export async function collectMaps(track,roadOnly=false){
-  if(active?.id!==track.id){cancelMaps();return {};}
-  const job=active;
-  // Synchronous geometry construction holds the event loop. Give pending
-  // bitmap transfers a turn before checking which maps still need painting.
+  const job=roadOnly?road:active;
+  if(!job)return {};
+  if(!roadOnly&&job.id!==track.id){cancelMaps();return {};}
+  // Let transfers queued during geometry construction reach the main
+  // thread. Never wait for unfinished bitmaps before drawing the grid.
   if(!job.done)await new Promise(resolve=>setTimeout(resolve,0));
-  if(active!==job)return {};
-  const {items,worker}=job;
-  if(!roadOnly){
-    active=null;
-    worker.terminate();
-  }
+  if(job!==(roadOnly?road:active))return {};
+  if(roadOnly)road=null;
+  else active=null;
+  job.worker.terminate();
   // Keep the same upright HTML canvas sources for WebGL UNPACK_FLIP_Y
   // and alpha conversion as in the single-threaded renderer.
   const ready={};
-  for(const [name,{image,seed}] of Object.entries(items)){
-    if(roadOnly&&name!=='asphalt'&&name!=='grass')continue;
-    delete items[name];
-    if(!roadOnly&&(name==='asphalt'||name==='grass')){image.close();continue;}
+  for(const [name,{image,seed}] of Object.entries(job.items)){
     try{
       const canvas=document.createElement('canvas');
       canvas.width=image.width;canvas.height=image.height;

@@ -1,4 +1,4 @@
-import {beginMaps} from './atlas-loader.js';
+import {beginRoad,beginMaps} from './atlas-loader.js';
 import {devices} from './input.js';
 import {prepareSurvey} from './survey-store.js';
 import {lobby,mapPath} from './home.js';
@@ -30,6 +30,13 @@ async function drive(input,config){
 }
 
 try{
+  // No venue data is needed to paint asphalt and grass. Start after
+  // the garage opens where a spare CPU core and memory are available.
+  if((navigator.hardwareConcurrency??4)>=4&&(navigator.deviceMemory??4)>=4&&
+     !/2g/.test(navigator.connection?.effectiveType))
+    document.addEventListener('garage-open',()=>{
+      if(document.getElementById('home')?.dataset.page==='hub'&&!document.hidden)beginRoad();
+    },{once:true});
   const input=devices();
   lobby(input,config=>drive(input,config).catch(failed),warmGrid);
 }catch(error){failed(error);}

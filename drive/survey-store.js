@@ -9,9 +9,24 @@ const pending=new Map();
 async function read(source){
   const path=sheets[source];
   if(!path)throw Error('Missing course survey '+source);
-  const response=await fetch(new URL(path,document.baseURI));
-  if(!response.ok)throw Error('Course survey '+source+' HTTP '+response.status);
-  const sheet=await response.json();
+  const url=new URL(path,document.baseURI);
+  let sheet;
+  for(let attempt=0;attempt<2;attempt++){
+    let response;
+    try{
+      response=await fetch(url,attempt?{cache:'reload'}:{});
+      if(!response.ok)throw Error('Course survey '+source+' HTTP '+response.status);
+      sheet=await response.json();
+      break;
+    }catch(error){
+      const status=response?.status;
+      const transient=!status||status===408||status===429||status>=500||response.ok;
+      if(attempt||!transient||navigator.onLine===false)throw error;
+      const wait=Number(response?.headers.get('Retry-After'));
+      if(wait>2)throw error;
+      await new Promise(done=>setTimeout(done,wait>0?wait*1000:120));
+    }
+  }
   if(sheet.source!==source||!sheet.heights||!sheet.ridges||!sheet.places)
     throw Error('Incomplete course survey '+source);
   heights[source]=sheet.heights;

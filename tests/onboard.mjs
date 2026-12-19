@@ -55,6 +55,13 @@ async function onboard(id){
   const views=special.map((d,j)=>({d,name:(id==='monaco'?'harbour-':'bank-')+(j+1)}));
   if(id==='monaco')for(const distance of [147,137,102,91,78,43])
     views.push({d:track.quay.entry-distance,name:'brake-'+distance});
+  if(id==='madrid')for(const gap of [110,81,45,28,16])
+    views.push({d:track.fromSurvey(1924)-gap,name:'bridge-'+gap});
+  if(id==='vegas')for(const n of [200,150,100,50]){
+    const board=track.brakeBoard(track.turns[13],n);
+    if(board)for(const offset of [42,26,15])
+      views.push({d:board.d-offset,name:'marker-'+n+'-'+offset});
+  }
   for(const [n,[a,b]] of (track.crossings??[]).entries()){
     for(const [j,d] of [a-39,(a+b)*.5,b+24].entries())views.push({d,name:'M11-'+n+'-'+j});
   }
@@ -112,6 +119,10 @@ async function onboard(id){
         quality:'fast',instruments:'focus',sound:false,music:'off',projection,carStatus}));
     },{projection,carStatus});
     await openSite(page,'&mute=1&activity=follow&track='+id);
+    // The load event can precede resolution of the dynamic menu import.
+    // Wait for actual readiness, then independently check the selected venue.
+    await page.waitForSelector('#home[data-page=drive]:not([inert]), #loading[data-scene=error]');
+    assert.equal(await page.isVisible('#loading[data-scene=error]'),false,'menu failed to load');
     assert.equal(await page.textContent('#track-name'),track.name);
     await page.evaluate(watchRoad);
     await page.click('#launch');
@@ -178,7 +189,8 @@ async function onboard(id){
         console.log('CORNER',file,Math.round(d),speed,clock);
         // Keep the full series as workflow artifacts without duplicating
         // every single frame into the textual job log.
-        if(['baku','melbourne','monaco','madrid'].includes(id)&&!views[j].name.startsWith('T')||
+        if(views[j].name.startsWith('marker-')||
+           ['baku','melbourne','monaco','madrid'].includes(id)&&!views[j].name.startsWith('T')||
            ['silverstone','suzuka','bahrain','austin','vegas','shanghai'].includes(id)&&views[j].name.startsWith('ref-'))console.log('COCKPIT_JPEG '+file+' '+jpeg);
       }
     }

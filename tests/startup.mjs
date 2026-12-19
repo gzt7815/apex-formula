@@ -113,7 +113,7 @@ async function sample(page,mode,dwell=0){
 }
 const quick=[];
 try{
-  for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','10M-serial']){
+  for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','10M-serial','10M-retry']){
     const shaped=mode!=='cold';
     const errors=[];
     const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
@@ -126,7 +126,16 @@ try{
         latency:80,downloadThroughput:1250000,uploadThroughput:400000});
     }
     if(mode==='10M-serial')await page.route('**/code/atlas-*.js',route=>route.abort());
+    let attempts=0;
+    if(mode==='10M-retry')await page.route('**/survey/monza-*.json',route=>{
+      if(++attempts===1)return route.abort('connectionreset');
+      return route.continue();
+    });
     const data=await sample(page,mode);
+    if(mode==='10M-retry'){
+      console.log('SURVEY restored on attempt',attempts);
+      assert.equal(attempts,2,'one retry should serve both preview and launch');
+    }
     if(mode==='cold'||mode==='10M-cold')await sample(page,shaped?'10M-warm':'warm');
     if(shaped&&mode.endsWith('cold'))quick.push(data);
     if(mode==='10M-cold'){
