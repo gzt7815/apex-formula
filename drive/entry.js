@@ -5,8 +5,23 @@ import {lobby,mapPath} from './home.js';
 import {loadGrid,failed} from './grid-loading.js';
 import {muted,unlockContext} from './sound.js';
 
-// Start fetching the driving code at event selection. Navigation should
-// never have to create a WebGL context or wait for a race to initialise.
+// Timings stay in this document. Include network latency and the welcome
+// in the time to a working menu, and the GPU fence in the time to drive.
+let menuTime,driveTime;
+function showTimes(){
+  const label=document.getElementById('load-times');
+  if(!label)return;
+  const first=performance.getEntriesByType('navigation')[0]?.responseStart;
+  const seconds=ms=>(ms/1000).toFixed(2)+' 秒';
+  label.textContent=[
+    first>0&&'首字节 '+seconds(first),menuTime&&'菜单可操作 '+seconds(menuTime),
+    driveTime&&'上次出发到可驾驶 '+seconds(driveTime)
+  ].filter(Boolean).join('　·　');
+  label.hidden=!label.textContent;
+}
+document.addEventListener('garage-open',()=>{menuTime=performance.now();showTimes();},{once:true});
+
+// Choosing an event can start the download without creating a WebGL context.
 let driving;
 const driver=()=>driving??=import('./main.js');
 function warmGrid(track){
@@ -18,6 +33,7 @@ function warmGrid(track){
   }
 }
 async function drive(input,config,returnToMenu){
+  const start=performance.now();
   document.title='APEX Formula · '+config.track.name;
   // Resume audio in the original user gesture even on a slow first import.
   if(!config.check&&config.profile.sound&&!muted&&navigator.userActivation?.isActive)unlockContext();
@@ -27,6 +43,7 @@ async function drive(input,config,returnToMenu){
     config.check?null:loadGrid(config,mapPath(config.track))
   ]);
   await game.start(input,config,returnToMenu);
+  if(!config.check)driveTime=performance.now()-start;
 }
 
 try{
@@ -59,6 +76,7 @@ try{
     if(next)ui.getElementById('home').inert=false;
     document.body.append(ui);
     lobby(input,config=>drive(input,config,reopen).catch(failed),warmGrid);
+    if(next)showTimes();
   }
   function reopen(next){
     // Let the current key or pointer event finish against its original UI.

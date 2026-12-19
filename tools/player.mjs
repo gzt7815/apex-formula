@@ -1,17 +1,34 @@
 import {rollup} from '@rollup/wasm-node';
-import {transform as compile} from 'esbuild';
+import {build,transform as compile} from 'esbuild';
 import {resolve,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-// Keep one copy of shared modules without turning every small combination
-// of consumers into a separate HTTP request. A slow link should need just
-// the menu and a few kilobytes shared with the independent showroom.
+// Each dependency is evaluated once, including modules reused by the race.
+// The same menu can start from the document or from ordinary external files.
+// Blob modules have no base URL, so route only their literal imports through
+// a bare prefix. Keep dynamic imports native, with no eval or global exports.
+async function embeddedMenu(paths){
+  const modules={};
+  for(const path of paths){
+    const {outputFiles}=await build({
+      entryPoints:[resolve('dist',path)],write:false,bundle:true,minify:true,
+      legalComments:'none',target:'es2022',format:'esm',charset:'utf8',
+      plugins:[{name:'embedded-imports',setup(builder){
+        builder.onResolve({filter:/^\.\//},({path})=>({path:'apex/'+path.slice(2),external:true}));
+      }}]
+    });
+    const code=outputFiles[0].text;
+    if(/<\/script|<!--/i.test(code))throw Error('Unsafe inline module '+path);
+    modules[path]=code;
+  }
+  return modules;
+}
 export async function player(define,atlasPattern){
   const menu=resolve('drive/entry.js'),studio=resolve('model/viewer.js');
   const drive=resolve('drive/main.js'),inspect=resolve('drive/inspection.js');
   const vendor=resolve('node_modules/three')+sep;
   const path=id=>relative(process.cwd(),id).split(sep).join('/');
-  const optimize={format:'esm',legalComments:'none',target:'es2022'};
+  const optimize={format:'esm',legalComments:'none',target:'es2022',charset:'utf8'};
   const bundle=await rollup({
     input:{garage:menu,exhibit:studio},preserveEntrySignatures:false,
     plugins:[{
@@ -91,5 +108,6 @@ export async function player(define,atlasPattern){
   const menuCode=graph(menu),studioCode=graph(studio);
   if(menuCode.length>2)throw Error('Keep the initial garage within two script requests');
   const extra=entry=>graph(entry).filter(code=>!menuCode.includes(code));
-  return {menuCode,studioCode,drivingCode:extra(drive),inspectionCode:extra(inspect)};
+  return {menuCode,studioCode,drivingCode:extra(drive),inspectionCode:extra(inspect),
+    embedded:await embeddedMenu(menuCode)};
 }

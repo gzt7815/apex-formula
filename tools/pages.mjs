@@ -60,11 +60,12 @@ const {metafile:{outputs:workerFiles}}=await build({
 const atlasWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/atlas-worker.js')
   .replace(/^dist\//,'./');
 console.log('Surface worker',atlasWorker);
-const {menuCode,studioCode,drivingCode,inspectionCode}=await player({
+const {menuCode,studioCode,drivingCode,inspectionCode,embedded}=await player({
   APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
   APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates)
 },atlasPattern);
-// Discover all static imports in parallel, while HTML is still streaming.
+// The studio is independent. Browsers with import maps can open the garage
+// even when the server stalls on every additional request.
 const before=`(()=>{
   const studio=location.hash==='#showroom';
   function preload(paths,priority){
@@ -74,7 +75,8 @@ const before=`(()=>{
       document.head.append(link);
     }
   }
-  preload(studio?${JSON.stringify(studioCode)}:${JSON.stringify(menuCode)},'high');
+  const inline=HTMLScriptElement.supports?.('importmap');
+  if(studio||!inline)preload(studio?${JSON.stringify(studioCode)}:${JSON.stringify(menuCode)},'high');
   if(studio||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return;
   document.addEventListener('bay-intent',()=>preload(${JSON.stringify(inspectionCode.filter(code=>!drivingCode.includes(code)))},'high'),{once:true});
   // Let a deep link load the driver immediately. On the hub, give the
@@ -82,7 +84,11 @@ const before=`(()=>{
   // at low priority once it is interactive. Do not execute them yet.
   const prepare=()=>preload(${JSON.stringify(drivingCode)},'low');
   const params=new URLSearchParams(location.search);
-  if(['track','activity','race','rank','academy','benchmark','drive'].some(k=>params.has(k)))prepare();
+  if(['track','activity','race','rank','academy','benchmark','drive'].some(k=>params.has(k))){
+    // A modulepreload must not resolve a dependency before the import map.
+    if(inline)document.addEventListener('menu-sources',prepare,{once:true});
+    else prepare();
+  }
   else document.addEventListener('garage-open',prepare,{once:true});
 })();`;
 const boot=`(()=>{
@@ -94,7 +100,24 @@ const boot=`(()=>{
     document.querySelector('style').textContent=${JSON.stringify(css.slice(css.indexOf(':root')))};
     document.body.innerHTML=${JSON.stringify(studio)};
   }
-  import(studio?${JSON.stringify(studioCode[0])}:${JSON.stringify(menuCode[0])}).catch(error=>{
+  let entry=studio?${JSON.stringify(studioCode[0])}:${JSON.stringify(menuCode[0])};
+  if(!studio&&HTMLScriptElement.supports?.('importmap')){
+    const imports={'apex/':'./code/'};
+    for(const el of document.querySelectorAll('script[data-module]')){
+      const path=el.dataset.module;
+      const url=URL.createObjectURL(new Blob([el.textContent],{type:'text/javascript'}));
+      // Imports from the external engine and within the document must share
+      // the same survey cache, controls and audio state.
+      imports[path]=imports[path.replace('./code/','apex/')]=url;
+      el.remove();
+    }
+    const map=document.createElement('script');
+    map.type='importmap';map.textContent=JSON.stringify({imports});
+    document.head.append(map);
+    entry=imports[entry];
+    document.dispatchEvent(new Event('menu-sources'));
+  }
+  import(entry).catch(error=>{
     console.error(error);
     const status=document.getElementById('arrival-status'),retry=document.getElementById('arrival-retry');
     if(status&&retry){
@@ -136,7 +159,7 @@ for(const shot of ['pavilion','cockpit','rear','events']){
 const styles=['style','home','controller','review','tuning','graphics-check','projection','mobile','race','instruments','pavilion','workshop'];
 async function stylesheet(names){
   const source=(await Promise.all(names.map(name=>read('drive/'+name+'.css')))).join('\n');
-  const result=await transform(source,{loader:'css',legalComments:'none',minifyWhitespace:true});
+  const result=await transform(source,{loader:'css',legalComments:'none',minifyWhitespace:true,charset:'utf8'});
   return result.code;
 }
 const mainCss=await stylesheet(styles);
@@ -148,6 +171,8 @@ const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replaceAll('ART_HASH',fingerprint.digest('hex').slice(0,14))
   .replace('PAVILION_PREVIEW',previews.pavilion)
   .replace('EVENTS_PREVIEW',previews.events)
+  .replace('<!--SOURCES-->',()=>Object.entries(embedded).map(([path,code])=>
+    '<script type="text/plain" data-module="'+path+'">'+code+'</script>').join(''))
   .replace('/*BUNDLE*/',()=>boot);
 await writeFile('dist/credits.txt',credits.join('\n'));
 await mkdir('dist',{recursive:true});

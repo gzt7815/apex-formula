@@ -32,7 +32,10 @@ function observe(){
   const watch=new MutationObserver(records=>{
     for(const r of records){
       const el=r.target;
-      if(el.id==='home'&&!el.inert&&!el.hidden)mark('garage');
+      if(el.id==='home'&&!el.inert&&!el.hidden){
+        mark('garage');
+        window.menuReading??=document.getElementById('load-times')?.textContent;
+      }
       if(el.id==='feature'&&el.dataset.shot==='0')mark('photo');
       if(el.id==='loading'&&el.dataset.step)mark(el.dataset.step);
       if(el.id==='hud'&&!el.hidden&&stamps.launch)mark('hud');
@@ -105,8 +108,15 @@ async function sample(page,mode,dwell=0){
       assert.ok(diff.every(error=>error<2.5),'Worker and fallback disagree at '+size);
     }
   }
-  assert.ok(data.decoded<=450,'Keep the menu HTML light');
-  if(mode.endsWith('cold'))assert.ok(data.total<980,'No 3D or racing engine downloads before entry');
+  // The HTML now contains both initial modules. Check the whole transfer
+  // and reject any wasted second copy fetched by the racing engine.
+  assert.ok(data.decoded<=720,'Keep menu styles, templates and JS below 720 KiB');
+  if(mode.endsWith('cold'))assert.ok(data.total<640,'No 3D or racing engine downloads before entry');
+  const menuFiles=data.assets.filter(([name])=>/^(garage|common)-.*\.js$/.test(name));
+  assert.equal(menuFiles.length,mode==='10M-compatibility'?2:0,'Once per module graph');
+  const timeLabel=await page.evaluate(()=>window.menuReading);
+  assert.match(timeLabel,/菜单可操作 [\d.]+ 秒/);
+  assert.ok(Math.abs(parseFloat(timeLabel.split('菜单可操作 ')[1])*1000-data.garage)<100);
   report.push('| '+[mode,data.first,data.garage,data.readyToDrive,data.hud,data.html,data.total].join(' | ')+' |');
   await page.keyboard.down('w');
   await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>=8,null,{timeout:30000});
@@ -160,6 +170,7 @@ async function roundTrips(page){
     assert.deepEqual(navigations,[]);
     assert.equal(result.epoch,epoch);
     assert.ok(result.elapsed>=0&&result.lost&&result.road===0&&result.hidden&&result.timers===1);
+    assert.match(await page.textContent('#load-times'),/上次出发到可驾驶 [\d.]+ 秒/);
     assert.equal(new URL(page.url()).searchParams.get('track'),course);
     assert.match(result.venue,course==='madrid'?/马德里/:/蒙扎/);
     assert.equal(await page.locator('meta[name=revision]').getAttribute('content'),process.env.GITHUB_SHA);
@@ -173,7 +184,10 @@ async function blockedPhotos(){
   const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
   let release;
   const paused=new Promise(resolve=>{release=resolve;});
-  const blocked=new Set(),errors=[];
+  const blocked=new Set(),errors=[],unexpected=[];
+  await page.route(/\/code\/(?:garage|common)-[^/]+\.js$/,r=>{
+    unexpected.push(r.request().url());return r.abort();
+  });
   page.on('pageerror',err=>errors.push(err.message));
   await page.route(/\/(?:apex-27|pavilion|events)\.webp\?/,async route=>{
     blocked.add(new URL(route.request().url()).pathname.split('/').pop());
@@ -193,13 +207,14 @@ async function blockedPhotos(){
     }));
     console.log('HOLD',JSON.stringify({blocked:[...blocked],preview}));
     assert.equal(preview.cover,640);
-    assert.ok(preview.card&&preview.fontSources===1&&preview.bundles>0&&preview.bundles<=2);
+    assert.ok(preview.card&&preview.fontSources===1&&preview.bundles===0);
     await page.click('#events #drive-open');
     await page.click('#launch');
     await page.waitForSelector('#hud:not([hidden])',{timeout:60000});
     assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
     assert.deepEqual(errors,[]);
-    report.push('', '开场和车库高清图持续等待期间，成功选练习并进入 3D 驾驶舱。');
+    assert.deepEqual(unexpected,[]);
+    report.push('', '堵住开场和车库高清图、禁止请求外部菜单脚本，仍可选择练习并进入 3D 驾驶舱。');
   }finally{
     release();
     await page.unrouteAll({behavior:'wait'});
@@ -208,7 +223,7 @@ async function blockedPhotos(){
 }
 const quick=[];
 try{
-  for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','2M-cold','10M-serial','10M-retry']){
+  for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','2M-cold','10M-serial','10M-retry','10M-compatibility']){
     const shaped=mode!=='cold';
     const errors=[];
     const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
@@ -221,6 +236,11 @@ try{
       await link.send('Network.emulateNetworkConditions',{offline:false,
         latency:slow?320:80,downloadThroughput:slow?250000:1250000,uploadThroughput:slow?80000:400000});
     }
+    if(mode==='10M-compatibility')await page.addInitScript(()=>{
+      // Older engines lack import maps and need the normal module graph.
+      const native=HTMLScriptElement.supports.bind(HTMLScriptElement);
+      HTMLScriptElement.supports=key=>key==='importmap'?false:native(key);
+    });
     if(mode==='10M-serial')await page.route('**/code/atlas-*.js',route=>route.abort());
     let attempts=0;
     if(mode==='10M-retry')await page.route('**/survey/monza-*.json',route=>{
