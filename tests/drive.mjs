@@ -255,8 +255,8 @@ try {
   await page.keyboard.down('w');
   try {
     const cue=label=>document.getElementById('cue').textContent===label && !!document.getElementById('cue').offsetWidth;
-    await page.waitForFunction(cue,'按住左转',{polling:20,timeout:45000});
-    await page.keyboard.down('a');
+    await page.waitForFunction(cue,'按住右转',{polling:20,timeout:62000});
+    await page.keyboard.down('d');
     const guidance=await page.evaluate(()=>{
       const cue=document.querySelector('#cue'),projection=document.querySelector('#projection');
       const r=cue.getBoundingClientRect(),b=projection.getBoundingClientRect();
@@ -265,7 +265,13 @@ try {
     });
     assert.deepEqual(guidance,{count:1,inView:true,shared:true});
     console.log('T1 turn in',guidance,JSON.stringify(await readInstruments()));
-    await page.waitForFunction(cue,'松开方向',{polling:20,timeout:12000});
+    // Monza starts with a right-left chicane. There is no straight cue
+    // between T1 and T2, so change direction on the next visible prompt.
+    await page.waitForFunction(cue,'按住左转',{polling:20,timeout:18000});
+    await page.keyboard.up('d');
+    await page.keyboard.down('a');
+    await page.waitForFunction(()=>['松开方向','按住右转'].includes(document.getElementById('cue').textContent)
+      && parseFloat(document.getElementById('meters').textContent)>.97,null,{polling:20,timeout:16000});
   } catch (error) {
     console.log('T1 cue timeout',JSON.stringify(await readInstruments()));
     throw error;
@@ -275,7 +281,7 @@ try {
   await page.keyboard.press('Escape');
   const result=await page.evaluate(()=>Object.fromEntries(['time','valid','meters','speed'].map(id=>
     [id,document.getElementById(id).textContent])));
-  console.log('Live T1, overlapping W+A, wall ms',Date.now()-run,JSON.stringify(result));
+  console.log('Monza T1–T2, overlapping W+D then W+A, wall ms',Date.now()-run,JSON.stringify(result));
   assert.equal(result.valid,'最佳圈速');
   assert.ok(parseFloat(result.meters)>=.95);
   assert.deepEqual(errors,[]);

@@ -24,15 +24,17 @@ try {
   // when changing resolution. Retain every completed pass and diagnose
   // the exact stalled stage if the foreground benchmark stops progressing.
   await page.bringToFront();
-  let stage='',changed=Date.now();
+  let stage='',changed=Date.now(),seen=-1;
   const start=changed;
   while(!await page.locator('#measure.done').isVisible()){
-    const status=await page.evaluate(()=>['measure-title','measure-info'].map(id=>document.getElementById(id)?.textContent));
+    const status=await page.evaluate(()=>[document.querySelector('#measure-title')?.textContent,document.querySelector('#measure-info')?.textContent,document.querySelector('#measure-progress')?.value]);
     if(status[0]!==stage){
       stage=status[0];changed=Date.now();
       console.log('Graphics stage',stage,'after',Math.round((changed-start)/1000),'s');
     }
-    assert.ok(Date.now()-changed<60000&&Date.now()-start<270000,'No graphics progress '+status.join(' '));
+    // A slow pass still progresses even when a driver requeues its warmup.
+    if(status[2]!==seen){seen=status[2];changed=Date.now();}
+    assert.ok(Date.now()-changed<90000&&Date.now()-start<300000,'No graphics progress '+status.join(' '));
     await page.waitForTimeout(900);
   }
   // Verify the actual rendered passes at the point of GPU completion.
