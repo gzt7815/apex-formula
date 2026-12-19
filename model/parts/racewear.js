@@ -11,14 +11,25 @@ function stitch(g,pts,w=1.5,tint=edge) {
   for(let i=1;i<pts.length;i++)g.lineTo(...pts[i]);
   g.setLineDash([4,3]);g.strokeStyle=tint;g.lineWidth=w;g.stroke();g.setLineDash([]);
 }
+// The staggered weave repeats every four columns and eight rows.
+// Paint one cell instead of issuing 49,152 individual thread draws.
+let weave;
+function fabric(){
+  const c=document.createElement('canvas');
+  c.width=4;c.height=8;
+  const g=c.getContext('2d');
+  for(const y of [0,4]){
+    g.fillStyle='#00000010';g.fillRect(0,y,4,1);
+    g.fillStyle='#ffffff0e';g.fillRect(0,y+1,4,1);
+    g.fillRect(y/2,y+3,1,1);
+  }
+  return c;
+}
 function cloth(fill){
   const map=texture(512,512,(g,w,h)=>{
     fill(g,w,h);
-    for(let y=0;y<h;y+=4){
-      g.fillStyle='#00000010';g.fillRect(0,y,w,1);
-      g.fillStyle='#ffffff0e';g.fillRect(0,y+1,w,1);
-      for(let x=(y%8)*.5;x<w;x+=4)g.fillRect(x,y+3,1,1);
-    }
+    g.fillStyle=g.createPattern(weave??=fabric(),'repeat');
+    g.fillRect(0,0,w,h);
   });
   map.anisotropy=4;
   return material(0xffffff,.89,0,{map});
@@ -137,9 +148,10 @@ function fingers(o,side,top,pad,ink,thumbPanel,seam){
     const finger=path(o,pad,joint.map(p=>hand(...p)),r,.96,12);
     const geo=finger.geometry,p=geo.attributes.position,uv=geo.attributes.uv;
     const q=new T.Vector3(),point=new T.Vector3();
+    let last=-1;
     for(let j=0;j<p.count;j++){
       const t=uv.getX(j);
-      geo.parameters.path.getPointAt(t,q);
+      if(last!==t){geo.parameters.path.getPointAt(t,q);last=t;}
       point.fromBufferAttribute(p,j).lerp(q,.1*t+.87*t**22);
       p.setXYZ(j,point.x,point.y,point.z);
     }

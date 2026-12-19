@@ -167,9 +167,10 @@ export function path(o,m,pts,r,flat=1,detail=0) {
   const mesh=solid(o,new T.TubeGeometry(curve,Math.max(4,pts.length*(driving?2:6)),r,radial,false),m);
   if(flat!==1) {
     const a=mesh.geometry.getAttribute('position');
-    for(let k=0;k<a.count;k++) {
-      const p=curve.getPointAt(Math.floor(k/(radial+1))/mesh.geometry.parameters.tubularSegments);
-      a.setY(k,p.y+(a.getY(k)-p.y)*flat);
+    const p=new T.Vector3(),segments=mesh.geometry.parameters.tubularSegments;
+    for(let i=0;i<=segments;i++) {
+      curve.getPointAt(i/segments,p);
+      for(let k=i*(radial+1),end=k+radial;k<=end;k++)a.setY(k,p.y+(a.getY(k)-p.y)*flat);
     }
     mesh.geometry.computeVertexNormals();
   }

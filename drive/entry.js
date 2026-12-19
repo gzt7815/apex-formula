@@ -17,7 +17,8 @@ function showBreakdown(t){
   const dl=details.querySelector('dl');
   dl.replaceChildren();
   const info=t.size?t.size.width+' × '+t.size.height:'轻量俯视';
-  details.querySelector('p').textContent=[t.track,info,t.prepared,t.bodyReused?'复用车身模型':''].filter(Boolean).join('　·　');
+  const body={reused:'复用车身模型',staged:'车身已预载',partial:'接续装配车身'}[t.bodyPhase];
+  details.querySelector('p').textContent=[t.track,info,t.prepared,body].filter(Boolean).join('　·　');
   const build=details.querySelector('small');
   build.hidden=!t.buildCosts;
   if(t.buildCosts){
@@ -67,7 +68,7 @@ function leaveEvent(keep){
   old.planned?.cancel();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveEvent();});
-function warmGrid(track,desktop,motion,previous){
+function warmGrid(track,desktop,motion,previous,vehicle){
   if(track&&preview?.track===track)return;
   leaveEvent();
   if(track===undefined||navigator.connection?.saveData)return;
@@ -88,7 +89,7 @@ function warmGrid(track,desktop,motion,previous){
     let game;
     try{[game]=await Promise.all([module,survey]);}catch{return;}
     if(preview!==ticket||document.hidden||document.getElementById('home')?.inert)return;
-    ticket.planned=game.planCourse(track,motion,repeat?previous:null);
+    ticket.planned=game.planCourse(track,motion,repeat?previous:null,vehicle);
   }
   if(repeat){
     // The engine and survey already resolved before the previous start.
@@ -177,8 +178,8 @@ try{
     document.body.append(ui);
     // Only the event we came back to may receive this layout. The lobby
     // callback lives until launch, so drop its reference on the first call.
-    lobby(input,config=>drive(input,config,reopen).catch(failed),(track,desktop,motion)=>{
-      warmGrid(track,desktop,motion,previous);
+    lobby(input,config=>drive(input,config,reopen).catch(failed),(track,desktop,motion,vehicle)=>{
+      warmGrid(track,desktop,motion,previous,vehicle);
       previous=null;
     });
     if(next)showTimes();

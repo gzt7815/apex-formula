@@ -8,10 +8,10 @@ import { floor, frontWing, rearWing } from './parts/aero.js';
 
 // Keep the assemblies and wheel pivots independent. Batch opaque parts only
 // within a single assembly, preserving UVs and split normals at hard edges.
-function batchParts(root) {
+function* batchParts(root) {
   for (const assembly of root.children) {
     if (!assembly.isGroup) continue;
-    batchParts(assembly);
+    yield* batchParts(assembly);
     const batches = new Map();
     for (const mesh of assembly.children) {
       if (!mesh.isMesh || mesh.material.transparent) continue;
@@ -31,6 +31,7 @@ function batchParts(root) {
       assembly.add(batch);
       for (const mesh of meshes) mesh.geometry.dispose();
     }
+    if(batches.size)yield;
   }
 }
 
@@ -39,7 +40,16 @@ function batchParts(root) {
  * Canvas-generated markings need a DOM. The model owns no lights, camera,
  * runtime or dynamics state and can be inspected independently.
  */
-export function createCar({driving=false,articulated=driving,vehicle}={}) {
+export function createCar(options) {
+  const steps=assembleCar(options);
+  let part;
+  do{part=steps.next();}while(!part.done);
+  return part.value;
+}
+
+// The grid, workshop and showroom all use the same part sequence. Only
+// the idle menu spreads it over frames. A launch can finish it inline.
+export function* assembleCar({driving=false,articulated=driving,vehicle}={}) {
   const car = new THREE.Group();
   if(driving) car.userData.driving=true;
   car.name = 'APEX 27 - SF-25 exterior study';
@@ -61,14 +71,12 @@ export function createCar({driving=false,articulated=driving,vehicle}={}) {
       m.black.color.setHex(0x171715);
     }
   }
-  floor(car,m);
-  monocoque(car,m);
-  sidepods(car,m);
-  powerUnit(car,m);
-  cockpit(car,m);
-  frontWing(car,m);
-  rearWing(car,m);
-  runningGear(car,m,articulated);
+  for(const build of [floor,monocoque,sidepods,powerUnit,cockpit,frontWing,rearWing]){
+    yield;
+    build(car,m);
+  }
+  yield;
+  yield* runningGear(car,m,articulated);
   if(vehicle) {
     const rear=car.getObjectByName('Single-pylon rear wing & DRS');
     // Change chord around the pylon, keeping the wheelbase unchanged.
@@ -79,7 +87,7 @@ export function createCar({driving=false,articulated=driving,vehicle}={}) {
     rear.position.x=-2.52*(1-vehicle.wing);
     car.getObjectByName('Overbite sidepod intakes and downwash channels').scale.z=vehicle.pod;
   }
-  batchParts(car);
+  yield* batchParts(car);
   return car;
 }
 

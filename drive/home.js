@@ -484,7 +484,7 @@ export function lobby(input,start,warmGrid) {
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
-    if(['drive','race','rank'].includes(id))warmGrid(track,!input.touch,profile.motion);
+    if(['drive','race','rank'].includes(id))warmGrid(track,!input.touch,profile.motion,desk.configured(car,track));
     else{
       cancelMaps();
       warmGrid(id==='school'?null:undefined);

@@ -6,6 +6,9 @@ import * as T from 'three';
 // patches and lets the upper wing cast a longer shadow as the car turns.
 import {sun} from '../src/lighting.js';
 
+// This mask is identical across liveries. Only the sun and the pose
+// change. Give each renderer a new texture over the same source pixels.
+let silhouette;
 function masks() {
   const out=document.createElement('canvas'),layer=document.createElement('canvas');
   out.width=layer.width=1024;out.height=layer.height=512;
@@ -65,14 +68,14 @@ function masks() {
   box(-1.12,0,2.54,.37,.165);
   box(-.24,0,.84,.63,.28);
   finish(5);
-  const t=new T.CanvasTexture(out);
-  t.anisotropy=2;
-  return t;
+  return out;
 }
 
 export function groundShadow() {
   const shift={value:new T.Vector2()},light={value:1};
-  const mat=new T.MeshBasicMaterial({map:masks(),transparent:true,depthWrite:false,
+  const map=new T.CanvasTexture(silhouette??=masks());
+  map.anisotropy=2;
+  const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,
     toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
   mat.onBeforeCompile=shader=>{
     shader.uniforms.sunShift=shift;shader.uniforms.directLight=light;

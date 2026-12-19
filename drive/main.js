@@ -297,7 +297,7 @@ export async function start(input,config,returnToMenu){
   const staging=road.querySelector('canvas')?.dataset;
   if(staging?.buildTimes){
     times.buildCosts=staging.buildTimes.split(' ').map(Number);
-    times.bodyReused=staging.bodyBuild==='reused';
+    times.bodyPhase=staging.bodyBuild;
   }
   if(staging?.courseBuild)times.prepared=staging.courseBuild==='reused'?'复用上局赛道':
     staging.courseWarm?'复用预载贴图':

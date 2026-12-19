@@ -4,6 +4,7 @@ import {courseLines} from './survey-store.js';
 import {buildScenery} from './scenery.js';
 import {raceSurface} from './race-surface.js';
 import {canRetainCourse} from './atlas-loader.js';
+import {stageBody} from './driving-body.js';
 
 // Take only the meshes added by buildScenery, before a vehicle, pit crew,
 // mirrors or racing guide enter the scene. Release the old GL resources and
@@ -44,7 +45,8 @@ function keepLayout(track,background,parts,built){
 
 // One settled event at a time. No driving frame, input, physics or sound
 // until launch. Leaving the event also releases an unused graphics context.
-export function planCourse(track,motion,previous){
+export function planCourse(track,motion,previous,vehicle){
+  let body=previous?.body;
   const scenery=new Scene(),textures=[];
   let cancelled=false,claimed=false,complete=false,release,until=0,upload,spare;
   function mark(step){
@@ -142,6 +144,21 @@ export function planCourse(track,motion,previous){
         if(!cancelled)console.warn('提前上传中断，出发时重试',error);
       }
     }
+    // The surface and its maps take priority. Preparing only neutral
+    // parts here cannot advance the race or capture the driver's HUD.
+    if(vehicle&&!body&&!claimed&&!cancelled&&canRetainCourse()){
+      try{
+        await rest();
+        if(!claimed){
+          body=stageBody(vehicle);
+          mark('body');
+          while(!claimed&&!body.advance())await rest();
+        }
+      }catch(error){
+        body=null;
+        if(!cancelled)console.warn('车身预载中断，出发时重新装配',error);
+      }
+    }
     if(!claimed&&!cancelled)mark('ready');
     return built;
   }
@@ -154,7 +171,7 @@ export function planCourse(track,motion,previous){
       cancelled=true;release?.();textures.length=0;discard();
       mark('cancel');
     },
-    body:previous?.body,
+    get body(){return body;},
     surface(requested){
       if(!spare)return null;
       if(spare.motion!==requested||spare.context.isContextLost()){

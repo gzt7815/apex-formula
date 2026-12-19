@@ -34,7 +34,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   // processes this work. Keep the rig outside the static survey batches.
   const pending=planned&&mountCourse(scene,track,route,renderer,planned);
   const shellStart=performance.now();
-  const {body,reused,parked}=drivingBody(vehicle,planned?.body,track.pitLane&&canRetainCourse());
+  const {body,phase,parked}=drivingBody(vehicle,planned?.body,track.pitLane&&canRetainCourse());
   const rigStart=performance.now();
   const car=new T.Group(),pose=mountCar(car,vehicle,lighting,renderer,body);
   const shaderStart=performance.now();
@@ -94,7 +94,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   resize();
   const stamps=[started,shellStart,rigStart,shaderStart,courseStart,finishStart,performance.now()];
   const costs=stamps.slice(1).map((end,i)=>Math.round(end-started)-Math.round(stamps[i]-started));
-  canvas.dataset.bodyBuild=reused?'reused':'new';
+  canvas.dataset.bodyBuild=phase;
   canvas.dataset.buildTimes=costs.join(' ');
   if(parked)canvas.dataset.bodyBytes=parked.bytes;
   function draw(session,mode,_dt,_snap,rivals=session.rivals,remainder=0,handRoll=0) {

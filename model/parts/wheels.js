@@ -393,8 +393,10 @@ function suspension(o,m,at,front,mark) {
   }
 }
 
-export function runningGear(car,m,articulated=car.userData.driving) {
-  const tread=rubber(articulated),wall=sidewall(m.compound);
+export function* runningGear(car,m,articulated=car.userData.driving) {
+  const tread=rubber(articulated);
+  yield;
+  const wall=sidewall(m.compound);
   const badge=label((g,w,h)=>{
     g.beginPath();g.arc(w/2,h/2,w*.47,0,tau);g.fillStyle='#f1f1ee';g.fill();
     g.beginPath();g.arc(w/2,h/2,w*.432,0,tau);g.fillStyle='#202529';g.fill();
@@ -404,6 +406,7 @@ export function runningGear(car,m,articulated=car.userData.driving) {
   const hub=group(car,'Wheels & uprights');
   const under=group(car,'Pull-rod suspension, wishbones and half-shafts');
   for(const s of S) for(const a of axles) {
+    yield;
     const {front,x,half}=a;
     const wheel=group(hub,(front?'Front':'Rear')+(s>0?' right':' left'));
     wheel.userData.tireProfile=true;
@@ -411,7 +414,7 @@ export function runningGear(car,m,articulated=car.userData.driving) {
     if(s<0) wheel.rotation.y=Math.PI;
     tyre(wheel,a,tread,wall);
     cover(wheel,m,a);
-
+    yield;
     const at=(dx,y,z)=>[x+dx,y,s*z];
     const inner=(dx,y,d)=>at(dx,y,1-2*half-d);
     const carrier=articulated?group(hub,wheel.name+' upright'):hub;

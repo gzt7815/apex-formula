@@ -367,7 +367,7 @@ async function settledEvent(){
       });
     };
     const original=await inspectBody();
-    assert.equal(original.phase,'new');
+    assert.equal(original.phase,'staged');
     assert.ok(original.filled>.18&&original.filled<.85);
     const t=await page.evaluate(()=>window.garageTimes);
     console.log('IDLE madrid',JSON.stringify({scene:t.frame-t.scene,launch:t.hud-t.launch,gpu:t.ready-t.fence,submit:t.fence-t.frame,...reading}));
@@ -427,12 +427,35 @@ async function settledEvent(){
     assert.match(await page.textContent('#grid-times small'),/车身 \d+ ms.*镜头与特效 \d+ ms/);
     await page.click('#track-open');
     await waitMark('cancel','madrid');
+    // Hold only the next background slice of the new car. An ordinary
+    // launch must claim the unfinished assembly without needing that slice.
+    await page.evaluate(()=>{
+      const schedule=window.requestIdleCallback.bind(window);
+      const cancel=window.cancelIdleCallback.bind(window);
+      window.requestIdleCallback=(callback,options)=>{
+        if(!window.heldBody&&performance.getEntriesByName('apex-course-body').some(m=>m.detail==='monza')){
+          window.heldBody=true;
+          return -17;
+        }
+        return schedule(callback,options);
+      };
+      window.cancelIdleCallback=id=>{
+        if(id===-17)window.claimedBody=true;
+        else cancel(id);
+      };
+    });
     await page.click('#tracks [data-track=monza]');
+    await page.waitForFunction(()=>window.heldBody,null,{timeout:45000});
     await page.click('#launch');
     await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
     assert.match(await canvas.getAttribute('aria-label'),/蒙扎/);
     assert.notEqual(await canvas.getAttribute('data-course-build'),'reused');
-    assert.equal(await canvas.getAttribute('data-body-build'),'new');
+    const partial=await inspectBody();
+    console.log('BODY monza',JSON.stringify(partial));
+    assert.equal(await page.evaluate(()=>window.claimedBody),true);
+    assert.equal(partial.phase,'partial');
+    assert.ok(partial.difference<1,'An interrupted assembly changed the car');
+    assert.equal(await page.textContent('#time'),'00:00.000');
     assert.deepEqual(errors,[]);
     report.push('', '桌面预备测试，取消蒙扎和已上传的斯帕，改选马德里并复用同一个图形上下文。选单中准备 '+reading.build+
       ' ms，点击出发后搭建 '+(t.frame-t.scene)+' ms，到可驾驶 '+(t.hud-t.launch)+' ms。');

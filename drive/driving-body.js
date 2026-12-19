@@ -1,11 +1,24 @@
 import {BufferGeometry} from 'three';
-import {createCar} from '../model/car.js';
+import {assembleCar,createCar} from '../model/car.js';
 
 // Only the unposed factory body is parked with the circuit. It has never
 // been attached to a renderer, driver, suspension or tyre wear uniforms.
-export function bodyKey(v){
+function bodyKey(v){
   return JSON.stringify([v.id,v.name,v.number,v.paint,v.trim,!!v.titanium,
     v.nose??1,v.wing,v.pod,v.compound??'medium']);
+}
+
+export function stageBody(vehicle){
+  const work=assembleCar({vehicle:{...vehicle},driving:true,articulated:true});
+  return {
+    key:bodyKey(vehicle),template:null,
+    advance(){
+      if(this.template)return true;
+      const part=work.next();
+      if(part.done)this.template=part.value;
+      return part.done;
+    }
+  };
 }
 
 function instance(template){
@@ -48,10 +61,14 @@ function cost(body){
 export function drivingBody(vehicle,previous,retain){
   const make=()=>createCar({vehicle,driving:true,articulated:true});
   const key=bodyKey(vehicle);
-  if(!retain)return {body:make(),reused:false};
-  const reused=previous?.key===key;
-  const template=reused?previous.template:make();
-  const bytes=reused?previous.bytes:cost(template);
-  if(!(bytes>0&&bytes<=48*1024**2))return {body:template,reused:false};
-  return {body:instance(template),parked:{key,template,bytes},reused};
+  if(!retain)return {body:make(),phase:'new'};
+  const match=previous?.key===key;
+  const phase=!match?'new':!previous.advance?'reused':previous.template?'staged':'partial';
+  if(phase==='partial'){
+    while(!previous.advance()){ /* finish only the unbuilt assemblies */ }
+  }
+  const template=match?previous.template:make();
+  const bytes=phase==='reused'?previous.bytes:cost(template);
+  if(!(bytes>0&&bytes<=48*1024**2))return {body:template,phase};
+  return {body:instance(template),parked:{key,template,bytes},phase};
 }
