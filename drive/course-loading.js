@@ -3,10 +3,48 @@ import {prepareLine,rubberLine} from '../src/racing-line.js';
 import {courseLines} from './survey-store.js';
 import {buildScenery} from './scenery.js';
 import {raceSurface} from './race-surface.js';
+import {canRetainCourse} from './atlas-loader.js';
+
+// Take only the meshes added by buildScenery, before a vehicle, pit crew,
+// mirrors or racing guide enter the scene. Release the old GL resources and
+// their renderer listeners, leaving the CPU attributes and pixels intact.
+function keepLayout(track,background,parts,built){
+  if(!track.pitLane||document.hidden||!canRetainCourse())return;
+  const materials=new Set(),maps=new Set(),buffers=new Set();
+  for(const mesh of parts){
+    if(!mesh.isMesh||mesh.children.length||!mesh.material?.isMeshBasicMaterial)return;
+    materials.add(mesh.material);
+    const g=mesh.geometry;
+    for(const attr of Object.values(g.attributes))buffers.add(attr.array.buffer);
+    if(g.index)buffers.add(g.index.array.buffer);
+  }
+  let bytes=0;
+  for(const buffer of buffers)bytes+=buffer.byteLength;
+  for(const material of materials){
+    if(material.map)maps.add(material.map);
+    if(material.lightMap)maps.add(material.lightMap);
+  }
+  for(const map of maps)bytes+=4*map.image.width*map.image.height;
+  if(!Number.isFinite(bytes)||bytes>192*1024**2)return;
+
+  // A pause can interrupt the first frames of a barrier impact.
+  built.updateWalls();
+  built.sky.position.set(0,0,0);
+  // The next drive chooses its own motion settings and uniforms.
+  delete built.fence.onBeforeCompile;
+  for(const sign of built.brakeBoards)sign.stencilWrite=false;
+  for(const mesh of parts){
+    mesh.removeFromParent();
+    mesh.geometry.dispose();
+  }
+  for(const material of materials)material.dispose();
+  for(const map of maps)map.dispose();
+  return {id:track.id,layout:track.layoutId,background,parts,maps,built,bytes};
+}
 
 // One settled event at a time. No driving frame, input, physics or sound
 // until launch. Leaving the event also releases an unused graphics context.
-export function planCourse(track,motion){
+export function planCourse(track,motion,previous){
   const scenery=new Scene(),textures=[];
   let cancelled=false,claimed=false,complete=false,release,until=0,upload,spare;
   function mark(step){
@@ -73,7 +111,14 @@ export function planCourse(track,motion){
     if(context.isContextLost())discard();
     else mark('uploaded');
   }
-  async function assemble(){
+  async function build(){
+    if(previous){
+      mark('reuse');
+      scenery.background=previous.background;
+      scenery.add(...previous.parts);
+      prime(...previous.maps);
+      return previous.built;
+    }
     await rest();
     // Full events use the open pit configuration, even in solo practice.
     // Keep the menu's course unchanged for a possible Academy selection.
@@ -84,7 +129,11 @@ export function planCourse(track,motion){
     mark('start');
     const path=rubberLine(layout);
     await rest();
-    const built=await buildScenery(scenery,layout,path,prime,rest);
+    return buildScenery(scenery,layout,path,prime,rest);
+  }
+  async function assemble(){
+    const built=await build();
+    if(!built)return null;
     complete=true;
     if(!claimed&&!cancelled){
       try{await prepareGraphics();}
@@ -118,7 +167,7 @@ export function planCourse(track,motion){
     async take(scene,send){
       if(cancelled||claimed)return;
       claimed=true;release?.();
-      const phase=complete?'ready':'partial';
+      const phase=previous?'reused':complete?'ready':'partial';
       upload=send;
       if(textures.length)send(...textures);
       textures.length=0;
@@ -126,6 +175,7 @@ export function planCourse(track,motion){
       if(!built)return;
       scene.background=scenery.background;
       scene.add(...scenery.children.slice());
+      if(previous)scene.userData.courseBytes=previous.bytes;
       return {...built,phase};
     }
   };
@@ -138,9 +188,12 @@ export async function mountCourse(scene,track,line,renderer,planned){
     for(const map of maps)renderer.initTexture(map);
     renderer.getContext().flush();
   }
+  const first=scene.children.length;
   const built=(planned&&await planned.take(scene,prime))||
     await buildScenery(scene,track,line,prime);
   renderer.domElement.dataset.atlases=built.atlases;
   renderer.domElement.dataset.courseBuild=built.phase??'direct';
-  return built;
+  if(scene.userData.courseBytes)renderer.domElement.dataset.courseBytes=scene.userData.courseBytes;
+  const parts=scene.children.slice(first);
+  return {...built,park:()=>keepLayout(track,scene.background,parts,built)};
 }

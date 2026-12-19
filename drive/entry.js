@@ -56,11 +56,12 @@ function leaveEvent(keep){
   preview=null;
   if(!old)return;
   clearTimeout(old.timer);
+  clearTimeout(old.expires);
   if(keep===old.track)return old.planned;
   old.planned?.cancel();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveEvent();});
-function warmGrid(track,desktop,motion){
+function warmGrid(track,desktop,motion,previous){
   if(track&&preview?.track===track)return;
   leaveEvent();
   if(track===undefined||navigator.connection?.saveData)return;
@@ -76,12 +77,19 @@ function warmGrid(track,desktop,motion){
      (navigator.hardwareConcurrency??0)<4||(navigator.deviceMemory??4)<4||
      /2g/.test(navigator.connection?.effectiveType))return;
   const ticket=preview={track};
-  ticket.timer=setTimeout(async()=>{
+  const repeat=previous?.id===track.id&&previous.layout===track.layoutId;
+  async function prepare(){
     let game;
     try{[game]=await Promise.all([module,survey]);}catch{return;}
     if(preview!==ticket||document.hidden||document.getElementById('home')?.inert)return;
-    ticket.planned=game.planCourse(track,motion);
-  },780);
+    ticket.planned=game.planCourse(track,motion,repeat?previous:null);
+  }
+  if(repeat){
+    // The engine and survey already resolved before the previous start.
+    // Accept an immediate click. Drop a parked layout if left unattended.
+    prepare();
+    ticket.expires=setTimeout(()=>{if(preview===ticket)leaveEvent();},45000);
+  }else ticket.timer=setTimeout(prepare,780);
 }
 async function drive(input,config,returnToMenu){
   const start=performance.now();
@@ -145,7 +153,7 @@ try{
   // the direct hand-off to the next lesson. No navigation or HTTP hop.
   const input=devices(),layout=document.getElementById('game-layout');
   const screen=document.getElementById('loading');
-  function showMenu(next){
+  function showMenu(next,previous){
     if(next){
       history.replaceState(null,'',next);
       // The lobby removes itself on departure. Never retain its controls
@@ -161,13 +169,18 @@ try{
     const ui=layout.content.cloneNode(true);
     if(next)ui.getElementById('home').inert=false;
     document.body.append(ui);
-    lobby(input,config=>drive(input,config,reopen).catch(failed),warmGrid);
+    // Only the event we came back to may receive this layout. The lobby
+    // callback lives until launch, so drop its reference on the first call.
+    lobby(input,config=>drive(input,config,reopen).catch(failed),(track,desktop,motion)=>{
+      warmGrid(track,desktop,motion,previous);
+      previous=null;
+    });
     if(next)showTimes();
   }
-  function reopen(next){
+  function reopen(next,previous){
     // Let the current key or pointer event finish against its original UI.
     queueMicrotask(()=>{
-      try{showMenu(next);}
+      try{showMenu(next,previous);}
       catch(e){
         console.warn('恢复菜单失败，正在重新载入',e);
         next.searchParams.set('fromTrack','1');

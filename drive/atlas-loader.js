@@ -1,10 +1,10 @@
 import {prepareSurvey,ridges} from './survey-store.js';
 
 // Retain only the common pair and one venue on desktops with headroom.
-// The read-only source canvases survive a return to the event, but every
-// session owns fresh Three.js textures, sampler state and a new context.
+// Source pixels survive a return to the event. Every drive still owns
+// an independent WebGL context and fresh GPU texture allocations.
 let road,active,common,last;
-const cacheable=()=>navigator.deviceMemory>=8&&navigator.hardwareConcurrency>=6&&
+export const canRetainCourse=()=>navigator.deviceMemory>=8&&navigator.hardwareConcurrency>=6&&
   !matchMedia('(pointer: coarse)').matches&&!navigator.connection?.saveData;
 function stop(job){
   if(!job)return;
@@ -93,7 +93,7 @@ export async function collectMaps(track,roadOnly=false){
     }catch{/* Paint just this layer synchronously on older browsers. */}
     finally{image.close();}
   }
-  if(cacheable()){
+  if(canRetainCourse()){
     if(roadOnly&&ready.asphalt&&ready.grass)common={...ready};
     if(!roadOnly&&ready.leaves&&ready.crowd&&ready.sky)last={id:track.id,items:{...ready}};
   }

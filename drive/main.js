@@ -295,7 +295,8 @@ export async function start(input,config,returnToMenu){
   let view=await createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality,profile.motion,config.planned);
   times.built=performance.now();
   const staging=road.querySelector('canvas')?.dataset;
-  if(staging?.courseBuild)times.prepared=staging.courseWarm?'复用预载贴图':
+  if(staging?.courseBuild)times.prepared=staging.courseBuild==='reused'?'复用上局赛道':
+    staging.courseWarm?'复用预载贴图':
     staging.courseBuild==='ready'?'赛道已预载':staging.courseBuild==='partial'?'接续预载':'直接出发';
   config.planned=null;
   road.dataset.response=profile.response;
@@ -418,8 +419,9 @@ export async function start(input,config,returnToMenu){
     clear();
     input.change=()=>{};
     audio.dispose();
-    view.dispose?.();
-    returnToMenu(next);
+    const repeat=!challenge&&!config.challenge&&trackId===session.track.id&&!input.touch;
+    const previousCourse=view.dispose?.(repeat);
+    returnToMenu(next,previousCourse);
   }
   $('backHome').onclick=()=>home(config.challenge?.id);
   $('career-next').onclick=()=>{if(seasonResult?.next)home(null,false,seasonResult.next);};

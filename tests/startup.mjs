@@ -267,6 +267,25 @@ async function settledEvent(){
     await page.addInitScript(()=>{
       Object.defineProperties(navigator,{hardwareConcurrency:{value:8},deviceMemory:{value:8}});
       window.seenCourses=new Map();
+      localStorage.setItem('apex.driver',JSON.stringify({mode:'standard',carStatus:true}));
+      // Observe the actual arrays, not just the label. A new renderer must
+      // upload the original scenery unchanged, without keeping the old GL.
+      const seen=new WeakMap(),gl=WebGL2RenderingContext.prototype,upload=gl.bufferData;
+      const stats=window.repeats={shared:0,changed:0,bytes:0};
+      gl.bufferData=function(target,data,...rest){
+        if(this.canvas.parentNode?.id==='road'&&target===this.ARRAY_BUFFER&&
+           data instanceof Float32Array&&data.byteLength>=12288){
+          const old=seen.get(data);
+          if(old&&this!==old.context){
+            stats.shared++;
+            if(data.some((x,i)=>x!==old.values[i]))stats.changed++;
+          }else if(!old&&stats.bytes<24*1024**2){
+            seen.set(data,{context:this,values:data.slice()});
+            stats.bytes+=data.byteLength;
+          }
+        }
+        return upload.call(this,target,data,...rest);
+      };
       window.menuTasks=[];
       window.heavyFrames=[];
       if(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame'))
@@ -330,7 +349,11 @@ async function settledEvent(){
     console.log('IDLE madrid',JSON.stringify({scene:t.frame-t.scene,launch:t.hud-t.launch,gpu:t.ready-t.fence,submit:t.fence-t.frame,...reading}));
     assert.ok(t.texture>t.launch&&t.program>t.launch&&t.fence>t.launch);
     await page.keyboard.down('w');
-    await page.waitForFunction(()=>+document.getElementById('speed').textContent>=8);
+    await page.waitForFunction(()=>+document.getElementById('speed').textContent>=72);
+    await page.keyboard.down('a');
+    await page.waitForFunction(()=>document.getElementById('aero-damage').textContent.includes('损 '),null,{timeout:35000});
+    const damage=await page.textContent('#aero-damage');
+    await page.keyboard.up('a');
     await page.keyboard.up('w');
     const previous=workers.length;
     assert.ok(previous>=2);
@@ -339,16 +362,45 @@ async function settledEvent(){
     await page.waitForSelector('#home[data-page=drive]:not([inert])');
     const again=await page.locator('#grid-times p').textContent();
     assert.match(again,/马德里.*复用预载贴图/);
+    await page.evaluate(()=>{
+      for(const k of Object.keys(window.garageTimes))delete window.garageTimes[k];
+    });
     await page.click('#launch');
     await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
     const maps=await page.getAttribute('#road canvas','data-atlases');
     assert.deepEqual(maps.split(' ').sort(),['asphalt','crowd','grass','leaves','sky']);
-    console.log('REUSE madrid',JSON.stringify({again,previous,newWorkers:workers.length-previous,maps}));
+    const reuse=await page.evaluate(()=>{
+      const stamp=window.garageTimes;
+      const grid=document.querySelector('#road canvas'),first=window.seenCourses.get('madrid').gl;
+      return {sameGL:first===grid.getContext('webgl2'),released:first.isContextLost(),
+        phase:grid.dataset.courseBuild,layoutMiB:Math.round(Number(grid.dataset.courseBytes)/1024**2),
+        build:stamp.frame-stamp.scene,launch:stamp.hud-stamp.launch,...window.repeats};
+    });
+    console.log('REUSE madrid',JSON.stringify({again,previous,newWorkers:workers.length-previous,maps,damage,...reuse}));
+    assert.equal(reuse.phase,'reused');
+    assert.ok(reuse.released&&!reuse.sameGL&&reuse.layoutMiB>0&&reuse.layoutMiB<=192);
+    assert.ok(reuse.shared>10&&reuse.changed===0,'Static buffers must survive the collision undistorted');
+    assert.equal(await page.textContent('#aero-damage'),'无损伤');
+    assert.equal(await page.textContent('#time'),'00:00.000');
+    assert.equal(await page.textContent('#lap'),'LAP 01');
+    report.push('', '马德里撞墙后重跑，复用 '+reuse.shared+' 个已检查的静态缓冲区。旧图形上下文已释放，车损和计时归零。出发后搭建 '+
+      reuse.build+' ms，到可驾驶 '+reuse.launch+' ms。');
     assert.equal(workers.length,previous);
     assert.equal(await page.textContent('#speed'),'0');
     await page.keyboard.down('w');
     await page.waitForFunction(()=>+document.getElementById('speed').textContent>=8);
     await page.keyboard.up('w');
+    await page.keyboard.press('Escape');
+    await page.click('#backHome');
+    await page.waitForSelector('#home[data-page=drive]:not([inert])');
+    assert.match(await page.textContent('#grid-times p'),/马德里.*复用上局赛道/);
+    await page.click('#track-open');
+    await waitMark('cancel','madrid');
+    await page.click('#tracks [data-track=monza]');
+    await page.click('#launch');
+    await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
+    assert.match(await canvas.getAttribute('aria-label'),/蒙扎/);
+    assert.notEqual(await canvas.getAttribute('data-course-build'),'reused');
     assert.deepEqual(errors,[]);
     report.push('', '桌面预备测试，取消蒙扎和已上传的斯帕，改选马德里并复用同一个图形上下文。选单中准备 '+reading.build+
       ' ms，点击出发后搭建 '+(t.frame-t.scene)+' ms，到可驾驶 '+(t.hud-t.launch)+' ms。');

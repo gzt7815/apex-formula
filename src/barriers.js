@@ -235,3 +235,38 @@ export function rebound(spec,normal,tangent) {
     stroke:spec.stroke*clamp(normal/12,0,1)
   };
 }
+
+// Reposition just the panels close to the last impact. Blend adjacent
+// edges by distance, and return the buffers to rest even after a reset.
+export function wallDeflection(chunks,track) {
+  let active=[];
+  return session=>{
+    const hit=session?.impact;
+    if(!hit && !active.length) return;
+    for(const chunk of active){
+      chunk.pos.array.set(chunk.base);
+      chunk.pos.needsUpdate=true;
+    }
+    active=[];
+    if(!hit?.stroke) return;
+    const t=session.state.time-hit.time;
+    if(t<0 || t>=.72) return;
+    const displacement=hit.stroke*Math.min(1,t/.055)*Math.exp(-5*Math.max(0,t-.055));
+    const q=track.at(hit.d);
+    for(const chunk of chunks) {
+      if(hit.d<chunk.from-6 || hit.d>chunk.to+6) continue;
+      active.push(chunk);
+      const {base,pos,panels}=chunk;
+      for(const {side,start,end,d} of panels) {
+        if(side!==hit.side || Math.abs(d-hit.d)>6) continue;
+        for(let j=start;j<end;j+=3) {
+          const distance=(base[j]-q.x)*q.c-(base[j+2]+q.y)*q.s;
+          const move=side*displacement*Math.exp(-.27*distance*distance);
+          pos.array[j]=base[j]-move*q.s;
+          pos.array[j+2]=base[j+2]-move*q.c;
+        }
+      }
+      pos.needsUpdate=true;
+    }
+  };
+}

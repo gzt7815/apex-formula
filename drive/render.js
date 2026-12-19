@@ -37,7 +37,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   for(const material of materials)if(material.map)maps.add(material.map);
   for(const map of maps)renderer.initTexture(map);
   context.flush();
-  const {sky,updateWalls,sunlight,brakeBoards,fence}=await (pending??mountCourse(scene,track,route,renderer));
+  const {sky,updateWalls,sunlight,brakeBoards,fence,park}=await (pending??mountCourse(scene,track,route,renderer));
   // A device can lose the context while the worker hands over a map,
   // before the live-session recovery listener has been installed.
   if(context.isContextLost()){
@@ -161,14 +161,20 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     renderer.dispose();
   }
   canvas.addEventListener('webglcontextlost',lostContext,{once:true});
-  function dispose(){
+  function dispose(repeat=false){
     // Drop the context deliberately. This must not trigger the recovery
     // flow or replace a new race with the old lightweight view.
     canvas.removeEventListener('webglcontextlost',lostContext);
     frames.clear();
+    let layout;
+    if(repeat&&!gl.isContextLost()){
+      try{layout=park();}
+      catch(error){console.warn('返回时无法保留赛道，下次重新布置',error);}
+    }
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();
+    return layout;
   }
   return {draw,resize,dispose,motion:container.dataset.motion,ready:pipeline=>frames.ready(pipeline),complete,lost:()=>gl.isContextLost(),
     get completed(){return frames.completed;},

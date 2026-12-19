@@ -7,7 +7,28 @@ import { venue,venues } from '../src/venues.js';
 import { angle } from '../src/circuit.js';
 import { linkedTurn } from '../src/steering.js';
 import { racingLine,lineColor } from '../src/racing-line.js';
-import { protection,contact,barriers,rebound } from '../src/barriers.js';
+import { protection,contact,barriers,rebound,wallDeflection } from '../src/barriers.js';
+
+test('护栏受撞后立即返回选单，重跑前恢复每一个受影响的顶点',()=>{
+  const track=venue('madrid'),d=120,p=track.at(d);
+  const base=Float32Array.of(p.x-9*p.s,0,-p.y-9*p.c,p.x+9*p.s,0,-p.y+9*p.c);
+  const pos={array:base.slice(),needsUpdate:false};
+  const panels=[{side:1,start:0,end:3,d},{side:-1,start:3,end:6,d}];
+  const update=wallDeflection([{from:0,to:225,panels,base,pos}],track);
+  for(const side of [1,-1]){
+    update({impact:{d,side,time:4,stroke:rebound(barriers.blocks,12,0).stroke},state:{time:4.055}});
+    assert.notDeepEqual(pos.array,base);
+    const other=side===1?3:0;
+    assert.deepEqual(pos.array.slice(other,other+3),base.slice(other,other+3));
+    pos.needsUpdate=false;
+    update();
+    assert.ok(pos.needsUpdate);
+    assert.deepEqual(pos.array,base);
+    pos.needsUpdate=false;
+    update();
+    assert.equal(pos.needsUpdate,false);
+  }
+});
 
 for(const config of venues) test(config.name+' · 封闭线路、轮距投影、弯道和跨线速度建议',()=>{
   const track=venue(config.id), guide=racingLine(track);
