@@ -27,7 +27,9 @@
 
 按 [FIA 公告](https://www.fia.com/news/2027-fia-formula-one-world-championship-calendar-announced)与 [F1 赛历](https://www.formula1.com/en/racing/2027)排列。点击赛道可直接选中该站练习。「进站」按行驶方向标注入口所在侧和游戏内限速。弯数、全程圈数和限速为游戏配置，实际比赛以该站赛会文件为准。经典 DRS 属于游戏辅助，不能当作 2027 主动空气动力学规则或官方开翼区。
 
-分段以控制线为零点，发车位独立偏移，首圈跑程单独扣除。19 站使用 [FIA 赛会图](https://www.fia.com/documents/circuit-maps)的累计米数。巴林、吉达、摩纳哥、波尔蒂芒和伊斯坦布尔用可查的历史弯位关系估计，摩纳哥第一段保留原估计。云岭是原创场地。中心线、维修通道、地标和分段的空间对齐仍有估差。
+分段以控制线为零点，发车位独立偏移，首圈跑程单独扣除。18 站的两条线都使用 [FIA 赛会图](https://www.fia.com/documents/circuit-maps)的累计米数。巴林、吉达、摩纳哥、波尔蒂芒和伊斯坦布尔用可查的历史弯位关系估计，摩纳哥第一段保留原估计。云岭是原创场地。中心线、维修通道、地标和分段的空间对齐仍有估差。
+
+奥斯汀第一计时线取 1,658 米。[2026 赛会图](https://www.fia.com/system/files/decision-document/2026_united_states_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_and_emergency_exits_map.pdf#page=2)前两段合计 3,599 米，在模型中接近 T12 前的测速点。第二计时线按图上的 S2 标记与[上届赛会图](https://www.fia.com/system/files/decision-document/2025_united_states_grand_prix_-_event_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_quarantine_zone_map_red_zones_map.pdf#page=2)放在 T12 出弯后、T13 弯心前 65 米（约 3,925 米）。这是按弯位取得的模型站距。赛道标线、圈表和复盘共用这个位置。
 
 [马德里赛道方](https://www.madring.com/en/press-releases/new-renders-madring)的 T12 横坡为 24%，与[吉达 T13](https://www.formula1.com/en/latest/article/new-pictures-reveal-jeddahs-sweeping-turn-13-as-construction-continues-ahead.5na8wGmMNk4DDYjMJ5QXV6)的 12° 单位不同。巴库按[赛会平面图](https://www.fia.com/system/files/decision-document/2026_azerbaijan_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf#page=2)给相向车道留出中央看台和独立护栏。墨西哥以 2250 m 标准大气压估算同温密度和风冷，其余站保留基准气压。
 

@@ -13,7 +13,7 @@ const gates={
   melbourne:[1753,3166],suzuka:[2184,4710],shanghai:[1430,2999],miami:[1866,3596],
   montreal:[1092,2488],silverstone:[1823,4287],spielberg:[1215,1215+1697],spa:[2254,5074],
   hungary:[1736,3278],monza:[1909,3732],madrid:[1839,3888],baku:[2033,4058],
-  singapore:[1639,3421],austin:[1658,3599],mexico:[1914,3408],interlagos:[1236,3179],
+  singapore:[1639,3421],mexico:[1914,3408],interlagos:[1236,3179],
   vegas:[1693,3428],lusail:[2073,3667],abudhabi:[1203,3552]
 };
 const beforeBraking={austin:230,hungary:476,monza:476,madrid:200,baku:111,abudhabi:194};
@@ -35,12 +35,23 @@ for(const {id} of rounds)test('控制线 · '+id+' 发车、首弯、分段和�
   if(id==='montreal')assert.ok(pole.offset>0);
   // The diagram's turn numbers and cumulative sector distances are
   // independent checks on control-line registration (smoothed GPS route).
-  const landmarks={spielberg:[[3,170],[7,60]],singapore:[[7,150],[14,140]],lusail:[[6,80],[12,80]]};
-  landmarks[id]?.forEach(([turn,before],i)=>{
-    const distance=t.turns[turn-1].apex-t.sectors[i+1];
-    assert.ok(Math.abs(distance-before)<30,id+' gate before T'+turn+' by '+distance);
+  const landmarks={
+    melbourne:[[6,120],[9,140]],suzuka:[[8,110],[15,270]],shanghai:[[6,150],[11,145]],
+    miami:[[8,-110],[16,-70]],montreal:[[6,150],[10,190]],silverstone:[[6,110,80],[14,-50]],
+    spielberg:[[3,170],[7,60]],spa:[[5,150],[15,50,80]],hungary:[[4,85],[11,-100]],
+    monza:[[4,230],[8,210]],madrid:[[7,85],[16,40]],baku:[[5,45],[16,55]],
+    singapore:[[7,150],[14,140]],austin:[[7,65],[13,65,1]],mexico:[[4,135],[12,240]],
+    interlagos:[[4,170],[12,85]],vegas:[[5,-90],[12,-170]],lusail:[[6,80],[12,80]],
+    abudhabi:[[5,205],[9,100]]
+  };
+  landmarks[id]?.forEach(([turn,before,tolerance=45],i)=>{
+    const bend=t.turns.find(c=>parseInt(c.label,10)===turn);
+    const distance=bend.apex-t.sectors[i+1];
+    assert.ok(distance*before>0&&Math.abs(distance-before)<tolerance,id+' gate relative to T'+turn+' by '+distance);
   });
   if(id==='austin'){
+    assert.equal(a,1658);
+    assert.ok(t.turns[11].end<b&&b<t.turns[12].start);
     assert.equal(activeLane(t).start,296);
     const race=new RaceSession('beginner',t,garage[0],{distance:3,size:8,grid:'front'});
     const brake=lessonZones(race)[0];
