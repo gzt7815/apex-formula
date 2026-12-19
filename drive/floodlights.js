@@ -10,6 +10,15 @@ export function floodlights(scene,track,posts,Batch,mat,loc){
   for(const {d,y,h,side:s,reach} of posts){
     const road=track.at(d);
     const p=(a,v,b)=>loc(road,s*v,b,a);
+    if(track.id==='jeddah'&&s===-1&&d>3950&&d<5520){
+      // Blue light wash on the palms and lamp standards facing the sea.
+      for(const u of [-1,1]){
+        const k=.132*u;
+        lenses.quad(p(k,y-.14,1.1),p(k,y+.14,1.1),p(k,y+.08,h-.7),p(k,y-.08,h-.7),'#5669fa');
+      }
+      glare.quad(p(-.19,y-1.33,1),p(-.19,y+1.33,1),
+        p(-.19,y+1.33,h+1),p(-.19,y-1.33,h+1),'#2432ff');
+    }
     // Mast, cantilever and diagonal tie. All heads tilt down to the apex.
     for(const sign of [-1,1]){
       const a=.106*sign;

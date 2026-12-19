@@ -12,7 +12,7 @@ const afterDark=new Set(['bahrain','jeddah','singapore','vegas','lusail']);
 export const raceLight=id=>afterDark.has(id)?'night':id==='abudhabi'?'dusk':'day';
 export function lightPoles(track){
   if(raceLight(track.id)==='day')return [];
-  const posts=[],rows=Math.ceil(track.length/(track.street?29:41));
+  const posts=[],rows=Math.ceil(track.length/(track.id==='bahrain'?28:track.id==='jeddah'?22:track.street?29:41));
   const {side:pitSide,split,merge}=activeLane(track);
   for(let i=0;i<rows;i++)for(const side of [-1,1]){
     const d=track.length*(i+(side===1?.73:.23))/rows;

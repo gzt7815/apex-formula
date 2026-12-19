@@ -54,6 +54,12 @@ async function onboard(id){
   for(const [n,[a,b]] of (track.crossings??[]).entries()){
     for(const [j,d] of [a-39,(a+b)*.5,b+24].entries())views.push({d,name:'M11-'+n+'-'+j});
   }
+  const sections={
+    suzuka:[track.bridge?.[0]-55,track.bridge?.[0]-14,track.bridge?.[1]-38,track.bridge?.[1]+16],
+    bahrain:[795,2245,2687,2770,4910],jeddah:[2390,2440,4277,4340,5574],
+    melbourne:[730,2750,3486,4680,4740],shanghai:[875,1564,3490,4780]
+  };
+  for(const [i,d] of (sections[id]??[]).entries())views.push({d,name:'ref-'+(i+1)});
   for(const [i,turn] of track.turns.entries())
     views.push({d:Math.max(12,turn.apex-Math.min(61,Math.max(18,turn.radius*.52))),
       name:'T'+String(i+1).padStart(2,'0')});

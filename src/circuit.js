@@ -82,6 +82,10 @@ export class Circuit {
     return (top+(spec.second||0)*unit((u-.6)/.18))*unit(Math.min(u,1-u)*6);
   }
   gravelStrip(distance,side) {
+    if(this.id==='melbourne'&&side>0){
+      const exit=this.turns[9];
+      if(distance>=exit.apex&&distance<exit.end+17)return 2.5;
+    }
     if(this.id==='lusail'&&side){
       const step=this.length/Math.ceil(this.length/2);
       const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
@@ -129,8 +133,11 @@ export class Circuit {
       }
       if(this.id==='shanghai'){
         if(t.label==='01–02' && d>t.apex-102) return {start:this.halfWidth(d)+4.2,material:'asphalt'};
-        if(t.label==='12–13' && d<t.start+125) return {start:this.halfWidth(d)+2.6,material:'asphalt'};
+        if(['06','11','12–13','14–15'].includes(t.label))
+          return {start:this.apron(d,side),material:'asphalt'};
       }
+      if(this.id==='bahrain'&&[1,4,8,10,11,13,14,15].includes(t.id))
+        return {start:this.apron(d,side),material:'asphalt'};
       if(this.id==='spielberg' && (t.id===9 || t.id===10)) continue;
       if(this.id==='monza' && t.label==='03') continue;
       return {start:GRAVEL,material:'gravel'};

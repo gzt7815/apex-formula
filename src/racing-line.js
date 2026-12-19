@@ -17,7 +17,7 @@ function solveOffsets(track,emphasis) {
     const chicane=track.id==='madrid'?
       clamp((77-Math.abs(p.d-track.turns[4].apex-22))/36,0,1):0;
     const room=track.halfWidth(p.d)-1.38-1.12*blend*blend*(3-2*blend)
-      -2.65*chicane*chicane*(3-2*chicane);
+      -1.7*chicane*chicane*(3-2*chicane);
     return {...p,room,weight:0,goal:0,value:0,trial:0};
   });
   // Soft targets establish a late apex. A very short link is shared by

@@ -302,7 +302,7 @@ function deflect(chunks,track) {
   };
 }
 function grove(b,q,side,rng,track,w,light,plan,depth=0) {
-  const park=track.id==='monza';
+  const park=track.id==='monza'||track.id==='melbourne'&&q.d>480&&q.d<2060;
   const height=(park?14:track.id==='spa'?15:9)+(park?14:11)*rng(),width=height*(.4+.26*rng());
   const y=side*(w+8+depth+13*rng());
   if(track.line) {
@@ -375,8 +375,9 @@ export function buildScenery(scene,track,route) {
   }
   const numbers=[200,150,100,50].map(n=>[n,mat(texture(256,144,(g,w,h)=>{
     g.fillStyle=ink;g.fillRect(0,0,w,h);
-    g.fillStyle=white;g.fillRect(5,5,w-10,h-10);
-    title(g,String(n),w/2,h/2,w*.81,h*.66,ink,false);
+    const dark=track.id==='suzuka'?'#12439a':track.id==='bahrain'?'#10141b':null;
+    g.fillStyle=dark??white;g.fillRect(5,5,w-10,h-10);
+    title(g,String(n),w/2,h/2,w*.81,h*.66,dark?white:ink,false);
   }))]);
   const brackets=new Batch();
   for(const [n,material] of numbers) {
@@ -414,6 +415,18 @@ export function buildScenery(scene,track,route) {
       const edge=q.edge??HALF,next=r.edge??HALF;
       surface.quad(loc(q,edge),loc(q,-edge),loc(r,-next),loc(r,next),white,1,(i+1)/10,0,i/10);
       const gridZone=Math.min(midpoint,track.length-midpoint)<210;
+      // Faded public carriageway lines remain visible down Lakeside Drive.
+      if(track.id==='melbourne'&&midpoint>490&&midpoint<4730){
+        const stripe=y=>paintwork.quad(loc(q,y-.061,.008),loc(q,y+.061,.008),
+          loc(r,y+.061,.008),loc(r,y-.061,.008),'#b1b3b1');
+        if(midpoint>2490&&midpoint<3230){
+          stripe(-.53);
+          if(i%5<2){stripe(-3.76);stripe(2.83);}
+        }else if(i%6<2&&Math.abs(q.k)<.004)stripe(.63);
+      }
+      if(track.id==='suzuka'&&d>4160&&d<4900&&i%3===0)
+        paintwork.quad(loc(q,-edge+1.16,.008),loc(q,-edge+1.32,.008),
+          loc(r,-next+1.32,.008),loc(r,-next+1.16,.008),white);
       const harbour=track.quay&&midpoint>=track.quay.start&&midpoint<track.quay.end;
       if(track.quay&&midpoint>track.tunnel[0]+24&&midpoint<track.quay.start){
         // White centre marking of the public street through the tunnel
@@ -436,7 +449,7 @@ export function buildScenery(scene,track,route) {
           const backing=style?.apron??apron;
           band(paintwork,0,width/6,.008,col,1,top);
           band(paintwork,width/6,width*.62,top,col);
-          band(paintwork,width*.62,width*.84,top,kerb.second?'#f2bf35':style?.outer??col,1,top+(kerb.second||0));
+          band(paintwork,width*.62,width*.84,top,style?.outer??(kerb.second?'#f2bf35':col),1,top+(kerb.second||0));
           band(paintwork,width*.84,width,top+(kerb.second||0),style?.outer??col,1,.009);
           const gravel=track.gravelStrip(midpoint,side);
           if(gravel) band(bed,width,width+gravel,.006,'#f4dcb6',2);
@@ -444,7 +457,7 @@ export function buildScenery(scene,track,route) {
             // Keep the crown break at edge+2 m. A single triangle across
             // it would float over the descending side of La Monumental.
             const a=w-edge,b=v-next,lo=Math.min(2,a),hi=Math.min(2,b);
-            band(paintwork,width,lo,.009,style.bands?col:backing,1,.009,hi);
+            band(paintwork,width,lo,.009,style.bands?col:style.ribbon??backing,1,.009,hi);
             if(a>lo||b>hi)paintwork.quad(loc(q,side*(edge+lo),.009),loc(q,side*w,.009),
               loc(r,side*v,.009),loc(r,side*(next+hi),.009),backing);
             if(style.dashes){
@@ -460,7 +473,7 @@ export function buildScenery(scene,track,route) {
           }
         }
         if(harbour)continue;
-        const turf=track.desert?'#dbbf8d':track.streetAt(midpoint)?'#9b9e99':i%24<12?'#7e9f60':'#849f5a';
+        const turf=style?.turf??(track.desert?'#dbbf8d':track.streetAt(midpoint)?'#9b9e99':i%24<12?'#7e9f60':'#849f5a');
         // Follow the crossfall to the end of the apron. A single strip to
         // the gravel would cut through the low side of a banked corner.
         // Pit branches and street shoulders are paved all the way up to
@@ -496,7 +509,14 @@ export function buildScenery(scene,track,route) {
             const target=grit?bed:paved?surface:terrain;
             target.quad(loc(q,side*left,-.011),loc(q,side*w,-.011),
               loc(r,side*v,-.011),loc(r,side*right,-.011),
-              grit?'#f4dcb6':paved?'#d9dce2':turf,Math.max(.1,(w+v-left-right)/8),(i+1)/4,0,i/4);
+              grit?'#f4dcb6':paved?style?.runoff??'#d9dce2':turf,Math.max(.1,(w+v-left-right)/8),(i+1)/4,0,i/4);
+            if(style?.border&&paved&&Math.min(w-left,v-right)>2.8){
+              const stripe=(q,s,a,b,u)=>loc(q,side*(a+(b-a)*u),.004,s);
+              for(const t of [.12,.4,.68]){
+                paintwork.quad(stripe(q,0,left,w,t),stripe(q,0,left,w,t+.095),
+                  stripe(r,0,right,v,t+.095),stripe(r,0,right,v,t),style.border);
+              }
+            }
             if(runoff.raidillon) {
               const a=2.16;
               band(paintwork,kerb?.width??0,a,.01,'#1d8667');
@@ -511,7 +531,7 @@ export function buildScenery(scene,track,route) {
           }
         }
         if(gridZone && !branch && !kerb) {
-          band(paintwork,0,.78,.012,apron);
+          band(paintwork,0,.78,.012,style?.apron??apron);
           if(i%4===0) band(paintwork,0,.16,.014,'#f2f6f7');
         }
         const outer=(batch,h0,h1,col,span=1,y=0)=>batch.quad(

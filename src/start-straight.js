@@ -15,11 +15,11 @@ function layout(from,to,face,roof,upper,banks,trim,seat){
 }
 
 export const straights=Object.freeze({
-  bahrain:layout(-188,212,25.6,'tent',1,[
-    [-140,206,21,27,'tent']
+  bahrain:layout(-56,344,25.6,'tent',1,[
+    [-8,338,21,27,'tent']
   ],'#d4c195','#864349'),
-  jeddah:layout(-60,228,25.6,'red-sea',2,[
-    [-46,224,16,23,'mesh']
+  jeddah:layout(-36,252,25.6,'red-sea',2,[
+    [-22,248,16,23,'mesh']
   ],'#46c8b8','#326980'),
   melbourne:layout(-252,148,25.6,'park',1,[
     [-144,-8,18,19,'open'],[0,146,18,21,'canopy']

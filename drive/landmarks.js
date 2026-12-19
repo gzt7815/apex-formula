@@ -1,4 +1,5 @@
 import {Color,Vector3} from 'three';
+import {protection} from '../src/barriers.js';
 import {standBase,terraceGroups} from '../src/trackside.js';
 import {title,texture} from '../model/parts/studio.js';
 import {bowl,motorway} from './madring.js';
@@ -140,6 +141,17 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
         const ring=(i,r,z)=>[r*Math.cos(i*tau/22),y(5+r*Math.sin(i*tau/22)),z+.45*Math.cos(i*tau/11)];
         tube([0,y(5),0],[0,y(5),15],.31,.18,steel);
         for(let i=0;i<22;i++)face(ring(i,.15,15),ring(i+1,.15,15),ring(i+1,8.8,12),ring(i,8.8,12),i%2?white:'#d5dae1');
+      }else if(!open&&track.id==='bahrain'){
+        // Twin tensioned peaks with a luminous leading edge.
+        for(const x of [-4,4]){
+          tube([x,y(7),8],[x,y(7),roof+3.2],.105,.067,steel);
+          const corner=(i,r)=>[x+4*r*Math.sign(Math.cos((i+.5)*tau/4)),y(4.5+6.2*r*Math.sign(Math.sin((i+.5)*tau/4))),roof+(1-r)**2*2.6];
+          for(let i=0;i<4;i++)for(const s of [0,.35,.65]){
+            const u=s===0?.35:s===.35?.65:1;
+            face(corner(i,s),corner(i+1,s),corner(i+1,u),corner(i,u),s<.4?'#e1d5ba':'#ffdf9b');
+          }
+        }
+        box(0,y(-1.7),roof-.36,16,.16,.4,'#ffbe41');
       }else if(!open) {
         box(0,y(4.7),roof,16.1,12,.35,white);
         box(0,y(-1.35),roof-.22,16,.16,.5,site.accent);
@@ -422,13 +434,51 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       if((d-a)%8===0)frame(d).box(0,0,5.95,.24,26,.28,'#393d45');
     }
   }
+  if(track.id==='bahrain'){
+    for(const num of [2,10]){
+      const t=track.turns[num-1],{tube}=frame(t.apex);
+      const y=t.side*(track.halfWidth(t.apex)+1.61);
+      tube([0,y,0],[0,y,.13],.16,.13,navy,8);
+      for(let j=0;j<5;j++)tube([0,y,.12+j*.186],[0,y,.306+j*.186],.071,.071,j%2?white:'#ff4829',8);
+    }
+  }
   if(track.bridge){
-    const [,high]=track.bridge;
+    const [low,high]=track.bridge;
+    // The two centre lines cross at an oblique angle. Set the abutments
+    // back from the *lower* Armco, independently of the upper road.
     for(let d=high-46;d<high+46;d+=2){
       const q=track.at(d),r=track.at(d+2);
-      b.quad(loc(q,-14,-.48),loc(r,-14,-.48),loc(r,14,-.48),loc(q,14,-.48),steel);
-      for(const side of [-1,1])b.quad(loc(q,side*14,-.68),loc(r,side*14,-.68),
-        loc(r,side*14,.12),loc(q,side*14,.12),red);
+      const girder=(u,z,v,h,col)=>b.quad(loc(q,u,z),loc(r,u,z),loc(r,v,h),loc(q,v,h),col);
+      girder(-14,-.79,14,-.79,'#6a7480');
+      for(let j=-12;j<=12;j+=3){
+        girder(j,-.78,j,-1.29,'#434d58');
+        girder(j-.24,-1.29,j+.24,-1.29,'#515966');
+      }
+      for(const s of [-1,1]){
+        const y=s*14;
+        girder(y,-1.62,y,.28,'#1954a5');
+        girder(y,.28,y,.46,'#e4e6e3');
+        girder(y,-1.6,y-s*.86,-1.6,'#51535d');
+        girder(y+s*.012,-1.38,y+s*.012,-1.28,'#81c6f1');
+        girder(y,.46,y-s*2.4,.04,'#b6babb');
+        if((d-high)%4===0)frame(d).box(0,y,-1.67,.09,.18,2.1,'#0e4188');
+      }
+    }
+    const top=track.at(high);
+    for(let d=low-42;d<low+42;d+=2){
+      const q=track.at(d),r=track.at(d+2);
+      for(const side of [-1,1]){
+        const pier=a=>{
+          const y=side*(protection(track,a.d,side).width+1.92);
+          const p=loc(a,y),x=(p[0]-top.x)*top.c-(p[2]+top.y)*top.s;
+          const t=track.at(high+x);
+          const taper=Math.min(1,Math.max(0,(42-Math.abs(a.d-low))/14));
+          return h=>[p[0],a.z-1+(t.z-a.z-.29)*h*taper,p[2]];
+        };
+        const l=pier(q),u=pier(r);
+        b.quad(l(0),u(0),u(1),l(1),'#8d9395');
+        b.quad(l(.84),u(.84),u(1),l(1),'#555f69');
+      }
     }
   }
   const anchor=siteFrame(track);

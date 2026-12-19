@@ -63,7 +63,60 @@ function madrid(track){
   };
 }
 
+// End station in timing-line metres. A pair identifies the left and
+// right walls separately. Null leaves steel, tyres or concrete exposed.
+// Short alternate groups keep complementary colours in a single draw.
+const emerald='#029563',grass='#218950',cornflower='#1484d4';
+const sectors={
+  bahrain:[[510,null],[810,'red'],[1090,'navy'],[1530,'gold'],[1830,null],[2110,'cobalt'],
+    [2350,'gold'],[2550,null],[2800,'navy'],[3140,'red'],[3480,'green'],[3720,null],
+    [4200,'grape'],[4770,null],[5060,'gold'],[5412,'graphite']],
+  jeddah:[[270,'grape'],[635,'violet'],[890,'navy'],[1170,'gold'],[1410,'graphite'],
+    [1770,'navy'],[1940,'teal'],[2250,'graphite'],[2620,'cobalt/mint'],[2860,'navy'],
+    [3220,'gold'],[3580,'graphite'],[4050,'navy','graphite'],[4560,'navy'],[4850,'graphite'],
+    [5280,'mint/cobalt','teal'],[5760,'cobalt/mint'],[6175,'grape']],
+  melbourne:[[410,'navy'],[1000,'gold'],[1230,'navy'],[1530,'graphite'],
+    [1840,'cobalt/mint'],[2140,'navy'],[2490,'green'],[3220,'navy'],[3660,'cobalt'],
+    [3990,'grape'],[4280,'graphite'],[4490,'ice'],[4630,'graphite'],[5278,'navy']],
+  suzuka:[[960,null],[1320,'cobalt','gold'],[1540,null,'gold'],[1750,'red'],[2190,null],
+    [2550,'cobalt',null],[2760,null],[3060,'green'],[3880,null],[4170,'gold'],
+    [4800,null],[5140,'cobalt'],[5320,null],[5625,'red/ice/green',null],[5807,null]],
+  shanghai:[[440,'graphite'],[838,'red'],[1100,'grape'],[1360,'navy'],[1670,'grape'],
+    [1850,'teal'],[2210,null],[2630,'red'],[2850,null],[3180,'green'],[3590,'navy'],
+    [4130,null],[4510,'red'],[4920,'gold'],[5300,'green'],[5451,'graphite']]
+};
+function tint(id,d,side,i,wall){
+  const left=side>0,kerb=i%2?red:white;
+  if(id==='jeddah'){
+    const wide=d>=360&&d<592||d>=2220&&d<2630||d>=4230&&d<4510||d>=5420&&d<5760;
+    const apron=wide&&!left?(d<600?'#434ca7':cornflower):'#44464a';
+    return {wall,kerb:i%2?emerald:white,apron,full:true,
+      ribbon:wide&&!left?emerald:null};
+  }
+  if(id==='melbourne')return {wall,kerb:i%2?yellow:emerald,apron:'#375649'};
+  if(id==='suzuka')return {wall,kerb,apron:grass,
+    turf:d>4800||d<1150?'#bdab78':i%24<12?'#9b9b5b':'#919454'};
+  if(id==='shanghai'){
+    const hairpin=d>=4680&&d<4940;
+    const apron=grass;
+    const runoff=d>=1490&&d<1660?'#775396':hairpin?'#269c9b':'#398857';
+    return {wall,kerb,apron,runoff,outer:d>830&&d<1080&&left?red:undefined,
+      border:hairpin?'#1869ab':null};
+  }
+  // Sakhir. Blue escape strips around the T4 plateau, the downhill
+  // left and the last two rights. Short green verge at Turn 1.
+  return {wall,kerb,apron:d<720&&left?grass:d>1390&&d<1670&&!left?'#cba86e':blue,
+    turf:d<=694&&left?'#8aa445':'#d9b986',runoff:'#2a70c5',border:'#d1ba93'};
+}
+
 export function courseFinish(track){
   if(track.id==='madrid')return madrid(track);
-  return ()=>null;
+  const rows=sectors[track.id];
+  if(!rows)return ()=>null;
+  return (d,side,i)=>{
+    const [,left,right=left]=rows.find(row=>row[0]>d)??rows.at(-1);
+    const covers=(side===1?left:right)?.split('/');
+    const wall=covers?.[Math.floor(i/4)%covers.length];
+    return tint(track.id,d,side,i,wall);
+  };
 }

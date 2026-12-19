@@ -55,7 +55,7 @@ export const rounds=calendar.map((id,i)=>{
 // independent turn and split references. They are NOT grid offsets.
 // Round to one mesh sample when rotating a finished survey, preserving the
 // wheel/kerb profile and WGS84 registration on both sides of the seam.
-export const origins={shanghai:152,monza:288,suzuka:244,miami:116,montreal:-210,portimao:260,
+export const origins={bahrain:132,jeddah:24,shanghai:152,monza:288,suzuka:244,miami:116,montreal:-210,portimao:260,
   hungary:296,madrid:234,baku:128,austin:296,lusail:104,abudhabi:86,
   istanbul:208,mexico:38,vegas:78,spielberg:90,singapore:96};
 function relocate(track,geo){
@@ -285,7 +285,7 @@ class GrandPrix extends Circuit {
     // Numeric entries are already cumulative control-line metres. Relative
     // diagrams are anchored only after determining the actual curvature peak.
     this.sectors=config.sectors.map(gate=>Array.isArray(gate)?
-      this.turns[gate[0]-1].apex+gate[1]:gate);
+      this.turns[gate[0]-1][gate[2]??'apex']+gate[1]:gate);
   }
   profile(d,y=0) { return sectionAt(this,wrap(d,this.length),y); }
   halfWidth(d) { return this.profile(d).edge; }

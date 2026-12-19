@@ -101,6 +101,10 @@ function roadGrade(nodes){
     const r=2*(b-d)+d-a,l=2*(d-a)+b-d;
     return (r+l)/(r/left+l/right);
   });
+  // Keep the grade across the survey seam on a sloping start straight.
+  const n=nodes.length-1,first=(nodes[1][1]-nodes[0][1])/(nodes[1][0]-nodes[0][0]);
+  const last=(nodes[n][1]-nodes[n-1][1])/(nodes[n][0]-nodes[n-1][0]);
+  if(first*last>0)slope[n]=slope[0]=2*first*last/(first+last);
   return d=>{
     const j=nodes.findIndex(([s],i)=>i>0&&s>=d);
     if(j===-1)return [0,0];
@@ -133,7 +137,7 @@ export function prepareSections(config,line,step,station=d=>d) {
       madrid:[2135,2340,2600,2840,.24],
       jeddah:[2160,2330,2440,2645,-Math.tan(Math.PI/15)],
       abudhabi:[3370,3510,3640,3790,-.05],
-      bahrain:[2390,2460,2510,2550,.026]
+      bahrain:[2390,2460,2590,2640,.026]
     }[config.id];
     if(bank){
       const [a,b,c,e]=bank.slice(0,4).map(d=>station(config.surveyProfile?d*config.length/config.scaleFrom:d));

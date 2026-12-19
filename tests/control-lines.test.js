@@ -29,6 +29,16 @@ for(const {id} of rounds)test('控制线 · '+id+' 发车、首弯、分段和�
   if(gates[id])assert.deepEqual([a,b],gates[id]);
   assert.deepEqual(g.lapData.gates,[a,b,t.length]);
   assert.deepEqual([a-.01,a,b-.01,b].map(d=>t.sector(d)),[1,2,2,3]);
+  if(id==='bahrain'||id==='jeddah'){
+    // Timing gates from the 2025 event maps, compared with the passage
+    // of the pole car. Allow for the different line through the turns.
+    const [p,q]=id==='bahrain'?[1794,4003]:[2113,4176];
+    assert.ok(Math.abs(a-p)<36&&Math.abs(b-q)<39,JSON.stringify({a,b,p,q}));
+    const bend=t.turns[id==='bahrain'?9:21];
+    assert.ok(bend.side===1&&Math.abs(bend.apex-(id==='bahrain'?2702:4269))<32);
+    if(id==='bahrain')assert.ok(t.at(bend.apex-52).slope<-.02&&t.turns.at(-1).side===-1);
+    else assert.deepEqual(t.turns.slice(21,24).map(u=>u.side),[1,-1,-1]);
+  }
   if(id==='monaco'){
     assert.ok(pole.offset<0);assert.deepEqual(t.turns.slice(-2).map(x=>x.name),['La Rascasse','Antony Noghès']);
   }
@@ -90,6 +100,8 @@ test('巴库 · 沿两条相向直道向中间发射横向射线，铺装、护�
   }
   console.log('MUGHAM minimum centre and rail gaps (m)',closest,minimum);
   const su=venue('suzuka');
+  assert.ok(su.at(60).slope<-.018&&su.at(su.turns[1].apex).z<-18);
+  assert.ok(su.at(su.turns[12].apex).z>19);
   assert.ok(Math.abs(su.at(su.bridge[1]).z-su.at(su.bridge[0]).z)>8);
 });
 
