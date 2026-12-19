@@ -169,7 +169,29 @@ try{
     await page.keyboard.up('w');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#menu');await silent();
-    await click('#backHome');await page.waitForSelector('#home');
+    // A keyboard stint on touch hardware ends with one physical tap.
+    // Capture the hit target on both sides of the input-mode switch.
+    const hit=[];
+    page.on('console',msg=>{if(msg.text().startsWith('PAUSE_INPUT '))hit.push(JSON.parse(msg.text().slice(12)));});
+    await page.evaluate(()=>{
+      for(const name of ['pointerdown','pointerup','click'])
+        document.addEventListener(name,e=>{
+          const b=document.getElementById('backHome');
+          console.log('PAUSE_INPUT '+JSON.stringify([name,e.target.id,
+            document.elementFromPoint(e.clientX,e.clientY)?.closest('button')?.id,b.getBoundingClientRect().y]));
+        },{capture:true,once:true});
+    });
+    try{
+      await click('#backHome');
+      await page.waitForSelector('#home:not([inert])');
+    }catch(error){
+      console.log('Pause return failed',page.url(),hit,errors);
+      throw error;
+    }
+    console.log('Pause return',mobile?'touch':'desktop',page.url(),hit);
+    assert.deepEqual(hit.map(row=>row.slice(0,2)),['pointerdown','pointerup','click'].map(k=>[k,'backHome']));
+    assert.equal(hit[1][2],'backHome');
+    assert.ok(Math.abs(hit[0][3]-hit[1][3])<1);
     assert.equal((await state()).contexts,0);
     await click('#music');
     assert.equal((await profile()).music,'off');

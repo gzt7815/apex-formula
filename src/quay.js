@@ -85,6 +85,16 @@ export function harbourPlan(track,measure){
     second:measure(2129),last:measure(2145),local,world,c,s,scale,left,right,rails};
 }
 
+// There is one narrow shoulder from the portal to the intersection.
+// Match both parallel rails to the surveyed joins, and stop the paint
+// just inside the slightly angled right-hand face of the plaza.
+export function quayMargin(track,d){
+  const gap=d-track.quay.start;
+  if(gap<=-36)return 1.6;
+  return 1.6+ease((gap+36)/36)*(7.35-track.halfWidth(d)-1.6)
+    -.23*clamp(gap/24);
+}
+
 export function quayKerb(plan,d,side){
   const left=Math.abs(d-plan.first)<10.3||Math.abs(d-plan.last)<8.7;
   const right=d>plan.inside-9&&d<plan.second+7.4;

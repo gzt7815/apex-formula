@@ -69,6 +69,28 @@ test('Monaco tunnel to Tabac at full throttle with the driving instructor',()=>{
   assert.ok(game.distance>=c.start);
 });
 
+test('摩纳哥隧道出口右侧刹车带贴墙，路口前收尾，左边和隧道内不铺设',()=>{
+  const t=venue('monaco'),q=t.quay,turn=t.turns[9];
+  for(let d=t.tunnel[1]+2;d<q.start;d+=.5){
+    for(const side of [-1,1]){
+      const gap=protection(t,d,side).width-t.halfWidth(d);
+      assert.ok(gap>1.45&&gap<2.46,'approach width at '+d+' is '+gap);
+    }
+  }
+  const at50=t.brakeBoard(turn,50).d;
+  assert.ok(t.kerbSpec(at50,-1)?.braking);
+  assert.ok(!t.kerbSpec(t.tunnel[1]-15,-1));
+  assert.ok(!t.kerbSpec(q.entry,-1));
+  for(let d=q.entry-100;d<q.entry-7;d++){
+    const edge=t.halfWidth(d),kerb=t.kerbSpec(d,-1);
+    assert.ok(kerb?.braking&&kerb.width>1.3);
+    assert.ok(!t.kerbSpec(d,1));
+    assert.equal(t.material(d,-edge-.73),'kerb');
+    assert.ok(t.kerbHeight(d,-edge-.73)>.009);
+    if(d<q.start)assert.ok(Math.abs(edge+kerb.width-protection(t,d,-1).width)<.18);
+  }
+});
+
 test('Piscine entry, exit and the short kink before La Rascasse retain separate turns',()=>{
   const t=venue('monaco'),game=new RaceSession('beginner',t,garage[0],{solo:true});
   game.setLesson('follow');

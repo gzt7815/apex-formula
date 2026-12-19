@@ -1,5 +1,6 @@
 import { clamp } from './spec.js';
 import {openPit} from './pit-lane.js';
+import {quayMargin} from './quay.js';
 import {marginAt} from './track-margins.js';
 import {footprint} from './race-contact.js';
 
@@ -81,6 +82,8 @@ export function protection(track,d,side) {
   }
   if(track.quay){
     const {start,end}=track.quay;
+    if(d>=track.tunnel[1]&&d<start)
+      return {type:'rail',width:track.halfWidth(d)+quayMargin(track,d)};
     const gap=Math.max(0,start-d,d-end-(side>0?78:25));
     const f=clamp(gap/65,0,1);
     if(gap<65){

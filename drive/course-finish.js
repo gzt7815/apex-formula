@@ -277,6 +277,8 @@ function tint(id,d,side,i,wall){
 
 export function courseFinish(track){
   if(track.id==='madrid')return madrid(track);
+  if(track.quay)return (d,side)=>d>track.tunnel[1]&&d<track.quay.start?
+    {wall:side<0&&d>track.quay.entry-52?'green':'claret'}:null;
   const rows=sectors[track.id];
   if(!rows)return ()=>null;
   return (d,side,i)=>{

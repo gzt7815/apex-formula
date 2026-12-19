@@ -390,14 +390,28 @@ export function buildScenery(scene,track,route,renderer) {
     g.fillStyle=dark??white;g.fillRect(5,5,w-10,h-10);
     title(g,String(n),w/2,h/2,w*.81,h*.66,dark?white:ink,false);
   }))]);
-  const brackets=new Batch();
+  const brackets=new Batch(),brakeBoards=numbers.map(([,material])=>material);
   for(const [n,material] of numbers) {
     const batch=new Batch();
     for(const b of track.turns) {
       const q=track.brakeBoard(b,n);
       if(!q) continue;
       const rail=protection(track,q.d,-b.side).width;
-      const mounted=rail<(q.edge??HALF)+3.7||track.id==='monaco'&&b.id===10;
+      if(track.quay&&b.id===10&&q.d>track.tunnel[1]){
+        const digits=String(n),face=mat(texture(128,132*digits.length,(g,w,h)=>{
+          g.fillStyle=ink;g.fillRect(0,0,w,h);
+          g.fillStyle=white;g.fillRect(3,3,w-6,h-6);
+          for(let i=0;i<digits.length;i++)title(g,digits[i],w/2,66+132*i,78,103,ink,false);
+        }));
+        const panel=new Batch(),y=-rail+.13,z=1.15,top=z+.83*digits.length;
+        panel.quad(loc(q,y+.4,z),loc(q,y-.4,z),loc(q,y-.4,top),loc(q,y+.4,top),white);
+        panel.mesh(scene,face);brakeBoards.push(face);
+        brackets.quad(loc(q,y-.4,z,.06),loc(q,y+.4,z,.06),loc(q,y+.4,top,.06),loc(q,y-.4,top,.06),'#39404a');
+        brackets.quad(loc(q,-rail-.09,.48,.03),loc(q,-rail,.48,.03),
+          loc(q,-rail,top,.03),loc(q,-rail-.09,top,.03),'#556165');
+        continue;
+      }
+      const mounted=rail<(q.edge??HALF)+3.7;
       const y=-b.side*(mounted?rail+.27:(q.edge??HALF)+2.6),z=mounted?1.33:.04;
       batch.quad(loc(q,y+1.05,z),loc(q,y-1.05,z),loc(q,y-1.05,z+1.18),loc(q,y+1.05,z+1.18),white);
       if(mounted){
@@ -526,7 +540,8 @@ export function buildScenery(scene,track,route,renderer) {
               paintwork.quad(loc(q,side*(edge+width+.28),.015),loc(q,side*(edge+width+.54),.015),
                 loc(q,side*(edge+width+.54),.015,.31),loc(q,side*(edge+width+.28),.015,.31),white);
             }
-          }else if(!harbour)band(paintwork,width,width+.77,.009,backing);
+          }else if(kerb.braking)band(paintwork,width,width+.08,.009,col);
+          else if(!harbour)band(paintwork,width,width+.77,.009,backing);
           else if(side<0)band(paintwork,width,width+.14,.01,'#f0ece0');
           if(!track.pavedToWall(midpoint)){
             const end=width+(gravel||.77);
@@ -702,5 +717,5 @@ export function buildScenery(scene,track,route,renderer) {
   const sunlight=light.finish();
   renderer.initTexture(light.options.lightMap);
   return {sky,fence,updateWalls:deflect(chunks,track),sunlight,
-    brakeBoards:numbers.map(([,material])=>material)};
+    brakeBoards};
 }

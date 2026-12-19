@@ -9,8 +9,11 @@ The separate [width table](src/widths.js) is derived from the [Technical Univers
 Monte Carlo's open arcade and graded tunnel lighting are informed by the
 [2026 Monaco media kit](https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf#page=21)
 and [Formula 1's description of the harbour section](https://www.formula1.com/en/latest/article/90-years-on-why-monaco-still-retains-the-magic.OUHMG1RZHuF7lWv3m3Gpy).
-The Nouvelle Chicane uses the original survey vertices with a shorter filter
-at both apexes and the return to the quay. The T10–11 sequence and the
+The Nouvelle Chicane uses a local tangent alignment fitted to the harbour
+survey and joined to the road towards Tabac. The [2026 Monaco race onboard](https://www.bilibili.com/video/BV15eEg6vEcB/?t=49)
+at 00:49–00:57 shows the right-hand braking strip, upright distance
+boards, open escape road and chevrons on exit. Rail setbacks, kerb
+height, endpoints and neutral panels are visual estimates. The T10–11 sequence and the
 first and second intermediate timing references follow the [FIA diagram](https://www.fia.com/system/files/decision-document/2025_monaco_grand_prix_-_race_directors_event_notes_-_circuit_map_pit_lane_map_ers_battery_containment_area_red_zones.pdf#page=2).
 Positions relative to a turn use the modelled apex, not a surveyed timing loop.
 In the last sector the [F1 circuit guide](https://www.formula1.com/en/latest/article/explained-how-every-monaco-corner-got-its-name.5ClYqWmfpeUpsRJA6mDNaX)

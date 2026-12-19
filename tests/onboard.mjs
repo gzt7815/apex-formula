@@ -53,6 +53,8 @@ async function onboard(id){
       track.turns[11].start-64+i*(track.turns[11].end-track.turns[11].start+90)/9),
       track.turns[15].apex-18,track.turns[19].apex-14]:[];
   const views=special.map((d,j)=>({d,name:(id==='monaco'?'harbour-':'bank-')+(j+1)}));
+  if(id==='monaco')for(const distance of [137,78,43])
+    views.push({d:track.quay.entry-distance,name:'brake-'+distance});
   for(const [n,[a,b]] of (track.crossings??[]).entries()){
     for(const [j,d] of [a-39,(a+b)*.5,b+24].entries())views.push({d,name:'M11-'+n+'-'+j});
   }

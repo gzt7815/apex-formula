@@ -67,7 +67,8 @@ export function drawQuay({scene,track,light,Batch,solid,road,marking,fence,walls
     const open=side>0,tip=open&&x>60.1&&x<69.4;
     const h=end?1.19:open?.97:1.03;
     const depth=end?.79:.23;
-    const tint=end?'#c92321':tip?'#b42e38':open&&x>69?'#4d2938':'#9d2933';
+    const tint=end?'#c92321':tip?'#54202c':open?
+      (x<69?'#662039':x<82||x>108?'#07553e':'#232428'):'#09533d';
     rail.quad(at(a,-.13),at(d,-.13),at(d,h),at(a,h),tip?'#c33135':'#b7bfc6',1,.998,0,.877);
     b.quad(at(a,h),at(d,h),at(d,h,depth),at(a,h,depth),steel);
     front(-.22,h,'#646465',depth);

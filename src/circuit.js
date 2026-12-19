@@ -1,4 +1,4 @@
-import {quayKerb} from './quay.js';
+import {quayKerb,quayMargin} from './quay.js';
 import { unit } from './spec.js';
 import { openPit } from './pit-lane.js';
 
@@ -49,6 +49,10 @@ export class Circuit {
     // Keep its edge lines flush. There is no room here for an apron.
     if(this.anderson&&d>=this.anderson[0]-28&&d<=this.anderson[1]+36)return null;
     if(this.castle&&d>=this.castle[0]&&d<this.castle[1])return null;
+    // Low braking kerb against the right rail, ending before the
+    // public road continues straight past the first left.
+    if(this.quay&&side!==1&&d>=this.quay.entry-102&&d<this.quay.entry-5)
+      return {braking:true,width:quayMargin(this,d)-.06,rise:.016,rib:.1};
     if(this.quay&&d>=this.quay.start&&d<=this.quay.end)
       return quayKerb(this.quay,d,side);
     // Inner apex kerbs end earlier. Outside exit kerbs cover the path

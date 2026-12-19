@@ -23,7 +23,9 @@ export function devices() {
     document.body.dataset.controller=pad?'pad':'keys';
     state.change();
   }
+  let menuPointer=null;
   addEventListener('keydown',e=>{
+    menuPointer=null;
     if(e.isComposing||e.target.type==='text')return;
     if(e.target.type==='range'&&e.code.startsWith('Arrow'))return;
     // An instrument shortcut must not interrupt held triggers or disable
@@ -33,11 +35,28 @@ export function devices() {
     if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyG','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))keyboardDrive=true;
     select(false);
   },true);
-  addEventListener('pointerdown',e=>{
-    if(pad&&e.pointerType==='mouse'&&e.target.closest('#race-pits,.tools'))return;
-    lastTouch=e.pointerType==='touch';
+  function fromPointer(kind){
+    lastTouch=kind==='touch';
     if(lastTouch||compact.matches)keyboardDrive=false;
     select(false);
+  }
+  addEventListener('pointerdown',e=>{
+    menuPointer=null;
+    if(pad&&e.pointerType==='mouse'&&e.target.closest('#race-pits,.tools'))return;
+    // The pause sheet grows by several rows when switching to tilt.
+    // Keep the button under the finger until the browser has resolved
+    // the actual click target. Pedals still react on the first down.
+    if(e.target.closest('#menu')){
+      menuPointer=e.pointerType;
+      return;
+    }
+    fromPointer(e.pointerType);
+  },true);
+  addEventListener('pointercancel',()=>{menuPointer=null;},true);
+  addEventListener('click',e=>{
+    const kind=menuPointer;
+    menuPointer=null;
+    if(kind&&e.detail&&e.target.closest('#menu'))fromPointer(kind);
   },true);
   compact.addEventListener('change',()=>{keyboardDrive=false;select(pad);});
   select(false);
