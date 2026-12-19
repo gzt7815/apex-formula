@@ -1,102 +1,14 @@
 import {Color} from 'three';
 import {relief,sceneryHeight} from '../src/relief.js';
-import {texture} from '../model/parts/studio.js';
 import {unit} from '../src/spec.js';
 import {roadCeiling} from '../src/terrain.js';
 import { along,within } from '../src/surroundings.js';
-
-// Seated figures share an alpha-tested sheet. Render them on the actual
-// terraces to keep parallax and aisles visible from the driver's seat.
-export function spectators(id,random) {
-  const local={shanghai:'#df343a',monza:'#e42b32',spielberg:'#eb7027',spa:'#f49a2a',
-    interlagos:'#fed144',silverstone:'#466991'}[id]??'#ff7c36';
-  const palettes=[local,'#243453','#5594c3','#e7e6de',local,'#171f2c','#f4be29','#79949e'];
-  return texture(2048,256,g=>{
-    const oval=(x,y,a,b,color)=>{
-      g.beginPath();g.ellipse(x,y,a,b,0,0,Math.PI*2);g.fillStyle=color;g.fill();
-    };
-    const line=(x,y,u,v,r,color)=>{
-      g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=color;
-      g.lineWidth=r;g.lineCap='round';g.stroke();
-    };
-    for(let i=0;i<16;i++){
-      g.save();g.translate(i*128,0);
-      const shirt=palettes[i%8],skin=['#825038','#d2986c','#eeac89','#e2ac87'][i%4];
-      const x=60+random()*8;
-      for(const side of [-1,1]){
-        line(x+side*15,187,x+side*24,249,32,'#283044');
-        const raised=i%5===0 || (i===7 && side<0);
-        const y=raised?69:174;
-        line(x+side*31,127,x+side*51,y,14,skin);
-        line(x+side*51,y,x+side*45,raised?32:198,14,skin);
-        line(x+side*27,110,x+side*39,raised?85:140,24,shirt);
-      }
-      const fade=g.createLinearGradient(0,91,0,210);
-      fade.addColorStop(0,shirt);fade.addColorStop(.65,shirt);fade.addColorStop(1,'#1a2432');
-      line(x,125,x,182,69,fade);
-      line(x,86,x,99,19,skin);
-      oval(x,71,22,27,skin);oval(x,56,23,17,i%3?shirt:'#382b25');
-      if(i%3)line(x-21,59,x+24,60,8,shirt);
-      if(i%2)line(x-20,69,x+20,69,8,'#1c2835');
-      line(x-18,126,x+13,126,5,i%8===3?'#4d6a8b':'#dddcd5');
-      g.restore();
-    }
-  });
-}
 
 export function seated(batch,point,rng) {
   const i=Math.floor(rng()*16);
   const h=1.13+rng()*.25;
   batch.quad(point(-.31,0),point(.31,0),point(.31,h),point(-.31,h),
     rng()>.45?'#fffdf4':'#d9dbe3',(i+1)/16,1,i/16,0);
-}
-
-// Hand-built foliage, four different silhouettes per biome. Multiple crossed
-// planes keep the canopy in place when passing the trees or looking back.
-export function foliage(id,random) {
-  const forest=['spielberg','spa'].includes(id);
-  return texture(2048,512,g=>{
-    const dot=(x,y,r,color)=>{
-      g.beginPath();g.ellipse(x,y,r*1.08,r*.82,0,0,Math.PI*2);
-      g.fillStyle=color;g.fill();
-    };
-    function limb(x,y,ex,ey,w) {
-      g.beginPath();g.moveTo(x,y);g.lineTo(ex,ey);g.lineWidth=w;
-      g.strokeStyle='#483d2d';g.stroke();
-    }
-    for(let t=0;t<4;t++) {
-      const x=t*512+256,alpine=forest && t!==2;
-      limb(x,512,x,205,alpine?10:16);
-      const clusters=[];
-      if(alpine){
-        for(let r=0;r<35;r++) for(const side of [-1,1]){
-          const y=446-r*11.6+random()*9;
-          const w=(.16+random()*.11)*y;
-          limb(x,y-33,x+side*w,y,3);
-          for(let j=0;j<=7;j++)clusters.push([x+side*w*j/7,y-30+33*j/7,7+.027*y,side*.05+random()*.22]);
-        }
-      } else {
-        for(let j=0;j<23;j++) {
-          const a=j*2.4,r=161*Math.sqrt(random());
-          const u=x+r*Math.cos(a),v=224+.9*r*Math.sin(a);
-          limb(x,340,u,v,3+random()*4);
-          for(let m=0;m<6;m++) clusters.push([u+random()*38-19,v+random()*35-18,23+random()*26,random()*.27]);
-        }
-      }
-      clusters.sort((a,b)=>b[1]-a[1]);
-      for(const [u,v,r,tint] of clusters) {
-        const hue=(alpine?132:87)+t*6;
-        const l=(alpine?15:20)+tint*21+(260-v)*.036;
-        dot(u,v,r,'hsl('+hue+',34%,'+l+'%)');
-        for(let j=0;j<55;j++){
-          const a=2*Math.PI*random(),len=Math.sqrt(random())*r;
-          const dx=len*Math.cos(a),dy=len*Math.sin(a);
-          dot(u+dx,v+dy,r*(.035+.22*random()),'hsl('+(hue+random()*15-9)+',35%,'+
-            (l+random()*9-(dx*.4+dy)*8/r)+'%)');
-        }
-      }
-    }
-  });
 }
 
 // Cut a shallow shelf under each closed water polygon. Hold one common

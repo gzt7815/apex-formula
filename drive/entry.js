@@ -1,3 +1,4 @@
+import {beginMaps} from './atlas-loader.js';
 import {devices} from './input.js';
 import {prepareSurvey} from './survey-store.js';
 import {lobby,mapPath} from './home.js';
@@ -11,12 +12,16 @@ const driver=()=>driving??=import('./main.js');
 function warmGrid(track){
   if(navigator.connection?.saveData)return;
   driver().catch(()=>{driving=null;});
-  if(track)prepareSurvey(track).catch(()=>{});
+  if(track){
+    prepareSurvey(track).catch(()=>{});
+    beginMaps(track);
+  }
 }
 async function drive(input,config){
   document.title='APEX Formula · '+config.track.name;
   // Resume audio in the original user gesture even on a slow first import.
   if(!config.check&&config.profile.sound&&!muted&&navigator.userActivation?.isActive)unlockContext();
+  beginMaps(config.track);
   const [game]=await Promise.all([
     driver(),prepareSurvey(config.track),
     config.check?null:loadGrid(config,mapPath(config.track))

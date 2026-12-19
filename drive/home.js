@@ -1,3 +1,4 @@
+import {cancelMaps} from './atlas-loader.js';
 import {prepareSurvey} from './survey-store.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {hostCountry} from '../src/calendar.js';
@@ -438,7 +439,11 @@ export function lobby(input,start,warmGrid) {
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
-    if(['drive','race','school','rank'].includes(id))warmGrid(id==='school'?null:track);
+    if(['drive','race','rank'].includes(id))warmGrid(track);
+    else{
+      cancelMaps();
+      if(id==='school')warmGrid(null);
+    }
     document.title='APEX Formula · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
     const section=['tracks','garage','tuning'].includes(id)?parent:id;

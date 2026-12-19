@@ -49,11 +49,20 @@ const selectSurvey={
 };
 await mkdir('dist/art',{recursive:true});
 const plates=await catalogue();
+const {metafile:{outputs:workerFiles}}=await build({
+  entryPoints:{atlas:'drive/atlas-worker.js'},plugins:[selectSurvey],define:{APEX_SURVEYS:'{}'},
+  outdir:'dist/code',entryNames:'[name]-[hash]',metafile:true,bundle:true,minify:true,
+  format:'iife',legalComments:'none',target:'es2022'
+});
+const atlasWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/atlas-worker.js')
+  .replace(/^dist\//,'./');
+console.log('Surface worker',atlasWorker);
 // Fingerprint each module by content. Garage, track preview and cockpit
 // share one copy of their dependencies, including the car and Three.js.
 const {metafile:{outputs}}=await build({
   entryPoints:{garage:'drive/entry.js',exhibit:'model/viewer.js'},
-  plugins:[selectSurvey],define:{APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates)},
+  plugins:[selectSurvey],define:{APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
+    APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates)},
   outdir:'dist/code',entryNames:'[name]-[hash]',chunkNames:'[name]-[hash]',
   metafile:true,splitting:true,bundle:true,minify:true,format:'esm',
   legalComments:'none',target:'es2022'

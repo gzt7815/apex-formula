@@ -58,6 +58,7 @@ async function sample(page,mode,dwell=0){
     return {...s,first:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0),
       html,total:Math.round((n.transferSize+initial.reduce((v,r)=>v+r.transferSize,0))/1024),
       decoded:Math.round(n.decodedBodySize/1024),responseEnd:Math.round(n.responseEnd),
+      atlases:document.querySelector('#road canvas').dataset.atlases,
       readyToDrive:s.hud-s.launch,assets};
   });
   console.log('STARTUP',mode,JSON.stringify(data));
@@ -66,6 +67,7 @@ async function sample(page,mode,dwell=0){
   assert.ok(data.garage<=data.practice&&data.launch>=data.practice&&data.readyToDrive>0);
   for(const stamp of ['program','texture','draw','fence'])assert.ok(data[stamp]>data.launch,stamp);
   assert.ok(data.assets.some(([path])=>path.startsWith('monza-')&&path.endsWith('.json')));
+  if(mode==='10M-read-3s')assert.deepEqual(data.atlases.split(' ').sort(),['asphalt','crowd','grass','leaves','sky']);
   assert.ok(data.decoded<=450,'Keep the menu HTML light');
   if(mode.endsWith('cold'))assert.ok(data.total<980,'No 3D or racing engine downloads before entry');
   report.push('| '+[mode,data.first,data.garage,data.readyToDrive,data.hud,data.html,data.total].join(' | ')+' |');

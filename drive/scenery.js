@@ -6,7 +6,9 @@ import {roadLight} from './road-light.js';
 import { apex, texture, title } from '../model/parts/studio.js';
 import { HALF } from '../src/circuit.js';
 import { protection,dividerGap,railDepth } from '../src/barriers.js';
-import { foliage, ground, spectators } from './landscape.js';
+import { ground } from './landscape.js';
+import {painters,randomSource} from './atlas-paint.js';
+import {collectMaps} from './atlas-loader.js';
 import { panorama } from './horizon.js';
 import { surroundings } from '../src/surroundings.js';
 import { drawSurroundings } from './venue-world.js';
@@ -23,9 +25,6 @@ import { floodlights } from './floodlights.js';
 
 const tau=Math.PI*2;
 const ink='#15202d',orange='#ff641b',white='#f4f5ef';
-function randomSource(seed) {
-  return ()=>((seed=seed*16807%2147483647)/2147483647);
-}
 const paint=color=>new T.Color(color).toArray();
 const mat=(map,options={})=>new T.MeshBasicMaterial({map,vertexColors:true,
   side:T.DoubleSide,toneMapped:false,...options});
@@ -65,55 +64,6 @@ class Batch {
     scene.add(new T.Mesh(g,material));
     return g.getAttribute('position');
   }
-}
-
-function asphalt(rng) {
-  return tile(1024,1024,(g,w,h)=>{
-    const im=g.createImageData(w,h);
-    // Small aggregate over irregular paving lanes. The racing groove is
-    // laid out separately so its rubber follows each corner of this track.
-    for(let x=0;x<w;x++) {
-      const f=x/w;
-      let shade=79+2.6*(rng()-.5)+1.3*Math.cos(f*tau*6)+Math.sin(f*tau*14);
-      shade-=6*Math.pow(Math.abs(2*f-1),8);
-      for(const line of [.222,.538,.831])shade-=6*Math.exp(-(((line-f)*117)**2));
-      for(let y=0;y<h;y++) {
-        const i=(y*w+x)*4,grain=rng()-.5;
-        const v=shade+26*grain+13*(rng()-.5)+grain*grain*10;
-        im.data[i]=v;im.data[i+1]=v+.3;im.data[i+2]=v+3.2;im.data[i+3]=255;
-      }
-    }
-    g.putImageData(im,0,0);
-    for(let i=0;i<5200;i++){
-      g.fillStyle=i%4?'#1d171809':'#cedffe09';
-      g.fillRect(rng()*w,rng()*h,.5+rng()*3,8+rng()*152);
-    }
-    for(let i=0;i<26000;i++){
-      g.fillStyle=i%2?'#070b192c':'#dfd6c420';
-      g.fillRect(rng()*w,rng()*h,.6+rng()*2,.7+rng()*1.3);
-    }
-    for(let i=0;i<11;i++){
-      const x=w*rng(),y=h*rng(),l=24+rng()*175,bend=(rng()-.5)*7;
-      g.strokeStyle='#1514181c';g.lineWidth=rng()*2+1;
-      g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+bend,y+.54*l,x+bend,y+l);g.stroke();
-    }
-  });
-}
-
-function verge(rng) {
-  return tile(512,512,(g,w,h)=>{
-    g.fillStyle='#c4c7bf';g.fillRect(0,0,w,h);
-    for(let j=0;j<410;j++){
-      const x=w*rng(),y=h*rng(),r=4+rng()*42;
-      const haze=g.createRadialGradient(x,y,0,x,y,r);
-      haze.addColorStop(0,j%3?'#4454422a':'#f9d48533');haze.addColorStop(1,'#85856e00');
-      g.fillStyle=haze;g.fillRect(x-r,y-r,r*2,r*2);
-    }
-    for(let i=0;i<90000;i++){
-      g.fillStyle=['#e7f4ce59','#25291d4d','#3152314f','#ffea9a4a'][i%4];
-      g.fillRect(rng()*w,rng()*h,.5+1.7*rng(),1+4*rng());
-    }
-  });
 }
 
 // Cast concrete panel seams, recessed lifting sockets, repairs and tyre
@@ -332,9 +282,21 @@ export function buildScenery(scene,track,route,renderer) {
     [885,923,1203,2418,2447,2812,3488,3765,4033,4055,4756,5319,5531,5856,5883]
       .map(s=>track.fromSurvey(s+78)):[];
   const lamps=lightPoles(track),light=roadLight(track,route,lamps);
-  const rng=randomSource(9231);
+  const ready=collectMaps(track);
+  renderer.domElement.dataset.atlases=Object.keys(ready).join(' ');
+  let rng=randomSource(9231);
+  function atlas(name,repeat=false){
+    const item=ready[name];
+    if(item?.seed!=null)rng=randomSource(item.seed);
+    const image=item?.image??painters[name](track,rng);
+    const map=new T.CanvasTexture(image);
+    map.anisotropy=8;
+    map.colorSpace=T.SRGBColorSpace;
+    if(repeat)map.wrapS=map.wrapT=T.RepeatWrapping;
+    return map;
+  }
   scene.background=new T.Color(night?'#111d34':dusk?'#b98e9b':'#93c2eb');
-  const sky=panorama(scene,randomSource(431+track.id.length),track);
+  const sky=panorama(scene,atlas('sky'));
   // Overlap the largest immutable atlas uploads with later CPU work.
   // The light ribbon must wait until the final bridge and tree are cast.
   renderer.initTexture(sky.material.map);
@@ -343,8 +305,8 @@ export function buildScenery(scene,track,route,renderer) {
   const pitSide=activeLane(track).side;
   const apron=track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
   const solid=mat(null),marking=mat(null,light.options);
-  const road=mat(asphalt(rng),{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
-  const turfMap=verge(rng),grass=mat(turfMap,light.options);
+  const road=mat(atlas('asphalt',true),{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const turfMap=atlas('grass',true),grass=mat(turfMap,light.options);
   const stone=track.id==='monaco'?mat(harbourStone()):null;
   for(const map of [walls.map,road.map,turfMap])renderer.initTexture(map);
   renderer.getContext().flush();
@@ -361,8 +323,8 @@ export function buildScenery(scene,track,route,renderer) {
   };
   const distanceTurf=mat(turfMap);
   const elevation=ground(scene,track,Batch,distanceTurf,plan);
-  const leaves=mat(foliage(track.id,randomSource(909)),{alphaTest:.48,alphaToCoverage:true});
-  const crowd=mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true});
+  const leaves=mat(atlas('leaves'),{alphaTest:.48,alphaToCoverage:true});
+  const crowd=mat(atlas('crowd'),{alphaTest:.46,alphaToCoverage:true});
   renderer.initTexture(leaves.map);renderer.initTexture(crowd.map);
   drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,randomSource(5601),crowd,randomSource(6517));
   const floor=landscapeFloor(track);

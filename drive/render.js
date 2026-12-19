@@ -6,6 +6,7 @@ import { buildScenery } from './scenery.js';
 import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
+import { cancelMaps } from './atlas-loader.js';
 import { createPlanView } from './plan-view.js';
 import { chaseFraming, displayPose, renderScale } from '../src/chase.js';
 import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
@@ -19,7 +20,10 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
   const attributes={antialias:true,stencil:motion!=='off',powerPreference:'high-performance'};
   let context;
   try {context=canvas.getContext('webgl2',{...attributes,alpha:true});} catch {}
-  if(!context || context.isContextLost()) return createPlanView(container,track);
+  if(!context || context.isContextLost()){
+    cancelMaps();
+    return createPlanView(container,track);
+  }
   const renderer=new T.WebGLRenderer({canvas,context,...attributes});
   container.dataset.renderer='3d';
   container.dataset.chase=chase;
