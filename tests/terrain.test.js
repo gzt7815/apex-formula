@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { venue, venues } from '../src/venues.js';
 import { protection } from '../src/barriers.js';
-import { landscapeFloor, shoulderLimit } from '../src/terrain.js';
+import { landscapeFloor, shoulderLimit, roadCeiling } from '../src/terrain.js';
 import { relief,fromWGS84,toWGS84,skylineSlope,sceneryHeight,skyBearing } from '../src/relief.js';
 
 test('24 站 WGS84 地形与路线共用坐标，天际线闭合，近处地形在路面下方',()=>{
@@ -75,4 +75,38 @@ test('路肩斜坡不会越过邻近赛段的横向净空，也不会倒折过�
   }
   assert.ok(shortened>100);
   console.log('Official capped terrain shoulder stations:',shortened);
+});
+
+test('24 站低侧路肩不被地形抬高，马德里回头弯全程保留内侧路肩材质',()=>{
+  let length=0,oldCovered=0,maxBank=0;
+  for(const {id} of venues){
+    const track=venue(id);
+    for(let d=0;d<track.length;d+=2){
+      const q=track.at(d),top=roadCeiling(q);
+      for(const side of [-1,1]){
+        const edge=q.edge+2;
+        assert.ok(track.at(d,side*edge).z>=top+1.149,id+' lower edge '+d);
+      }
+    }
+    if(id!=='madrid')continue;
+    for(const turn of [5,6,12,16,20].map(i=>track.turns[i-1])){
+      for(let d=turn.start+1;d<turn.end;d++){
+        const kerb=track.kerbSpec(d,turn.side),q=track.at(d);
+        assert.ok(kerb,'Madrid '+turn.label+' at '+d);
+        for(const part of [.04,.33,.67,.96]){
+          const y=turn.side*(q.edge+part*kerb.width);
+          assert.equal(track.material(d,y),'kerb');
+          assert.ok(track.kerbHeight(d,y)>0);
+          assert.ok(track.at(d,y).z-roadCeiling(q)>1.14);
+        }
+        if(turn===track.turns[11]){
+          length++;
+          maxBank=Math.max(maxBank,q.cross);
+          oldCovered+=Number(q.z-1.15>track.at(d,-q.edge-.6).z);
+        }
+      }
+    }
+  }
+  console.log('MADRID low edge',JSON.stringify({length,oldCovered,maxBank}));
+  assert.ok(length>200&&oldCovered>120&&maxBank>.239);
 });

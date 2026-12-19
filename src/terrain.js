@@ -11,6 +11,11 @@ export function landscapeFloor(track) {
   return Math.floor(Math.min(lowest,relief(track)?.low??lowest)-(track.id==='abudhabi'?11:6));
 }
 
+// The terrain grid is coarser than the track and spans both verges.
+// Crossfall extends two metres past the painted edge (see sectionAt).
+// At Madrid T12 that edge can be over two metres below the centre.
+export const roadCeiling=p=>p.z-1.15-Math.abs(p.cross)*(p.edge+2);
+
 // Do not let a sloping roadside skirt extend farther than the surveyed
 // clearance to another part of the course, especially in a deep valley.
 export function shoulderLimit(track,d,side,inner) {

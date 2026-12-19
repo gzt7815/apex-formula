@@ -2,6 +2,8 @@ import * as T from 'three';
 import {cast,lightRibbon,sun,raceLight} from '../src/lighting.js';
 import {starterPosition,activeLane} from '../src/pit-lane.js';
 import {clamp,unit} from '../src/spec.js';
+import {straightFor} from '../src/start-straight.js';
+import {protection} from '../src/barriers.js';
 import {siteFrame} from '../src/venue-sites.js';
 
 // Build one shared light map when the track is loaded. No shadow camera,
@@ -75,11 +77,13 @@ export function roadLight(track,line,lamps=[]){
     };
     // Pit roof, mesh-fence posts and two tiers of starter gantry.
     const starter=starterPosition(track);
-    if(activeLane(track).side<0) {
-      shade(-102,10.6,284,-43,-23.2,'#677990');
-      shade(-102,10.6,284,-23.2,-22.95,'#90a0b6');
-      for(let x=-101;x<181;x+=8)shade(x,10.6,.28,-23.2,-22.3,'#889aae');
-    }else shade(-95,10.6,272,23.2,43,'#6d8097');
+    const {side}=activeLane(track);
+    const {from,to,upper,face}=straightFor(track);
+    const edge=face-2.95,height=5.97+3.68*upper;
+    const dark=(x,h,l,u,v,c)=>shade(x,h,l,side<0?-v:u,side<0?-u:v,c);
+    dark(from,height,to-from,edge,face+15.3,'#677990');
+    dark(from,height,to-from,edge-.25,edge,'#90a0b6');
+    for(let x=from;x<to;x+=8)dark(x,height,.28,edge-.9,edge,'#889aae');
     shade(starter-1.15,8.57,3.76,-25,16,'#68778a');
     shade(starter-1.6,8.57,.18,-25,16,'#8598af');
     shade(starter-2,5,1.8,-2.6,2.6,'#79899e');
@@ -88,12 +92,13 @@ export function roadLight(track,line,lamps=[]){
       shade(84,10,5.6,-30,16,'#707e90');
       shade(69,6,8.6,-17,-3,'#788798');
     }
-    if(track.id==='shanghai')for(const x of [-70,145])shade(x-10,18,20,-42,26,'#6d7c90');
-    for(let x=-204;x<=201;x+=4){
+    if(track.id==='shanghai')for(const x of [-41,318])shade(x-15.5,18,31,-42,26,'#6d7c90');
+    for(let x=from;x<to;x+=4){
+      const y=side*protection(track,x,side).width;
       g.lineWidth=.18;g.strokeStyle='#525f7099';
-      g.beginPath();g.moveTo(x,-12);g.lineTo(x-4*length,-12+depth*4);g.stroke();
+      g.beginPath();g.moveTo(x,y);g.lineTo(x-4*length,y+depth*4);g.stroke();
+      shade(x,4,4,y-.08,y+.08,'#a6adbf');
     }
-    shade(-208,4,416,-12.05,-11.88,'#a6adbf');
   }
 
   function finish(){
@@ -104,7 +109,7 @@ export function roadLight(track,line,lamps=[]){
       g.setTransform(scale,0,0,-across,-a*scale,(i+.5)*height/rows);
       for(const delta of [0,track.length,-track.length]){
         g.save();g.translate(delta,0);
-        if(!night&&a-delta<230 && b-delta>-240)grid();
+        if(!night&&a-delta<500 && b-delta>-445)grid();
         if(line)markings(a-delta);
         if(track.tunnel){
           const [start,end]=track.tunnel;

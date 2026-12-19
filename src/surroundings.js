@@ -3,6 +3,7 @@ import { waterfronts } from './waterfront-data.js';
 import { fromWGS84 } from './relief.js';
 import { station,activeLane } from './pit-lane.js';
 import { protection } from './barriers.js';
+import {straightFor,mainBanks} from './start-straight.js';
 import { occupied } from './trackside.js';
 
 // The data is in geographic coordinates. Project only the active circuit.
@@ -104,6 +105,7 @@ function index(){
 // stations, including where two stretches almost touch.
 function corridor(track){
   const mask=index(),sample=[],lane=activeLane(track);
+  const grid=straightFor(track),banks=mainBanks(track);
   for(let d=0;d<track.length;d+=5){
     const q=track.at(d),local=station(d,track.length);
     for(const side of [-1,1]){
@@ -112,7 +114,14 @@ function corridor(track){
       // clearance from the drivable surfaces, not a stand's roof span.
       let wet=track.halfWidth(d)+9;
       if(occupied(track.id,d,side))r+=18;
-      if(local>=-215&&local<=Math.max(260,lane.start+45))r=Math.max(r,side===lane.side?47:46);
+      if(side===lane.side){
+        if(local>=Math.min(-60,grid.from)-12&&local<Math.max(140,grid.to)+12)
+          r=Math.max(r,grid.face+21);
+      }else{
+        for(const bank of banks)if(local>=bank.a-10&&local<=bank.b+10)r=Math.max(r,bank.back+8);
+        if(track.id==='monaco'&&local>=-151&&local<198)r=Math.max(r,local>128?74:50);
+      }
+      if(local>=-170&&local<=Math.max(193,lane.start+16))r=Math.max(r,26);
       if((side===lane.side||track.id==='abudhabi'&&local>165)&&local>=lane.split&&local<=lane.merge){
         r=Math.max(r,36);wet=Math.max(wet,32);
       }

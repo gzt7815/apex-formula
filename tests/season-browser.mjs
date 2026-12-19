@@ -77,6 +77,7 @@ try{
       await page.click('#camera');await page.waitForSelector('#road[data-camera="roof"]');
       await page.click('#camera');await page.waitForSelector('#road[data-camera="cockpit"]');
       await page.waitForFunction(()=>window.framesDrawn.cockpit>20);
+      await page.screenshot({type:'jpeg',quality:89,path:join(folder,id+'-cockpit.jpg')});
       const counts=await page.evaluate(()=>window.framesDrawn);
       console.log('Round',round,id,JSON.stringify(counts));
       assert.ok(counts.geometry>10000);

@@ -11,7 +11,8 @@ import { paddock } from './paddock.js';
 import { drawPitLane } from './pit-road.js';
 import { openPit,activeLane } from '../src/pit-lane.js';
 import { landscapeFloor, shoulderLimit } from '../src/terrain.js';
-import { landmarks, livery } from './landmarks.js';
+import {straightFor} from '../src/start-straight.js';
+import { landmarks, livery, venueName } from './landmarks.js';
 import { occupied } from '../src/trackside.js';
 import { flagCloth } from './flags.js';
 import { raceLight,lightPoles } from '../src/lighting.js';
@@ -169,13 +170,12 @@ function meshFence(){
     g.fillStyle='#83939c';g.fillRect(4,0,1.6,h);g.fillRect(0,3,w,1);
   });
 }
-function billboard(){
+function billboard(track){
   return tile(1024,128,(g,w,h)=>{
     g.fillStyle=ink;g.fillRect(0,0,w,h);
-    apex(g,255,63,375,80,white);
-    g.fillStyle=orange;g.beginPath();g.moveTo(533,0);g.lineTo(w,0);
-    g.lineTo(w,h);g.lineTo(488,h);g.fill();
-    title(g,'FORMULA',763,66,355,67,ink);
+    apex(g,201,63,263,57,white);
+    g.fillStyle=straightFor(track).trim;g.fillRect(428,26,8,76);
+    title(g,venueName(track.id),728,66,464,53,'#f0efe8',false);
   });
 }
 function loc(q,y,h=0,x=0) {
@@ -358,7 +358,7 @@ export function buildScenery(scene,track,route) {
     base.rotateX(-Math.PI/2).translate(0,floor,0);
     scene.add(new T.Mesh(base,new T.MeshBasicMaterial({color:night?'#1c2837':'#688743'})));
   }
-  const ads=mat(billboard()),stones=mat(gravelBed(randomSource(718)),light.options);
+  const ads=mat(billboard(track)),stones=mat(gravelBed(randomSource(718)),light.options);
   const fence=mat(meshFence(),{transparent:true,depthWrite:false,forceSinglePass:true});
   if(night||dusk){
     for(const m of [grass,stones])m.color.set(night?'#8593b0':'#e0c0b4');
@@ -428,6 +428,10 @@ export function buildScenery(scene,track,route) {
           const gravel=track.gravelStrip(midpoint,side);
           if(gravel) band(bed,width,width+gravel,.006,'#f4dcb6',2);
           else band(paintwork,width,width+.77,.009,apron);
+          if(!track.streetAt(midpoint)){
+            const end=width+(gravel||.77);
+            band(gravel?bed:paintwork,end,end,.009,gravel?'#d5c39e':apron,1,-.018);
+          }
         }
         const turf=track.desert?'#dbbf8d':track.streetAt(midpoint)?'#9b9e99':i%24<12?'#7e9f60':'#849f5a';
         // Follow the crossfall to the end of the apron. A single strip to
@@ -448,10 +452,18 @@ export function buildScenery(scene,track,route) {
               loc(r,side*12.75,-.03),loc(r,side*v,-.03),'#788089');
           }
         }else{
-          band(terrain,0,2,-.011,turf,4);
+          // Do not lay grass under a kerb, its concrete backing or a gravel
+          // strip. A banked inside kerb can cut through interpolated turf
+          // even if every individual centreline sample is above ground.
+          const shoulder=kerb?kerb.width+(track.gravelStrip(midpoint,side)||.77):gridZone?.78:0;
           const runoff=track.runoff(midpoint,side),start=runoff.start;
-          const left=Math.min(w,start),right=Math.min(v,start);
-          band(terrain,2,left-edge,-.011,turf,3,-.011,right-next);
+          const left=Math.min(w,Math.max(edge+shoulder,start)),right=Math.min(v,Math.max(next+shoulder,start));
+          const edgeA=Math.min(shoulder,w-edge),edgeB=Math.min(shoulder,v-next);
+          const midA=Math.min(left-edge,Math.max(2,edgeA)),midB=Math.min(right-next,Math.max(2,edgeB));
+          const soil=(u,a,v,b)=>terrain.quad(loc(q,side*(edge+u),-.011),loc(q,side*(edge+a),-.011),
+            loc(r,side*(next+b),-.011),loc(r,side*(next+v),-.011),turf,1,(i+1)/4,0,i/4);
+          if(midA>edgeA||midB>edgeB)soil(edgeA,midA,edgeB,midB);
+          if(left-edge>midA||right-next>midB)soil(midA,left-edge,midB,right-next);
           if(w>start || v>start) {
             const grit=runoff.material==='gravel',paved=runoff.material==='asphalt';
             const target=grit?bed:paved?surface:terrain;

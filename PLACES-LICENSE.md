@@ -71,3 +71,24 @@ The selection retains simple closed ways for land cover and buildings. It omits 
 ## Rendering limits
 
 The original buildings' appearance, window arrangement, untagged heights, tree distribution, water levels, trackside signs and spectator facilities are artistic approximations. Features inside the safety margin around the playable road, runoffs, pit lane and purpose-built landmarks may be omitted. The source can include changes after a given race. The published database keeps the original geographic reference, separate from the simulator's projected coordinates and procedural artwork.
+
+## Starting straights, grandstands and quay apartments
+
+The station ranges in [start-straight.js](src/start-straight.js) use the above
+OSM data, registered to the local timing line of each of the 24 venues.
+This additional tabulation is available under the same ODbL 1.0 terms.
+Some estimates use the centre of a roof or canopy instead of a wall.
+Temporary stands change each year. The service apron, storey heights, seating,
+roof details, materials and colours are interpretations for this game. They
+are not laser surveys or homologation dimensions. An open service extension
+keeps all twelve game stalls usable where the occupied ranges differ.
+
+Additional architectural references include
+[Montréal's paddock](https://www.parcjeandrapeau.com/en/development-projects-work/espace-paddock-circuit-gilles-villeneuve-montreal/),
+[Istanbul's roof](https://www.tesem.com.tr/project/istanbul-park-main-grandstand-roof/),
+[Lusail](https://tilke.de/projects/lusail-race-track-qatar/),
+[Grand Prix Plaza](https://www.grandprixplaza.com/about-us/),
+[Miami](https://f1miamigp.com/tickets/grandstand/start-finish/),
+[Austin](https://circuitoftheamericas.com/ticket/grandstands-and-reserved-seating-f1/)
+and [Madrid](https://www.madring.com/circuito).
+No broadcast footage, logos or photography from these sources is distributed.

@@ -89,7 +89,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - name: Render Chinese labels in the captured frames
-        if: matrix.suite == 'interface' || matrix.suite == 'arrival' || matrix.suite == 'timing' || matrix.suite == 'strategy'
+        if: matrix.suite == 'interface' || matrix.suite == 'arrival' || matrix.suite == 'timing' || matrix.suite == 'strategy' || startsWith(matrix.suite, 'season-')
         run: |
           if [ -z "$(fc-list :lang=zh)" ]; then
             sudo apt-get install -y --no-install-recommends fonts-noto-cjk || {

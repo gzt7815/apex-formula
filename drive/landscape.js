@@ -2,6 +2,7 @@ import {Color} from 'three';
 import {relief,sceneryHeight} from '../src/relief.js';
 import {texture} from '../model/parts/studio.js';
 import {unit} from '../src/spec.js';
+import {roadCeiling} from '../src/terrain.js';
 import { along,within } from '../src/surroundings.js';
 
 // Seated figures share an alpha-tested sheet. Render them on the actual
@@ -146,6 +147,7 @@ export function ground(scene,track,Batch,material,plan) {
     x:a+(i%nx)*step,y:b+Math.floor(i/nx)*step,top:Infinity,near:Infinity,z:0,weight:0
   }));
   for(const p of path){
+    const ceiling=roadCeiling(p);
     const i=Math.floor((p.x-a)/step),j=Math.floor((p.y-b)/step);
     for(let x=i-12;x<=i+12;x++) for(let y=j-12;y<=j+12;y++){
       const point=field[x+y*nx],dx=point.x-p.x,dy=point.y-p.y;
@@ -153,7 +155,7 @@ export function ground(scene,track,Batch,material,plan) {
       if(r2>165**2) continue;
       const weight=(1-r2/165**2)**2/(r2+700);
       point.z+=weight*p.z;point.weight+=weight;point.near=Math.min(point.near,r2);
-      if(r2<56**2)point.top=Math.min(point.top,p.z-1.15);
+      if(r2<56**2)point.top=Math.min(point.top,ceiling);
       if(track.id==='abudhabi'&&track.pitLane&&p.d>145&&p.d<440&&r2<49**2)
         point.top=Math.min(point.top,p.z-9);
     }

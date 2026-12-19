@@ -1,3 +1,4 @@
+import {straightFor} from './start-straight.js';
 import {wrap} from './circuit.js';
 import {clamp} from './spec.js';
 import {protection} from './barriers.js';
@@ -22,7 +23,7 @@ export function lightPoles(track){
     if(x>split-15&&x<merge+15&&(side===laneSide||track.id==='abudhabi'&&x>224&&x<338))continue;
     if(openPit(track,d,side))continue;
     const width=Math.max(...[-1,0,1].map(k=>protection(track,d+k,side).width));
-    const grid=x>=-94&&x<170;
+    const grid=x>=straightFor(track).start&&x<straightFor(track).end;
     const y=width+.64;
     const reach=Math.min(y-5.8,grid?4.5:track.street?4.2:6.7);
     const h=grid?15.2:track.street?10.85:13.46;

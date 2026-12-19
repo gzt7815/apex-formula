@@ -1,5 +1,6 @@
 // Run with the official deployment only. Keep time, physics, camera,
 // steering and throttle on the game's normal input and rendering paths.
+import {watchRoad,inspectKerbs,kerbProbes} from './kerb-mesh.mjs';
 import {openSite} from './live.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
@@ -43,7 +44,16 @@ function dashboard(){
 
 async function onboard(id){
   const track=venue(id),errors=[],issues=new Set(),sectors=[],frames=[];
-  const harbour=id==='monaco'?[track.tunnel[1]-55,track.turns[9].apex-98,track.turns[9].apex-27,track.turns[10].apex-10,track.turns[10].end+5]:[];
+  const special=id==='monaco'?[track.tunnel[1]-55,track.turns[9].apex-98,track.turns[9].apex-27,
+    track.turns[10].apex-10,track.turns[10].end+5]:id==='madrid'?
+    [track.turns[4].apex-13,track.turns[5].apex-6,...Array.from({length:10},(_,i)=>
+      track.turns[11].start-64+i*(track.turns[11].end-track.turns[11].start+90)/9),
+      track.turns[15].apex-18,track.turns[19].apex-14]:[];
+  const views=special.map((d,j)=>({d,name:(id==='monaco'?'harbour-':'bank-')+(j+1)}));
+  for(const [i,turn] of track.turns.entries())
+    views.push({d:Math.max(12,turn.apex-Math.min(61,Math.max(18,turn.radius*.52))),
+      name:'T'+String(i+1).padStart(2,'0')});
+  views.sort((a,b)=>a.d-b.d);
   const narrow=['spa','baku','istanbul'].includes(id);
   const wide=['monaco','montreal','miami','madrid','austin','suzuka'].includes(id);
   const width=narrow?560:wide?710:640,height=narrow?350:wide?440:400;
@@ -71,6 +81,7 @@ async function onboard(id){
     },{projection,carStatus});
     await openSite(page,'&mute=1&activity=follow&track='+id);
     assert.equal(await page.textContent('#track-name'),track.name);
+    if(id==='madrid')await page.evaluate(watchRoad);
     await page.click('#launch');
     await page.waitForSelector('#hud:not([hidden])[data-lesson="follow"][data-camera="cockpit"]',{timeout:65000});
     assert.equal(await page.getAttribute('#road','data-renderer'),'3d');
@@ -82,12 +93,12 @@ async function onboard(id){
     assert.deepEqual(grid.issues,[]);
     await capture('00',grid);
     // The software compositor may present a page screenshot several
-    // seconds after the requested station. Save five extra camera images
+    // seconds after the requested station. Capture each corner approach
     // at the game's normal WebGL frame boundary, before the buffer clears.
     // This observes the same pass, with no changes to the camera or clock.
-    if(harbour.length)await page.evaluate(stations=>{
+    if(views.length)await page.evaluate(stations=>{
       const canvas=document.querySelector('#road canvas'),gl=canvas.getContext('webgl2');
-      const send=gl.flush,photos=window.quayShots=[];
+      const send=gl.flush,photos=window.cornerShots=[];
       gl.flush=function(){
         send.call(this);
         queueMicrotask(()=>{
@@ -99,7 +110,7 @@ async function onboard(id){
           if(photos.length===stations.length)gl.flush=send;
         });
       };
-    },harbour);
+    },views.map(p=>p.d));
     await page.keyboard.down('w');
     const start=Date.now();
     let peak=0,projected=0,last=0,stamp=Date.now(),sample=1,maxMessage=0,finish;
@@ -121,17 +132,25 @@ async function onboard(id){
     await page.keyboard.up('w');
     assert.ok(finish,'lap timeout');
     await capture('lap',finish);
-    if(harbour.length){
-      const photos=await page.evaluate(()=>window.quayShots);
+    if(views.length){
+      const photos=await page.evaluate(()=>window.cornerShots);
       for(const [j,{jpeg,d,speed,clock}] of photos.entries()){
-        const file=id+'-harbour-'+(j+1)+'.jpg';
+        const file=id+'-'+views[j].name+'.jpg';
         const bytes=Buffer.from(jpeg,'base64');
         assert.ok(bytes.length>6000,'blank cockpit at '+d);
         await writeFile(folder+'/'+file,bytes);
         frames.push({file,d,speed,clock});
-        console.log('QUAY',file,Math.round(d),speed,clock);
+        console.log('CORNER',file,Math.round(d),speed,clock);
         console.log('COCKPIT_JPEG '+file+' '+jpeg);
       }
+    }
+    if(id==='madrid'){
+      const {openPit}=await import('../src/pit-lane.js');
+      track.pitLane=true;
+      const audit=await page.evaluate(inspectKerbs,kerbProbes(track,openPit));
+      console.log('KERB MESH',id,JSON.stringify(audit));
+      assert.ok(audit.total>3000&&audit.missed<audit.total*.005,'uploaded kerb paint missing');
+      assert.equal(audit.covered,0,'turf above a kerb');
     }
     const summary={id,width,height,projection,projected,peak,sectors,lap:finish.lap,banner:finish.message,
       maxMessage,seconds:+((Date.now()-start)/1000).toFixed(2),frames:frames.length,errors,issues:[...issues]};
@@ -140,7 +159,7 @@ async function onboard(id){
     await appendFile(process.env.GITHUB_STEP_SUMMARY,'### '+track.name+' · '+finish.lap+'\n\n'+
       width+'×'+height+' · '+peak+' km/h · '+frames.length+' 帧 · '+errors.length+' 条脚本错误 · '+issues.size+' 项显示异常\n\n');
     assert.ok(peak>200&&last>.95*track.length);
-    assert.equal(frames.length,11+harbour.length);
+    assert.equal(frames.length,11+views.length);
     assert.deepEqual(sectors.map(s=>s.label),['S1','S2','S3']);
     assert.equal(projected>0,projection);
     assert.deepEqual(errors,[]);

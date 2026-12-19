@@ -1,0 +1,84 @@
+// Live WebGL uploads only. Keep each static road batch once. Do not
+// instrument the game's simulation, cameras, geometry or input state.
+export function watchRoad(){
+  const gl=WebGL2RenderingContext.prototype,submit=gl.bufferData;
+  const seen=new WeakSet(),data=window.roadBatches=[];
+  gl.bufferData=function(target,array,...options){
+    if(this.canvas.parentElement?.id==='road'&&target===this.ARRAY_BUFFER&&
+      array instanceof Float32Array&&!seen.has(array)){
+      seen.add(array);
+      data.push(array);
+    }
+    return submit.call(this,target,array,...options);
+  };
+}
+
+// Test the actual paint triangles at three positions across each kerb
+// and through both triangles of its segment. A grass tile below a bridge
+// is fine. A blade of turf above the coloured kerb is a regression.
+export function inspectKerbs(probes){
+  const arrays=window.roadBatches;
+  delete window.roadBatches;
+  const cells=new Map(),bin=v=>Math.floor(v/9),key=(i,j)=>i*32768+j;
+  const cases=probes.map(([x,y,z,d,side])=>{
+    const p={x,y,z,d,side,paint:-Infinity,ground:-Infinity};
+    const k=key(bin(x),bin(z));
+    if(!cells.has(k))cells.set(k,[]);
+    cells.get(k).push(p);
+    return p;
+  });
+  let batches=0;
+  function triangle(v,i,j,k,kind){
+    const x=v[i],y=v[i+1],z=v[i+2];
+    const l=bin(Math.min(x,v[j],v[k])),r=bin(Math.max(x,v[j],v[k]));
+    const lo=bin(Math.min(z,v[j+2],v[k+2])),hi=bin(Math.max(z,v[j+2],v[k+2]));
+    if(r-l>12||hi-lo>12)return;
+    const a=v[j]-x,b=v[j+2]-z,c=v[k]-x,e=v[k+2]-z;
+    const det=a*e-b*c;
+    if(Math.abs(det)<.00001)return;
+    for(let m=l;m<=r;m++)for(let n=lo;n<=hi;n++){
+      const list=cells.get(key(m,n));
+      if(!list)continue;
+      for(const p of list){
+        const dx=p.x-x,dz=p.z-z,u=(dx*e-dz*c)/det,w=(a*dz-b*dx)/det;
+        if(u<0||w<0||u+w>1)continue;
+        const h=y+u*(v[j+1]-y)+w*(v[k+1]-y);
+        if(Math.abs(h-p.y)<(kind==='paint'?.13:2.5))p[kind]=Math.max(p[kind],h);
+      }
+    }
+  }
+  for(let n=0;n<arrays.length-2;n++){
+    const v=arrays[n],c=arrays[n+1],uv=arrays[n+2];
+    if(v.length%12!==0||c.length!==v.length||uv.length*3!==v.length*2)continue;
+    if(c[0]!==c[3]||c[1]!==c[4]||c[2]!==c[5])continue;
+    batches++;
+    for(let i=0;i<v.length;i+=12){
+      const green=c[i+1]>c[i]*1.17&&c[i+1]>c[i+2]*1.3;
+      const paint=c[i]>.68&&Math.abs(v[i+1]-v[i+4])<.65;
+      if(!green&&!paint)continue;
+      const type=green?'ground':'paint';
+      triangle(v,i,i+3,i+6,type);
+      triangle(v,i,i+6,i+9,type);
+    }
+  }
+  const missed=cases.filter(p=>!Number.isFinite(p.paint));
+  const hits=cases.filter(p=>Number.isFinite(p.paint)&&p.ground>p.paint-.0005);
+  return {batches,total:cases.length,missed:missed.length,unseen:missed.slice(0,4),
+    covered:hits.length,examples:hits.slice(0,8)};
+}
+
+export function kerbProbes(track,openPit){
+  const n=Math.ceil(track.length/2),step=track.length/n,probes=[];
+  for(let i=0;i<n;i++)for(const side of [-1,1]){
+    const spec=track.kerbSpec((i+.5)*step,side);
+    if(!spec||openPit(track,(i+.5)*step,side))continue;
+    for(const frac of [.26,.74]){
+      const d=(i+frac)*step;
+      for(const part of [.11,.49,.91]){
+        const p=track.at(d,side*(track.halfWidth(d)+spec.width*part));
+        probes.push([p.x,p.z,-p.y,d,side]);
+      }
+    }
+  }
+  return probes;
+}

@@ -166,38 +166,33 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
   }
 
   if(track.id==='shanghai') {
-    const {box,tube,face}=frame(0);
-    // Glazed galleries connecting the pit and the lantern roof.
-    for(const x of [-70,145]) {
-      for(const s of [-1,1]) {
-        tube([x,s>0?18:-28,0],[x,s>0?18:-28,14],1.8,2.9,'#b32b36',16);
-        box(x,s*22,12,17,11,7,red);
+    // The grandstand footprint has two cross-track projections, at its
+    // ends. Each oval gallery sits on a pair of flared red piers.
+    for(const d of [-41,318]) {
+      const {box,tube,face}=frame(d),x=0;
+      for(const y of [19.7,-32]) {
+        tube([0,y,0],[0,y,16.4],1.67,2.9,'#b32b36',16);
+        box(0,y,14.26,17,10,6.67,red);
       }
       for(let i=0;i<32;i++){
-        const rim=(j,z,scale=1)=>[x+scale*10*Math.cos(tau*j/32),scale*33*Math.sin(tau*j/32),z];
-        for(const [z,z2,f,tint] of [[11.9,12.6,1.05,white],[12.6,17.8,1,'#305775'],[17.8,18.6,1.08,white]]){
+        const rim=(j,z,scale=1)=>[x+scale*14.24*Math.cos(tau*j/32),-18+scale*52*Math.sin(tau*j/32),z];
+        for(const [z,z2,f,tint] of [[14.6,15.47,1.05,white],[15.47,20.8,1,'#3a5667'],[20.8,21.6,1.055,white]]){
           face(rim(i,z,f),rim(i+1,z,f),rim(i+1,z2,f),rim(i,z2,f),tint);
         }
-        face(rim(i,11.9,1.05),rim(i+1,11.9,1.05),[x,0,11.9],[x,0,11.9],'#6c7784');
-        face(rim(i,18.6,1.08),rim(i+1,18.6,1.08),[x,0,19],[x,0,19],white);
-        tube(rim(i,12.5),rim(i,17.9),.1,.1,steel,5);
+        face(rim(i,14.6,1.05),rim(i+1,14.6,1.05),[0,-18,14.6],[0,-18,14.6],'#606b71');
+        face(rim(i,21.6,1.055),rim(i+1,21.6,1.055),[0,-18,22.14],[0,-18,22.14],white);
+        for(const z of [16.92,18.65])tube(rim(i,z),rim(i+1,z),.067,.067,steel,4);
+        for(const k of [0,.5])tube(rim(i+k,15.45),rim(i+k,20.84),.075,.075,steel,5);
       }
     }
-    for(let x=-55;x<=127;x+=14) {
-      box(x,27,0,1,2,17,'#c32f39');
-      tube([x,27,13],[x,10,18],.4,.24,white);
-      tube([x,27,17],[x,10,18],.34,.34,white);
-      tube([x,21,13.7],[x,21,17.5],4,5.6,x%3?'#c12630':'#e9a037',22);
-      box(x,21,17.5,14.05,22,.36,white);
-      box(x,10,17.25,14,.16,.61,red);
-    }
+    const {box}=frame(0);
     // Waterside pavilions behind the garages.
-    box(30,-74,-1.2,238,83,.36,'#5395a2');
-    for(let x=-60;x<130;x+=31) {
-      box(x,-61,-2,20,17,7,'#42617b');
-      box(x,-61,5,23,21,.46,white);
-      box(x,-61,5.46,16,14,1.2,'#635949');
-      box(x,-42,.1,4,22,.35,'#947d67');
+    box(137,-100,-1.2,315,79,.36,'#5395a2');
+    for(let x=5;x<289;x+=31) {
+      box(x,-80,-2,20,17,7,'#42617b');
+      box(x,-80,5,23,21,.46,white);
+      box(x,-80,5.46,16,14,1.2,'#635949');
+      box(x,-65,.1,4,22,.35,'#947d67');
     }
   }
 
@@ -250,14 +245,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
   }
 
   if(track.id==='spielberg'){
-    // Folded roof beside the grid and a steel sculpture on the infield.
-    const grid=frame(0);
-    for(let x=-96;x<168;x+=8){
-      const wing=(u,v,h)=>[u,v,h+2.1*Math.sin((u+96)/264*Math.PI)];
-      grid.face(wing(x,-35,15),wing(x+8,-35,15),wing(x+8,-12,11),wing(x,-12,11),white);
-      grid.face(wing(x,-12,11),wing(x+8,-12,11),[x+8,-15,10],[x,-15,10],'#36475d');
-      grid.tube([x,-25,9],wing(x,-35,15),.22,.13,steel);
-    }
+    // The folded pit canopy is part of pitHall, on the local grade.
     const {tube,face}=frame(655+track.surveyShift);
     const p=(x,y,z)=>[x,y-47,z+3];
     const dirt=(i,r,z)=>p(r*Math.cos(i*tau/40),r*Math.sin(i*tau/40),z);
@@ -309,7 +297,8 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
   if(track.id==='silverstone'){
     // Articulated roof of the Wing beside the Hamilton Straight.
     // Asymmetric folds and exposed steel ties share the garage station.
-    const knots=[[-40,12.2],[15,15.6],[36,12.8],[87,17.8],[108,13.1],[153,19.5],[174,12.4]];
+    const knots=[[-20,12.2],[15,15.6],[36,12.8],[87,17.8],[108,13.1],[153,19.5],
+      [174,12.4],[221,20.5],[241,14.6],[288,22.4],[306,13.5],[352,25.9]];
     const p=(x,y,z)=>loc(track.at(x),y,z);
     const quad=(a,c,d,e,tint)=>b.quad(p(...a),p(...c),p(...d),p(...e),tint);
     for(let j=1;j<knots.length;j++){
@@ -318,15 +307,15 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       const vertex=(i,y,s,t=0)=>[a+(c-a)*i/count,y,h+(k-h)*i/count+s+t];
       for(let i=0;i<count;i++){
         const u=(y,z)=>vertex(i,y,z),v=(y,z)=>vertex(i+1,y,z);
-        quad(u(-32,2),v(-32,2),v(-12,.2),u(-12,.2),j%2?'#a3b4c2':white);
-        quad(u(-12,.2),v(-12,.2),v(-12,-.39),u(-12,-.39),'#cad2da');
-        quad(u(-12,-.39),v(-12,-.39),v(-14.8,-.83),u(-14.8,-.83),'#2f3a46');
-        const A=u(-14.8,-.83),B=v(-14.8,-.83);
-        quad([A[0],-14.8,10.3],[B[0],-14.8,10.3],B,A,i%2?'#405d74':'#4c6b84');
-        quad([A[0],-14.72,10.3],[A[0]+.12,-14.72,10.3],[A[0]+.12,-14.72,A[2]],A,steel);
+        quad(u(-41,2),v(-41,2),v(-14.5,.2),u(-14.5,.2),j%2?'#a3b4c2':white);
+        quad(u(-14.5,.2),v(-14.5,.2),v(-14.5,-.39),u(-14.5,-.39),'#cad2da');
+        quad(u(-14.5,-.39),v(-14.5,-.39),v(-19.8,-.83),u(-19.8,-.83),'#2f3a46');
+        const A=u(-19.8,-.83),B=v(-19.8,-.83);
+        quad([A[0],-19.8,9.3],[B[0],-19.8,9.3],B,A,i%2?'#405d74':'#4c6b84');
+        quad([A[0],-19.72,9.3],[A[0]+.12,-19.72,9.3],[A[0]+.12,-19.72,A[2]],A,steel);
         if(i%2===0){
           const {tube}=frame(A[0]);
-          tube([0,-14.8,9.8],[0,-12,A[2]+.6],.13,.1,steel,5);
+          tube([0,-22.7,8.8],[0,-14.5,A[2]+.6],.13,.1,steel,5);
         }
       }
     }
@@ -340,11 +329,11 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       tube([-2.46,y,12],[-2.46,y+2.5,15.8],.095,.095,'#839aad',5);
     }
     for(const y of [-29,17])box(0,y,0,1.2,1.2,11.5,steel);
-    box(0,37,-2,84,14,21,'#838a90');
+    box(21,49,-2,122,20,21,'#838a90');
     for(let k=0;k<5;k++){
-      box(0,29.75,4+k*3,84,.6,2.6,'#374b59');
-      box(0,29.4,4+k*3,84,1,.22,white);
-      for(let x=-41;x<42;x+=4)box(x,29.35,4+k*3,.19,.5,2.95,steel);
+      box(21,38.75,4+k*3,122,.65,2.6,'#374b59');
+      box(21,38.4,4+k*3,122,1,.22,white);
+      for(let x=-40;x<82;x+=4)box(x,38.35,4+k*3,.19,.5,2.95,steel);
     }
   }
 
