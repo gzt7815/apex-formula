@@ -14,6 +14,7 @@ import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
 import { speedBlur } from './motion.js';
 import { clamp } from '../src/spec.js';
 import { mountGhost,mountRivals } from '../model/opponents.js';
+import {prepareGhost} from '../model/ghost-outline.js';
 import {mountCar,lacquer} from './vehicle-view.js';
 
 export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard',planned,spareBody) {
@@ -68,7 +69,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   const line=mountLine(scene),boards=mountBoards(scene);
   const gl=renderer.getContext();
   const frames=new FrameQueue(gl);
-  let traffic,reference,grid=planned?.rivals;
+  let traffic,reference,grid=planned?.rivals,requestedGhost=false;
   planned=null;
   let resolution,width,height,density,lenses;
   function setBuffer(){
@@ -115,9 +116,16 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
       grid=null;
     }
     traffic?.draw(cars,s);
-    const ghost=session.ghost?.car;
-    if(ghost?.fade)reference??=mountGhost(scene);
-    reference?.(ghost);
+    // A saved reference can appear seconds after the start. With no
+    // personal lap yet, leave the first grid and its downloads alone.
+    const lap=session.ghost,ghost=lap?.car;
+    if(!requestedGhost&&lap?.enabled&&!session.assisted&&!session.guided&&!session.invalid&&
+       (lap.best||session.elapsed>10&&!navigator.connection?.saveData)){
+      requestedGhost=true;
+      prepareGhost();
+    }
+    if(ghost?.fade)reference??=mountGhost(scene,container);
+    reference?.draw(ghost);
     container.toggleAttribute('data-ghost',!!ghost?.fade);
     updateWalls(session);
     spray(session,canvas.height);
@@ -183,6 +191,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     // Drop the context deliberately. This must not trigger the recovery
     // flow or replace a new race with the old lightweight view.
     canvas.removeEventListener('webglcontextlost',lostContext);
+    reference?.dispose();
     frames.clear();
     let layout;
     if(repeat&&!gl.isContextLost()){

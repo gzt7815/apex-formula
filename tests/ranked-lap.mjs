@@ -112,46 +112,65 @@ export async function rankedLap(browser,origin){
     }
     // A fresh WebGL page in the same browser must restore the preceding
     // plan-view lap from disk. A short lift lets its car pull visibly ahead.
-    const repeat=await context.newPage();
-    try{
-      await repeat.setViewportSize({width:710,height:440});
-      await repeat.addInitScript(()=>{
-        const current=JSON.parse(localStorage.getItem('apex.driver')||'{}');
-        localStorage.setItem('apex.driver',JSON.stringify({...current,quality:'fast',camera:2,carStatus:true}));
-      });
-      await isolate(repeat,false);
-      await repeat.fill('#rank-driver','街道圈速');
-      await repeat.click('#rank-launch');
-      await repeat.waitForSelector('#hud:not([hidden]) #reference');
-      await repeat.waitForFunction(time=>document.getElementById('reference-time').textContent.includes(time),formatLap(ms));
-      await repeat.waitForSelector('#hud[data-camera=cockpit] #car-status');
-      await repeat.evaluate(()=>{
-        // Read the displayed WebGL buffer directly after the game paints
-        // the first nearby ghost. No clock or playback changes.
-        const el=document.getElementById('road');
-        const observe=new MutationObserver(()=>{
-          if(!el.hasAttribute('data-ghost'))return;
-          observe.disconnect();
-          window.firstGhost=el.querySelector('canvas').toDataURL('image/jpeg',.82).split(',')[1];
+    async function replay(blocked){
+      const repeat=await context.newPage();
+      let requests=0;
+      try{
+        await repeat.route('**/art/ghost-*.bin',route=>{
+          requests++;
+          return blocked?route.abort():route.continue();
         });
-        observe.observe(el,{attributes:true,attributeFilter:['data-ghost']});
-      });
-      await repeat.keyboard.down('w');
-      await repeat.waitForFunction(()=>+document.querySelector('#speed').textContent>=12,null,{polling:25});
-      await repeat.keyboard.up('w');
-      await repeat.waitForFunction(()=>!!document.querySelector('#road[data-renderer="3d"][data-ghost]'),null,{polling:25});
-      const frame=await repeat.screenshot({type:'jpeg',quality:84});
-      assert.ok(parseFloat(await repeat.textContent('#reference-gap'))>0);
-      console.log('::group::View from the second qualifying run');
-      console.log('FIRST_GHOST '+await repeat.evaluate(()=>window.firstGhost));
-      console.log('GHOST_JPEG '+frame.toString('base64'));
-      console.log('::endgroup::');
-      await repeat.keyboard.press('j');
-      await repeat.waitForSelector('#road:not([data-ghost])');
-      assert.equal(await repeat.isVisible('#reference'),false);
-      assert.equal(await repeat.getAttribute('#road','data-rivals'),null);
-      console.log('Live ghost recovered on a new WebGL page, positive gap on lift, J hides the car and delta.');
-    }finally{await repeat.close();}
+        await repeat.setViewportSize({width:710,height:440});
+        await repeat.addInitScript(()=>{
+          const current=JSON.parse(localStorage.getItem('apex.driver')||'{}');
+          localStorage.setItem('apex.driver',JSON.stringify({...current,quality:'fast',camera:2,carStatus:true,ghost:true}));
+        });
+        await isolate(repeat,false);
+        await repeat.fill('#rank-driver','街道圈速');
+        await repeat.click('#rank-launch');
+        await repeat.waitForSelector('#hud:not([hidden]) #reference');
+        await repeat.waitForFunction(time=>document.getElementById('reference-time').textContent.includes(time),formatLap(ms));
+        await repeat.waitForSelector('#hud[data-camera=cockpit] #car-status');
+        await repeat.evaluate(()=>{
+          // Read the displayed WebGL buffer directly after the game paints
+          // the first nearby ghost. No clock or playback changes.
+          const el=document.getElementById('road');
+          const observe=new MutationObserver(()=>{
+            if(!el.hasAttribute('data-ghost'))return;
+            observe.disconnect();
+            window.firstGhost=el.querySelector('canvas').toDataURL('image/jpeg',.82).split(',')[1];
+          });
+          observe.observe(el,{attributes:true,attributeFilter:['data-ghost']});
+        });
+        await repeat.keyboard.down('w');
+        await repeat.waitForFunction(()=>+document.querySelector('#speed').textContent>=12,null,{polling:25});
+        await repeat.keyboard.up('w');
+        await repeat.waitForFunction(()=>!!document.querySelector('#road[data-renderer="3d"][data-ghost]'),null,{polling:25});
+        const mesh=await repeat.locator('#road').evaluate(({dataset:d})=>({
+          source:d.ghostMesh,faces:Number(d.ghostFaces),edges:Number(d.ghostEdges),ms:Number(d.ghostMs)
+        }));
+        console.log('GHOST BUILD',JSON.stringify({...mesh,requests,blocked}));
+        assert.equal(requests,1);
+        assert.equal(mesh.source,blocked?'generated':'asset');
+        assert.ok(mesh.faces>100&&mesh.edges>100&&mesh.ms>=0);
+        assert.ok(parseFloat(await repeat.textContent('#reference-gap'))>0);
+        if(!blocked){
+          const frame=await repeat.screenshot({type:'jpeg',quality:84});
+          console.log('::group::View from the second qualifying run');
+          console.log('FIRST_GHOST '+await repeat.evaluate(()=>window.firstGhost));
+          console.log('GHOST_JPEG '+frame.toString('base64'));
+          console.log('::endgroup::');
+        }
+        await repeat.keyboard.press('j');
+        await repeat.waitForSelector('#road:not([data-ghost])');
+        assert.equal(await repeat.isVisible('#reference'),false);
+        assert.equal(await repeat.getAttribute('#road','data-rivals'),null);
+        return [mesh.faces,mesh.edges];
+      }finally{await repeat.close();}
+    }
+    const asset=await replay(false);
+    assert.deepEqual(await replay(true),asset);
+    console.log('Live ghost recovered on a new WebGL page, positive gap on lift, J hides the car and delta.');
     assert.deepEqual(errors,[]);
     console.log('Live ranked finish, tyre and milliseconds confirmed on a second browser',formatLap(ms),compound);
   }finally{await Promise.all([context.close(),spectator.close()]);}

@@ -86,7 +86,7 @@ async function sample(page,mode,dwell=0){
     const entries=performance.getEntriesByType('resource').filter(r=>r.startTime<=s.hud);
     const initial=entries.filter(r=>r.responseEnd<=s.garage);
     const html=Math.round(n.transferSize/1024);
-    const assets=entries.filter(r=>/\.m?js\b|\.webp\b|apex-27|\/survey\//.test(r.name))
+    const assets=entries.filter(r=>/\.m?js\b|\.webp\b|apex-27|\/survey\/|\/art\/ghost-/.test(r.name))
       .map(r=>[r.name.split('?')[0].split('/').at(-1),Math.round(r.transferSize/1024),Math.round(r.responseEnd)]);
     return {...s,first:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0),
       html,total:Math.round((n.transferSize+initial.reduce((v,r)=>v+r.transferSize,0))/1024),
@@ -104,6 +104,7 @@ async function sample(page,mode,dwell=0){
   assert.ok(data.garage<=data.practice&&data.launch>=data.practice&&data.readyToDrive>0);
   for(const stamp of ['program','texture','draw','fence'])assert.ok(data[stamp]>data.launch,stamp);
   assert.ok(!data.assets.some(([path])=>path.startsWith('bay-')),'do not fetch workshop artwork on a drive');
+  assert.ok(!data.assets.some(([path])=>path.startsWith('ghost-')),'do not fetch a ghost for an empty first grid');
   assert.ok(data.assets.some(([path])=>path.startsWith('monza-')&&path.endsWith('.json')));
   if(mode==='10M-read-3s'){
     assert.deepEqual(data.atlases.split(' ').sort(),['asphalt','crowd','grass','leaves','sky']);

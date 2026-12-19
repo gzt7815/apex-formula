@@ -5,6 +5,20 @@ import {overview} from '../model/studio-pixels.js';
 import {garage,silver} from '../src/garage.js';
 import {lightRig} from '../drive/workshop-room.js';
 import {mountExhibit,release} from '../drive/exhibit-car.js';
+import {referenceShell} from '../model/grid-geometry.js';
+
+// Both transparent surfaces and hard edges can refer to the original
+// positions. Retain their order and full Float32 precision in the asset.
+export function ghostOutline(){
+  const mesh=referenceShell(),edges=new T.EdgesGeometry(mesh,55);
+  const vertices=mesh.attributes.position,points=edges.attributes.position;
+  const key=(a,i)=>a.getX(i)+','+a.getY(i)+','+a.getZ(i);
+  const lookup=new Map();
+  for(let i=0;i<vertices.count;i++)lookup.set(key(vertices,i),i);
+  const lines=Array.from({length:points.count},(_,i)=>lookup.get(key(points,i)));
+  if(vertices.count>65535||lines.includes(undefined))throw Error('Invalid reference vertex');
+  return {positions:Array.from(vertices.array),faces:Array.from(mesh.index.array),lines};
+}
 
 export function plates(){
   const {wide,tall,eye,aim}=overview,width=Math.round(600*wide),height=Math.round(600*tall);

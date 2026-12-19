@@ -2,7 +2,8 @@ import * as T from 'three';
 import { CAR, clamp } from '../src/spec.js';
 import { pitMotion } from '../src/pit-motion.js';
 import { gridAtlas, gridArtwork } from './rival-markings.js';
-import { gridGeometry, referenceShell } from './grid-geometry.js';
+import { gridGeometry } from './grid-geometry.js';
+import { ghostParts } from './ghost-outline.js';
 
 const pi=Math.PI;
 const lampOn=new T.Color(0xff371a),lampOff=new T.Color(0x982311);
@@ -130,19 +131,25 @@ function orient(base,q){
     Math.atan(q.slope*c+q.cross*s),'YZX');
 }
 
-export function mountGhost(scene){
-  const shell=referenceShell();
+export function mountGhost(scene,container){
+  const started=performance.now();
+  const {shell,edges,source}=ghostParts();
   const fill=new T.MeshBasicMaterial({color:0x37dced,transparent:true,depthWrite:false});
   const stroke=new T.LineBasicMaterial({color:0xc5fcff,transparent:true,depthWrite:false});
   const car=new T.Mesh(shell,fill);
-  car.add(new T.LineSegments(new T.EdgesGeometry(shell,55),stroke));
+  car.add(new T.LineSegments(edges,stroke));
   car.visible=false;scene.add(car);
-  return q=>{
+  container.dataset.ghostMesh=source;
+  container.dataset.ghostFaces=String(shell.index.count/3);
+  container.dataset.ghostEdges=String((edges.index?.count??edges.attributes.position.count)/2);
+  container.dataset.ghostMs=String(Math.round(performance.now()-started));
+  function draw(q){
     car.visible=!!q?.fade;
     if(!car.visible)return;
     fill.opacity=.22*q.fade;stroke.opacity=.48*q.fade;
     orient(car,q);
-  };
+  }
+  return {draw,dispose(){shell.dispose();edges.dispose();fill.dispose();stroke.dispose();}};
 }
 
 // The neutral mesh has neither a roster nor a renderer. Assembly can pause

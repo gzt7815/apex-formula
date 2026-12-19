@@ -12,12 +12,23 @@ export async function catalogue(){
     platform:'browser',format:'iife',globalName:'Catalogue',write:false,minify:true});
   const browser=await chromium.launch({channel:'chrome',headless:true,
     args:['--enable-unsafe-swiftshader','--mute-audio']});
-  let surfaces;
+  let surfaces,outline;
   try{
     const graphics=await browser.newPage();
     await graphics.addScriptTag({content:compiled.outputFiles[0].text});
     surfaces=await graphics.evaluate(()=>Catalogue.plates());
+    outline=await graphics.evaluate(()=>Catalogue.ghostOutline());
   }finally{await browser.close();}
+  const {positions,faces,lines}=outline;
+  const mesh=Buffer.concat([
+    Buffer.from(new Uint32Array([positions.length/3,faces.length,lines.length]).buffer),
+    Buffer.from(new Float32Array(positions).buffer),
+    Buffer.from(new Uint16Array(faces).buffer),
+    Buffer.from(new Uint16Array(lines).buffer)
+  ]);
+  const ghost='./art/ghost-'+createHash('sha256').update(mesh).digest('hex').slice(0,14)+'.bin';
+  await writeFile('dist/'+ghost,mesh);
+  console.log('Ghost mesh',positions.length/3,'vertices',faces.length/3,'triangles',lines.length/2,'edges',mesh.length,'bytes');
   const rows={},layers=[],portraits={};
   // One selected full-resolution car can appear before the browser has
   // finished the GL programs. No extra render, pose, or source artwork.
@@ -42,5 +53,5 @@ export async function catalogue(){
     console.log('Garage',layers.length+' liveries,',w+' x '+h,plate.length+' bytes');
     return {file,width:w,height:h};
   }
-  return {rows,portraits,full:await encode(width,height),small:await encode(432,192)};
+  return {ghost,plates:{rows,portraits,full:await encode(width,height),small:await encode(432,192)}};
 }

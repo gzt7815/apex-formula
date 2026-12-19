@@ -51,7 +51,7 @@ const selectSurvey={
   }
 };
 await mkdir('dist/art',{recursive:true});
-const plates=await catalogue();
+const {plates,ghost}=await catalogue();
 // Tiny menu emblems travel with the cards. Opening the circuit list should
 // not queue one network request per host ahead of a selected race.
 const emblems={};
@@ -73,6 +73,7 @@ const atlasWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='
 console.log('Surface worker',atlasWorker);
 const {menuCode,studioCode,drivingCode,parents,inspectionCode,embedded}=await player({
   APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
+  APEX_GHOST_MESH:JSON.stringify(ghost),
   APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates),
   APEX_EMBLEMS:JSON.stringify(emblems)
 },atlasPattern);

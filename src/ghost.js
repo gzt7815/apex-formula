@@ -60,6 +60,7 @@ export class PersonalGhost {
     }).catch(()=>{this.temporary=true;});
   }
   update(game,enabled){
+    this.enabled=enabled;
     const lap=game.lastData;
     if(lap!==this.seen){
       this.seen=lap;
