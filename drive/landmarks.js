@@ -240,7 +240,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
           const drop=j=>1.85*(1-Math.sin(Math.PI*j/18));
           face(edge(off(i),0),edge(off(i+1),0),edge(off(i+1),drop(i+1)),edge(off(i),drop(i)),'#8b8b82');
         }
-        const p=edge(end,0),u=edge(end+side*14,0);
+        const p=edge(side*end,0),u=edge(side*(end+14),0);
         face(p,u,[u[0],u[1],-5],[p[0],p[1],-5],'#89867c');
       }
       const a=deck(-6,side*end,-1),r=deck(7,side*end,-1);

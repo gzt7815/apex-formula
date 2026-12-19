@@ -1,5 +1,6 @@
 // Run with the official deployment only. Keep time, physics, camera,
 // steering and throttle on the game's normal input and rendering paths.
+import {eyePaths,inspectClearance} from './sightlines.mjs';
 import {watchRoad,inspectKerbs,kerbProbes} from './kerb-mesh.mjs';
 import {openSite} from './live.mjs';
 import {chromium} from 'playwright';
@@ -57,7 +58,7 @@ async function onboard(id){
   }
   const sections={
     baku:[1511,2055,2106,2515,2696,2722,2745,2770,2802,2825,2865,3712,3806,4352],
-    monza:[845,901,927,951,1380,2103,2149,3411,3498,3530,3960,4134,5075],
+    monza:[845,901,927,951,1380,2103,2149,3411,3480,3501,3521,3530,3960,4134,5075],
     hungary:[649,997,1115,1400,2327,2391,2424,2460,3186,3790,4072],
     silverstone:[892,1032,2155,2240,2818,3960,5520,5585],
     spielberg:[407,1295,1380,1440,1970,2150,3805,3850,3955,3992],
@@ -168,10 +169,14 @@ async function onboard(id){
     {
       const {openPit}=await import('../src/pit-lane.js');
       track.pitLane=true;
+      const sight=await page.evaluate(inspectClearance,eyePaths(track));
+      console.log('SIGHTLINES',id,JSON.stringify(sight));
       const audit=await page.evaluate(inspectKerbs,kerbProbes(track,openPit));
       console.log('KERB MESH',id,JSON.stringify(audit));
       assert.ok(audit.total>3000&&audit.missed<audit.total*.005,'uploaded kerb paint missing');
       assert.equal(audit.covered,0,'turf above a kerb');
+      assert.ok(sight.checked>track.length&&sight.batches>1,'missing scenery uploads');
+      assert.equal(sight.crossings,0,'static geometry blocks the driving corridor');
     }
     const summary={id,width,height,projection,projected,peak,sectors,lap:finish.lap,banner:finish.message,
       maxMessage,seconds:+((Date.now()-start)/1000).toFixed(2),frames:frames.length,errors,issues:[...issues]};
