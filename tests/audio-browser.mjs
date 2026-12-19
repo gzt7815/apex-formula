@@ -1,4 +1,5 @@
 import {chromium} from 'playwright';
+import {engineClip} from './engine-clip.mjs';
 import {openSite} from './live.mjs';
 import assert from 'node:assert/strict';
 
@@ -13,7 +14,7 @@ async function visit({mobile=false,quiet=false}={}){
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200));});
   await page.addInitScript(legacy=>{
     const probe=window.probe={contexts:0,loops:0,started:0,stopped:0,ended:0,worklets:0,legacy:0,failures:0};
-    const original=AudioNode.prototype.connect,taps=new Map();
+    const original=AudioNode.prototype.connect,taps=new Map(),Node=window.AudioWorkletNode;
     AudioNode.prototype.connect=function(dest,...args){
       const ac=this.context;
       if(dest!==ac.destination)return original.call(this,dest,...args);
@@ -26,6 +27,7 @@ async function visit({mobile=false,quiet=false}={}){
         original.call(tap,silent);
         original.call(silent,dest);
         taps.set(ac,[tap,new Float32Array(tap.fftSize)]);
+        if(!legacy)window.monitor={ac,tap,silent,Node};
       }
       original.call(this,taps.get(ac)[0]);
       return dest;
@@ -159,6 +161,7 @@ try{
     assert.equal(driving.worklets,mobile?0:1);
     assert.equal(driving.legacy,mobile?1:0);
     assert.equal(driving.failures,0);
+    if(!mobile)await engineClip(page);
     await page.keyboard.press('m');await silent();
     await page.keyboard.press('m');await audible();
     await page.keyboard.up('w');

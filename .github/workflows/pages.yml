@@ -99,6 +99,14 @@ jobs:
           fi
       - name: Check published ${{ matrix.suite }}
         run: npm run test:${{ matrix.suite }}
+      - name: Save the engine at launch
+        if: always() && matrix.suite == 'audio'
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-audio-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/apex-engine.wav
+          retention-days: 5
+          if-no-files-found: warn
       - name: Save matched frames before and after speed blur
         if: always() && matrix.suite == 'graphics'
         uses: actions/upload-artifact@v4
@@ -144,6 +152,9 @@ jobs:
           fi
       - name: Drive to LAP 02 using W at the published revision
         run: node tests/onboard.mjs ${{ matrix.pair }}
+      - name: Drive through the Yas Marina pit tunnel using R3 and RT
+        if: matrix.pair == 12
+        run: node tests/onboard-pit.mjs
       - name: Save cockpit screenshots and lap log
         if: always()
         uses: actions/upload-artifact@v4
