@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({channel:'chrome',headless:true,
   args:['--enable-unsafe-swiftshader','--mute-audio']});
 const report=['### 进入车库和起跑 · 实际页面毫秒数','',
-  '正常开场，不跳过。固定 1440 × 900。受限网络采用 10 Mbit/s、80 ms 延迟。渲染使用云端软件 GPU。','',
+  '正常开场，不跳过。固定 1440 × 900。10M 设为 10 Mbit/s、80 ms 延迟，2M 设为 2 Mbit/s、320 ms 延迟。渲染使用云端软件 GPU。','',
   '| 条件 | 首屏 | 车库可操作 | 开始驾驶 → 驾驶舱 | 从打开到驾驶 | HTML KiB | 首次操作前 KiB |',
   '| --- | ---: | ---: | ---: | ---: | ---: | ---: |'];
 function observe(){
@@ -115,7 +115,7 @@ async function sample(page,mode,dwell=0){
 }
 const quick=[];
 try{
-  for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','10M-serial','10M-retry']){
+  for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','2M-cold','10M-serial','10M-retry']){
     const shaped=mode!=='cold';
     const errors=[];
     const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
@@ -124,8 +124,9 @@ try{
     if(shaped){
       const link=await page.context().newCDPSession(page);
       await link.send('Network.enable');
+      const slow=mode==='2M-cold';
       await link.send('Network.emulateNetworkConditions',{offline:false,
-        latency:80,downloadThroughput:1250000,uploadThroughput:400000});
+        latency:slow?320:80,downloadThroughput:slow?250000:1250000,uploadThroughput:slow?80000:400000});
     }
     if(mode==='10M-serial')await page.route('**/code/atlas-*.js',route=>route.abort());
     let attempts=0;
@@ -139,7 +140,7 @@ try{
       assert.equal(attempts,2,'one retry should serve both preview and launch');
     }
     if(mode==='cold'||mode==='10M-cold')await sample(page,shaped?'10M-warm':'warm');
-    if(shaped&&mode.endsWith('cold'))quick.push(data);
+    if(mode.startsWith('10M-')&&mode.endsWith('cold'))quick.push(data);
     if(mode==='10M-cold'){
       await sample(page,'10M-read-3s',3000);
       await page.keyboard.press('Escape');

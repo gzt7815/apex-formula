@@ -1,21 +1,30 @@
-import {painters,randomSource} from './atlas-paint.js';
+import {painters,randomSource,skyBackdrop} from './atlas-paint.js';
 import {ridges} from './survey-store.js';
 
-// Preserve the road random stream across the hand-off so foliage, stands
-// and run-off are identical even if only one of the two road maps is ready.
-self.onmessage=({data:{track,arcs}})=>{
-  if(track)ridges[track.source]=arcs;
-  const layers=track?['sky','leaves','crowd']:['asphalt','grass'];
-  const rng=randomSource(9231);
-  try{
-    for(const name of layers){
-      const canvas=painters[name](track,rng);
-      const image=canvas.transferToImageBitmap();
-      const seed=name==='asphalt'||name==='grass'?rng.state():null;
-      self.postMessage({name,image,seed},[image]);
-    }
-  }finally{
-    self.postMessage({done:true});
-    self.close();
+function send(name,canvas,seed=null){
+  const image=canvas.transferToImageBitmap();
+  self.postMessage({name,image,seed},[image]);
+}
+function done(){
+  self.postMessage({done:true});
+  self.close();
+}
+
+self.onmessage=({data:{track}})=>{
+  if(!track){
+    // The road RNG continues into the surrounding trees and stands.
+    const rng=randomSource(9231);
+    for(const name of ['asphalt','grass'])send(name,painters[name](null,rng),rng.state());
+    done();
+    return;
   }
+  // Only the silhouette needs the survey. Delivery order is guaranteed
+  // on this worker's single message port, even for an already cached venue.
+  for(const name of ['crowd','leaves'])send(name,painters[name](track));
+  const completeSky=skyBackdrop(track);
+  self.onmessage=({data:{arcs}})=>{
+    ridges[track.source]=arcs;
+    send('sky',completeSky());
+    done();
+  };
 };

@@ -5,7 +5,7 @@ import {prepareSurvey,ridges} from './survey-store.js';
 let road,active;
 function stop(job){
   if(!job)return;
-  job.worker.terminate();
+  job.worker.terminate();job.finish();
   for(const {image} of Object.values(job.items))image.close();
   job.items={};
 }
@@ -22,15 +22,18 @@ function painter(id){
     worker=new Worker(new URL(APEX_ATLAS_WORKER,document.baseURI),{name:id?'course-textures':'road-textures'});
   }catch{return;}
   const job={id,worker,items:{}};
+  job.completion=new Promise(resolve=>{
+    job.finish=()=>{job.done=true;resolve();};
+  });
   worker.onerror=event=>{
     event.preventDefault();
-    job.done=true;
+    job.finish();
     worker.terminate();
   };
   worker.onmessage=({data})=>{
     if(job!==road&&job!==active){data.image?.close();return;}
     if(data.image)job.items[data.name]=data;
-    if(data.done){job.done=true;worker.terminate();}
+    if(data.done){job.finish();worker.terminate();}
   };
   return job;
 }
@@ -49,8 +52,9 @@ export function beginMaps(track){
   const job=active=painter(track.id);
   if(!job)return;
   const {source,id,desert,street,geo:{s,c}}=track;
+  job.worker.postMessage({track:{source,id,desert,street,geo:{s,c}}});
   prepareSurvey(track).then(()=>{
-    if(job===active)job.worker.postMessage({track:{source,id,desert,street,geo:{s,c}},arcs:ridges[source]});
+    if(job===active&&!job.done)job.worker.postMessage({arcs:ridges[source]});
   }).catch(()=>{if(job===active)cancelMaps();});
 }
 
@@ -58,9 +62,11 @@ export async function collectMaps(track,roadOnly=false){
   const job=roadOnly?road:active;
   if(!job)return {};
   if(!roadOnly&&job.id!==track.id){cancelMaps();return {};}
-  // Let transfers queued during geometry construction reach the main
-  // thread. Never wait for unfinished bitmaps before drawing the grid.
-  if(!job.done)await new Promise(resolve=>setTimeout(resolve,0));
+  // Several bitmaps can arrive together while the main thread builds
+  // geometry. Drain that queue instead of repainting the same map twice.
+  // Bound the hand-off so an unavailable worker cannot hold up a drive.
+  if(!job.done)await Promise.race([job.completion,
+    new Promise(resolve=>setTimeout(resolve,roadOnly?36:135))]);
   if(job!==(roadOnly?road:active))return {};
   if(roadOnly)road=null;
   else active=null;

@@ -138,22 +138,24 @@ function carViewer(){
   return {
     show(...args){
       selection=args;
-      if(view&&hero.hasAttribute('aria-busy'))portrait(args[0]);
       view?.show(...args);
     },
     activate(on,cards){
       shown=on;
       if(!on)presented();
-      if(view)return view.activate?.(on);
+      if(view){
+        if(on&&hero.hasAttribute('aria-busy'))portrait(selection[0],cards);
+        return view.activate?.(on);
+      }
       if(!on||disposed)return;
       hero.setAttribute('aria-busy','true');
       controls.inert=true;
-      const photo=portrait(selection[0]);
+      const photo=portrait(selection[0],cards);
       if(pending)return;
       // Allow a paint before expensive GL compilation. The selected car
       // and the strip stay usable while the GPU prepares the actual frame.
       // A slow or missing image must never prevent the interactive model.
-      const poster=Promise.all([photo,cards]).then(()=>
+      const poster=Promise.resolve(cards??photo).then(()=>
         new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0))));
       const ready=Promise.race([poster,new Promise(done=>setTimeout(done,1250))]);
       pending=Promise.all([import('./inspection.js'),ready]).then(([{inspection}])=>mount(inspection),e=>{

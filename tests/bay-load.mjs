@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import {openSite} from './live.mjs';
 import assert from 'node:assert/strict';
 
@@ -13,6 +14,7 @@ function watch(){
     if(e.target.closest('#choose-car'))start=performance.now();
   },true);
   new MutationObserver(()=>{
+    if(document.querySelector('#bay-card:not([hidden])'))mark('fallback');
     if(document.querySelector('#bay-photo[src]:not([hidden])'))mark('portrait');
     if(document.querySelectorAll('#cars [data-finish]').length===6)mark('cards');
     if(document.querySelector('#display[data-triangles]'))mark('rig');
@@ -69,11 +71,53 @@ export async function measureBay(browser,report){
       });
       const mode=mobile?'touch':'desktop';
       console.log('BAY',mode,JSON.stringify(data));
-      assert.ok(data.portrait<data.gpu,'show the selected car before first GL completion');
+      const visible=Math.min(data.portrait??Infinity,data.fallback??Infinity);
+      assert.ok(visible<data.gpu,'show the selected car before first GL completion');
       assert.ok(data.cards<data.gpu,'keep the strip ahead of the GL queue');
       assert.ok(data.triangles>700000&&data.size[0]>=viewport.width*2);
       assert.deepEqual(errors,[]);
-      report.push('',mode+' 整车图 '+data.portrait+' ms，选车卡片 '+data.cards+' ms，模型送显 '+data.submitted+' ms，GPU 就绪 '+data.gpu+' ms。');
+      report.push('',mode+' 整车图 '+visible+' ms，选车卡片 '+data.cards+' ms，模型送显 '+data.submitted+' ms，GPU 就绪 '+data.gpu+' ms。');
     }finally{await page.close();}
   }
+  await delayedModel(browser);
+}
+
+// A slow import and unavailable portrait must leave a selectable garage.
+// Inspect the red car's position on screen either side of the GL hand-off.
+async function delayedModel(browser){
+  const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  let unlock;
+  const paused=new Promise(resolve=>{unlock=resolve;});
+  try{
+    await openSite(page,'&mute=1');
+    await page.waitForSelector('#home[data-page=hub]:not([inert])');
+    await page.route('**/code/inspection-*.js',async r=>{await paused;await r.continue();});
+    await page.route('**/art/bay-*.webp',r=>r.abort());
+    await page.click('#choose-car');
+    await page.waitForSelector('#bay-card:not([hidden])');
+    await page.click('#cars [data-car=strada]');
+    await page.waitForFunction(()=>document.querySelector('#bay-card').dataset.finish===
+      document.querySelector('[data-car=strada] canvas').dataset.finish);
+    assert.equal(await page.textContent('#modelName'),'STRADA 08');
+    const clip=await page.locator('#hero').boundingBox();
+    async function measure(name){
+      const jpeg=await page.screenshot({clip,type:'jpeg',quality:94});
+      console.log('BAY_JPEG',name,jpeg.toString('base64'));
+      const {data,info}=await sharp(jpeg).raw().toBuffer({resolveWithObject:true});
+      let x=0,y=0,n=0;
+      for(let p=0,i=0;p<data.length;p+=info.channels,i++){
+        if(data[p]<98||data[p]<1.75*data[p+1]||data[p]<1.5*data[p+2])continue;
+        x+=i%info.width;y+=Math.floor(i/info.width);n++;
+      }
+      assert.ok(n>1000,'visible red bodywork on '+name);
+      return [Math.round(x/n),Math.round(y/n),n];
+    }
+    const first=await measure('from-strip');
+    unlock();
+    await page.waitForSelector('#hero:not([aria-busy]) #display[data-quality=detail]',{timeout:60000});
+    assert.ok(await page.isHidden('#bay-card')&&await page.isHidden('#bay-photo'));
+    const last=await measure('interactive');
+    console.log('BAY alignment',JSON.stringify({first,last}));
+    assert.ok(Math.abs(first[0]-last[0])<clip.width*.026&&Math.abs(first[1]-last[1])<clip.height*.025);
+  }finally{unlock();await page.close();}
 }

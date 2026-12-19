@@ -165,8 +165,12 @@ function ranges(g,w,h,track,rng,noise,[rise,relief,trees]) {
   }
 }
 
-function skyMap(track,rng) {
-  return texture(4096,1024,(g,w,h)=>{
+// Sunlight and cloud noise are independent of the downloaded ridge
+// bearings. Start them while the venue sheet is still over the wire.
+export function skyBackdrop(track) {
+  const rng=randomSource(431+track.id.length);
+  let finish;
+  const canvas=texture(4096,1024,(g,w,h)=>{
     const profile=climate[track.id]??(track.desert?[4,5,0,.018]:track.street?[6,8,3,.045]:[22,12,6,.075]),noise=field(rng);
     const look=raceLight(track.id),night=look==='night',dusk=look==='dusk';
     const grad=g.createLinearGradient(0,0,0,526);
@@ -190,8 +194,9 @@ function skyMap(track,rng) {
       disc.addColorStop(.07,'#ffd987ca');disc.addColorStop(.28,'#ffb76978');disc.addColorStop(1,'#ff954500');
       g.fillStyle=disc;g.fillRect(x-120,350,240,238);
     }
-    ranges(g,w,h,track,rng,noise,profile);
+    finish=()=>{ranges(g,w,h,track,rng,noise,profile);return canvas;};
   });
+  return finish;
 }
 
 export function randomSource(seed) {
@@ -355,7 +360,7 @@ function foliage(id,random) {
 // Return the precise RNG state after the road and grass. The placement
 // of trees, trackside props and stands must not depend on worker timing.
 export const painters={
-  sky:track=>skyMap(track,randomSource(431+track.id.length)),
+  sky:track=>skyBackdrop(track)(),
   asphalt:(_,rng)=>asphalt(rng),
   grass:(_,rng)=>verge(rng),
   leaves:track=>foliage(track.id,randomSource(909)),
