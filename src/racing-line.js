@@ -14,7 +14,7 @@ function solveOffsets(track,emphasis) {
     const q=track.quay;
     const junction=q&&p.d>q.start-18&&p.d<q.end;
     const blend=junction?clamp(Math.min(p.d-q.entry+36,q.last+27-p.d)/24,0,1):0;
-    const room=track.halfWidth(p.d)-1.38-1.78*blend*blend*(3-2*blend);
+    const room=track.halfWidth(p.d)-1.38-1.12*blend*blend*(3-2*blend);
     return {...p,room,weight:0,goal:0,value:0,trial:0};
   });
   // Soft targets establish a late apex. A very short link is shared by

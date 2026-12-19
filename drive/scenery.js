@@ -359,9 +359,9 @@ export function buildScenery(scene,track,route) {
     base.rotateX(-Math.PI/2).translate(0,floor,0);
     scene.add(new T.Mesh(base,new T.MeshBasicMaterial({color:night?'#1c2837':'#688743'})));
   }
-  if(track.quay)drawQuay({scene,track,light,Batch,solid,road,marking,fence,walls,crowd});
   const ads=mat(billboard(track)),stones=mat(gravelBed(randomSource(718)),light.options);
   const fence=mat(meshFence(),{transparent:true,depthWrite:false,forceSinglePass:true});
+  if(track.quay)drawQuay({scene,track,light,Batch,solid,road,marking,fence,walls,crowd});
   if(night||dusk){
     for(const m of [grass,stones])m.color.set(night?'#8593b0':'#e0c0b4');
     for(const m of [solid,crowd,walls,fence])m.color.set(night?'#9eaeca':'#e7cfc8');
@@ -524,21 +524,6 @@ export function buildScenery(scene,track,route) {
           const backB=v+(type==='rail'?railDepth(track,d+scale,side):depth);
           const h=fencePanel(barrier,q,r,side,w,v,type,i,backA,backB);
           panels.push({start,end:barrier.xyz.length,side,d:midpoint});
-          if(stone){
-            // In each outside wall's own plane increasing distance points
-            // along the turn, so the second arrow naturally faces right.
-            const apex=track.turns[side<0?9:10].apex;
-            if(midpoint>apex+2&&midpoint<apex+10){
-              const at=(f,z,gap=.07)=>{
-                const a=loc(q,side*(w-gap),z),b=loc(r,side*(v-gap),z);
-                return a.map((x,j)=>x+(b[j]-x)*f);
-              };
-              brackets.quad(at(0,h),at(1,h),at(1,h+1.04),at(0,h+1.04),white);
-              const p=(x,y)=>at(x,h+y,.095);
-              for(const y of [.06,.98])
-                brackets.quad(p(.14,y),p(.5,y),p(.84,.52),p(.48,.52),'#cb202a');
-            }
-          }
           const seaward=track.quay&&side>0&&d<track.quay.end+112&&d>track.tunnel[1];
           if(!covered&&!seaward&&(Math.abs(q.k)>.002 || type!=='rail')) {
             const a=side*(type==='rail'?backA:w+1.3),b=side*(type==='rail'?backB:v+1.3);
