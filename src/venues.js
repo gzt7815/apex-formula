@@ -147,8 +147,17 @@ function sampleRoute(config) {
       // smoothing radius erased the left and let the racing line cross
       // both apexes flat out. Keep the short, tangent-continuous bends,
       // including the last left back onto the quay, before resampling.
-      const taper=clamp((Math.abs(d-2122)-54)/46,0,1);
-      w=Math.min(w,Math.max(pass===1?.35:0,taper*taper*(3-2*taper)));
+      const preserve=(centre,reach,passes,blend)=>{
+        if(pass<passes-1)return;
+        const t=clamp((Math.abs(d-centre)-reach)/blend,0,1);
+        w=Math.min(w,Math.max(passes-pass,t*t*(3-2*t)));
+      };
+      preserve(2122,54,1.35,46);
+      // Piscine's fast left/right entry and slower right/left exit need
+      // different radii. Preserve the final turn back onto the grid too.
+      preserve(2550,43,5,34);
+      preserve(2710,36,2.25,33);
+      preserve(3020,39,4,34);
     }
     return {x:p.x+(x/9-p.x)*w,y:p.y+(y/9-p.y)*w};
   });

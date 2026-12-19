@@ -29,7 +29,7 @@ test('Monaco tunnel to Tabac at full throttle with the driving instructor',()=>{
     assert.ok((wall.width+(wall.type==='rail'?.18:1.32))*t.at(d).k*side<.95,'folded fence at '+d);
   }
   assert.equal(t.brakeBoard(b,50),null);
-  for(const n of [150,100,50])assert.ok(t.brakeBoard(a,n),'missing approach board '+n);
+  for(const n of [200,150,100,50])assert.ok(t.brakeBoard(a,n),'missing approach board '+n);
   const base=t.at(a.start-40).heading,deg=x=>+(angle(x-base)*180/Math.PI).toFixed(2);
   let left=-Infinity,right=Infinity,entry=0,exit=0;
   const road=[];
@@ -63,4 +63,22 @@ test('Monaco tunnel to Tabac at full throttle with the driving instructor',()=>{
   assert.deepEqual(game.lapData.resets,[]);
   assert.equal(game.hits,0);
   assert.ok(game.distance>=c.start);
+});
+
+test('Piscine entry, exit and the short kink before La Rascasse retain separate turns',()=>{
+  const t=venue('monaco'),game=new RaceSession('beginner',t,garage[0],{solo:true});
+  game.setLesson('follow');
+  const turns=t.turns.slice(12);
+  assert.deepEqual(turns.map(t=>t.side),[1,-1,-1,1,1,-1,-1]);
+  const minima=turns.map(()=>Infinity);
+  for(let i=0;i<110/DT&&game.distance<turns.at(-1).end;i++){
+    game.step({axis:0,throttle:1});
+    if(game.distance<turns[0].start)continue;
+    const j=turns.findIndex(t=>game.distance>=t.start&&game.distance<t.end);
+    if(j>=0)minima[j]=Math.min(minima[j],game.state.speed*3.6);
+  }
+  console.log('QUAY speed',JSON.stringify(minima.map(Math.round)));
+  assert.ok(minima.every(Number.isFinite)&&game.distance>=turns.at(-1).end);
+  assert.ok(Math.min(minima[2],minima[3])<Math.min(minima[0],minima[1])-20);
+  assert.equal(game.hits,0);
 });

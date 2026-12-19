@@ -44,7 +44,6 @@ function dashboard(){
 async function onboard(id){
   const track=venue(id),errors=[],issues=new Set(),sectors=[],frames=[];
   const harbour=id==='monaco'?[track.tunnel[1]-55,track.turns[9].apex-98,track.turns[9].apex-27,track.turns[10].apex-10,track.turns[10].end+5]:[];
-  let marker=0;
   const narrow=['spa','baku','istanbul'].includes(id);
   const wide=['monaco','montreal','miami','madrid','austin','suzuka'].includes(id);
   const width=narrow?560:wide?710:640,height=narrow?350:wide?440:400;
@@ -57,7 +56,7 @@ async function onboard(id){
     const file=id+'-'+name+'.jpg';
     const shot=await page.screenshot({path:folder+'/'+file,type:'jpeg',quality:82});
     frames.push({file,d:read.d,speed:read.speed,clock:read.time});
-    if(name.startsWith('harbour')||name==='lap'&&['monaco','miami','montreal'].includes(id)||
+    if(name==='lap'&&['monaco','miami','montreal'].includes(id)||
        name==='05'&&['baku','madrid','spa','suzuka','austin'].includes(id)||
        name==='00'&&['bahrain','suzuka','melbourne','hungary','monza','vegas','miami','singapore'].includes(id)){
       console.log('::group::Visual review '+file);
@@ -82,6 +81,25 @@ async function onboard(id){
     assert.equal(grid.lap,'LAP 01');
     assert.deepEqual(grid.issues,[]);
     await capture('00',grid);
+    // The software compositor may present a page screenshot several
+    // seconds after the requested station. Save five extra camera images
+    // at the game's normal WebGL frame boundary, before the buffer clears.
+    // This observes the same pass, with no changes to the camera or clock.
+    if(harbour.length)await page.evaluate(stations=>{
+      const canvas=document.querySelector('#road canvas'),gl=canvas.getContext('webgl2');
+      const send=gl.flush,photos=window.quayShots=[];
+      gl.flush=function(){
+        send.call(this);
+        queueMicrotask(()=>{
+          const d=parseFloat(document.getElementById('progress').getAttribute('stroke-dasharray'));
+          if(!(d>=stations[photos.length]))return;
+          photos.push({d,speed:Number(document.getElementById('speed').textContent),
+            clock:document.getElementById('time').textContent,
+            jpeg:canvas.toDataURL('image/jpeg',.94).split(',')[1]});
+          if(photos.length===stations.length)gl.flush=send;
+        });
+      };
+    },harbour);
     await page.keyboard.down('w');
     const start=Date.now();
     let peak=0,projected=0,last=0,stamp=Date.now(),sample=1,maxMessage=0,finish;
@@ -98,12 +116,23 @@ async function onboard(id){
       peak=Math.max(peak,read.speed);
       if(read.d>last+1){last=read.d;stamp=Date.now();}
       if(Date.now()-stamp>18000)throw Error('No progress: '+JSON.stringify(read));
-      if(marker<harbour.length&&read.d>=harbour[marker])await capture('harbour-'+(++marker),read);
       if(read.d>=track.length*sample/10&&sample<=9)await capture(String(sample++).padStart(2,'0'),read);
     }
     await page.keyboard.up('w');
     assert.ok(finish,'lap timeout');
     await capture('lap',finish);
+    if(harbour.length){
+      const photos=await page.evaluate(()=>window.quayShots);
+      for(const [j,{jpeg,d,speed,clock}] of photos.entries()){
+        const file=id+'-harbour-'+(j+1)+'.jpg';
+        const bytes=Buffer.from(jpeg,'base64');
+        assert.ok(bytes.length>6000,'blank cockpit at '+d);
+        await writeFile(folder+'/'+file,bytes);
+        frames.push({file,d,speed,clock});
+        console.log('QUAY',file,Math.round(d),speed,clock);
+        console.log('COCKPIT_JPEG '+file+' '+jpeg);
+      }
+    }
     const summary={id,width,height,projection,projected,peak,sectors,lap:finish.lap,banner:finish.message,
       maxMessage,seconds:+((Date.now()-start)/1000).toFixed(2),frames:frames.length,errors,issues:[...issues]};
     console.log('ONBOARD',JSON.stringify(summary));
@@ -111,7 +140,6 @@ async function onboard(id){
     await appendFile(process.env.GITHUB_STEP_SUMMARY,'### '+track.name+' · '+finish.lap+'\n\n'+
       width+'×'+height+' · '+peak+' km/h · '+frames.length+' 帧 · '+errors.length+' 条脚本错误 · '+issues.size+' 项显示异常\n\n');
     assert.ok(peak>200&&last>.95*track.length);
-    assert.equal(marker,harbour.length);
     assert.equal(frames.length,11+harbour.length);
     assert.deepEqual(sectors.map(s=>s.label),['S1','S2','S3']);
     assert.equal(projected>0,projection);

@@ -77,7 +77,10 @@ export class Circuit {
     const p=this.at(bend.start-metres);
     // A chicane has one set of distance boards on its approach. Signs for
     // later turns must never jump across the preceding corner.
-    if(this.next(p.d)!==bend || this.inBend(p.d) || Math.abs(p.k)>.002) return null;
+    // From Monaco's portal to the chicane the entire approach bends
+    // gently to the right. The boards sit on that same continuous rail.
+    const quay=this.id==='monaco'&&bend.id===10&&p.d>this.tunnel[1];
+    if(this.next(p.d)!==bend || this.inBend(p.d) || Math.abs(p.k)>(quay?.004:.002)) return null;
     return p;
   }
 

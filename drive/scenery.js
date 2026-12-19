@@ -380,7 +380,7 @@ export function buildScenery(scene,track,route) {
       const q=track.brakeBoard(b,n);
       if(!q) continue;
       const rail=protection(track,q.d,-b.side).width;
-      const mounted=rail<(q.edge??HALF)+3.7;
+      const mounted=rail<(q.edge??HALF)+3.7||track.id==='monaco'&&b.id===10;
       const y=-b.side*(mounted?rail+.27:(q.edge??HALF)+2.6),z=mounted?1.33:.04;
       batch.quad(loc(q,y+1.05,z),loc(q,y-1.05,z),loc(q,y-1.05,z+1.18),loc(q,y+1.05,z+1.18),white);
       if(mounted){

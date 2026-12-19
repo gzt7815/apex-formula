@@ -13,6 +13,10 @@ The Nouvelle Chicane uses the original survey vertices with a shorter filter
 at both apexes and the return to the quay. The T10–11 sequence and the
 first and second intermediate timing references follow the [FIA diagram](https://www.fia.com/system/files/decision-document/2025_monaco_grand_prix_-_race_directors_event_notes_-_circuit_map_pit_lane_map_ers_battery_containment_area_red_zones.pdf#page=2).
 Positions relative to a turn use the modelled apex, not a surveyed timing loop.
+In the last sector the [F1 circuit guide](https://www.formula1.com/en/latest/article/explained-how-every-monaco-corner-got-its-name.5ClYqWmfpeUpsRJA6mDNaX)
+counts the kink after the pool as T17, La Rascasse as T18 and Antony Noghès as T19.
+The two [Swimming Pool changes of direction](https://www.formula1.com/en/latest/article/the-risk-perspective-how-f1-drivers-engineers-and-strategists-tackle-the-monaco-grand-prix.2GImf5MWJqGNRgUx7ZhNh8)
+have independent smoothing lengths.
 The 1.6 m paved margin inside the tunnel, rail tapers and arcade dimensions
 are estimated for the game. City track verges inside the barriers are paved
 except for the modelled kerbs. The white lines still define track limits.
