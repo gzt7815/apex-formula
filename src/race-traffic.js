@@ -66,7 +66,7 @@ function entry(track,slot,player,index,opts,vehicle) {
     pit:null,lastStop:null,requested:0,next:compound==='medium'?'hard':'medium',
     speed:0,lateral:0,braking:false,wear:0,fuel:opts.fuel,tread:0,rotation:0,
     curve:0,k:0,focus:null,side:0,hold:0,contact:false,
-    elapsed:0,attack:0,velocity:0,line:offset,bias:((index*13)%7-3)*.085,
+    elapsed:0,attack:0,tow:0,velocity:0,line:offset,bias:((index*13)%7-3)*.085,
     reaction:.104+(index*71%11)*.018,pace:pace[opts.level]*(1.019-.006*slot+(index%3-1)*.012),
     signals:new Float64Array(track.zones.length).fill(-Infinity)};
   if(!player)equipDriver(car,index,opts.level);
@@ -250,6 +250,11 @@ export class RaceTraffic {
     const gapToEntry=this.track.gap(point.d,corner);
     const tightEntry=corner.radius<76 && (gapToEntry>0||point.d<corner.apex+5) &&
       gapToEntry<Math.max(24,.64*v+(v*v-18*18)/38);
+    // A rolling queue can enter the first hairpin three abreast. Decide
+    // before the lead cars brake, when they still have speed to change
+    // lanes. Cars that already have overlap keep their existing lane.
+    const packEntry=corner.id===1&&d<this.length&&corner.radius<95&&
+      (gapToEntry>0||point.d<corner.apex+10)&&gapToEntry<Math.max(58,v*1.6+(v*v-18*18)/32);
     const grip=1+(c.compound==='soft'?.031:c.compound==='hard'?-.024:0)
       -.106*c.wear-.22*unit((c.wear-.71)/.29)**2;
     let target=reference*c.pace*grip*(1-.00049*c.fuel);
@@ -284,7 +289,9 @@ export class RaceTraffic {
       const shortRun=wide&&o.player&&!o.pit&&corner.radius<55&&o.speed>9&&
         runToTurn>0&&runToTurn<Math.max(85,v*3.8)&&gap>3.65&&gap<24&&
         closing*runToTurn/Math.max(v,12)<gap+7;
-      const staggered=shortRun||o.player&&tightEntry&&o.speed>4.9&&gap>3.65&&gap<Math.max(23,v*1.1);
+      const queue=packEntry&&!o.pit&&o.speed>6&&gap>3.1&&gap<Math.max(22,v*.68)&&
+        (o.player||Math.abs(across)<3.3);
+      const staggered=queue||shortRun||o.player&&tightEntry&&o.speed>4.9&&gap>3.65&&gap<Math.max(23,v*1.1);
       let shared=staggered||Math.abs(across)<2.62;
       if(o.player&&!o.pit&&o.speed>5&&gap>0&&gap<60&&!shared&&Math.abs(across)<5.6){
         // Do not gain a run at the player's rear axle because two cars
@@ -341,7 +348,7 @@ export class RaceTraffic {
       }
     }
     const inReach=front&&headway<following && (v>front.speed-.28||front.speed<target-2.6);
-    const late=front&&tightEntry&&front.speed>4.9&&headway>3.65;
+    const late=front&&(tightEntry||packEntry)&&front.speed>4.9&&headway>3.1;
     if(!c.yieldTo && inReach && !late && c.hold<this.elapsed && (Math.abs(point.curvature)<.009 || front.speed<13)) {
       const left=room-front.offset>=3.04&&leftClear;
       const right=room+front.offset>=3.04&&rightClear;
@@ -356,7 +363,7 @@ export class RaceTraffic {
     c.attack=0;
     if(c.focus) {
       const gap=station(c.focus.distance-d,this.length);
-      const abort=(tightEntry&&c.focus.speed>4.9&&gap>3.65)||c.focus.pit||
+      const abort=((tightEntry||packEntry)&&c.focus.speed>4.9&&gap>3.1)||c.focus.pit||
         gap>6.15&&room-c.side*c.focus.offset<2.82;
       if(abort||gap< -8.6||gap>82||this.elapsed>c.hold&&gap>9||c.focus.finished!=null) {
         c.side=0;c.focus=null;c.hold=this.elapsed+.22;
@@ -448,7 +455,7 @@ export class RaceTraffic {
     target*=1+.026*c.drsOpening-.039*cornerLoad*c.tow;
     if(c.wear>.56&&!c.attack&&!c.pressure)target*=1-.019*c.style.save*cornerLoad;
     if(front){
-      const desired=(tightEntry&&front.player?12.6:10.3)+.12*v;
+      const desired=(packEntry&&front.player?15.3:tightEntry&&front.player?12.6:10.3)+.12*v;
       const margin=headway-desired;
       const safe=margin>=0?Math.sqrt(front.speed**2+30*margin):Math.max(0,front.speed+margin*1.64);
       const escape=front.speed<5 && Math.abs(goal-front.offset)>2.65;

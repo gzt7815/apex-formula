@@ -20,7 +20,9 @@ test('观察后视镜 · 快车封住内线时走另一侧，三车并排没有�
   Object.assign(me,{distance:310,offset:0,speed:60});
   Object.assign(front,{distance:334,offset:0,speed:53});
   Object.assign(left,{distance:297,offset:3.22,speed:72});
-  const choose=()=>passingLane(f,me,front,24,{radius:38,side:1},325,true,true);
+  // 166 m to entry is far enough to complete the pass, close enough
+  // for the inside of the next turn to decide between two clear lanes.
+  const choose=()=>passingLane(f,me,front,24,{radius:38,side:1},166,true,true);
   assert.equal(choose(),-1);
   Object.assign(right,{distance:304,offset:-3.25,speed:64});
   assert.equal(choose(),0);

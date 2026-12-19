@@ -17,11 +17,19 @@ function sprint(id){
   game.car.setAssists({braking:'off',traction:'full',stability:'full',drs:true});
   let waiting=0,peak=0,tire=null,prior=game.distance,armed=false,stationary=0,past=null,maxWear=0;
   const laps=[];
+  const approach=[];
   for(let i=0;i<205000 && field.phase!=='finished';i++){
     const control=field.phase==='running'&&!field.player.pit?instructor(game,{}):{throttle:1};
     const contacts=field.contacts,hits=game.hits,inLane=field.player.pit;
     game.step(control);
+    if(i%24===0){
+      if(approach.length===16)approach.shift();
+      approach.push([Math.round(game.distance),+game.pose.offset.toFixed(1),+game.state.speed.toFixed(1),
+        field.cars.filter(c=>Math.abs(c.distance-game.distance)<29).map(c=>[
+          c.id,Math.round(c.distance-game.distance),+c.offset.toFixed(1),Math.round(c.speed),c.intent,Math.round(c.velocity),+c.lateral.toFixed(1)])]);
+    }
     if((contacts!==field.contacts||hits!==game.hits)&&contacts<10&&hits<5){
+      if(!contacts&&!hits)console.log('Approach',id,JSON.stringify(approach));
       const v=game.state,p=game.pose;
       console.log('Race event',id,JSON.stringify({d:game.distance,offset:p.offset,target:game.line.at(p.d).offset,
         heading:v.heading-p.heading,yaw:v.yawRate,speed:v.speed,gear:v.gear,safe:field.safeSpeed,damage:v.damage,
