@@ -624,7 +624,7 @@ export function lobby(input,start,warmGrid) {
     race.stop();rank.close();
     removeEventListener('keydown',enter);
     clearInterval(timer);input.change=()=>{};
-    settings.leave();clearTimeout(previewTimer);motion.stop();cover.dispose();table.dispose();view.dispose();
+    settings.dispose();clearTimeout(previewTimer);motion.stop();cover.dispose();table.dispose();view.dispose();
     depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked);
   }
   $('launch').onclick=()=>launch();

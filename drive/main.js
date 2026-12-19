@@ -209,13 +209,17 @@ function instruments(session,input) {
   return api;
 }
 
-export async function start(input,config){
+export async function start(input,config,returnToMenu){
+  const lifetime=new AbortController(),{signal}=lifetime;
+  let physicsTimer,animation;
   prepareLine(config.track,courseLines[config.track.source]);
   const session=!config.challenge&&!config.check?new RaceSession(config.mode,config.track,config.car,config.race??{solo:true}):
     new DrivingSession(config.mode,config.track,config.car,config.challenge);
   const clock=new PhysicsClock(session);
   session.ranked=config.ranked;
-  const ranking=config.ranked?qualify(session,config.ranked,message=>write('rank-status',message)):null;
+  const ranking=config.ranked?qualify(session,config.ranked,message=>{
+    if(!signal.aborted)write('rank-status',message);
+  }):null;
   function rankStart(){
     if(!ranking)return;
     ranking();
@@ -298,7 +302,7 @@ export async function start(input,config){
   const soundLabel=()=>write('mobile-sound',sound?'引擎声音 · 开':'引擎声音 · 关');
   $('mobile-sound').onclick=()=>$('sound').click();
   soundLabel();
-  const tilt=tiltControl(input,profile,()=>{gridRedraw=true;});
+  const tilt=tiltControl(input,profile,()=>{gridRedraw=true;},signal);
   let padNeedsNeutral=!!config.handoff;
   let academyDemo=null;
   const benchmark=coachRun(session);
@@ -392,8 +396,9 @@ export async function start(input,config){
 
   $('resume').onclick=()=>pause(false);
   function home(challenge,drive=false,trackId=config.freeTrack??config.track.id){
+    if(signal.aborted)return;
     const next=new URL(location.href);
-    next.searchParams.set('fromTrack','1');
+    next.searchParams.delete('fromTrack');
     next.searchParams.delete('lesson');
     next.searchParams.delete('academy');
     next.searchParams.delete('drive');
@@ -409,8 +414,19 @@ export async function start(input,config){
       next.searchParams.set('lesson',challenge);
       if(drive)next.searchParams.set('drive','1');
     }
-    if(next.href===location.href)location.reload();
-    else location.assign(next);
+    // A gamepad confirmation can arrive inside advance(). Cancel both
+    // clocks first and prevent that tick from painting the next session.
+    lifetime.abort();
+    entering=paused=true;
+    clearInterval(physicsTimer);
+    cancelAnimationFrame(animation);
+    trainingReport=null;
+    benchmark.cancel();replay?.stop();panel.dispose();
+    clear();
+    input.change=()=>{};
+    audio.dispose();
+    view.dispose?.();
+    returnToMenu(next);
   }
   $('backHome').onclick=()=>home(config.challenge?.id);
   $('career-next').onclick=()=>{if(seasonResult?.next)home(null,false,seasonResult.next);};
@@ -689,8 +705,8 @@ export async function start(input,config){
     }
     if(!e.repeat && e.code==='KeyL')cycleLine();
     if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover',KeyG:'gearbox'}[e.code])?.click();
-  });
-  addEventListener('keyup',e=>{if(keys.has(e.code)) advance();keys.delete(e.code);});
+  },{signal});
+  addEventListener('keyup',e=>{if(keys.has(e.code)) advance();keys.delete(e.code);},{signal});
   const buttons=[...$('touch').querySelectorAll('[data-input]')];
   function highlight(){
     for(const b of buttons)b.classList.toggle('held',held(b.dataset.input));
@@ -721,9 +737,9 @@ export async function start(input,config){
     };
   }
   const away=()=>{ if(trainingReport)return;if(session.started)pause(true);else clear(); };
-  addEventListener('blur',away);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)away();});
-  addEventListener('resize',()=>{if(!view.lost?.()) view.resize();dirty=true;});
+  addEventListener('blur',away,{signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)away();},{signal});
+  addEventListener('resize',()=>{if(!view.lost?.()) view.resize();dirty=true;},{signal});
   // Sample the held input before every key edge, even between slow WebGL
   // frames. Keep the 240 Hz solver independent of presentation. Never catch
   // up a suspended tab or run an unbounded backlog after a GPU stall.
@@ -887,8 +903,9 @@ export async function start(input,config){
   $('hud').hidden=false;
   hud.update();updateTraining();
   let lastHud=performance.now();
-  setInterval(()=>{
+  physicsTimer=setInterval(()=>{
     advance();
+    if(signal.aborted)return;
     // A busy multisample resolve can delay requestAnimationFrame. Keep
     // short-lived exit cues and paddle feedback on the input clock too.
     if(!trainingReport && !paused && session.started && !academyDemo?.finished && performance.now()-lastHud>=50) {
@@ -898,6 +915,7 @@ export async function start(input,config){
   },12);
   function frame(now) {
     advance();
+    if(signal.aborted)return;
     if(trainingReport)replay?.tick(input);
     else if(!paused)panel.live();
     if(!view.lost?.() && (dirty || (!trainingReport && !paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready(true)))) {
@@ -912,7 +930,7 @@ export async function start(input,config){
       // Gear, rev lights and turn cues must never wait for the GPU fence.
       hud.update();updateTraining();lastHud=performance.now();
     }
-    requestAnimationFrame(frame);
+    animation=requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  animation=requestAnimationFrame(frame);
 }

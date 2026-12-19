@@ -62,6 +62,11 @@ export function devices() {
   select(false);
   let lastX=0,lastY=0,lastLT=0,lastRT=0,lastRX=0,lastRY=0,unsupported=false;
   let held=0,heldMs=0,lastSample=0,screen=null;
+  state.releaseMenu=()=>{
+    held=heldMs=lastSample=0;
+    screen=menuPointer=null;
+    state.change=()=>{};
+  };
   state.poll=()=>{
     const p=driver.poll();
     const {x=0,y=0,rx=0,ry=0,lt=0,rt=0}=driver.visual??{};

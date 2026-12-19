@@ -13,7 +13,7 @@ async function visit({mobile=false,quiet=false,lean=false}={}){
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200));});
   await page.addInitScript(({legacy,lean})=>{
-    const probe=window.probe={contexts:0,loops:0,started:0,stopped:0,ended:0,worklets:0,legacy:0,failures:0};
+    const probe=window.probe={contexts:0,closed:0,loops:0,started:0,stopped:0,ended:0,worklets:0,legacy:0,failures:0};
     const original=AudioNode.prototype.connect,taps=new Map(),Node=window.AudioWorkletNode;
     AudioNode.prototype.connect=function(dest,...args){
       const ac=this.context;
@@ -64,6 +64,12 @@ async function visit({mobile=false,quiet=false,lean=false}={}){
       constructor(...args){
         super(...args);probe.contexts++;
         if(legacy)Object.defineProperty(this,'audioWorklet',{value:null});
+      }
+      async close(){
+        await super.close();
+        if(this.state!=='closed')return;
+        taps.delete(this);
+        probe.closed++;probe.contexts--;
       }
       createScriptProcessor(...args){probe.legacy++;return super.createScriptProcessor(...args);}
     };
@@ -194,7 +200,22 @@ try{
       assert.equal(record[2],'backHome');
       assert.ok(Math.abs(hit[0][3]-record[3])<1);
     }
-    assert.equal((await state()).contexts,0);
+    await page.waitForFunction(()=>window.probe.closed===1&&window.probe.contexts===0);
+    await silent();
+    // A second start must not layer two motors or leave a live worklet
+    // from the previous session. The menu has not reloaded the document.
+    await click('#launch');await page.waitForSelector('#hud');
+    await page.keyboard.down('w');
+    const again=await audible();
+    assert.equal(again.contexts,1);
+    assert.equal(again.closed,1);
+    assert.equal(again.worklets,mobile?0:2);
+    assert.equal(again.legacy,mobile?2:0);
+    assert.equal(again.failures,0);
+    await page.keyboard.up('w');await page.keyboard.press('Escape');
+    await click('#backHome');await page.waitForSelector('#home:not([inert])');
+    await page.waitForFunction(()=>window.probe.closed===2&&window.probe.contexts===0);
+    console.log('AUDIO two sessions',JSON.stringify(await silent()));
     await click('#music');
     assert.equal((await profile()).music,'off');
     await page.reload();

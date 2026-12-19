@@ -69,6 +69,7 @@ export function liveController(session,profile,blocked) {
   }
   return {
     live,
+    dispose(){widget?.destroy();widget=null;},
     remember(bits){if(bits)trail.remember(bits,performance.now());},
     reset(){trail.reset();last=0;dock.hidden=true;},
     toggle(){

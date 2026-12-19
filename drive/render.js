@@ -167,13 +167,23 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     blur?.draw(camera,s,rig);
     frames.submit();
   }
-  canvas.addEventListener('webglcontextlost',()=>{
+  function lostContext(){
     if(!onLost) return;
     canvas.remove();
     onLost();
     renderer.dispose();
-  },{once:true});
-  return {draw,resize,motion:container.dataset.motion,ready:pipeline=>frames.ready(pipeline),complete,lost:()=>gl.isContextLost(),
+  }
+  canvas.addEventListener('webglcontextlost',lostContext,{once:true});
+  function dispose(){
+    // Drop the context deliberately. This must not trigger the recovery
+    // flow or replace a new race with the old lightweight view.
+    canvas.removeEventListener('webglcontextlost',lostContext);
+    frames.clear();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+  }
+  return {draw,resize,dispose,motion:container.dataset.motion,ready:pipeline=>frames.ready(pipeline),complete,lost:()=>gl.isContextLost(),
     get completed(){return frames.completed;},
     busy:()=>frames.busy(),
     suspend:()=>resolution.suspend(),

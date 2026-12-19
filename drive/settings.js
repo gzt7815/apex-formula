@@ -42,8 +42,9 @@ export function preferences(input,profile,onChange) {
   }
   test.onclick=()=>{rumble.test(profile.vibration);showRumble();};
   const stopTest=()=>{if(report.dataset.state==='testing')input.driver.stopFeedback();};
-  addEventListener('blur',stopTest);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTest();});
+  const events=new AbortController(),{signal}=events;
+  addEventListener('blur',stopTest,{signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTest();},{signal});
   function add(parent,id,key,name,values,text,detail='') {
     const b=document.createElement('button');
     b.id=id;
@@ -206,5 +207,6 @@ export function preferences(input,profile,onChange) {
   $('settings-state').textContent='适用于所有赛道和课程';
   tiltFields($('home-tilt'),profile,showSaved);
   update();switchTab('driving');keys();
-  return {keys,monitor,leave:()=>{tester.close();stopTest();}};
+  const leave=()=>{tester.close();stopTest();};
+  return {keys,monitor,leave,dispose(){events.abort();leave();}};
 }

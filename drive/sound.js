@@ -18,17 +18,18 @@ export function unlockContext(){
 // Load the matching processor from the deployed revision. Keep game audio
 // isolated from system volume and fade the output whenever play stops.
 export function soundEngine() {
-  let ctx,out,node,voice,current,playing=false,last=-1,stop;
+  let ctx,out,node,voice,current,buffer,playing=false,last=-1,stop,disposed=false;
   function fallback(){
     const rate=ctx.sampleRate;
     voice=new TurboSix(rate);
-    const buffer=ctx.createScriptProcessor(1024,0,1);
+    buffer=ctx.createScriptProcessor(1024,0,1);
     buffer.onaudioprocess=e=>{
       if(playing)voice.render(e.outputBuffer.getChannelData(0));
     };
     buffer.connect(out);
   }
   function unlock(){
+    if(disposed)return;
     const unlocked=unlockContext();
     if(!unlocked||ctx)return;
     ctx=unlocked;
@@ -37,13 +38,14 @@ export function soundEngine() {
     out.connect(ctx.destination);
     if(!ctx.audioWorklet){fallback();return;}
     ctx.audioWorklet.addModule('./src/v6-audio.js?revision='+revision).then(()=>{
+      if(disposed)return;
       node=new AudioWorkletNode(ctx,'apex-turbo-six',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
       node.connect(out);
       if(playing && current)node.port.postMessage(current);
-    }).catch(()=>{fallback();if(playing && current)voice.drive(current);});
+    }).catch(()=>{if(!disposed){fallback();if(playing && current)voice.drive(current);}});
   }
   function mix(s,play){
-    if(!ctx)return;
+    if(disposed||!ctx)return;
     const on=play && s.fuel>0 && s.damage.engine<1;
     if(on!==playing){
       playing=on;
@@ -60,5 +62,16 @@ export function soundEngine() {
     node?.port.postMessage(current);
     voice?.drive(current);
   }
-  return {unlock,mix};
+  function dispose(){
+    disposed=true;
+    clearTimeout(stop);
+    if(buffer){buffer.onaudioprocess=null;buffer.disconnect();}
+    node?.disconnect();node?.port.close();out?.disconnect();
+    // This context previously served the menu too. Retire the entire
+    // graph, even if the engine was muted after switching off the music.
+    const previous=context;
+    context=null;
+    if(previous&&previous.state!=='closed')previous.close().catch(()=>{});
+  }
+  return {unlock,mix,dispose};
 }

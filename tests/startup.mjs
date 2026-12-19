@@ -113,6 +113,59 @@ async function sample(page,mode,dwell=0){
   await page.keyboard.up('w');
   return data;
 }
+// Re-enter twice without browser navigation. The same physical controls
+// should still move one camera position per key and only the current car.
+async function roundTrips(page){
+  const epoch=await page.evaluate(()=>performance.timeOrigin);
+  const navigations=[];
+  page.on('request',r=>{if(r.isNavigationRequest())navigations.push(r.url());});
+  for(const [index,course] of ['monza','madrid','monza'].entries()){
+    if(index){
+      await page.click('#track-open');
+      await page.click('#tracks [data-track='+course+']');
+      await page.click('#launch');
+      await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
+      assert.equal(await page.textContent('#speed'),'0');
+      assert.equal(await page.locator('#road canvas').count(),1);
+      assert.equal(await page.getAttribute('#road','data-renderer'),'3d');
+      await page.keyboard.press('c');
+      assert.match(await page.getAttribute('#camera','aria-label'),/车顶/);
+      await page.keyboard.down('w');
+      await page.waitForFunction(()=>+document.getElementById('speed').textContent>8);
+      await page.keyboard.up('w');
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#menu');
+    await page.evaluate(()=>{
+      const old=document.querySelector('#road canvas');
+      window.previousGrid=old.getContext('webgl2');
+      document.getElementById('backHome').addEventListener('click',()=>{
+        window.returnClick=performance.now();
+      },{once:true,capture:true});
+    });
+    await page.click('#backHome');
+    await page.waitForSelector('#home[data-page=drive]:not([inert])');
+    const result=await page.evaluate(async()=>{
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      return {
+        elapsed:Math.round(performance.now()-window.returnClick),
+        epoch:performance.timeOrigin,lost:window.previousGrid?.isContextLost(),
+        venue:document.getElementById('track-open').textContent.trim().slice(0,36),
+        road:document.querySelectorAll('#road canvas').length,
+        timers:document.querySelectorAll('#timing').length,
+        hidden:document.getElementById('hud').hidden
+      };
+    });
+    console.log('RETURN',JSON.stringify({...result,navigations}));
+    assert.deepEqual(navigations,[]);
+    assert.equal(result.epoch,epoch);
+    assert.ok(result.elapsed>=0&&result.lost&&result.road===0&&result.hidden&&result.timers===1);
+    assert.equal(new URL(page.url()).searchParams.get('track'),course);
+    assert.match(result.venue,course==='madrid'?/马德里/:/蒙扎/);
+    assert.equal(await page.locator('meta[name=revision]').getAttribute('content'),process.env.GITHUB_SHA);
+    report.push('',result.venue+'，返回菜单到下一次绘制 '+result.elapsed+' ms，未重新请求页面。');
+  }
+}
 // A stalled photo request must not delay either the menu or a lap.
 // Only navigation completion changes here. The revision and modules are
 // still those of the live site, even when the cover never finishes.
@@ -183,20 +236,7 @@ try{
     if(mode.startsWith('10M-')&&mode.endsWith('cold'))quick.push(data);
     if(mode==='10M-cold'){
       await sample(page,'10M-read-3s',3000);
-      await page.keyboard.press('Escape');
-      await page.waitForSelector('#menu');
-      const start=Date.now();
-      await page.click('#backHome');
-      await page.waitForSelector('#home[data-page=drive]:not([inert])');
-      const result=await page.evaluate(()=>({
-        html:performance.getEntriesByType('navigation')[0].transferSize,
-        ready:window.garageTimes.garage,
-        venue:document.getElementById('track-open').textContent.trim().slice(0,36)
-      }));
-      console.log('RETURN',JSON.stringify({...result,elapsed:Date.now()-start}));
-      assert.ok(result.ready>0);
-      assert.equal(new URL(page.url()).searchParams.get('track'),'monza');
-      assert.equal(await page.locator('meta[name=revision]').getAttribute('content'),process.env.GITHUB_SHA);
+      await roundTrips(page);
     }
     await page.close();
     assert.deepEqual(errors,[]);

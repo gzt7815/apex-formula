@@ -37,7 +37,7 @@ export function tiltFields(panel,profile,onChange){
   refresh();
 }
 
-export function tiltControl(input,profile,redraw) {
+export function tiltControl(input,profile,redraw,signal) {
   const wheel=new TiltWheel(profile),button=$('tilt'),toggle=$('tilt-mode'),note=$('tilt-status');
   tiltFields($('pause-tilt'),profile,()=>wheel.configure(profile));
   const api=window.DeviceOrientationEvent;
@@ -104,7 +104,7 @@ export function tiltControl(input,profile,redraw) {
         if(answer!=='granted'){stop('未获方向权限，可用左右键');return;}
       }
       calibrate();
-      addEventListener('deviceorientation',receive);
+      addEventListener('deviceorientation',receive,{signal});
     }catch{if(ticket===attempt)stop('无法开启体感，可用左右键');}
   }
   button.onclick=()=>{
@@ -119,11 +119,15 @@ export function tiltControl(input,profile,redraw) {
   function reorient(){
     if(state==='active'||state==='center')calibrate();
   }
-  screen.orientation?.addEventListener?.('change',reorient);
-  addEventListener('orientationchange',reorient);
+  screen.orientation?.addEventListener?.('change',reorient,{signal});
+  addEventListener('orientationchange',reorient,{signal});
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden)reorient();
-  });
+  },{signal});
+  signal.addEventListener('abort',()=>{
+    attempt++;
+    clearTimeout(waiting);clearTimeout(hide);
+  },{once:true});
   show('buttons');
   try{
     if(input.touch&&localStorage.getItem('apex.tilt')==='1'&&

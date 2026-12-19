@@ -93,7 +93,10 @@ export function mountDisplays(session,profile,hud,stamp){
   function switchDisplays(){
     if(solo&&profile.ghost&&!session.ghost){
       session.ghost=new PersonalGhost(session,ghostStore);
-      session.ghost.ready.then(()=>{session.ghost.update(session,profile.ghost);update();});
+      session.ghost.ready.then(()=>{
+        if(!panel.isConnected)return;
+        session.ghost.update(session,profile.ghost);update();
+      });
     }
     session.ghost?.update(session,profile.ghost);
     panel.hidden=!profile.carStatus||!!session.challenge;
