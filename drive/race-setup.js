@@ -4,7 +4,6 @@ import {calendar} from '../src/calendar.js';
 import {compounds,compoundLabel} from '../src/pit-service.js';
 import {activeLane,gridSlot} from '../src/pit-lane.js';
 import {temperament} from '../src/race-craft.js';
-import {serviceDemo} from './service-demo.js';
 
 const $=id=>document.getElementById(id);
 const key='apex.grand-prix';
@@ -75,11 +74,22 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
     if(!end){if(!$('scouting').hidden){formation(false);return true;}return false;}
     end();end=null;return true;
   }
-  $('race-rehearse').onclick=()=>{
+  const rehearsal=$('race-rehearse');
+  rehearsal.onclick=async()=>{
     if(end){stop();return;}
     formation(false);
-    end=serviceDemo(current(),getTrack(),getCar());
-    if(input.active)$('service-pause').focus();
+    rehearsal.setAttribute('aria-busy','true');
+    const cancel=end=()=>rehearsal.removeAttribute('aria-busy');
+    try{
+      const {serviceDemo}=await import('./service-demo.js');
+      if(end!==cancel||!rehearsal.isConnected)return;
+      cancel();
+      end=serviceDemo(current(),getTrack(),getCar());
+      if(input.active)$('service-pause').focus();
+    }catch(e){
+      if(end===cancel)stop();
+      console.warn('换胎演示未能载入',e);
+    }
   };
   const fields=[
     ['distance','赛程',raceLengths,(v,c)=>v.endsWith('%')?(v==='100%'?'完整正赛':v)+' · '+c.laps+' 圈':v+' 圈'],

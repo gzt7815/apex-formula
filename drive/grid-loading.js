@@ -58,7 +58,7 @@ export async function enterGrid(){
   $('arrival-status').textContent='赛道就绪';
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     screen.dataset.out='';
-    await new Promise(resolve=>setTimeout(resolve,260));
+    await new Promise(resolve=>setTimeout(resolve,96));
   }
   screen.remove();
 }

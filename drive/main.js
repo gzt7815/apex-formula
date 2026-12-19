@@ -3,10 +3,9 @@ import { DrivingSession, RELEASE_SECONDS } from '../src/session.js';
 import { mountClock, mountDisplays } from './instruments.js';
 import { SurfacePulse } from '../src/rumble.js';
 import { PhysicsClock } from '../src/index.js';
-import { devices } from './input.js';
 import { tiltControl } from './tilt.js';
 import { liveController } from './controller.js';
-import { lobby, mapPath, cycle } from './home.js';
+import { mapPath, cycle } from './home.js';
 import { setDriver,guides,cameraNames,qualityNames } from '../src/preferences.js';
 import { levels } from '../src/garage.js';
 import { tyreName } from '../src/setup.js';
@@ -16,8 +15,8 @@ import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
 import { checkGraphics } from './graphics-check.js';
 import { createPlanView } from './plan-view.js';
-import { soundEngine, muted, unlockContext } from './sound.js';
-import { loadGrid,stage,enterGrid,failed } from './grid-loading.js';
+import { soundEngine, muted } from './sound.js';
+import { stage,enterGrid } from './grid-loading.js';
 import { nextChallenge } from '../src/academy.js';
 import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { mountLessonUI } from './coach.js';
@@ -208,13 +207,7 @@ function instruments(session,input) {
   return api;
 }
 
-async function start(input,config){
-  document.title='APEX Formula · '+config.track.name;
-  if(!config.check){
-    // Resume audio while a mobile launch gesture is still active.
-    if(config.profile.sound&&!muted&&navigator.userActivation?.isActive)unlockContext();
-    await loadGrid(config,mapPath(config.track));
-  }
+export async function start(input,config){
   const session=!config.challenge&&!config.check?new RaceSession(config.mode,config.track,config.car,config.race??{solo:true}):
     new DrivingSession(config.mode,config.track,config.car,config.challenge);
   const clock=new PhysicsClock(session);
@@ -920,8 +913,3 @@ async function start(input,config){
   }
   requestAnimationFrame(frame);
 }
-
-try {
-  const input=devices();
-  lobby(input,config=>start(input,config).catch(failed));
-} catch(error) { failed(error); }

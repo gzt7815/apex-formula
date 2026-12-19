@@ -1,4 +1,3 @@
-import {gameSirModel} from '../model/controller.js';
 import {activeButtons,stickText,ButtonTrail,emptyPad,showingDemo,showController,controlFrame} from '../src/control-trace.js';
 
 const $=id=>document.getElementById(id);
@@ -17,7 +16,12 @@ function make(parent){
   const bars=['.ctrl-lt','.ctrl-rt'].map(css=>[find(css+' i'),find(css+' span')]);
   const shoulders=[...el.querySelectorAll('.shoulders span')];
   const sticks=[...el.querySelectorAll('.sticks span')];
-  const model=gameSirModel(find('.handset'));
+  let model,current,destroyed=false;
+  import('../model/controller.js').then(({gameSirModel})=>{
+    if(destroyed)return;
+    model=gameSirModel(find('.handset'));
+    if(current)model.draw(current);
+  }).catch(e=>console.warn('手柄模型未能加载，操作读数仍然可用',e));
   let before='';
   function show(v=emptyPad,label){
     const key=[v.buttons,v.source,label,...[v.x,v.y,v.rx,v.ry,v.lt,v.rt].map(n=>Math.round(n*100))].join('/');
@@ -34,9 +38,9 @@ function make(parent){
     }
     put(sticks[0],'L '+stickText(v.x,v.y));
     put(sticks[1],'R '+stickText(v.rx,v.ry));
-    model.draw(v);
+    current=v;model?.draw(v);
   }
-  return {el,show,destroy(){model.destroy();el.remove();}};
+  return {el,show,destroy(){destroyed=true;model?.destroy();el.remove();}};
 }
 
 export function liveController(session,profile,blocked) {

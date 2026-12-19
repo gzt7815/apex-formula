@@ -3,6 +3,8 @@
   const screen=document.getElementById('loading');
   if(location.hash==='#showroom'){screen.hidden=true;return;}
   const url=new URL(location.href),params=url.searchParams;
+  let seen=false;
+  try{seen=sessionStorage.getItem('apex.opened')==='1';}catch{}
   const returning=params.has('fromTrack')||params.has('benchmark')||params.get('drive')==='1'||params.get('settings')==='display';
   if(!returning&&!['track','activity','rank','race','academy'].some(k=>params.has(k))){
     const art=document.querySelector('meta[name=art]').content;
@@ -22,7 +24,9 @@
   const hint=document.getElementById('arrival-status');
   retry.onclick=()=>location.reload();
   const events=new AbortController(),{signal}=events;
-  let ready=false,done=returning||reduce.matches,leaving=false;
+  // Play the short welcome at most once in this tab. Menu hydration
+  // and the welcome run concurrently. A late photo cannot extend it.
+  let ready=false,done=returning||seen||reduce.matches,leaving=false;
   const finish=()=>{
     if(leaving||!ready||!done)return;
     leaving=true;
@@ -30,6 +34,7 @@
     clearTimeout(timer);
     clearTimeout(slow);
     const home=document.getElementById('home');
+    try{sessionStorage.setItem('apex.opened','1');}catch{}
     home.inert=false;
     screen.dataset.out='';
     const dismiss=()=>{
@@ -40,8 +45,8 @@
       screen.querySelector('#launch-lights')?.remove();
       screen.querySelector('#skip-intro')?.remove();
     };
-    if(returning||reduce.matches)dismiss();
-    else setTimeout(dismiss,screen.hasAttribute('data-skipped')?140:360);
+    if(returning||seen||reduce.matches)dismiss();
+    else setTimeout(dismiss,screen.hasAttribute('data-skipped')?100:180);
   };
   const elapsed=()=>{
     done=true;
@@ -54,7 +59,7 @@
     elapsed();
   };
   const began=performance.now();
-  let timer=setTimeout(elapsed,2500);
+  const timer=setTimeout(elapsed,Math.max(0,860-began));
   const slow=setTimeout(()=>{
     if(ready||screen.dataset.scene==='track')return;
     hint.textContent='载入较慢，可以继续等待或重试';
@@ -64,7 +69,7 @@
   screen.addEventListener('arrival-dispose',()=>{
     clearTimeout(timer);clearTimeout(slow);events.abort();
   },{signal});
-  if(returning){
+  if(returning||seen){
     screen.dataset.scene='return';
     return;
   }
@@ -76,16 +81,10 @@
   car.onload=()=>{
     if(leaving)return;
     screen.dataset.lit='';
-    const age=performance.now()-began;
-    if(age>950){
-      // Keep the reveal visible on a slower connection without adding a
-      // second wait to the normal sequence or delaying a requested skip.
-      screen.dataset.late='';
-      if(!done&&age>1800){clearTimeout(timer);timer=setTimeout(elapsed,700);}
-    }
+    if(performance.now()-began>360)screen.dataset.late='';
   };
   car.onerror=()=>{screen.dataset.noArt='';};
-  car.src='./apex-27.jpg?revision='+document.querySelector('meta[name=revision]').content;
+  car.src='./apex-27.jpg?v='+document.querySelector('meta[name=art]').content;
   screen.addEventListener('click',e=>{if(e.target!==retry)skip();},{signal});
   addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;

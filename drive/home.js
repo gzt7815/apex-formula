@@ -1,11 +1,9 @@
 import {defaultVenue} from '../src/venues.js';
 import {pavilion,pageMotion} from './pavilion.js';
-import {inspection} from './inspection.js';
-import {circuitTable} from './circuit-table.js';
 import {hostCountry} from '../src/calendar.js';
 import {activeLane} from '../src/pit-lane.js';
 import {raceLight} from '../src/lighting.js';
-import {apex} from '../model/parts/studio.js';
+import {apex} from '../model/parts/wordmark.js';
 import {garage,levels} from '../src/garage.js';
 import {venues,venue,rounds,outline} from '../src/venues.js';
 import {compoundLabel} from '../src/setup.js';
@@ -89,7 +87,66 @@ function courseMap(track) {
     '<circle fill="#fff" stroke="#111" stroke-width="'+r*.29+'" cx="'+start.x+'" cy="'+(-start.y)+'" r="'+r+'"/></svg>';
 }
 
-export function lobby(input,start) {
+// The SVG route and the event controls work before the 3D survey arrives.
+// A quick switch during a download must not resurrect a dismissed panel.
+function surveyPanel(){
+  let table,loading,active,timer,disposed=false;
+  return {
+    activate(host,track){
+      active=host?{host,track}:null;
+      if(table)return table.activate(host,track);
+      clearTimeout(timer);
+      if(!host||loading||disposed)return;
+      // The route is visible immediately. Avoid a second WebGL context
+      // if the driver goes straight from the event card to the grid.
+      timer=setTimeout(()=>{
+        loading=import('./circuit-table.js').then(({circuitTable})=>{
+          if(!active||disposed)return;
+          table=circuitTable();
+          table.activate(active.host,active.track);
+        }).catch(e=>console.warn('3D 赛道图暂时不可用，已保留路线图',e))
+          .finally(()=>{loading=null;});
+      },390);
+    },
+    dispose(){disposed=true;clearTimeout(timer);active=null;table?.dispose();}
+  };
+}
+
+function carViewer(collection){
+  const hero=$('hero'),controls=$('inspection-views');
+  let view,pending,shown=false,selection,disposed=false;
+  const mount=inspection=>{
+    if(disposed||!shown)return;
+    view=inspection($('display'),flat,collection);
+    view.show(...selection);
+    view.activate?.(true);
+  };
+  return {
+    show(...args){selection=args;view?.show(...args);},
+    activate(on){
+      shown=on;
+      if(view)return view.activate?.(on);
+      if(!on||pending||disposed)return;
+      hero.setAttribute('aria-busy','true');
+      controls.inert=true;
+      pending=import('./inspection.js').then(({inspection})=>mount(inspection),e=>{
+        console.warn('3D 车库暂时不可用，已使用平面视图',e);
+        mount(canvas=>{
+          controls.hidden=$('inspection-tags').hidden=true;
+          canvas.classList.add('flat');
+          return flat(canvas);
+        });
+      }).finally(()=>{
+        hero.removeAttribute('aria-busy');
+        controls.inert=false;
+        pending=null;
+      });
+    },
+    dispose(){disposed=true;selection=null;view?.dispose();}
+  };
+}
+
+export function lobby(input,start,warmGrid) {
   const params=new URLSearchParams(location.search);
   const requested=challengeFor(params.get('lesson'));
   const profile=readProfile();
@@ -155,8 +212,7 @@ export function lobby(input,start) {
   const meta=t=>venues.find(v=>v.id===t.id);
   home.hidden=false;
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
-  let view;
-  const table=circuitTable(),motion=pageMotion(home);
+  const view=carViewer(collection),table=surveyPanel(),motion=pageMotion(home);
   let selection=requested??challenges[0],group=selection.group;
   let page='',parent='hub',previewCar=car;
   const nav=[...$('sections').querySelectorAll('[data-page]')];
@@ -183,10 +239,9 @@ export function lobby(input,start) {
       const hero=$('hero');
       if(live)$('hub-stage').append(hero);
       else $('garage').insertBefore(hero,document.querySelector('.bay-controls'));
-      view??=inspection($('display'),flat,collection);
       view.show(tuned,spec);
     }
-    view?.activate?.(visible);
+    view.activate(visible);
   }
   function events(){
     const circuit=id=>tracks.find(v=>v.id===id);
@@ -376,6 +431,7 @@ export function lobby(input,start) {
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
+    if(['drive','race','school','rank'].includes(id))warmGrid();
     document.title='APEX Formula · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
     const section=['tracks','garage','tuning'].includes(id)?parent:id;
@@ -386,7 +442,7 @@ export function lobby(input,start) {
       showGroup(group);
     }
     if(id==='tuning'){
-      cover.activate(false);view?.activate?.(false);home.removeAttribute('data-live');
+      cover.activate(false);view.activate(false);home.removeAttribute('data-live');
       $('tuning').querySelector('.pit-back').textContent='←　返回'+headings[garageOrigin];
       desk.open(previewCar,tuneTrack(),shortcut?.dataset.tune);
     }
@@ -522,7 +578,7 @@ export function lobby(input,start) {
     race.stop();rank.close();
     removeEventListener('keydown',enter);
     clearInterval(timer);input.change=()=>{};
-    settings.leave();clearTimeout(previewTimer);motion.stop();cover.dispose();table.dispose();view?.dispose();
+    settings.leave();clearTimeout(previewTimer);motion.stop();cover.dispose();table.dispose();view.dispose();
     depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked);
   }
   $('launch').onclick=()=>launch();

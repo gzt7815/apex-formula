@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {apexContours} from './wordmark.js';
+export {apex} from './wordmark.js';
 
 export const tau = Math.PI * 2;
 export const mix = (a,b,t) => a + (b-a)*t;
@@ -49,19 +49,6 @@ export function title(g, str, x,y,w,h,col='#f6f7f8',italic=true) {
   if (italic) g.transform(1,0,-0.22,1,0,0);
   g.fillText(str,italic?-16:0,(m.actualBoundingBoxAscent||144)/2);
   g.restore();
-}
-
-// A bespoke cut-through A / P / E / X wordmark.
-export function apex(g,x,y,w,h,color) {
-  g.save(); g.translate(x-w*.5,y-h*.5);
-  g.scale(w/470,h/100); g.transform(1,0,-.19,1,19,0);
-  g.fillStyle=color; g.beginPath();
-  for (const path of apexContours) {
-    g.moveTo(...path[0]);
-    for (const p of path.slice(1)) g.lineTo(...p);
-    g.closePath();
-  }
-  g.fill('evenodd'); g.restore();
 }
 
 export function material(color,roughness=.48,metalness=.12,props={}) {
