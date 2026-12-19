@@ -4,7 +4,7 @@ import {courseLines} from './survey-store.js';
 import {buildScenery} from './scenery.js';
 import {raceSurface} from './race-surface.js';
 import {canRetainCourse} from './atlas-loader.js';
-import {stageBody} from './driving-body.js';
+import {bodyReady,stageBody} from './driving-body.js';
 
 // Take only the meshes added by buildScenery, before a vehicle, pit crew,
 // mirrors or racing guide enter the scene. Release the old GL resources and
@@ -45,8 +45,8 @@ function keepLayout(track,background,parts,built){
 
 // One settled event at a time. No driving frame, input, physics or sound
 // until launch. Leaving the event also releases an unused graphics context.
-export function planCourse(track,motion,previous,vehicle){
-  let body=previous?.body;
+export function planCourse(track,motion,previous,vehicle,carried){
+  let body=previous?.body??(bodyReady(vehicle,carried)?carried:null);
   const scenery=new Scene(),textures=[];
   let cancelled=false,claimed=false,complete=false,release,until=0,upload,spare;
   function mark(step){
@@ -172,6 +172,7 @@ export function planCourse(track,motion,previous,vehicle){
       mark('cancel');
     },
     get body(){return body;},
+    get built(){return complete;},
     surface(requested){
       if(!spare)return null;
       if(spare.motion!==requested||spare.context.isContextLost()){

@@ -418,6 +418,7 @@ async function settledEvent(){
     console.log('REUSE madrid',JSON.stringify({again,previous,newWorkers:workers.length-previous,maps,damage,...reuse}));
     assert.equal(reuse.phase,'reused');
     const restored=await inspectBody();
+    await canvas.evaluate(c=>{window.madridContext=c.getContext('webgl2');});
     console.log('BODY madrid',JSON.stringify({original,restored}));
     assert.equal(restored.phase,'reused');
     assert.equal(await page.evaluate(()=>window.sceneWaits),0,'A completed or reused body waited for a setup paint');
@@ -443,9 +444,40 @@ async function settledEvent(){
     assert.match(await page.textContent('#grid-times small'),/车身 \d+ ms.*镜头与特效 \d+ ms/);
     await page.click('#track-open');
     await waitMark('cancel','madrid');
+    // Take the same car to another daylight venue with no menu dwell.
+    // The old race, circuit and graphics context must not follow the car.
+    await page.click('#tracks [data-track=spa]');
+    await page.click('#launch');
+    await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
+    assert.match(await canvas.getAttribute('aria-label'),/斯帕/);
+    const changed=await inspectBody();
+    const nextCourse=await canvas.getAttribute('data-course-build');
+    console.log('TRANSFER madrid-spa',JSON.stringify({nextCourse,...changed}));
+    assert.ok(await canvas.evaluate(c=>window.madridContext.isContextLost()&&
+      window.madridContext!==c.getContext('webgl2')));
+    assert.equal(changed.phase,'reused');
+    assert.equal(changed.bytes,restored.bytes);
+    assert.ok(changed.difference<1,'Changing circuits distorted the neutral body');
+    assert.notEqual(nextCourse,'reused');
+    assert.equal(await page.textContent('#aero-damage'),'无损伤');
+    assert.equal(await page.textContent('#time'),'00:00.000');
+    assert.equal(await page.textContent('#lap'),'LAP 01');
+    await page.keyboard.down('w');
+    await page.waitForFunction(()=>+document.getElementById('speed').textContent>=8);
+    await page.keyboard.up('w');
+    await page.keyboard.press('Escape');
+    await page.click('#backHome');
+    await page.waitForSelector('#home[data-page=drive]:not([inert])');
+    assert.match(await page.textContent('#grid-times p'),/斯帕.*复用车身模型/);
+    report.push('', '从马德里转到斯帕，重新建赛道，装配同一辆车用时 '+changed.times[1]+' ms。');
+    // Leaving the events for settings must release the carried body.
+    await page.click('#settings-open');
+    await page.click('#preferences-back');
+    await page.click('#track-open');
     // Hold only the next background slice of the new car. An ordinary
     // launch must claim the unfinished assembly without needing that slice.
     await page.evaluate(()=>{
+      window.gridWaits=window.sceneWaits=0;
       const schedule=window.requestIdleCallback.bind(window);
       const cancel=window.cancelIdleCallback.bind(window);
       window.requestIdleCallback=(callback,options)=>{
@@ -475,6 +507,21 @@ async function settledEvent(){
     assert.equal(partial.phase,'partial');
     assert.ok(partial.difference<1,'An interrupted assembly changed the car');
     assert.equal(await page.textContent('#time'),'00:00.000');
+    // The carried practice car has mediums. A last-minute choice of
+    // hard tyres on the career page cannot reuse this sidewall set.
+    await page.keyboard.press('Escape');
+    await page.click('#backHome');
+    await page.waitForSelector('#home[data-page=drive]:not([inert])');
+    await page.click('#race-open');
+    await page.click('#race-compound');
+    assert.equal(await page.getAttribute('#race-compound','data-compound'),'hard');
+    await page.click('#race-launch');
+    await page.waitForSelector('#hud:not([hidden]) #car-status',{timeout:65000});
+    const compound=await page.textContent('#status-compound');
+    const changedBody=await canvas.getAttribute('data-body-build');
+    console.log('TRANSFER race',JSON.stringify({compound,changedBody}));
+    assert.equal(compound,'硬胎');
+    assert.equal(changedBody,'new');
     assert.deepEqual(errors,[]);
     report.push('', '桌面预备测试，取消蒙扎和已上传的斯帕，改选马德里并复用同一个图形上下文。选单中准备 '+reading.build+
       ' ms，点击出发后搭建 '+(t.frame-t.scene)+' ms，到可驾驶 '+(t.hud-t.launch)+' ms。');

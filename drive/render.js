@@ -16,7 +16,7 @@ import { clamp } from '../src/spec.js';
 import { mountGhost,mountRivals } from '../model/opponents.js';
 import {mountCar,lacquer} from './vehicle-view.js';
 
-export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard',planned) {
+export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard',planned,spareBody) {
   const started=performance.now();
   const surface=planned?.surface(motion)??raceSurface(track,motion);
   if(!surface){
@@ -34,7 +34,8 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   // processes this work. Keep the rig outside the static survey batches.
   const pending=planned&&mountCourse(scene,track,route,renderer,planned);
   const shellStart=performance.now();
-  const {body,phase,parked}=drivingBody(vehicle,planned?.body,track.pitLane&&canRetainCourse());
+  const {body,phase,parked}=drivingBody(vehicle,planned?.body??spareBody,track.pitLane&&canRetainCourse());
+  spareBody=null;
   const rigStart=performance.now();
   const car=new T.Group(),pose=mountCar(car,vehicle,lighting,renderer,body);
   const shaderStart=performance.now();

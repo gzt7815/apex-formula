@@ -1,4 +1,4 @@
-import {beginRoad,beginMaps} from './atlas-loader.js';
+import {beginRoad,beginMaps,canRetainCourse} from './atlas-loader.js';
 import {devices} from './input.js';
 import {loadDriver} from './driver-load.js';
 import {prepareSurvey} from './survey-store.js';
@@ -72,7 +72,7 @@ function leaveEvent(keep){
   old.planned?.cancel();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveEvent();});
-function warmGrid(track,desktop,motion,previous,vehicle){
+function warmGrid(track,desktop,motion,previous,vehicle,carry){
   if(track&&preview?.track===track)return;
   leaveEvent();
   if(track===undefined||navigator.connection?.saveData)return;
@@ -93,7 +93,7 @@ function warmGrid(track,desktop,motion,previous,vehicle){
     let game;
     try{[game]=await Promise.all([module,survey]);}catch{return;}
     if(preview!==ticket||document.hidden||document.getElementById('home')?.inert)return;
-    ticket.planned=game.planCourse(track,motion,repeat?previous:null,vehicle);
+    ticket.planned=game.planCourse(track,motion,repeat?previous:null,vehicle,carry());
   }
   if(repeat){
     // The engine and survey already resolved before the previous start.
@@ -180,10 +180,26 @@ try{
     const ui=layout.content.cloneNode(true);
     if(next)ui.getElementById('home').inert=false;
     document.body.append(ui);
-    // Only the event we came back to may receive this layout. The lobby
-    // callback lives until launch, so drop its reference on the first call.
-    lobby(input,config=>drive(input,config,reopen).catch(failed),(track,desktop,motion,vehicle)=>{
-      warmGrid(track,desktop,motion,previous,vehicle);
+    // The bare car has no track references. Keep just this one template
+    // through the circuit picker, never the old layout, scene or driver.
+    let shell=previous?.body,expiry;
+    function release(){
+      shell=null;
+      clearTimeout(expiry);
+      document.removeEventListener('visibilitychange',release);
+    }
+    if(shell){
+      expiry=setTimeout(release,45000);
+      document.addEventListener('visibilitychange',release);
+    }
+    const carry=()=>shell&&!document.hidden&&canRetainCourse()?shell:null;
+    lobby(input,config=>{
+      if(!config.challenge&&!config.check&&!input.touch)config.spareBody=carry();
+      release();
+      return drive(input,config,reopen).catch(failed);
+    },(track,desktop,motion,vehicle,selecting)=>{
+      if(!desktop||(!track&&!selecting))release();
+      warmGrid(track,desktop,motion,previous,vehicle,carry);
       previous=null;
     });
     if(next)showTimes();

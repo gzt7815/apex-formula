@@ -291,14 +291,14 @@ export async function start(input,config,returnToMenu){
   }
   const road=$('road');
   const times=config.startTimes;
-  // A complete matching shell is produced only after the course. Claim
-  // both now. A partial car or a different setup still gets a loading
-  // paint before construction. The final frame and fence are mandatory.
-  const assembled=bodyReady(session.vehicle,config.planned?.body);
+  // The shell can come from another circuit. Only skip the assembly
+  // caption when the new course and matching body are both complete.
+  const assembled=config.planned?.built&&bodyReady(session.vehicle,config.planned.body);
   times.configured=performance.now();
   await stage('scene','正在布置赛道',!assembled,times.loaded);
   times.scene=performance.now();
-  let view=await createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality,profile.motion,config.planned);
+  let view=await createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality,profile.motion,config.planned,config.spareBody);
+  config.spareBody=null;
   times.built=performance.now();
   const staging=road.querySelector('canvas')?.dataset;
   if(staging?.buildTimes){

@@ -14,16 +14,26 @@ async function leaveTrack(target){
       music:'off',sound:false,vibration:.72,carStatus:true}));
     const pos=()=>parseFloat(document.querySelector('#progress')?.getAttribute('stroke-dasharray'))||0;
     const feedback=window.signals=[];
-    const keep=options=>{feedback.push({d:Math.round(pos()),at:Math.round(performance.now()),...options});};
+    let braking=false;
+    window.still=0;
+    const keep=options=>{
+      window.still=0;
+      feedback.push({d:Math.round(pos()),at:Math.round(performance.now()),...options});
+      // Don't keep accelerating back onto the grass after the vehicle
+      // has stopped against the wall. Brake with the real left trigger.
+      if(options.stop||(target==='grass'&&feedback.length>=3))braking=true;
+    };
     const vibrationActuator={
       playEffect(type,options){keep({type,...options});return Promise.resolve('complete');},
       reset(){keep({stop:true});return Promise.resolve();}
     };
     Object.defineProperty(navigator,'getGamepads',{value:()=>{
-      const turn=window.drive&&target==='grass'&&pos()>=265;
+      const turn=window.drive&&!braking&&target==='grass'&&pos()>=265;
+      if(braking&&feedback.at(-1)?.stop&&Number(document.getElementById('speed')?.textContent)<=1)window.still++;
+      else window.still=0;
       return [{index:0,id:'GameSir (XInput)',connected:true,mapping:'standard',vibrationActuator,
         axes:[turn?-.66:0,0,0,0],buttons:Array.from({length:17},(_,i)=>{
-          const pressed=!!window.drive&&i===7;
+          const pressed=!!window.drive&&i===(braking?6:7);
           return {value:Number(pressed),pressed};
         })}];
     }});
@@ -41,12 +51,14 @@ async function leaveTrack(target){
       await p.keyboard.press('v');await p.waitForSelector('#car-status');
       assert.equal(await p.getAttribute('body','data-controller'),'pad');
     }
-    await p.waitForFunction(()=>window.signals.some(v=>v.stop),null,{polling:40,timeout:34000});
+    await p.waitForFunction(()=>window.still>=3,null,{polling:40,timeout:55000});
     const events=await p.evaluate(()=>window.signals);
     const effects=events.filter(e=>e.type==='dual-rumble');
     assert.ok(effects.length>0);
-    assert.ok(effects.every(e=>e.duration>=90&&e.strongMagnitude<=.72&&e.weakMagnitude<=.72));
+    assert.ok(effects.every(e=>e.duration>=90&&e.duration<=1000&&e.strongMagnitude<=.72&&e.weakMagnitude<=.72));
     assert.ok(events.at(-1).stop);
+    assert.ok(Number(await p.textContent('#speed'))<=1);
+    console.log('PAD END',target,JSON.stringify({count:events.length,last:events.slice(-3)}));
     assert.notEqual(fuel,await p.textContent('#fuel-state'));
     if(target==='kerb'){
       // No diagonal drift off the straight before reaching the kerb.

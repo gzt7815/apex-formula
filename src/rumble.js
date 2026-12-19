@@ -48,7 +48,10 @@ export class SurfacePulse {
     const interval=this.lastPoll==null?0:now-this.lastPoll;
     // Cover the next expected poll only while at least one wheel remains
     // grounded on the verge. A passed-over rib gets just one short pulse.
-    this.duration=this.dirty&&this.live?Math.max(96,Math.min(420,Math.ceil(1.25*interval+15))):96;
+    // A stalled renderer can leave 500–830 ms between actual pad polls.
+    // Bridge that interval only on a wheel that is still in contact.
+    // Stop/reset can preempt the effect and an unplugged loop stays finite.
+    this.duration=this.dirty&&this.live?Math.max(96,Math.min(1000,Math.ceil(1.2*interval+18))):96;
     this.touched=this.dirty;
     if(this.dirty){
       // Keep one short dropout (a rib lifting a wheel) from stopping

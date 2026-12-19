@@ -80,6 +80,38 @@ test('震动 · 草地接路肩不吞掉下一种马达，重复同一材质仍�
   }
 });
 
+test('震动 · 极慢轮询时接地指令不断，已离开、停车或切换表面不延续旧指令',()=>{
+  for(const surface of [grass,kerb]){
+    const pulse=new SurfacePulse(),driver=new GamepadDriver(),events=[];
+    driver.read(pad({playEffect:(name,x)=>events.push(x),reset:()=>events.push('stop')}));
+    let now=0;
+    const poll=(gap,...states)=>{
+      now+=gap;
+      for(const s of states)pulse.capture(s);
+      driver.feedback(states.at(-1),.72,now,pulse.sample(now));
+    };
+    poll(0,rolling);
+    for(const [interval,next] of [[514,490],[490,540],[540,614],[614,631],[631,653],[816,828]]){
+      poll(interval,surface);
+      const command=events.at(-1);
+      assert.ok(command.duration>next&&command.duration<=1000);
+      assert.equal(command.strongMagnitude>command.weakMagnitude,surface===kerb);
+    }
+    poll(2800,surface);
+    assert.equal(events.at(-1).duration,1000);
+    poll(12,surface===kerb?grass:kerb);
+    assert.equal(events.at(-1).duration,96);
+    poll(70,rolling);
+    assert.equal(events.at(-1),'stop');
+    poll(730,surface,rolling);
+    assert.equal(events.at(-1).duration,96);
+    poll(720,surface);
+    assert.ok(events.at(-1).duration>720);
+    poll(12,{...surface,speed:0});
+    assert.equal(events.at(-1),'stop');
+  }
+});
+
 test('震动 · 直道、转向、重刹、换挡、锁死、碰撞与砂石不触发，胎噪余量不串到手柄',()=>{
   const car=new FormulaCar({speed:40});
   for(let n=0;n<80;n++)car.step({throttle:.5});
