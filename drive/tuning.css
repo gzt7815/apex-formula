@@ -1,12 +1,12 @@
 /* The driver profile lives in Settings. These are mechanical changes only. */
-#tuning{max-width:1220px}
-#tune-layout{display:grid;grid-template-columns:minmax(200px,25%) minmax(0,1fr);gap:clamp(20px,4vw,68px)}
+#tuning{max-width:1610px}
+#tune-layout{display:grid;grid-template-columns:minmax(242px,27.5%) minmax(0,1fr);gap:clamp(20px,3.3vw,78px)}
 #tune-groups,#tune-fields,#tune-main{display:grid;gap:8px;align-content:start}
 #tune-count{color:var(--team);margin-bottom:12px;font:700 15px/1.6 system-ui}
 #tune-side button{display:flex;justify-content:space-between;align-items:center}
-#tune-groups button[aria-pressed=true],#tune-presets button[aria-pressed=true]{border-color:var(--team);background:color-mix(in srgb,var(--team) 13%,#111d2a)}
+#tune-groups button[aria-pressed=true],#tune-presets button[aria-pressed=true]{border-color:var(--team);background:color-mix(in srgb,var(--team) 12%,#17191a)}
 #tune-groups span{color:var(--team);font:700 13px Raj,system-ui}
-#tune-note{font:500 14px/1.65 system-ui;color:#b3c2d1;padding:13px 0;margin:14px 0 0;border-top:1px solid var(--hair)}
+#tune-note{font:500 14px/1.65 system-ui;color:#bcc3c9;padding:10px 0;margin:10px 0 0;border-top:1px solid var(--hair)}
 #tune-note[data-warn=true]{color:#ffb689}
 #tune-presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-bottom:5px}
 #tune-presets button{padding:8px 5px;text-align:center;font-size:.95em}
@@ -16,12 +16,12 @@
 #tune-fields label>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 #tune-fields label[data-modified=true] output{color:var(--team)}
 #tune-fields input{appearance:none;margin:0;width:100%;height:32px;cursor:pointer;touch-action:none;border-radius:4px;background:transparent;accent-color:var(--team)}
-#tune-fields input::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(to right,var(--team) var(--travel),#8198b54a var(--travel))}
-#tune-fields input::-webkit-slider-thumb{appearance:none;border-radius:50%;background:#fbfcff;border:2px solid #162332;height:18px;width:18px;box-shadow:0 0 0 1px #ffffff7f;margin-top:-6px}
+#tune-fields input::-webkit-slider-runnable-track{height:6px;border-radius:0;background:linear-gradient(90deg,transparent calc(var(--factory) - 1px),#f0f3f4 calc(var(--factory) - 1px) calc(var(--factory) + 1px),transparent calc(var(--factory) + 1px)),linear-gradient(to right,var(--team) var(--travel),#41474c var(--travel))}
+#tune-fields input::-webkit-slider-thumb{appearance:none;border-radius:0;background:#f8fafb;border:1px solid #21252b;height:20px;width:10px;box-shadow:0 0 0 1px #ffffff7f;margin-top:-7px}
 #tune-fields input::-moz-range-track{height:5px;border-radius:4px;background:#8198b54a}
 #tune-fields input::-moz-range-progress{height:5px;background:var(--team)}
 #tune-fields input:focus-visible{outline:2px solid #9cebf3;outline-offset:5px}
-#tune-fields output{font:750 18px/1.2 system-ui}
+#tune-fields output{font:600 clamp(17px,1.24vw,24px)/1.25 ui-monospace,Consolas,system-ui}
 #tune-actions small,#tune-fields small,#tune-status{display:block;color:var(--muted);font:500 12px/1.35 system-ui;margin-top:3px}
 #tune-actions{display:flex;align-items:center;gap:10px;margin-top:9px}
 #tune-save-state{margin-right:auto}
@@ -32,7 +32,7 @@
 #home #cars button{min-height:clamp(70px,10.1vh,130px);padding:12px 14px}
 #tune-status:not(:empty){color:#95e7c2;margin:0}
 @media(max-width:1000px){
- #tune-layout{gap:18px;grid-template-columns:179px minmax(0,1fr)}
+ #tune-layout{gap:18px;grid-template-columns:207px minmax(0,1fr)}
  #tune-fields label{gap:12px}
  #tune-groups button{padding:9px}
  #tune-note{font-size:13px}
@@ -63,4 +63,42 @@
  #tune-identity{font:600 11px/1.3 system-ui;letter-spacing:0}
  #tuning .eyebrow{font-size:9px;letter-spacing:0;flex-wrap:wrap}
  #tuning .pit-back{flex-shrink:0}
+}
+
+#mechanics{margin:clamp(10px,1.7vh,24px) 0 0;border:1px solid var(--line);background-color:#15181b;background-image:linear-gradient(#e4e7ec0b 1px,transparent 1px),linear-gradient(90deg,#e4e7ec0b 1px,transparent 1px);background-size:16px 16px}
+#tune-section{padding:6px}
+#tune-section canvas{display:block;width:100%;max-height:min(24vh,220px);object-fit:contain}
+#mechanics figcaption{padding:6px 8px;font:480 clamp(10px,.82vw,14px) system-ui;text-align:center;color:#afb5ba;letter-spacing:.03em;border-top:1px solid var(--hair)}
+#tune-main{min-width:0}
+#tuning #tune-fields label{background:linear-gradient(90deg,#202327,#191b1d);padding:clamp(13px,2.22vh,29px) clamp(13px,1.47vw,27px)}
+#tuning #tune-fields label:focus-within{background:#272b2e}
+#tuning #tune-fields label[data-modified=true]{box-shadow:inset 3px 0 var(--team)}
+#tuning :is(#tune-groups,#tune-presets) button[aria-pressed=true]{color:#f6f6f6;border-color:var(--team);background:color-mix(in srgb,var(--team) 10%,#131415)}
+#tuning #tune-groups button[aria-pressed=true]{box-shadow:inset 3px 0 var(--team)}
+#tuning #tune-fields span:first-child{font-size:1.02em}
+#tuning #tune-fields small{margin-top:5px;line-height:1.5}
+@media(min-width:821px) and (max-height:780px){
+  #tuning #tune-fields label{padding-block:12px}
+  #tune-section canvas{max-height:130px}
+  #tune-groups{gap:5px}
+  #home #tune-groups button{min-height:39px;padding-block:7px}
+  #tune-count{margin-bottom:6px}
+}
+@media(max-width:820px){
+  #tune-side{display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:8px;align-items:center}
+  #tune-count{margin:0}
+  #mechanics{margin:0;grid-column:2;grid-row:1/4}
+  #tuning #tune-fields label{padding-block:10px}
+  #tune-note{margin:0}
+  #tune-groups{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:570px){
+  #tune-side{grid-template-columns:minmax(0,1fr) 42%}
+  #mechanics{grid-row:1/3}
+  #tune-groups{grid-template-columns:repeat(2,1fr);gap:4px}
+  #home #tune-groups button{font-size:11px;padding:4px 5px;line-height:1.3}
+  #tune-note{grid-column:1/-1}
+  #mechanics figcaption{font-size:9px;padding:6px}
+  #tuning #tune-fields label{padding:8px 11px 3px}
+  #tune-fields output{font-size:15px}
 }

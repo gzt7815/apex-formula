@@ -73,6 +73,8 @@ export function preferences(input,profile,onChange) {
     });
   }
   function update(){
+    $('rank-ghost').setAttribute('aria-pressed',String(profile.ghost));
+    $('rank-ghost').querySelector('b').textContent=profile.ghost?'开启':'关闭';
     const music=$('music'),enabled=profile.music!=='off'&&!muted;
     if(enabled)previousMusic=profile.music;
     music.setAttribute('aria-pressed',enabled);
@@ -97,6 +99,7 @@ export function preferences(input,profile,onChange) {
     showSaved(saveProfile(profile));
     update();onChange();
   }
+  $('rank-ghost').onclick=()=>{profile.ghost=!profile.ghost;commit();};
   function switchTab(page) {
     if(tab!==page){tester.close();stopTest();}
     tab=page;

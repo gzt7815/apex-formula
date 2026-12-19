@@ -122,7 +122,7 @@ function fullRace(id,distance,grid,level,calls){
   const laps=[],stints=[];
   let priorFuel=p.fuel,spent=0,high=0,lastLap=0,past=0,count=0,stall=0;
   let maxTemp=0,close=0,contacts=0,hits=0,waves=0;
-  const incidents=[];
+  const incidents=[],recent=[];
   for(let i=0;i<8500/DT&&field.phase!=='finished';i++){
     if(!p.pit&&!p.requested&&p.completed+1===calls[count]&&game.pose.d>track.length*.5){
       assert.ok(field.request());
@@ -133,7 +133,14 @@ function fullRace(id,distance,grid,level,calls){
     maxTemp=Math.max(maxTemp,game.state.engineTemp);
     if(field.safeSpeed<game.state.speed)close+=DT;
     if(i%240===0&&field.cars.some(c=>c.yieldTo))waves++;
+    if(i%24===0){
+      if(recent.length===21)recent.shift();
+      recent.push([Math.round(p.d),+p.offset.toFixed(1),+p.speed.toFixed(1),
+        field.cars.filter(c=>Math.abs(c.distance-p.distance)<30).map(c=>[c.id,+(c.distance-p.distance).toFixed(1),
+          +c.offset.toFixed(1),+c.speed.toFixed(1),c.intent,+c.velocity.toFixed(1),+c.lateral.toFixed(1),+c.line.toFixed(1)])]);
+    }
     if(game.hits!==hits||field.contacts!==contacts){
+      if(incidents.length<2)console.log('Endurance approach',id,JSON.stringify(recent));
       const other=field.cars.find(c=>c.contact);
       if(incidents.length<8)incidents.push([p.completed,Math.round(p.d),p.speed.toFixed(2),p.offset.toFixed(2),
         other?[Math.round(other.d),other.offset.toFixed(2),other.speed.toFixed(1),other.yieldSide,other.focus?.id,other.pit?.x,other.requested,field.safeSpeed]:null,

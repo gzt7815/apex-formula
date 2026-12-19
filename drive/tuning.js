@@ -1,3 +1,4 @@
+import {sectionView} from './tune-diagram.js';
 import { groups,fields,presets,baseline,planFor,prepareCar,loadTune,saveTune,compoundLabel } from '../src/setup.js';
 
 const $=id=>document.getElementById(id);
@@ -7,11 +8,12 @@ const format=(k,v)=>k==='compound'?compoundLabel(v):v.toFixed(fields[k][3]===.01
 const keyFor=(car,track)=>car.id+'/'+track.id;
 
 export function setupDesk(apply){
-  const transient=new Map();
+  const transient=new Map(),section=sectionView($('tune-section'));
   let base,selected,venue,current,starting,group,items=[];
   const read=(car,t)=>transient.get(keyFor(car,t))??loadTune(car,t);
   const configured=(car,t)=>prepareCar(car,read(car,t));
   function update(){
+    section(group,current,selected.accent);
     const changed=Object.keys(current).filter(k=>current[k]!==base[k]);
     const preset=Object.entries(presets).find(([k])=>same(current,planFor(selected,k)));
     for(const b of $('tune-presets').children)press(b,b.dataset.setup===preset?.[0]);
@@ -28,6 +30,8 @@ export function setupDesk(apply){
     for(const {key,slider,output,factory,row} of items){
       slider.value=current[key];
       slider.style.setProperty('--travel',100*(current[key]-Number(slider.min))/(slider.max-slider.min)+'%');
+      const ref=(base[key]-Number(slider.min))/(slider.max-slider.min);
+      slider.style.setProperty('--factory',(100*ref)+'%');
       output.textContent=format(key,current[key]);
       slider.setAttribute('aria-valuetext',output.textContent);
       factory.textContent='原厂 '+format(key,base[key]);

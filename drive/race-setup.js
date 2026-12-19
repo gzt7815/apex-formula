@@ -2,7 +2,8 @@ import {raceOptions,raceLevels,gridChoices,raceLengths,drivers} from '../src/rac
 import {loadCareer} from '../src/career.js';
 import {calendar} from '../src/calendar.js';
 import {compounds,compoundLabel} from '../src/pit-service.js';
-import {activeLane} from '../src/pit-lane.js';
+import {activeLane,gridSlot} from '../src/pit-lane.js';
+import {temperament} from '../src/race-craft.js';
 import {serviceDemo} from './service-demo.js';
 
 const $=id=>document.getElementById(id);
@@ -14,6 +15,12 @@ function read(){
 export function raceSetup(input,params,getTrack,getCar,maps,meta) {
   const stored=read(),pick={};
   const season=loadCareer();
+  const stages=calendar.map(id=>{
+    const mark=document.createElement('i');
+    if(season.events[id])mark.dataset.result=season.events[id].indexOf('player')===0?'win':'finish';
+    $('career-timeline').append(mark);
+    return mark;
+  });
   const table=$('career-table').querySelector('ol');
   for(const [i,entry] of season.table.entries()){
     const row=document.createElement('li');
@@ -30,13 +37,46 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
     const compound=compounds.includes(pick.compound)?pick.compound:v.compound??'medium';
     return {...raceOptions(getTrack(),pick),compound};
   }
-  let end=null;
+  let end=null,lastGrid='';
+  function formation(visible){
+    $('scouting').hidden=!visible;$('race-track').hidden=visible;
+    $('grid-open').setAttribute('aria-pressed',String(visible));
+    $('grid-open').textContent=visible?'返回地图':'发车阵容';
+  }
+  function drawGrid(track,car,choice){
+    const {size,slot,level,compound}=choice;
+    const id=[track.id,car.id,size,slot,level,compound].join('/');
+    if(lastGrid===id)return;
+    lastGrid=id;
+    const rows=Array.from({length:size},(_,i)=>{
+      const mine=i===slot,index=i-(i>slot?1:0);
+      const [name,color,tyre,no]=mine?['你',car.accent,compound,car.number]:drivers[index];
+      const row=document.createElement('li');
+      row.style.gridColumn=gridSlot(track,i).offset>0?'1':'2';
+      row.style.gridRow=String(1+Math.floor(i/2));
+      row.style.setProperty('--paint',color);
+      row.dataset.compound=tyre;row.dataset.grid=i+1;
+      if(mine)row.setAttribute('aria-current','true');
+      const style=mine?car.role:temperament(index,level).label;
+      row.innerHTML='<span>P'+String(i+1).padStart(2,'0')+'</span><b>'+no+'</b><strong>'+name+
+        '</strong><i title="'+compoundLabel[tyre]+'">'+tyre[0].toUpperCase()+'</i><small>'+style+'</small>';
+      return row;
+    });
+    $('formation').replaceChildren(...rows);
+    $('race-rival').textContent=slot?temperament(slot-1,level).label:'杆位发车';
+    $('race-rival').previousElementSibling.textContent=slot?'前车特点':'发车位置';
+  }
+  $('grid-open').onclick=()=>{
+    if(end)stop();
+    formation($('scouting').hidden);
+  };
   function stop(){
-    if(!end)return false;
+    if(!end){if(!$('scouting').hidden){formation(false);return true;}return false;}
     end();end=null;return true;
   }
   $('race-rehearse').onclick=()=>{
-    if(stop())return;
+    if(end){stop();return;}
+    formation(false);
     end=serviceDemo(current(),getTrack(),getCar());
     if(input.active)$('service-pause').focus();
   };
@@ -52,7 +92,7 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
     button.className='race-field';button.id='race-'+field;
     button.innerHTML=name+'<b></b><span>›</span>';
     button.onclick=()=>{
-      stop();
+      if(end)stop();
       const i=values.indexOf(current()[field]);
       pick[field]=values[(i+1)%values.length];update();
     };
@@ -64,6 +104,10 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
     const {laps,metres,slot,wearScale,size}=choice;
     $('race-car').querySelector('b').textContent=car.name;
     $('race-name').textContent=track.name;
+    for(const [i,stage] of stages.entries())stage.toggleAttribute('data-selected',calendar[i]===track.id);
+    drawGrid(track,car,choice);
+    $('race-limit').textContent=activeLane(track).speedLimit+' km/h';
+    $('race-fuel').textContent=choice.fuel.toFixed(1)+' kg';
     const previous=season.events[track.id];
     $('career-progress').textContent=(season.next?'已完成 '+season.completed+' / '+calendar.length+' 站':'赛季完赛')+
       '　·　'+season.points+' 分'+(season.position?'　P'+season.position:'')+'　·　'+season.wins+' 胜'+
@@ -85,7 +129,7 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
     const side=activeLane(track).side>0?'左':'右';
     $('race-strategy').textContent=(size-1)+' 名电脑对手 · '+laps+' 圈 · '+side+'侧进站。'+
       (wearScale>1?'短赛磨耗 ×'+wearScale.toFixed(1)+'。':'正常磨耗。')+
-      '进站自选，预约后自动限速换胎。';
+      '预约后自动限速换胎。';
   }
   return {update,stop,save(){
     const {distance,level,grid,size,compound}=current();

@@ -75,6 +75,11 @@ try {
   await p.setViewportSize({width:1440,height:900});
   await p.click('#choose-car');await photograph(p,'garage',['#tune-open','#car-apply']);
   await p.click('#tune-open');await photograph(p,'tuning',['#tune-save']);
+  for(const group of ['brakes','suspension','alignment','stint']){
+    await p.click('#tune-groups [data-category='+group+']');
+    assert.equal(await p.getAttribute('#tune-section','data-group'),group);
+    await photograph(p,'tune-'+group,['#tune-save']);
+  }
   await p.click('#drive-open');await p.click('#track-open');
   assert.equal(await p.locator('#tracks button').count(),24);
   await photograph(p,'circuits');
@@ -84,7 +89,16 @@ try {
   await p.click('#settings-open');await photograph(p,'assistance');
   await p.click('[data-pref=display]');await photograph(p,'display');
   await p.click('#rank-open');await photograph(p,'qualifying');
+  await p.click('#rank-ghost');assert.equal(await p.getAttribute('#rank-ghost','aria-pressed'),'false');
+  await p.click('#rank-ghost');assert.equal(await p.getAttribute('#rank-ghost','aria-pressed'),'true');
   await p.click('#race-open');await photograph(p,'career',['#race-launch','#race-rehearse']);
+  await p.click('#grid-open');
+  assert.equal(await p.locator('#formation li').count(),parseInt(await p.textContent('#race-size b')));
+  assert.equal(await p.getAttribute('#formation [aria-current]','data-grid'),(await p.textContent('#race-start')).slice(1));
+  await photograph(p,'formation',['#race-rehearse','#race-launch']);
+  await p.click('#race-compound');assert.equal(await p.getAttribute('#formation [aria-current]','data-compound'),'hard');
+  await p.click('#race-compound');await p.click('#race-compound');
+  await p.keyboard.press('Escape');await p.waitForSelector('#race-track');
   // Stop via the same button as a player, on an actual wheel handoff.
   await p.evaluate(()=>{
     const root=document.querySelector('#race-service');

@@ -301,7 +301,10 @@ export function lobby(input,start) {
     }
   }
   function back(){
-    if(page==='race'&&race.stop()){$('race-rehearse').focus();return;}
+    if(page==='race'){
+      const target=$('scouting').hidden?$('race-rehearse'):$('grid-open');
+      if(race.stop()){target.focus();return;}
+    }
     if(page==='tuning'){show(origin,shortcut??$('tune-open'));return;}
     if(page==='tracks')show(parent,$(parent==='race'?'race-track':parent==='rank'?'rank-track':'track-open'));
     else if(page==='lessons')show('drive',$('lesson-open'));
@@ -330,7 +333,7 @@ export function lobby(input,start) {
   input.change=()=>{
     const k=input.keys;
     $('aids-name').textContent=levels[profile.mode][0];
-    $('gear-select').textContent=drivingAids(profile).gearbox==='auto'?'自动换挡':'手动换挡';
+    $('gear-select').textContent=input.touch||drivingAids(profile).gearbox==='auto'?'自动换挡':'手动换挡';
     $('device').textContent=input.driver.unsupported?'请切到 XInput':input.active?'手柄已连接':input.touch?'触控':'键盘 / 鼠标';
     $('goKey').textContent=$('learnKey').textContent=input.touch?'→':k.go+'　→';
     $('homeHelp').textContent=input.active?'左摇杆 选择　'+k.go+' 确认　'+k.back+' 返回　'+k.down+' / '+k.up+' 切页':'方向键 选择　Enter 确认　Esc 返回';

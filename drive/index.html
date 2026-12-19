@@ -49,6 +49,7 @@
           <span id="rank-map"></span>
         </button>
         <button class="race-field" id="rank-car">参赛车辆 <b></b><span>↗</span></button>
+        <button id="rank-ghost" class="race-field" aria-pressed="true">个人最快圈幽灵车 <b></b><span>›</span></button>
         <label for="rank-driver">公开昵称</label>
         <input type="text" id="rank-driver" maxlength="32" enterkeyhint="go" autocomplete="nickname" spellcheck="false"
           aria-describedby="rank-hint rank-error" placeholder="输入昵称，最多 16 个字">
@@ -70,13 +71,19 @@
       <div class="race-left">
         <div class="race-toolbar">
           <div class="eyebrow"><i></i>CAREER　 /　 2027 赛历 · 经典 DRS</div>
+          <button id="grid-open" aria-controls="scouting" aria-pressed="false">发车阵容</button>
           <button id="race-rehearse" aria-controls="race-service" aria-pressed="false">换胎演示</button>
         </div>
         <h2 id="race-name"></h2>
         <div id="career-progress"></div>
+        <div id="career-timeline" aria-hidden="true"></div>
         <button id="race-track" aria-label="选择竞赛赛道">
           <span id="race-location"></span><span id="race-map"></span><span>更换赛道 ↗</span>
         </button>
+        <div id="scouting" hidden>
+          <div class="formation-label"><strong>发车阵容</strong><small>起步胎型　/　驾驶特点</small></div>
+          <ol id="formation" aria-label="发车顺位与对手风格"></ol>
+        </div>
         <div id="race-service" hidden>
           <div id="race-stage" aria-label="车组换胎演示"></div>
           <div class="service-sensors">
@@ -105,6 +112,11 @@
         <div class="eyebrow">RACE SETUP　 /　 比赛设置</div>
         <button class="race-field" id="race-car">参赛车辆 <b></b><span>↗</span></button>
         <div id="race-fields"></div>
+        <div id="race-brief">
+          <div><span>进站限速</span><b id="race-limit"></b></div>
+          <div><span>起步载油</span><b id="race-fuel"></b></div>
+          <div><span>前车特点</span><b id="race-rival"></b></div>
+        </div>
         <p id="race-strategy"></p>
         <button id="race-launch" class="ignite">前往发车格 <span id="race-key"></span></button>
       </div>
@@ -185,6 +197,8 @@
         <div id="tune-side">
           <div id="tune-count"></div>
           <div id="tune-groups" aria-label="调校分类"></div>
+          <figure id="mechanics"><div id="tune-section" role="img" aria-label="所选部件的调校示意"></div>
+            <figcaption>机械示意　·　角度及间距已放大</figcaption></figure>
           <p id="tune-note"></p>
         </div>
         <div id="tune-main">
