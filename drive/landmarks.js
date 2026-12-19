@@ -205,7 +205,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       grid.face(wing(x,-12,11),wing(x+8,-12,11),[x+8,-15,10],[x,-15,10],'#36475d');
       grid.tube([x,-25,9],wing(x,-35,15),.22,.13,steel);
     }
-    const {tube,face}=frame(655);
+    const {tube,face}=frame(655+track.surveyShift);
     const p=(x,y,z)=>[x,y-47,z+3];
     const dirt=(i,r,z)=>p(r*Math.cos(i*tau/40),r*Math.sin(i*tau/40),z);
     for(let i=0;i<40;i++){

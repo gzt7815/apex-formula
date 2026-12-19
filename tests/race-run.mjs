@@ -127,7 +127,7 @@ function fullRace(id,distance,grid,level,calls){
     if(game.hits!==hits||field.contacts!==contacts){
       const other=field.cars.find(c=>c.contact);
       if(incidents.length<8)incidents.push([p.completed,Math.round(p.d),p.speed.toFixed(2),p.offset.toFixed(2),
-        other?[Math.round(other.d),other.offset.toFixed(2),other.speed.toFixed(1),other.yieldSide,other.focus?.id]:null,
+        other?[Math.round(other.d),other.offset.toFixed(2),other.speed.toFixed(1),other.yieldSide,other.focus?.id,other.pit?.x,other.requested,field.safeSpeed]:null,
         p.wear.toFixed(2),game.hits,field.contacts,game.state.damage.frontWing.toFixed(2)]);
       hits=game.hits;contacts=field.contacts;
     }
@@ -180,5 +180,8 @@ function fullRace(id,distance,grid,level,calls){
   if(distance==='100%')assert.ok(field.cars.every(c=>c.stops&&c.completed>42));
   if(grid==='mid')assert.ok(field.passes>0);
 }
-fullRace('spielberg','100%','front','sport',[24,49]);
-fullRace('spa','25%','mid','sport',[5]);
+for(const params of [['spielberg','100%','front','sport',[24,49]],['spa','25%','mid','sport',[5]]]){
+  try{fullRace(...params);}
+  catch(error){console.error('Race failure',params[0],error);failures.push(params[0]);}
+}
+assert.deepEqual(failures,[],'Endurance race regression');

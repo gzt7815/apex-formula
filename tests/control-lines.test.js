@@ -11,7 +11,7 @@ import {FormulaCar} from '../src/vehicle.js';
 
 const gates={
   melbourne:[1753,3166],suzuka:[2184,4710],shanghai:[1430,2999],miami:[1866,3596],
-  montreal:[1092,2488],silverstone:[1823,4287],spielberg:[1215,2629],spa:[2254,5074],
+  montreal:[1092,2488],silverstone:[1823,4287],spielberg:[1215,1215+1697],spa:[2254,5074],
   hungary:[1736,3278],monza:[1909,3732],madrid:[1839,3888],baku:[2033,4058],
   singapore:[1639,3421],austin:[1658,3599],mexico:[1914,3408],interlagos:[1236,3179],
   vegas:[1693,3428],lusail:[2073,3667],abudhabi:[1203,3552]
@@ -33,6 +33,13 @@ for(const {id} of rounds)test('控制线 · '+id+' 发车、首弯、分段和�
     assert.ok(pole.offset<0);assert.deepEqual(t.turns.slice(-2).map(x=>x.name),['La Rascasse','Antony Noghès']);
   }
   if(id==='montreal')assert.ok(pole.offset>0);
+  // The diagram's turn numbers and cumulative sector distances are
+  // independent checks on control-line registration (smoothed GPS route).
+  const landmarks={spielberg:[[3,170],[7,60]],singapore:[[7,150],[14,140]],lusail:[[6,80],[12,80]]};
+  landmarks[id]?.forEach(([turn,before],i)=>{
+    const distance=t.turns[turn-1].apex-t.sectors[i+1];
+    assert.ok(Math.abs(distance-before)<30,id+' gate before T'+turn+' by '+distance);
+  });
   if(id==='austin'){
     assert.equal(activeLane(t).start,296);
     const race=new RaceSession('beginner',t,garage[0],{distance:3,size:8,grid:'front'});

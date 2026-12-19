@@ -185,14 +185,14 @@
 
 ### 正赛里程和维修区
 
-发车格、计时线、维修区限速线与停车位各自独立。下表以六站为例，按 2025 年标称圈长乘以全程圈数，再减去公布的比赛里程，估算发车线到计时线的间隔。各车从自己的格位起步。维修区方向参考能取得的赛事图纸与公开地图。分流点、进出站曲线、通道宽度、车位和建筑退距按游戏坐标估算。各站均留出 12 个服务车位。
+发车格、计时线、维修区限速线与停车位各自独立。下表以六站为例，按 2025 年标称圈长乘以全程圈数，再减去公布的比赛里程，估算发车线到计时线的间隔。其中两站改用 2026 年赛会签证的直接数值，[红牛环为 119.7 米](https://www.fia.com/system/files/decision-document/2026_austrian_grand_prix_-_competition_visa.pdf#page=4)，[斯帕为 122 米](https://www.fia.com/system/files/decision-document/2026_belgian_grand_prix_-_competition_visa.pdf#page=4)。[红牛环赛会图](https://www.fia.com/system/files/decision-document/2026_austrian_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf#page=2)将第一段列为 1,215 米，第二段列为 1,697 米，所以第二计时线在 2,912 米。各车从自己的格位起步。维修区方向参考能取得的赛事图纸与公开地图。分流点、进出站曲线、通道宽度、车位和建筑退距按游戏坐标估算。各站均留出 12 个服务车位。
 
-| 分站 | 圈数 | 公布里程 | 估算间隔 | 维修区参照 |
+| 分站 | 圈数 | 2025 公布里程 | 游戏发车线间隔 | 维修区参照 |
 | --- | ---: | ---: | ---: | --- |
 | [上海](https://www.formula1.com/en/racing/2025/china) | 56 | 305.066 km | 190 m | [右侧](https://www.fia.com/system/files/decision-document/2025_chinese_grand_prix_-_race_directors_event_notes_v3.pdf) |
 | [蒙扎](https://www.formula1.com/en/racing/2025/italy) | 53 | 306.720 km | 309 m | [右侧](https://www.fia.com/system/files/decision-document/2025_italian_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exit_map_quarantine_zone_and_red_zones.pdf) |
-| [红牛环](https://www.formula1.com/en/racing/2025/austria) | 71 | 307.018 km | 128 m | [右侧](https://www.fia.com/system/files/decision-document/2025_spielberg_event_-_circuit_map_-_spielberg_2025_0.pdf) |
-| [斯帕](https://www.formula1.com/en/racing/2025/belgium) | 44 | 308.052 km | 124 m | [右侧](https://www.fia.com/system/files/decision-document/2025_belgian_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_quarantine_zone_and_red_zones.pdf) |
+| [红牛环](https://www.formula1.com/en/racing/2025/austria) | 71 | 307.018 km | 119.7 m | [右侧](https://www.fia.com/system/files/decision-document/2025_spielberg_event_-_circuit_map_-_spielberg_2025_0.pdf) |
+| [斯帕](https://www.formula1.com/en/racing/2025/belgium) | 44 | 308.052 km | 122 m | [右侧](https://www.fia.com/system/files/decision-document/2025_belgian_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_quarantine_zone_and_red_zones.pdf) |
 | [银石](https://www.formula1.com/en/racing/2025/great-britain) | 52 | 306.198 km | 134 m | [右侧](https://www.fia.com/system/files/decision-document/2025_british_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_quarantine_zone_and_red_zones_.pdf) |
 | [英特拉格斯](https://www.formula1.com/en/racing/2025/brazil) | 71 | 305.879 km | 60 m | [左侧](https://www.fia.com/system/files/decision-document/2025_sao_paulo_grand_prix_-_race_directors_event_notes_.pdf) |
 

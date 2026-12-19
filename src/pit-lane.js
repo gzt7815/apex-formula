@@ -85,7 +85,9 @@ export function pitPath(track,x,box=null,initial=0) {
     y=side*joinLane(initial,x,initial.manual?limit:split,initial.manual?16.6*side:apron*side);
   }
   else if(x<split)y=blend(x,entry,split,initial*side,apron);
-  else if(x<limit)y=blend(x,split,limit,apron,16.6);
+  // At Spielberg the approach forks before the last right hander.
+  // Clear its apex, then run parallel to the wall up to the limiter.
+  else if(x<limit)y=blend(x,split,track.id==='spielberg'?limit-72:limit,apron,16.6);
   else if(x>merge){
     const u=unit((x-merge)/(exit-merge));
     const goal=track.id==='austin'?0:track.id==='bahrain'?-2.8:track.halfWidth(exit)*.48;

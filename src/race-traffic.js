@@ -443,7 +443,7 @@ export class RaceTraffic {
     if(c.requested) {
       const gap=c.requested+this.layout.entry-d;
       if(gap<133) {
-        goal=lerp(goal,this.layout.side*room*.58,unit((133-gap)/120));
+        if(min<=max)goal=clamp(lerp(goal,this.layout.side*room*.58,unit((133-gap)/120)),min,max);
         target=Math.min(target,Math.sqrt(41**2+22*Math.max(0,gap)));
       }
     }
@@ -551,8 +551,17 @@ export class RaceTraffic {
             Math.abs(c.offset)<this.track.halfWidth(c.distance)+1.4){
           const dx=ahead*clamp(1-p.k*(c.offset+p.offset)*.5,.5,1.5);
           const relative=p.offset-this.lineAt(p.distance);
-          const across=Math.min(Math.abs(c.offset-p.offset),
+          let across=Math.min(Math.abs(c.offset-p.offset),
             Math.abs(c.offset-this.lineAt(c.distance)-relative));
+          // A straight fork can still cross the racing line at the apex.
+          // Project both paths forward until the car clears our corridor.
+          const preview=clamp(c.speed*1.6,20,56);
+          for(let ds=4;across>2.3&&ds<=preview;ds+=4){
+            const next=c.pit.map[Math.round(x-this.layout.entry)+ds];
+            if(!next||x+ds>=this.layout.wallStart&&x+ds<=this.layout.wallEnd)break;
+            const road=this.lineAt(c.distance+ds)+relative;
+            across=Math.min(across,Math.abs(next.offset-road));
+          }
           this.safeSpeed=Math.min(this.safeSpeed,followingSpeed(p.speed,c,dx,Math.max(0,across-.68)));
         }
         continue;

@@ -17,7 +17,7 @@ export const venues=[
     zones:[[0,408],[2770,3440],[5320,5793]],sectors:[0,1909,3732]},
   {id:'spielberg',name:'红牛环',place:'奥地利 · 施皮尔贝格',length:4326,turnCount:10,theme:'#90aaff',description:'上坡重刹与下坡弯',source:'at-1969',shift:0,
     turns:[[293,359,-1,'01'],[890,1080,1,'02'],[1234,1306,-1,'03'],[2034,2145,-1,'04'],[2158,2340,-1,'05'],[2500,2705,1,'06'],[2820,2994,1,'07'],[3010,3180,-1,'08'],[3600,3725,-1,'09'],[3820,3912,-1,'10']],
-    zones:[[0,151],[486,1100],[1410,1890],[4058,4326]],sectors:[0,1215,2629]},
+    zones:[[0,151],[486,1100],[1410,1890],[4058,4326]],sectors:[0,1215,2912]},
   {id:'silverstone',name:'银石赛道',place:'英国 · 银石',length:5891,turnCount:18,theme:'#829bff',description:'高速变向与机库直道',source:'gb-1948',origin:3050,
     turns:[[375,510,-1,'01','Abbey'],[535,710,1,'02','Farm Curve'],[845,965,-1,'03','Village'],
       [1000,1120,1,'04','The Loop'],[1135,1300,1,'05','Aintree'],[1885,2085,1,'06','Brooklands'],
@@ -56,7 +56,7 @@ export const rounds=calendar.map((id,i)=>{
 // wheel/kerb profile and WGS84 registration on both sides of the seam.
 export const origins={shanghai:152,monza:288,suzuka:244,miami:116,montreal:-210,portimao:260,
   hungary:296,madrid:234,baku:128,austin:296,lusail:104,abudhabi:86,
-  istanbul:208,mexico:38,vegas:78};
+  istanbul:208,mexico:38,vegas:78,spielberg:90,singapore:96};
 function relocate(track,geo){
   const {line,step}=track,n=line.length;
   const shift=Math.round((origins[track.id]??0)/step);

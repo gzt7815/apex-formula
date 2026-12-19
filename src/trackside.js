@@ -40,7 +40,7 @@ for(const [id,delta] of Object.entries(origins)){
 }
 export function occupied(id,d,side) {
   return stands[id]?.some(([a,b,s])=>s===side && d>a-10 && d<b+10)
-    || (id==='spielberg' && side<0 && d<765)
+    || (id==='spielberg' && side<0 && d<765+origins.spielberg)
     || (id==='spa' && side<0 && d>485 && d<1005)
     || (id==='monza' && Math.abs(d-3528)<26);
 }
