@@ -52,6 +52,10 @@ for(const id of [...rounds.map(r=>r.id),'yunling']){
       if(Math.abs(angle(s.heading-a))>yaw){
         yaw=Math.abs(angle(s.heading-a));
         report.yawAt=+game.guided.x.toFixed(2);
+        if(id==='austin'){
+          const q=game.guided.pose;
+          report.turn=[q.offset,q.k,q.heading,s.speed,q.lengthScale,game.guided.x];
+        }
       }
     }
     assert.ok(arrival&&departure&&game.distance>=finish);
