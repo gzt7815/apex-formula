@@ -113,6 +113,8 @@ try{
   await p.waitForSelector('#race-board');
   assert.equal(await p.locator('#race-list tr').count(),12);
   assert.equal(await p.locator('#race-list tr.my-rank').count(),1);
+  assert.equal(await p.locator('#race-list td[data-tyre]').count(),12);
+  assert.equal(await p.locator('#race-list tr[data-intent]:not(.my-rank)').count(),11);
   assert.equal(new Set(await p.locator('#race-list td b').allTextContents()).size,12);
   assert.equal(await p.isVisible('#coach-open'),false);
   await p.click('#review-open');await p.waitForSelector('#review-close');

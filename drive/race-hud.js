@@ -7,6 +7,15 @@ const put=(id,text)=>{
   if(el.textContent!==text)el.textContent=text;
 };
 const names={soft:'S',medium:'M',hard:'H'};
+const strategy={grid:'就位',pass:'进攻',defend:'防守',save:'保胎',box:'准备进站',tow:'尾流',
+  yield:'让车',pace:'巡航',avoid:'避让',pit:'进站'};
+function status(c,session){
+  if(c.pit)return '进站';
+  if(c.finished!=null)return '完赛';
+  if(c.player)return session.state.drs?'DRS':c.requested?'准备进站':'—';
+  if(c.drs)return 'DRS';
+  return strategy[c.intent]??'—';
+}
 function gapTo(race,a,b){
   const left=a.distance-b.distance;
   if(left>=race.length)return '+'+Math.floor(left/race.length)+' 圈';
@@ -32,14 +41,18 @@ export function standings(session,stamp) {
     const time=c.player&&race.retired?'退赛':c===leader?stamp(c.finished??race.elapsed):
       c.finished!=null && c.completed===leader.completed?'+'+(c.finished-leader.finished).toFixed(3):
       gapTo(race,leader,c);
-    for(const t of [c.order,c.name,c.completed,c.stops,stamp(c.best),time]){
+    for(const t of [c.order,c.name,c.completed,c.stops,stamp(c.best),names[c.compound],status(c,session),time]){
       const cell=document.createElement('td');cell.textContent=t;row.append(cell);
     }
     const label=document.createElement('i');label.style.background=c.color;
     const number=document.createElement('b');
     number.textContent=c.number;
     row.children[1].prepend(label,number);
-    if(c.pit)row.children[1].append(' · PIT');
+    row.children[5].dataset.tyre=c.compound;
+    row.children[5].title=compoundLabel[c.compound]+' · 磨耗 '+Math.round(100*c.wear)+'%';
+    row.children[6].className='race-intent';
+    row.dataset.intent=c.intent??'player';
+    if(c.style)row.children[1].title=c.style.label;
     return row;
   });
   $('race-list').replaceChildren(...rows);

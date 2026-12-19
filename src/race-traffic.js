@@ -4,6 +4,8 @@ import {CAR,clamp,approach,unit} from './spec.js';
 import {paceCurve,reachable,demandAt} from './pace.js';
 import {activeLane,gridSlot,MAX_GRID,station} from './pit-lane.js';
 import {compounds,PitStop,tyreWear} from './pit-service.js';
+import {coverLane,detectionZones,energyPlan,equipDriver,harvest,hybridStep,
+  passingLane,pitDecision,wearRates} from './race-craft.js';
 
 export const drivers=[
   ['林澈','#0dbbaa','medium','28'],['COSTA','#d32956','soft','67'],['KLEIN','#5274ff','medium','12'],
@@ -40,7 +42,6 @@ export function followingSpeed(v,lead,gap,offset){
   return Math.max(0,lead.speed+delta);
 }
 
-const wearRates={soft:1.43,medium:1,hard:.72};
 const leftOf=p=>p.offset<0?1:-1;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const pace={club:.695,sport:.856,pro:.988};
@@ -68,6 +69,7 @@ function entry(track,slot,player,index,opts,vehicle) {
     elapsed:0,attack:0,velocity:0,line:offset,bias:((index*13)%7-3)*.085,
     reaction:.104+(index*71%11)*.018,pace:pace[opts.level]*(1.019-.006*slot+(index%3-1)*.012),
     signals:new Float64Array(track.zones.length).fill(-Infinity)};
+  if(!player)equipDriver(car,index,opts.level);
   const points=Math.ceil(track.length/16)+1;
   car.times=new Float64Array(points).fill(-1);
   car.stamps=new Int32Array(points).fill(-2147483648);
@@ -97,7 +99,8 @@ export class RaceTraffic {
     this.winner=null;this.classified=false;
     this.detection=false;this.gapSeconds=Infinity;
     this.safeSpeed=Infinity;this.blue=null;
-    this.gates=track.zones.map(([a])=>wrap(a-95,this.length));
+    this.permissions=detectionZones(track);
+    this.gates=this.permissions.map(z=>z.gate);
     this.alert=null;
   }
 
@@ -151,6 +154,10 @@ export class RaceTraffic {
     c.pit=new PitStop(this.track,c,c.requested,c.next,manual);
     c.requested=0;
     c.side=0;c.lateral=0;
+    if(!c.player){
+      c.focus=c.pressure=c.yieldTo=null;
+      c.attack=0;c.drsTicket=false;c.intent='pit';
+    }
     return true;
   }
   schedule(c) {
@@ -159,13 +166,11 @@ export class RaceTraffic {
     if(!crossing)return;
     const left=crossing+this.layout.entry-c.distance;
     if(left>780||left<0)return;
-    const remaining=this.opts.laps*this.length-crossing;
-    const nextKm=Math.min(remaining,this.length)*.001;
-    const predicted=c.wear+((left*.001+nextKm)*wearRates[c.compound]*this.opts.wearScale/125);
-    const window=.61+(c.grid*13%7)*.024;
-    if(predicted<window && c.wear<.64)return;
-    const km=remaining*.001*this.opts.wearScale;
-    c.next=km<49?'soft':km<90?'medium':'hard';
+    if(c.strategyAt>this.elapsed)return;
+    c.strategyAt=this.elapsed+.86;
+    const plan=pitDecision(this,c,crossing,left);
+    if(!plan)return;
+    c.next=plan.next;c.stopReason=plan.reason;
     c.requested=crossing;
   }
   // Do not let an occupied stall block the through lane. Before pulling out,
@@ -235,7 +240,7 @@ export class RaceTraffic {
     this.schedule(c);
     const v=c.speed,d=c.distance,point=this.line.at(d);
     const room=Math.max(1,this.track.halfWidth(d)-1.32);
-    const following=Math.max(17,v*.62),look=Math.max(2,v*.2);
+    const following=Math.max(17,v*(.56+.12*c.style.attack)),look=Math.max(2,v*.2);
     let goal=clamp(this.lineAt(d+look)+c.bias,-room,room);
     const reference=demandAt(this.line,this.reference,d+v*.12);
     // A late dive into a hairpin needs room through the apex. Once the
@@ -251,12 +256,13 @@ export class RaceTraffic {
     const onGrid=1-smoothStep(d-c.start,13,93);
     goal=lerp(goal,c.initial,onGrid);
     let front=null,headway=135,min=-room,max=room;
-    let lapping=null,blueGap=135,backOut=Infinity;
+    let lapping=null,blueGap=135,backOut=Infinity,chaser=null,behind=84;
     let leftClear=true,rightClear=true,avoid=null,nearest=Infinity;
     for(const o of this.entries){
       if(o===c || o.finished!=null || o.pit && (o.pit.pose?.depth>2.25||Math.abs(o.offset)>room+3) ||
           o.player&&this.elapsed<this.ghostUntil)continue;
       const gap=station(o.distance-d,this.length),across=o.offset-c.offset;
+      if(gap<0&&-gap<behind&&!o.pit&&Math.abs(across)<3.5){chaser=o;behind=-gap;}
       if(o.distance-d>this.length*.5&&gap<0&&-gap<blueGap&&!o.pit&&
           (o.speed>v+.9||gap> -33&&o.speed>Math.max(12,v-4.2))){
         lapping=o;blueGap=-gap;
@@ -321,11 +327,12 @@ export class RaceTraffic {
         else max=Math.min(max,Math.max(-room,parallel));
         const pinched=room-side*forecast(.68)<margin+.42||
           wide&&tightEntry&&room-side*forecast(.98)<margin+.55;
-        if(gap>-2.3&&gap<16 && pinched){
-          // Lift while the passing car is still alongside. Use the normal
-          // acceleration/braking limits, never move either car to another lane.
+        // Recognise a faster car from behind *before* it reaches the rear
+        // tyre. Waiting until both axles are level is too late on a taper.
+        const closingFromBehind=gap<0&&o.speed>v+.75&&-gap<6.4+(o.speed-v)*.97;
+        if((gap> -2.3||closingFromBehind)&&gap<16&&pinched){
           const deficit=Math.max(0,9-gap);
-          if(gap>=0||v<o.speed+2)backOut=Math.min(backOut,Math.max(0,o.speed-1.4*deficit));
+          if(gap>=0||v<o.speed+2)backOut=Math.min(backOut,Math.max(0,o.speed-Math.min(17,1.4*deficit)));
         }
       }
       if(gap>-12&&gap<18) {
@@ -334,31 +341,33 @@ export class RaceTraffic {
       }
     }
     const inReach=front&&headway<following && (v>front.speed-.28||front.speed<target-2.6);
-    const late=front&&front.player&&tightEntry&&front.speed>4.9;
+    const late=front&&tightEntry&&front.speed>4.9&&headway>3.65;
     if(!c.yieldTo && inReach && !late && c.hold<this.elapsed && (Math.abs(point.curvature)<.009 || front.speed<13)) {
       const left=room-front.offset>=3.04&&leftClear;
       const right=room+front.offset>=3.04&&rightClear;
       if(left||right) {
-        // Take the open side. When two are free, prefer the inside of the
-        // next bend, leaving a margin for the braking car to turn in.
-        const choice=gapToEntry<160?corner.side:leftOf(front);
-        c.side=left&&right?choice:left?1:-1;
-        c.focus=front;
-        c.hold=this.elapsed+1.72;
+        const side=passingLane(this,c,front,headway,corner,gapToEntry,left,right);
+        if(side){
+          c.side=side;c.focus=front;
+          c.hold=this.elapsed+1.33+.64*c.style.attack;
+        }
       }
     }
     c.attack=0;
     if(c.focus) {
       const gap=station(c.focus.distance-d,this.length);
-      const abort=c.focus.player&&tightEntry&&c.focus.speed>4.9&&gap>3.65;
+      const abort=(tightEntry&&c.focus.speed>4.9&&gap>3.65)||c.focus.pit||
+        gap>6.15&&room-c.side*c.focus.offset<2.82;
       if(abort||gap< -8.6||gap>82||this.elapsed>c.hold&&gap>9||c.focus.finished!=null) {
         c.side=0;c.focus=null;c.hold=this.elapsed+.22;
       }else{
         goal=c.focus.offset+c.side*3.22;
         c.attack=1;
-        target*=1.012;
+        target*=1+.008*c.style.attack;
       }
     }
+    if(!avoid&&!lapping)goal=coverLane(this,c,chaser,behind,point,corner,gapToEntry,goal,room);
+    else c.pressure=null;
     if(avoid) {
       const side=leftOf(avoid);
       const corridor=clamp(avoid.offset+side*3.65,-room,room);
@@ -433,12 +442,17 @@ export class RaceTraffic {
     if(min>max){goal=c.offset;target*=.87;}
     else goal=clamp(goal,min,max);
     c.tow=front?unit(1-headway/135)*unit(1-Math.abs(front.offset-c.offset)/2.6):0;
+    // Wake helps in a straight line but costs front-end load in a turn.
+    // Keep some margin for the exit instead of blindly following a tail.
+    const cornerLoad=unit(Math.abs(point.curvature)*v*v/27);
+    target*=1+.026*c.drsOpening-.039*cornerLoad*c.tow;
+    if(c.wear>.56&&!c.attack&&!c.pressure)target*=1-.019*c.style.save*cornerLoad;
     if(front){
       const desired=(tightEntry&&front.player?12.6:10.3)+.12*v;
       const margin=headway-desired;
       const safe=margin>=0?Math.sqrt(front.speed**2+30*margin):Math.max(0,front.speed+margin*1.64);
       const escape=front.speed<5 && Math.abs(goal-front.offset)>2.65;
-      target=Math.min(target*(1+.032*c.tow),escape?Math.max(3.6,safe):safe);
+      target=Math.min(target*(1+.028*c.tow*(1-cornerLoad)),escape?Math.max(3.6,safe):safe);
     }
     if(c.requested) {
       const gap=c.requested+this.layout.entry-d;
@@ -451,6 +465,10 @@ export class RaceTraffic {
     c.line=clamp(goal,-room,room);
     c.curve=point.curvature;
     c.velocity=Math.min(target,backOut);
+    const left=c.requested?c.requested+this.layout.entry-d:this.opts.laps*this.length-d;
+    c.ersPlan=energyPlan(c,tightEntry,left);
+    c.intent=avoid?'avoid':c.yieldTo?'yield':c.requested?'box':c.focus?'pass':
+      c.pressure?'defend':front&&c.tow>.34?'tow':c.wear>.56?'save':'pace';
   }
 
   move(c,dt) {
@@ -461,12 +479,15 @@ export class RaceTraffic {
     if(this.elapsed<c.reaction)return;
     const prev=c.speed,before=c.distance;
     if(!c.pit)this.enter(c);
+    hybridStep(c,dt,!c.pit&&c.velocity>=c.speed-.04);
     if(c.pit)this.service(c,dt);
     else{
       const v=c.speed;
       const accel=clamp(610/Math.max(2,v)-.0008*v*v,1.28,13.4)*(1-.00073*c.fuel);
-      const rate=c.velocity>v?accel*(.97+.095*c.tow+.055*c.attack):18.6+.0027*v*v;
+      const power=c.ersPower/120000;
+      const rate=c.velocity>v?accel*(.961+.095*c.tow+.079*power+.046*c.drsOpening):18.6+.0027*v*v;
       c.speed=approach(v,c.velocity,dt*rate);
+      harvest(c,v,dt);
       const limit=Math.min(5.65,c.evading?Math.max(1.3,c.speed*.61):c.speed*.29);
       c.lateral=approach(c.lateral,clamp((c.line-c.offset)*4.35,-limit,limit),dt*14.2);
       c.offset+=c.lateral*dt;
@@ -481,6 +502,7 @@ export class RaceTraffic {
     if(!c.pit)this.protect(c);
     c.rotation=(c.rotation+c.speed*dt/CAR.radius)%(2*Math.PI);
     c.braking=c.speed<prev-.009;
+    c.acceleration+=(clamp((c.speed-prev)/dt,-42,17)-c.acceleration)*Math.min(1,dt*14);
     c.elapsed=this.elapsed;
     if(this.tick%3===0||c.pit)placeBot(this.track,c);
     if(c.distance>before)this.crossed(c,before,dt);
@@ -500,6 +522,7 @@ export class RaceTraffic {
     if(old>=end||d<end)return;
     const t=this.elapsed-dt*(d-end)/(d-old);
     c.completed++;c.last=t-c.lapStart;c.lapStart=t;
+    if(!c.player)c.ersIn=c.ersOut=0;
     if(!c.pit&&!c.outLap)c.best=Math.min(c.best??Infinity,c.last);
     c.outLap=!!c.pit;
     if(c.completed>=this.opts.laps && !this.winner)this.winner=c;
@@ -524,12 +547,18 @@ export class RaceTraffic {
         const dx=wrap(c.distance-this.gates[j],this.length);
         if(dx>=c.distance-old)continue;
         const t=this.elapsed-dt*dx/(c.distance-old);
+        let interval=Infinity;
+        for(const o of this.entries){
+          if(o===c||o.pit||o.finished!=null||o.player&&this.elapsed<this.ghostUntil)continue;
+          const gap=t-o.signals[j];
+          if(gap>0)interval=Math.min(gap,interval);
+        }
         if(c.player){
-          this.detection=true;
-          for(const o of this.cars) {
-            const gap=t-o.signals[j];
-            if(gap>0)this.gapSeconds=Math.min(gap,this.gapSeconds);
-          }
+          this.detection=true;this.gapSeconds=interval;
+        }else{
+          c.drsTicket=c.completed>=1&&interval<1;
+          c.drsStart=c.distance-dx+95;
+          c.drsEnd=c.drsStart+this.permissions[j].length;
         }
         c.signals[j]=t;
       }

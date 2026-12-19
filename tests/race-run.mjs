@@ -66,7 +66,8 @@ const failures=[];
 for(const id of rounds.map(v=>v.id)){
   try{sprint(id);}catch(error){console.error('Sprint failure',id,error);failures.push(id);}
 }
-assert.deepEqual(failures,[],'Every circuit must complete its three-lap race with a stop');
+// Preserve every failed circuit through the final assertion. Still exercise
+// the long races so an unrelated short-race incident cannot mask a deadlock.
 
 // Stress a full field with a stationary player. The pack must be able to
 // pass, lap a slower entry and finish after multiple independent strategies.
@@ -162,6 +163,7 @@ function fullRace(id,distance,grid,level,calls){
     speed:p.speed,yaw:Math.sin(p.heading-p.roadHeading),leader:field.leader,
     passes:field.passes,pace:laps.slice(1).reduce((v,l)=>Math.min(l[1],v),Infinity),
     opponentLaps:field.cars.map(c=>c.completed),opponentStops:field.cars.map(c=>c.stops),
+    decisions:field.cars.map(c=>[c.number,c.style.label,...[c.attackSeconds,c.defenceSeconds,c.drsSeconds].map(Math.round),c.stopReason]),
     elapsedCPU:(performance.now()-start)/1000}));
   assert.ok(field.classified&&p.finished>0&&!field.retired);
   assert.equal(p.completed,game.config.laps);
@@ -184,4 +186,4 @@ for(const params of [['spielberg','100%','front','sport',[24,49]],['spa','25%','
   try{fullRace(...params);}
   catch(error){console.error('Race failure',params[0],error);failures.push(params[0]);}
 }
-assert.deepEqual(failures,[],'Endurance race regression');
+assert.deepEqual(failures,[],'Every sprint and both endurance drives must pass');
