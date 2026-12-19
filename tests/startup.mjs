@@ -279,9 +279,11 @@ async function settledEvent(){
       // move straight through grid setup, even on a slow compositor.
       const nextFrame=window.requestAnimationFrame.bind(window);
       window.gridWaits=0;
+      window.sceneWaits=0;
       window.requestAnimationFrame=callback=>{
         const screen=document.getElementById('loading');
         if(screen?.dataset.step==='grid'&&!screen.hidden)window.gridWaits++;
+        if(screen?.dataset.step==='scene'&&!screen.hidden)window.sceneWaits++;
         return nextFrame(callback);
       };
       localStorage.setItem('apex.driver',JSON.stringify({mode:'standard',carStatus:true}));
@@ -418,6 +420,7 @@ async function settledEvent(){
     const restored=await inspectBody();
     console.log('BODY madrid',JSON.stringify({original,restored}));
     assert.equal(restored.phase,'reused');
+    assert.equal(await page.evaluate(()=>window.sceneWaits),0,'A completed or reused body waited for a setup paint');
     assert.ok(restored.bytes>0&&restored.bytes===original.bytes&&restored.bytes<=48*1024**2);
     assert.ok(restored.difference<1,'Neutral car changed after a damaged run');
     assert.ok(restored.times.length===6&&restored.times.every(n=>Number.isInteger(n)&&n>=0));
@@ -464,9 +467,10 @@ async function settledEvent(){
     assert.match(await canvas.getAttribute('aria-label'),/蒙扎/);
     assert.notEqual(await canvas.getAttribute('data-course-build'),'reused');
     const partial=await inspectBody();
-    const waits=await page.evaluate(()=>window.gridWaits);
-    console.log('BODY monza',JSON.stringify({...partial,gridWaits:waits}));
-    assert.equal(waits,0,'A prepared launch waited for an extra grid paint');
+    const waits=await page.evaluate(()=>({gridWaits:window.gridWaits,sceneWaits:window.sceneWaits}));
+    console.log('BODY monza',JSON.stringify({...partial,...waits}));
+    assert.equal(waits.gridWaits,0,'A prepared launch waited for an extra grid paint');
+    assert.equal(waits.sceneWaits,1,'An incomplete car should still show assembly progress');
     assert.equal(await page.evaluate(()=>window.claimedBody),true);
     assert.equal(partial.phase,'partial');
     assert.ok(partial.difference<1,'An interrupted assembly changed the car');
@@ -629,7 +633,9 @@ async function slowCompositor(prepared){
     console.log('THROTTLED',JSON.stringify({course,...stats,total:t.hud-t.launch,submit:t.fence-t.frame,
       gpu:t.ready-t.fence,display:t.hud-t.ready}));
     assert.equal(course,prepared?'ready':'direct');
-    assert.deepEqual(stats.stages,prepared?['scene','frame']:['grid','scene','frame']);
+    if(prepared)assert.equal(await page.getAttribute('#road canvas','data-body-build'),'staged');
+    assert.ok(t.grid<=t.scene&&t.scene<=t.frame&&t.frame<=t.fence);
+    assert.deepEqual(stats.stages,prepared?['frame']:['grid','scene','frame']);
     assert.equal(stats.cancelled,stats.count);
     assert.equal(stats.held,prepared?1:0);
     assert.equal(stats.expired,0);

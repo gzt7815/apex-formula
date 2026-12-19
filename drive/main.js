@@ -15,6 +15,7 @@ import { CAR } from '../src/spec.js';
 import { entrySpeed } from '../src/assists.js';
 import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
+import { bodyReady } from './driving-body.js';
 export { planCourse } from './course-loading.js';
 import { checkGraphics } from './graphics-check.js';
 import { createPlanView } from './plan-view.js';
@@ -290,8 +291,12 @@ export async function start(input,config,returnToMenu){
   }
   const road=$('road');
   const times=config.startTimes;
+  // A complete matching shell is produced only after the course. Claim
+  // both now. A partial car or a different setup still gets a loading
+  // paint before construction. The final frame and fence are mandatory.
+  const assembled=bodyReady(session.vehicle,config.planned?.body);
   times.configured=performance.now();
-  await stage('scene','正在布置赛道',true,times.loaded);
+  await stage('scene','正在布置赛道',!assembled,times.loaded);
   times.scene=performance.now();
   let view=await createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality,profile.motion,config.planned);
   times.built=performance.now();

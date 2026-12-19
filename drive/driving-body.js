@@ -8,6 +8,10 @@ function bodyKey(v){
     v.nose??1,v.wing,v.pod,v.compound??'medium']);
 }
 
+export function bodyReady(vehicle,slot){
+  return !!slot?.template&&slot.key===bodyKey(vehicle);
+}
+
 export function stageBody(vehicle){
   const work=assembleCar({vehicle:{...vehicle},driving:true,articulated:true});
   return {
