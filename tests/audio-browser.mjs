@@ -184,7 +184,7 @@ try{
   // Compare the full 3D launch on a software GPU with the light renderer.
   {
     const {page,audible,click}=await visit({lean:true});
-    await click('#launch');await page.waitForSelector('#hud');
+    await click('#drive-open');await click('#launch');await page.waitForSelector('#hud');
     assert.equal(await page.getAttribute('#road','data-renderer'),'plan');
     await page.keyboard.down('w');await audible();
     await engineClip(page,'apex-engine-lean.wav');

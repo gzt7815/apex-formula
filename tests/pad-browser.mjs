@@ -77,7 +77,7 @@ try{
   assert.match(await p.textContent('#pad-preview .ctrl-title'),/X \+ LS/);
   await send({});
   assert.equal(await p.textContent('#show-controller b'),'示范与复盘');
-  await p.click('#preferences-back');await p.click('#launch');
+  await p.click('#preferences-back');await p.click('#drive-open');await p.click('#launch');
   await p.waitForSelector('#hud',{timeout:55000});
   const noLivePad=async()=>{
     assert.equal(await p.isVisible('#driver-pad'),false);

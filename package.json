@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/pages.mjs",
     "test": "npm run test:physics && npm run test:browser",
-    "test:browser": "npm run test:arrival && npm run test:model && npm run test:driving && npm run test:academy && npm run test:graphics && npm run test:race && npm run test:strategy && npm run test:handover && npm run test:surface && npm run test:timing && npm run test:season && npm run test:audio && npm run test:interface",
+    "test:browser": "npm run test:arrival && npm run test:model && npm run test:driving && npm run test:lobby && npm run test:academy && npm run test:graphics && npm run test:race && npm run test:strategy && npm run test:handover && npm run test:surface && npm run test:timing && npm run test:season && npm run test:audio && npm run test:interface",
     "test:interface": "node tests/interface.mjs",
     "test:arrival": "node tests/arrival.mjs",
     "test:audio": "node tests/audio-browser.mjs",
@@ -19,7 +19,8 @@
     "test:surface": "node tests/surface-browser.mjs",
     "test:physics": "node --import ./tests/live.mjs --test tests/*.test.js",
     "test:model": "node tests/browser.mjs && node tests/viewer.mjs && node tests/performance.mjs",
-    "test:driving": "node tests/drive.mjs && node tests/lobby.mjs",
+    "test:driving": "node tests/drive.mjs",
+    "test:lobby": "node tests/lobby.mjs",
     "test:academy": "node tests/pad-browser.mjs && node tests/academy-browser.mjs"
   },
   "devDependencies": {

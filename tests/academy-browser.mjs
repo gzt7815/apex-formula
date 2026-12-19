@@ -327,7 +327,7 @@ try {
     const course=await browser.newPage({viewport:{width:1024,height:700}});
     course.on('pageerror',e=>errors.push(e.message));
     await openSite(course);
-    await course.click('#track-open');
+    await course.click('#drive-open');await course.click('#track-open');
     await course.locator('[data-track="'+id+'"]').click();
     await course.locator('#launch').click();
     await course.waitForSelector('#hud',{timeout:60000});

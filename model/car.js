@@ -53,6 +53,13 @@ export function createCar({driving=false,vehicle}={}) {
     car.name=vehicle.name;
     m.orange.color.setHex(vehicle.paint);
     m.ember.color.setHex(vehicle.trim);
+    if(vehicle.titanium){
+      m.orange.roughness=.31;
+      m.orange.metalness=.68;
+      m.orange.clearcoat=.28;
+      m.pearl.color.setHex(0xad7956);
+      m.black.color.setHex(0x171715);
+    }
   }
   floor(car,m);
   monocoque(car,m);

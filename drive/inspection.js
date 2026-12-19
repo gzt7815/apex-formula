@@ -177,7 +177,52 @@ function projectLabels(camera,set,W,H,left,top,w,h){
   }
 }
 
-export function inspection(canvas,flat){
+// Render each preset from its own driving mesh, including its number,
+// sidepod width, wing chord and helmet. Use one idle GPU frame per shot.
+// Drawing the full inspection after the small view keeps it off screen,
+// without a second WebGL context or six permanent copies of the car.
+function portraits(renderer,environment,vehicles){
+  const studio=new T.Scene(),eye=new T.PerspectiveCamera(17.6,2.25,.1,26);
+  studio.environment=environment;
+  studio.environmentIntensity=.81;
+  const top=new T.DirectionalLight(0xfff6e4,2.5),rim=new T.DirectionalLight(0xf3f7ff,1.9);
+  top.position.set(4,6,3);rim.position.set(-2,3,-3);
+  studio.add(top,rim,new T.HemisphereLight(0xf9fafb,0x8d887d,.66));
+  eye.position.set(7.65,1.85,4.82);eye.lookAt(.48,.48,0);
+  const images=[...$('cars').querySelectorAll('canvas')];
+  const size=new T.Vector2();
+  function next(){
+    return vehicles.findIndex((v,i)=>images[i].dataset.finish!==String(v.paint));
+  }
+  return {
+    needed:()=>next()>=0,
+    render(){
+      const i=next();
+      if(i<0)return;
+      const image=images[i],car=vehicles[i],model=new T.Group();
+      const pose=mountCar(model,car,'workshop');
+      studio.add(model);
+      pose(new FormulaCar({setup:car.setup}).state,{z:0,slope:0,heading:0},false,0);
+      const ratio=renderer.getPixelRatio();
+      renderer.getSize(size);
+      const w=Math.min(size.x,Math.round(image.width/ratio)),h=Math.round(w/eye.aspect);
+      try{
+        renderer.setViewport(0,0,w,h);renderer.setScissor(0,0,w,h);renderer.setScissorTest(true);
+        renderer.render(studio,eye);
+        const ctx=image.getContext('2d'),surface=renderer.domElement;
+        ctx.clearRect(0,0,image.width,image.height);
+        ctx.drawImage(surface,0,surface.height-Math.floor(h*ratio),Math.floor(w*ratio),Math.floor(h*ratio),
+          0,0,image.width,image.height);
+        image.dataset.finish=car.paint;
+      }finally{
+        renderer.setScissorTest(false);renderer.setViewport(0,0,size.x,size.y);
+        studio.remove(model);release(model);
+      }
+    }
+  };
+}
+
+export function inspection(canvas,flat,vehicles){
   let context;
   try{context=canvas.getContext('webgl2',{alpha:true,antialias:true});}catch{}
   const controls=$('inspection-views'),tags=$('inspection-tags');
@@ -192,6 +237,7 @@ export function inspection(canvas,flat){
   const rig=new T.Group();
   scene.add(rig);
   const releaseLighting=lightRig(scene,renderer);
+  const cards=portraits(renderer,scene.environment,vehicles);
   const home=$('home'),host=$('hero'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const queue=new FrameQueue(context);
   const stop=new AbortController(),listen={signal:stop.signal};
@@ -230,6 +276,11 @@ export function inspection(canvas,flat){
     result.tall+=Math.sin(Math.PI*t)*.55;
     return result;
   }
+  let collectible=false,idle=0;
+  function develop(){
+    if(idle||!cards.needed()||!shown||home.dataset.page!=='garage')return;
+    idle=setTimeout(()=>{idle=0;collectible=true;schedule();},115);
+  }
   function schedule(){if(!pending&&shown&&!document.hidden)pending=requestAnimationFrame(draw);}
   function redraw(){dirty=true;schedule();}
   function draw(time){
@@ -265,6 +316,11 @@ export function inspection(canvas,flat){
       if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
       renderer.setSize(W,H,false);
     }
+    if(collectible&&home.dataset.page==='garage'&&!drag&&!transition){
+      collectible=false;
+      cards.render();
+    }
+    develop();
     tags.hidden=!!yaw||!!drag||selected==='orbit'||!!transition;
     render(camera,!drag&&selected!=='plan'&&budget>=1300);
     queue.submit();
@@ -325,7 +381,7 @@ export function inspection(canvas,flat){
     },
     show(car,values){
       tune=values;
-      const key=[car.id,car.wing,car.nose,car.compound].join('/');
+      const key=[car.id,car.paint,car.wing,car.nose,car.compound].join('/');
       if(appearance!==key){
         appearance=key;
         release(rig);rig.clear();
@@ -335,7 +391,11 @@ export function inspection(canvas,flat){
           const m=child.material;
           child.castShadow=!m.transparent;
           child.receiveShadow=!!m.isMeshStandardMaterial;
-          if(m.name==='carbon')m.roughness=.58;
+          if(m.name==='carbon'){
+            m.roughness=.59;
+            m.metalness=.1;
+            m.envMapIntensity=.46;
+          }
           if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
         });
         renderer.shadowMap.needsUpdate=true;
@@ -344,7 +404,7 @@ export function inspection(canvas,flat){
       redraw();
     },
     dispose(){
-      shown=false;stop.abort();queue.clear();
+      shown=false;stop.abort();clearTimeout(idle);queue.clear();
       cancelAnimationFrame(pending);observer.disconnect();release(scene);render.dispose();releaseLighting();
       renderer.dispose();renderer.forceContextLoss();
     }

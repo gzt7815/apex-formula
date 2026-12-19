@@ -32,8 +32,8 @@ async function photograph(p,name,required=[]){
     });
     const root=document.querySelector('#home');
     const collisions=[];
-    if(root?.dataset.page==='drive'){
-      const boxes=[...root.querySelectorAll('.pit-nav,#modelName,#hero,.hero-actions button,#inspection-views,.cal-list b,#entry button')]
+    if(['hub','garage','drive'].includes(root?.dataset.page)){
+      const boxes=[...root.querySelectorAll('.pit-nav,#current-car,.collection-index,.collection-actions button,#events button,#edition,#modelName,#hero,.hero-actions button,#inspection-views,.cal-list b,#entry button')]
         .map(el=>[el.id||el.className,el.getBoundingClientRect()]).filter(([,r])=>r.width*r.height>0);
       for(const [i,[name,a]] of boxes.entries())for(const [other,b] of boxes.slice(i+1)){
         if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)
@@ -51,23 +51,56 @@ async function photograph(p,name,required=[]){
 }
 try {
   const p=await open(1440,900);
-  const paths=['#launch','#choose-car','#lesson-open','#track-open','#aids-open','#cal-aero','#cal-tyre','#hero'];
+  const paths=['#current-car','#choose-car','#hub-tune','#car-prev','#car-next','#drive-open','#rank-open','#race-open','#settings-open','#academy-open','#studio-toggle'];
+  const practice=['#track-open','#aids-open','#lesson-open','#practice-car','#launch'];
+  const bay=['#cal-aero','#cal-tyre','#hero','#car-apply','#tune-open','#cars'];
+  await p.waitForSelector('#home[data-page=hub] #feature[data-shot="0"]');
+  assert.deepEqual(await p.locator('#events strong').allTextContents(),['练习模式','排位赛','生涯模式']);
+  assert.equal(await p.isVisible('#launch'),false);
+  assert.match(await p.textContent('#current-car'),/APEX 27/);
+  assert.equal(await p.getAttribute('#display','data-view'),null,'Start without a live GPU garage');
   const main=await photograph(p,'home',paths);
   assert.ok(main.edges.every(e=>e.at(-1)));
   assert.deepEqual(main.collisions,[]);
+  await p.setViewportSize({width:2880,height:1800});await photograph(p,'high-dpi',paths);
+  await p.setViewportSize({width:1440,height:900});
+  await p.click('#interior');await p.waitForSelector('#feature[data-shot="1"]');await photograph(p,'cockpit-art');
+  await p.click('#tail');await p.waitForSelector('#feature[data-shot="2"]');await photograph(p,'rear-art');
+  await p.click('#exterior');await p.waitForSelector('#feature[data-shot="0"]');
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.waitForFunction(()=>parseFloat(document.querySelector('#exterior').style.getPropertyValue('--elapsed'))>.035);
+  await p.click('#playback');await p.waitForSelector('#feature[data-still]');
+  await p.click('#playback');await p.waitForSelector('#feature:not([data-still])');
+  await p.click('#drive-open');
+  await p.waitForSelector('#track-ink[data-survey=ready]');
   assert.equal(await p.locator('#track-ink path[class|=split]').count(),3);
+  await p.waitForFunction(()=>+document.querySelector('#track-ink .survey-path').dataset.distance>35);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  const session=await photograph(p,'practice',practice);
+  assert.ok(session.edges.every(e=>e.at(-1)));assert.deepEqual(session.collisions,[]);
+  await p.keyboard.press('Escape');await p.click('#hub-tune');
+  await p.click('[data-setup=stock]');await p.click('#tune-save');
+  await p.waitForSelector('#hub-status:not(:empty)');
+  await p.click('#car-next');await p.waitForSelector('#home[data-live] #display[data-azimuth]');
+  assert.match(await p.textContent('#current-car'),/STRADA 08/);await photograph(p,'home-live');
+  await p.click('#car-prev');assert.equal(await p.isVisible('#feature[data-still]'),true);
+  await p.click('#studio-toggle');await p.waitForSelector('#home[data-live] #display');
+  await photograph(p,'car-camera');
+  await p.click('#choose-car');
+  await p.waitForFunction(()=>document.querySelectorAll('#cars canvas[data-finish]').length===6);
   assert.equal(await p.getAttribute('#display','data-view'),'overview');
+  const garage=await photograph(p,'garage',bay);
+  assert.ok(garage.edges.every(e=>e.at(-1)));assert.deepEqual(garage.collisions,[]);
+  await p.click('#finish');assert.match(await p.textContent('#finish'),/竞速橙/);await photograph(p,'original-orange');
+  await p.click('#finish');assert.match(await p.textContent('#finish'),/石墨银/);
   await p.emulateMedia({reducedMotion:'no-preference'});
   await p.waitForSelector('#display[data-view=orbit][data-moving]');
   const first=await p.getAttribute('#display','data-azimuth');
-  const route=await p.locator('#track-ink .tour').evaluate(el=>el.getCTM().e);
-  await photograph(p,'orbit-start',paths);
+  await photograph(p,'orbit-start',bay);
   await p.waitForFunction(x=>Math.abs(+document.querySelector('#display').dataset.azimuth-x)>.075,+first);
   const second=await p.getAttribute('#display','data-azimuth');
-  const now=await p.locator('#track-ink .tour').evaluate(el=>el.getCTM().e);
-  assert.notEqual(now,route,'Tour moves between frames');
-  console.log('CAMERA sweep',first,second,'map',route,now);
-  await photograph(p,'orbit-running',paths);
+  console.log('CAMERA sweep',first,second);
+  await photograph(p,'orbit-running',bay);
   const cameraStep=await p.evaluate(async()=>{
     const view=document.querySelector('#display'),sensor=()=>+view.dataset.azimuth;
     const start=performance.now();
@@ -83,7 +116,6 @@ try {
   await p.waitForSelector('#display[data-view=front]:not([data-moving])');
   await p.emulateMedia({reducedMotion:'reduce'});
   await p.waitForSelector('#display[data-view=overview]:not([data-moving])');
-  assert.equal(await p.locator('#splits b').evaluateAll(nodes=>nodes.reduce((a,n)=>a+parseInt(n.textContent),0)),5793);
   for(const view of ['front','rear','plan','overview']){
     await p.click('#inspection-views [data-view='+view+']');
     assert.equal(await p.getAttribute('#display','data-view'),view);
@@ -98,7 +130,7 @@ try {
   await p.click('#cal-bias');
   const bias=await p.inputValue('#setup-bias');
   await p.focus('#setup-bias');await p.keyboard.press('ArrowRight');
-  await p.click('#tune-save');await p.waitForSelector('#cal-notice');
+  await p.click('#tune-save');await p.waitForSelector('#tune-status');
   assert.equal(await p.textContent('#cal-bias'),(+bias+.1).toFixed(1)+'%');
   await p.click('#cal-aero');
   await p.click('[data-setup=speed]');await p.click('#tune-save');
@@ -108,9 +140,8 @@ try {
   await p.click('#cal-tyre');await p.waitForSelector('#setup-fuel');
   await p.click('[data-setup=stock]');await p.click('#tune-save');
   assert.equal(await p.textContent('#cal-aero'),'100 / 100%');
-  await p.setViewportSize({width:2880,height:1800});await photograph(p,'high-dpi',paths);
+  await p.setViewportSize({width:2880,height:1800});await photograph(p,'garage-large',bay);
   await p.setViewportSize({width:1440,height:900});
-  await p.click('#choose-car');await photograph(p,'garage',['#tune-open','#car-apply']);
   await p.click('#tune-open');await photograph(p,'tuning',['#tune-save']);
   for(const group of ['brakes','suspension','alignment','stint']){
     await p.click('#tune-groups [data-category='+group+']');
@@ -127,6 +158,7 @@ try {
       Number.isFinite(+canvas.dataset.distance)&&canvas.width>80&&canvas.height>60));
   };
   await waitMap('survey-map','monza');
+  assert.equal(await p.locator('#splits b').evaluateAll(nodes=>nodes.reduce((a,n)=>a+parseInt(n.textContent),0)),5793);
   await photograph(p,'circuits');
   for(const id of ['spa','monaco','abudhabi']){
     await p.locator('#tracks button[data-track='+id+']').focus();
@@ -210,6 +242,7 @@ try {
   await p.keyboard.press('Escape');await p.waitForSelector('#menu');await photograph(p,'pause');
   await p.close();
   const touch=await open(390,844,true);
+  await touch.waitForSelector('#feature[data-shot="0"]');
   for(const [name,width,height] of [['phone',390,844],['landscape',844,390],['compact',320,560],['short',667,375],['tablet',1024,768]]){
     await touch.setViewportSize({width,height});
     const m=await photograph(touch,name,paths);
@@ -217,6 +250,10 @@ try {
     for(const pair of m.collisions)cropped.push([name,...pair]);
   }
   await touch.setViewportSize({width:390,height:844});
+  await touch.tap('#choose-car');await touch.waitForSelector('#display[data-azimuth]');
+  await photograph(touch,'phone-garage',bay);
+  await touch.tap('#car-apply');await touch.tap('#drive-open');
+  await photograph(touch,'phone-practice',practice);
   for(const [key,name] of [['settings-open','phone-settings'],['race-open','phone-career'],['rank-open','phone-rank']]){
     await touch.click('#'+key);
     if(name!=='phone-rank')await photograph(touch,name);

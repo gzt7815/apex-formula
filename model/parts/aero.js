@@ -404,6 +404,7 @@ export function floor(car,m) {
   const o=group(car,'Floor fences, venturi tunnels & diffuser');
   const skin=m.carbon.clone();
   skin.envMapIntensity=.35;
+  skin.color.setHex(0xa6a7a9);
   skin.roughness=.52;
   const mark=wordmark();
   const edge=[[1.173,.094],[1.09,.137],[.762,.157],[-1.581,.149],[-2.094,.073]];

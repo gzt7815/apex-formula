@@ -417,11 +417,11 @@
 #home #race-track:before{display:none}
 #home :is(#rank-track,#race-track):is(:hover,:focus-visible){border-color:var(--orange)}
 #home #race-event:not([data-theatre]){width:100%}
-#home :is(#race-map,#rank-map,#survey-map){
+#home :is(#race-map,#rank-map,#survey-map,#track-ink){
   overflow:hidden;position:relative;isolation:isolate;display:block;
   width:100%;padding:0;filter:none;background:#171b1e
 }
-#home :is(#race-map,#rank-map,#survey-map) svg{padding:14px}
+#home :is(#race-map,#rank-map,#survey-map,#track-ink) svg{padding:14px}
 #home [data-survey=ready] svg{display:none}
 #home :is(.survey-ground,.survey-path){position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #home .survey-ground{mask-image:radial-gradient(ellipse 82% 96%,#000 45%,#0004 97%)}

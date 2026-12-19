@@ -1,383 +1,183 @@
-/* The inspection bay, its setup sheet and session controls share two
-   datum lines on desktop. The 3D surface owns the remaining height. */
-#home{--panel:#191c20;--line:#393e44;--ready:#8ee0bb;--read:Raj,system-ui,sans-serif;--action:#ff9559}
-#home .pit-nav{flex-shrink:0}
-#home .identity{letter-spacing:.11em}
-#home .identity:before{content:"";width:4px;height:24px;background:var(--orange);transform:skew(-15deg);margin-right:2px}
-#home #sections{gap:clamp(9px,1.25vw,28px)}
-#home #sections button{font-weight:650;letter-spacing:.07em;min-width:5em}
-#home #sections button[aria-pressed=true]{background:linear-gradient(#19191900,#ff9e5614);color:white}
-#home #sections button[aria-pressed=true]:after{inset:auto 0 -1px;transform:none;height:2px}
-#home #device:before{width:6px;height:6px;border-radius:1px;background:var(--ready);box-shadow:none}
-#home .pit-footer{letter-spacing:.05em;font-weight:450}
-#home .pit-meta,#home .eyebrow{letter-spacing:.09em}
-#home :is(.pit-title,.race-toolbar,.rank-setup,.rank-board,.eyebrow){font-variant-numeric:tabular-nums}
-#home:is([data-page=drive],[data-page=garage]) #pit-content{
-  grid-template-columns:minmax(0,1fr) clamp(330px,29.5vw,610px);
-  gap:clamp(22px,2.65vw,66px);padding-block:clamp(14px,3.4vh,62px);
-  align-items:stretch;align-content:center;grid-template-rows:clamp(515px,min(79vh,54vw),1120px)
+/* The inspection frame is the drag target. The perspective camera sees
+   the whole room behind the text and is off-axis relative to this frame. */
+#home[data-page=garage] #pit-content{
+  min-height:clamp(435px,70vh,1060px);padding:clamp(12px,2.4vh,52px) 0;
+  grid-template-columns:minmax(0,1fr) clamp(270px,23.5vw,670px);
+  grid-template-rows:minmax(0,1fr) clamp(94px,min(16.6vh,10.65vw),304px);
+  align-items:stretch;gap:clamp(10px,2.2vh,48px) clamp(20px,4.5vw,131px)
 }
-#garage{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-width:0;min-height:0;isolation:isolate}
-.bay-head,.bay-controls,.cal-header,.entry-head{display:flex;align-items:center;gap:clamp(10px,1.2vw,22px)}
-.bay-head{padding:0 0 clamp(12px,1.8vh,30px)}
-.bay-title .eyebrow{font-size:clamp(11px,.79vw,15px);letter-spacing:.15em;gap:0}
-#modelName{margin:2px 0 0;font:italic 800 clamp(38px,4.1vw,92px)/1 Barlow,sans-serif;letter-spacing:.002em}
-.hero-actions{margin-left:auto;gap:8px}
-#home .hero-actions button{display:flex;gap:clamp(10px,1.2vw,20px);min-height:42px;padding:8px clamp(10px,1vw,22px);font-size:.94em}
-#home .hero-actions button span{color:#c8ccce}
-#home #choose-car{border-color:#65696b}
-#hero{position:relative;min-height:0}
-#display{width:100%;height:100%}
+#garage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+.bay-head,.bay-controls,.cal-header{display:flex;align-items:center;gap:clamp(8px,1.2vw,22px)}
+.bay-head,.bay-controls,.cal-header{justify-content:space-between}
+.bay-title .eyebrow{font-size:clamp(11px,.8vw,18px);letter-spacing:.13em;gap:0}
+#modelName{margin:3px 0 0;font:600 clamp(41px,min(6.45vw,10vh),164px)/.98 var(--read);letter-spacing:-.04em;white-space:nowrap}
+.hero-actions{gap:clamp(5px,.76vw,16px)}
+#home .hero-actions button{display:flex;align-items:center;gap:1em;white-space:nowrap;background:#0d101386;padding-inline:1em;
+  font-size:clamp(12px,.93vw,19px);font-weight:480}
+#home .hero-actions button:is(:hover,:focus-visible){border-color:var(--action)}
+#home .hero-actions #finish:before{content:"";width:.8em;height:.8em;background:var(--team);outline:1px solid #ffffff53}
+#hero{position:relative;min-height:0;touch-action:pan-y;cursor:grab}
+#hero:active{cursor:grabbing}
+#display:not(.flat){position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+#display.flat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hero:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:
+  linear-gradient(90deg,#0d0c0a26,transparent 17% 54%,#0c0d0e2b 63%,#0c0d0eef 74%,#0b0c0dfb),
+  linear-gradient(0deg,#0d0e10 3%,#0c0d10ed 17%,#0d0e0f4d 30%,transparent 38% 64%,#090a0c9e 78%,#0b0c0dfd)}
 #inspection-tags{position:absolute;inset:0;z-index:1;pointer-events:none}
 #inspection-tags span{position:absolute}
-#inspection-tags b{display:block;position:absolute;transform:translate(-50%,-50%);padding:4px 8px;background:#0c0e10e0;color:#e5e8eb;border-top:1px solid #939a9f;white-space:pre;font:550 clamp(11px,.88vw,16px)/1.2 system-ui;font-variant-numeric:tabular-nums;letter-spacing:.03em}
-#inspection-tags i{display:block;position:absolute;height:1px;background:#d6d7d89c;transform-origin:0 0}
-#inspection-tags i:after{content:"";position:absolute;right:-4px;top:-4px;width:7px;height:7px;border:1px solid #fff;border-radius:50%;background:#2229;box-shadow:0 0 0 3px #0006}
-.bay-controls{justify-content:space-between;background:#17191c;border:1px solid #34373a;min-width:0}
-#inspection-views{display:flex;flex:none}
-#home #inspection-views button{padding:9px clamp(13px,1.4vw,30px);min-height:clamp(40px,5.2vh,63px);border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;font-size:.9em;color:#bec3c8;white-space:nowrap}
-#home #inspection-views button[aria-pressed=true]{color:#fff;background:#2e3033;box-shadow:inset 0 -2px var(--orange)}
-#home #inspection-views button:hover{color:white;background:#26292d}
-#carNote{margin-right:1.2em;color:#b9bfc4;line-height:1.42;font-size:clamp(11px,.88vw,16px);font-weight:450;text-wrap:pretty}
-#calibration{min-width:0;margin-top:clamp(9px,1.85vh,32px)}
-.cal-header{gap:1em;min-height:36px;margin-bottom:5px}
-.cal-header strong{font:680 1.04em system-ui}
-.cal-header span{color:var(--muted);font:500 .89em system-ui}
-#cal-notice{color:var(--ready)}
-#home .cal-header button{margin-left:auto;background:none;border:0;min-height:36px;color:#e7e7e7;padding:5px 1px 5px 12px;font-size:.91em}
-#home .cal-header button:hover{color:var(--action)}
-.cal-list{display:grid;grid-template-columns:repeat(3,1fr) 1.1fr;background:var(--panel);border:1px solid var(--line)}
-#home .cal-list button{display:flex;flex-direction:column;align-items:start;gap:.18em;padding:clamp(10px,1.46vh,24px) clamp(11px,1.35vw,28px);border:0;border-left:1px solid var(--line);border-radius:0;background:linear-gradient(150deg,#232629,#191b1e)}
-#home .cal-list button:first-child{border-left:0}
-#home .cal-list button:is(:hover,:focus-visible){background:#2b2e32;box-shadow:inset 0 -2px var(--action)}
-.cal-list button span{font:520 clamp(11px,.87vw,16px) system-ui;color:var(--muted)}
-.cal-list b{font:600 clamp(20px,1.86vw,38px)/1.22 var(--read);white-space:nowrap;letter-spacing:.012em}
-#cal-tyre{font:640 clamp(14px,1.2vw,26px)/1.4 system-ui;margin-block:auto}
-#cal-tyre:before{content:"";display:inline-block;width:.66em;height:.66em;border-radius:50%;border:2px solid var(--tire);vertical-align:-.06em;margin-right:.48em}
+#inspection-tags b{display:block;position:absolute;transform:translate(-50%,-50%);white-space:pre;padding:.4em .8em;background:#0b0d0fc7;
+  color:#edece7;border-top:1px solid #a5a19a;font:470 clamp(11px,.88vw,16px)/1.2 var(--face);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+#inspection-tags i{display:block;position:absolute;height:1px;background:#e7e3d798;transform-origin:0 0}
+#inspection-tags i:after{content:"";position:absolute;right:-4px;top:-4px;width:7px;height:7px;border:1px solid white;border-radius:50%;background:#2229;box-shadow:0 0 0 3px #0006}
+.bay-controls{gap:1.5em;min-width:0;align-items:center}
+#inspection-views{display:flex;flex:none;background:#0a0b0cb8}
+#home #inspection-views button{padding:8px clamp(12px,1.37vw,31px);min-height:clamp(40px,5.2vh,78px);
+  border:0;border-block:1px solid var(--line);color:#d9d8d4;font-weight:430;font-size:.94em;background:transparent;white-space:nowrap}
+#home #inspection-views button[aria-pressed=true]{color:#fff;background:#eeeadf17;border-bottom-color:var(--action)}
+#home #inspection-views button:hover{color:white;background:#f4f0ea1c}
+#carNote{color:#c8c8c3;font-size:clamp(11px,.86vw,19px);line-height:1.48;font-weight:410;text-wrap:balance}
+#calibration{display:grid;align-content:center;min-width:0;min-height:0;gap:clamp(8px,1.36vh,31px)}
+.cal-header{margin-bottom:clamp(4px,1.6vh,35px)}
+.cal-header strong{font:580 clamp(20px,1.7vw,46px) var(--face);letter-spacing:.08em}
+.cal-header span{color:var(--muted);font-weight:440;font-size:.88em}
+.cal-list{display:grid;border-top:1px solid var(--line)}
+#home .cal-list button,#home #tune-open{display:flex;justify-content:space-between;align-items:center;gap:6px;
+  padding:clamp(6px,1.58vh,34px) 3px;background:transparent;border:0;border-bottom:1px solid var(--line)}
+#home .cal-list button:hover,#home #tune-open:is(:hover,:focus-visible){background:#ffffff09;border-color:var(--paper)}
+.cal-list button span{font:450 clamp(12px,.92vw,21px) var(--face);color:#cececb}
+.cal-list b{font:600 clamp(20px,1.79vw,42px)/1.1 var(--read);white-space:nowrap;letter-spacing:.01em}
+#cal-tyre{font:540 clamp(14px,1.25vw,27px)/1.4 var(--face)}
+#cal-tyre:before{content:"";display:inline-block;width:.66em;height:.66em;border-radius:50%;border:2px solid var(--tire);vertical-align:-.035em;margin-right:.48em}
 #cal-tyre[data-compound="0"]{--tire:#ff504a}
 #cal-tyre[data-compound="1"]{--tire:#fed74f}
 #cal-tyre[data-compound="2"]{--tire:#fff}
-#entry,#fleet{display:grid;min-height:0;min-width:0;gap:clamp(8px,1.4vh,20px)}
-#entry{grid-template-rows:auto minmax(0,1fr) auto auto auto}
-.entry-head{justify-content:space-between;margin-top:1px}
-.entry-head .eyebrow{color:#f2f3f4;font-size:1.1em;letter-spacing:.1em}
-.entry-head .eyebrow i{background:repeating-linear-gradient(90deg,var(--orange) 0 5px,transparent 5px 8px)}
-.entry-head span+span{font:600 1em var(--read);letter-spacing:.15em;color:#a6acb0}
-#home #track-open{min-height:0;padding:clamp(14px,1.6vw,30px);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;place-items:stretch;background:linear-gradient(145deg,#24272b,#141619 80%);border-color:var(--line);overflow:hidden}
-#home #track-open:is(:hover,:focus-visible){border-color:#979b9e}
-#track-open .pit-meta{justify-content:start;gap:.8em;color:#d0d3d5;letter-spacing:.025em}
-#track-open .pit-meta span+span{margin-left:auto;color:#c8c9ca}
-#track-open strong{margin:clamp(10px,2.1vh,32px) 0 5px;font:760 clamp(21px,1.94vw,40px)/1.2 system-ui;letter-spacing:-.03em;text-wrap:balance}
-#track-flag,#tracks img{width:1.72em;aspect-ratio:4/3;object-fit:cover}
-#track-round{font:600 1.2em var(--read);padding-right:.8em;border-right:1px solid #60646a}
-.track-params{display:flex;gap:1.3em;align-items:baseline;color:var(--muted);font-size:.92em}
-#track-note{font:550 1em system-ui}
-#track-ink{display:block;min-height:0;padding:clamp(12px,2.6vh,42px) 3%;margin-block:clamp(6px,1.6vh,24px);background-image:linear-gradient(#c5c9d009 1px,transparent 1px),linear-gradient(90deg,#c5c9d009 1px,transparent 1px);background-size:20px 20px;background-position:center;border-block:1px solid var(--line)}
-#home .map-rail{stroke:#95a2aa26}
-#pit-content svg .split-0,#splits .split-0{--sector:#ff905b}
-#pit-content svg .split-1,#splits .split-1{--sector:#84d4ff}
-#pit-content svg .split-2,#splits .split-2{--sector:#f5db80}
-#pit-content svg [class|=split]{stroke:var(--sector);stroke-width:3.6px}
-#splits{display:flex;align-items:center;justify-content:space-between}
-#splits>span{font:600 clamp(14px,1.04vw,21px) var(--read);color:var(--sector)}
-#splits b{font:600 1.21em var(--read);margin-left:.2em;color:#fbfbfc;white-space:nowrap}
-#home :is(#lesson-open,#aids-open,#tune-open){display:flex;justify-content:space-between;align-items:center;gap:.6em;padding:9px clamp(14px,1.3vw,26px);background:#1c1e22;min-height:clamp(45px,6.6vh,82px);border-color:var(--line)}
-#home :is(#lesson-open,#aids-open,#tune-open):is(:hover,:focus-visible){background:#292c30;border-color:#777b7f}
-#home :is(#lesson-open,#aids-open) b{font:650 1em system-ui}
-#home :is(#lesson-open,#aids-open,#tune-open) span{font:500 .87em system-ui;color:#bec3c6}
-#gear-select:after{content:"　↗"}
-#home :is(#entry,#fleet) .ignite{margin:0}
-#home .ignite,#menu .ignite{border-radius:1px}
-#home #fleet{grid-template-rows:auto minmax(0,1fr) auto auto}
-#home #fleet:has(#tune-status:not([hidden])){grid-template-rows:auto minmax(0,1fr) auto auto auto}
-#home #cars{grid-template-rows:repeat(3,1fr);gap:8px}
-#home #cars button{min-height:0;background:linear-gradient(120deg,#24282c,#181a1d);border:1px solid var(--line);padding-left:12%;gap:.65em}
-#home #cars button[aria-pressed=true]{background:linear-gradient(130deg,color-mix(in srgb,var(--paint) 22%,#161819),#191b1f);border-color:var(--paint)}
-#home #cars button:is(:hover,:focus-visible){border-color:#9da4ab}
-#home #tune-status{color:var(--ready);font:500 .88em system-ui}
-#home #tracks button small{display:flex;align-items:center;gap:.62em}
-#home #tracks em{font:500 .9em system-ui;margin-left:auto}
-@media(min-width:741px) and (max-width:1180px){
-  #home:is([data-page=drive],[data-page=garage]) #pit-content{grid-template-columns:minmax(0,1fr) minmax(294px,33%);gap:20px}
-  #home #sections{gap:5px}
-  #home #sections button{min-width:0}
-  .hero-actions{gap:5px}
-  #home .hero-actions button{font-size:13px;padding:8px 11px}
-  .hero-actions button span,#carNote{display:none}
-  #inspection-views{width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
-  #home #inspection-views button:last-child{border:0}
-  #home .cal-list button{padding-inline:9px}
-  #cal-tyre:before{display:none}
+#home #tune-open{font-weight:520;border:1px solid #e7e5dc60;padding:.9em 1.1em;margin-top:clamp(3px,1.75vh,31px)}
+#tune-type{font-size:.9em;color:var(--muted)}
+#tune-status{color:var(--ready);font-size:.92em;letter-spacing:.065em}
+#home #car-apply{margin:0;min-height:clamp(48px,7.2vh,112px);font-size:clamp(16px,1.24vw,27px)}
+#fleet{grid-column:1/-1;min-width:0;min-height:0}
+#cars{display:grid;height:100%;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,.78vw,28px)}
+#home #cars button{display:grid;align-content:stretch;justify-items:center;align-items:center;grid-template-rows:minmax(0,1fr) auto;
+  gap:.4em;overflow:hidden;min-width:0;min-height:0;border:1px solid #f7f5ef2e;
+  padding:4px .45em clamp(7px,1.2vh,20px);
+  background:radial-gradient(ellipse 81% 80% at 50% 35%,#55565865,transparent),#151719a1}
+#home #cars button[aria-pressed=true]{border-color:var(--paper);color:white;background:radial-gradient(ellipse 94% 120% at 50% 5%,#74737180,transparent),#2527299e}
+#home #cars button:is(:hover,:focus-visible){border-color:var(--paper)}
+#home #cars button:before{display:none}
+#home #cars strong{display:flex;align-items:center;gap:.52em;font:600 clamp(14px,1.27vw,31px)/1.15 var(--read);letter-spacing:.025em}
+#home #cars strong:before{content:"";width:.46em;height:.46em;background:var(--paint)}
+#home #cars small{display:none}
+#home #cars canvas{display:block;width:100%;height:100%;object-fit:contain;min-height:0;pointer-events:none}
+#home #entry{width:100%;display:grid;align-items:center;grid-template-columns:minmax(0,1.78fr) minmax(320px,1fr);
+  gap:clamp(32px,6.4vw,160px)}
+.practice-event,.practice-options{min-width:0}
+#entry h2{margin:8px 0 1.6vh;font-size:clamp(28px,3.35vw,76px)}
+#home #track-open{display:block;width:100%;background:none;border:0;border-block:1px solid var(--line);padding:0}
+#home #track-open:is(:hover,:focus-visible){border-color:var(--paper)}
+.event-line{display:flex;gap:1em;align-items:center;padding:clamp(7px,1.35vh,25px) 0;font-size:.93em;letter-spacing:.08em;font-weight:450}
+.event-line span:last-child{margin-left:auto;color:var(--action)}
+#home #track-ink{height:clamp(200px,39vh,710px)}
+#home #track-ink svg{padding:18px}
+#practice-splits{margin-top:clamp(14px,2vh,35px)}
+#practice-splits span:nth-child(1){color:#efb370}
+#practice-splits span:nth-child(2){color:#9ac6da}
+#practice-splits span:nth-child(3){color:#eada96}
+.practice-options{display:grid;gap:clamp(8px,1.45vh,25px)}
+#home #entry .race-field{min-height:clamp(52px,7.6vh,112px)}
+#home #entry .race-field b{font-weight:500}
+#home #entry .race-field span:first-of-type{margin-left:auto;color:var(--action)}
+#home #entry .race-field span:last-child{color:var(--action)}
+.practice-info{display:flex;justify-content:space-between;align-items:baseline;padding-block:clamp(8px,1.7vh,28px);gap:1em;color:var(--muted)}
+#practice-length{font:600 1.68em var(--read);color:var(--ink)}
+#home #entry #lesson-action{font:500 .95em var(--face)}
+#home #entry #aids-open b,#home #entry #lesson-open b{margin-left:0}
+#home #entry #practice-car span{margin-left:0}
+#home #entry #gear-select{font-size:.95em}
+@media(max-width:1140px){
+  #carNote{display:none}
+  #home .hero-actions button{font-size:12px;padding:7px;gap:6px}
+  #home[data-page=garage] #pit-content{column-gap:2.7vw;grid-template-columns:minmax(0,1fr) minmax(238px,29%)}
+  #home #entry{column-gap:3.5vw}
+  #home #cars button{padding-inline:3px}
+  #home #inspection-views{width:100%;display:grid;grid-template-columns:repeat(5,1fr)}
+  #home #inspection-views button{padding-inline:0;text-align:center}
 }
-@media(min-width:741px) and (max-width:940px){
-  #home:is([data-page=drive],[data-page=garage]) #pit-content{grid-template-columns:minmax(0,1fr) 304px;gap:14px}
-  #modelName{font-size:34px}
-  .bay-title .eyebrow{font-size:10px}
-  #home .cal-list button{padding-inline:6px}
-  .cal-list b{font-size:18px}
-  #cal-tyre{font-size:12px}
+@media(max-height:660px){
+  #home[data-page=garage] #pit-content{padding:10px 0;row-gap:10px;grid-template-rows:minmax(0,1fr) clamp(69px,15.3vh,96px)}
+  #home #calibration{gap:5px}
+  #home .cal-list button,#home #tune-open{padding-block:5px;min-height:37px}
+  .cal-header,#home #tune-open{margin:0}
+  #home #tune-open{padding-inline:9px}
+  #modelName{font-size:clamp(25px,5.5vh,42px)}
+  #home #entry .race-field{min-height:42px}
+  .practice-info{padding-block:3px}
+  #home #entry{gap:3.8vw}
+  #home #track-ink{height:clamp(134px,34vh,230px)}
+  .practice-options{gap:6px}
 }
-@media(min-width:741px) and (max-height:640px){
-  #home:is([data-page=drive],[data-page=garage]) #pit-content{padding-block:10px;grid-template-rows:max(320px,calc(100svh - 115px))}
-  .bay-head{padding-bottom:8px}
-  #modelName{font-size:32px}
-  #calibration{margin-top:3px}
-  .cal-header{margin-bottom:0}
-  #home .cal-list button{padding-block:6px}
-  .entry-head{display:none}
-  #entry{grid-template-rows:minmax(0,1fr) auto auto auto;gap:6px}
-  #track-open strong{margin:5px 0;font-size:19px}
-  #home #track-open{padding:12px}
-  #track-ink{margin-block:5px;padding:6px}
-  #home :is(#lesson-open,#aids-open,#tune-open){min-height:39px;padding-block:6px}
-  #home #cars button{padding-block:8px;gap:4px}
-  #cal-tyre{margin-block:auto}
-}
-@media(max-width:740px) and (min-height:501px), (max-width:640px){
-  #home{--gutter:3.5vw}
-  #home .pit-nav{padding-top:max(4px,env(safe-area-inset-top));gap:0}
-  #home .identity:before{height:17px;width:3px}
-  #home #music{min-height:37px}
-  #home #sections{gap:0}
-  #home #sections button{height:40px;letter-spacing:.02em;min-width:0}
-  #home:is([data-page=drive],[data-page=garage]) #pit-content{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:15px;padding:14px 0;align-content:center;flex-shrink:0}
-  .bay-head{gap:9px;padding-bottom:9px}
-  .hero-actions button span,#carNote,#inspection-tags{display:none}
-  .bay-title .eyebrow{letter-spacing:.04em;font-size:10px}
-  #modelName{font-size:clamp(26px,7.8vw,38px)}
-  .hero-actions{gap:5px}
-  #home .hero-actions button{min-height:37px;padding:7px clamp(8px,2vw,16px);font-size:clamp(12px,3.15vw,15px)}
-  #hero{height:clamp(113px,min(48vw,23svh),295px)}
-  #inspection-views{display:grid;width:100%;grid-template-columns:repeat(4,1fr)}
-  #home #inspection-views button{padding:5px;min-height:36px}
-  #home #inspection-views button:last-child{border:0}
-  #calibration{margin-top:3px}
-  .cal-header{margin-bottom:0;font-size:13px}
-  .cal-header strong{font-size:13px}
-  .cal-header span{font-size:11px}
-  #home .cal-list button{padding:8px 2px;text-align:center;align-items:center;justify-content:center}
-  .cal-list button span{font-size:clamp(10px,2.75vw,13px);letter-spacing:0}
-  .cal-list b{font-size:clamp(16px,4.5vw,24px)}
-  #cal-tyre{font-size:clamp(10px,2.8vw,17px);letter-spacing:0}
-  #cal-tyre:before{display:none}
-  #entry{grid-template-rows:auto auto auto auto;gap:7px}
-  .entry-head{display:none}
-  #home #track-open{display:grid;grid-template-columns:minmax(0,1fr) 34%;grid-template-rows:auto auto auto auto;gap:5px;padding:11px 12px;align-items:center}
-  #track-open .pit-meta{grid-column:1;gap:.56em;font-size:11px}
-  #track-round{padding-right:.56em}
-  #track-open .pit-meta span+span{display:none}
-  #track-open strong{font-size:clamp(15px,4.6vw,22px);margin:0;grid-column:1}
-  .track-params{grid-column:1;font-size:11px;gap:.8em}
-  #track-ink{grid-column:2;grid-row:1/4;width:100%;height:clamp(58px,9svh,105px);margin:0;padding:5px;border:0}
-  #pit-content svg [class|=split]{stroke-width:2.4px}
-  #splits{grid-column:1/-1;border-top:1px solid var(--line);padding-top:5px}
-  #splits>span{font-size:13px}
-  #home :is(#aids-open,#lesson-open,#tune-open){padding:7px 12px;min-height:42px;font-size:13px}
-  #home :is(#entry,#fleet) button.ignite{min-height:49px}
-  #home #cars button{min-height:59px;padding:9px 12px;gap:3px}
-  #home #cars strong{font-size:20px}
-  #home #cars small{font-size:11px}
-  #home #fleet{gap:7px}
-  #home #fleet .eyebrow{display:none}
-  #home #fleet,#home #fleet:has(#tune-status:not([hidden])){grid-template-rows:auto}
-  #home .pit-footer{min-height:35px;justify-content:center;text-align:center;font-size:11px}
-  #home #tracks small{font-size:11px}
-  #home #tracks small em{display:none}
-}
-@media (max-width:740px) and (max-height:730px) and (min-height:501px), (max-width:640px) and (max-height:730px){
-  #home:is([data-page=drive],[data-page=garage]) #pit-content{padding:8px 0;gap:8px}
-  #hero{height:clamp(87px,calc(100svh - 496px),42vw)}
-  #home .bay-head{padding-bottom:5px}
-  #modelName{font-size:27px;margin:0}
-  #splits,.bay-title .eyebrow{display:none}
-  #home #track-open{padding:9px;gap:4px;grid-template-rows:auto auto auto}
-  #track-ink{height:56px}
-  #entry{gap:5px}
-  #home :is(#aids-open,#lesson-open,#tune-open){min-height:36px}
-  #home .cal-list button{padding-block:5px}
-  #home :is(#entry,#fleet) button.ignite{min-height:44px}
-  #home :is(.pit-nav,#sections button,#music){min-height:34px}
-  #home #sections button{height:36px}
-  #home .pit-footer{padding-block:5px}
-  #home:is([data-page=garage],[data-page=drive]) .pit-footer{display:none}
-  .cal-list b{font-size:clamp(14px,4.2vw,17px);letter-spacing:-.025em}
-  #cal-tyre{font-size:clamp(9px,2.76vw,12px)}
+@media(max-width:740px) and (min-height:501px),(max-width:640px){
+  #home #entry{grid-template-columns:minmax(0,1fr);gap:22px}
+  #entry h2{font-size:clamp(22px,6.3vw,32px);margin-bottom:9px}
+  #home #track-ink{height:clamp(120px,22vh,245px)}
+  .event-line{font-size:12px;padding:9px 0;letter-spacing:0;gap:.65em}
+  #practice-splits{margin-top:9px}
+  #practice-splits strong{font-size:22px}
+  .practice-options{gap:6px}
+  #home #entry .race-field{min-height:41px}
+  .practice-info{font-size:12px;padding-block:5px}
+  #home[data-page=garage] #pit-content{
+    grid-template-columns:minmax(0,1fr);align-content:start;grid-template-rows:clamp(211px,34vh,438px) clamp(80px,12.3vh,140px) auto;
+    min-height:max-content;gap:13px;padding-top:14px
+  }
+  #home #fleet{grid-row:2}
+  #home #cars{height:100%;grid-template-columns:repeat(6,minmax(114px,31%));overflow-x:auto;
+    scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#b6b3ad5c transparent;gap:7px;padding-bottom:4px;touch-action:pan-x}
+  #home #cars button{scroll-snap-align:center;touch-action:pan-x;outline-offset:-3px}
+  #home .hero-actions button{font-size:11px;min-height:37px;padding:6px;letter-spacing:0}
+  #home .hero-actions button span,#inspection-tags,.bay-title .eyebrow{display:none}
+  #modelName{font-size:clamp(22px,6.6vw,42px)}
+  #home #garage #hero:after{background:linear-gradient(#0b0d10f7 8%,#0b0d10a3 16%,transparent 31% 41%,#0b0c0ee6 53%,#0b0c0e 66%)}
+  #home #inspection-views button{min-height:34px;font-size:12px}
+  .cal-header{margin:0}
+  .cal-header strong{font-size:17px}
+  #calibration{grid-template-columns:1fr 1fr;gap:10px}
+  #calibration :is(.cal-list,.cal-header,#tune-status){grid-column:1/-1}
+  #calibration .cal-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+  #home .cal-list button{min-height:42px;padding:5px 0;gap:4px;flex-wrap:wrap}
+  #home .cal-list b{font-size:16px}
+  #home .cal-list span{font-size:11px}
+  #home #cal-tyre{font-size:12px}
+  #home #tune-open,#home #car-apply{min-height:44px;margin:0;padding:8px 10px;font-size:13px}
+  #tune-status{grid-row:4}
 }
 @media(max-height:500px) and (min-width:641px){
-  #home{--gutter:2.35vw;font-size:13px}
-  #home .pit-nav{padding:0;min-height:40px;display:grid;grid-template-columns:auto 1fr auto;gap:14px}
-  #home .pit-status{grid-area:auto}
-  #home #sections{grid-column:2;grid-row:1;display:flex;justify-content:center;gap:4px}
-  #home #sections button{min-width:0;padding:0 9px;height:40px;min-height:36px;font-size:13px;letter-spacing:0}
-  #home #music{min-height:37px}
-  #home .identity{font-size:14px}
-  #home #brand{width:66px}
-  #home #device{font-size:11px}
-  #home:is([data-page=drive],[data-page=garage]) #pit-content{grid-template-columns:minmax(0,1fr) minmax(244px,34%);grid-template-rows:max(253px,calc(100svh - 59px));gap:13px;padding-block:8px}
-  #home:is([data-page=drive],[data-page=garage]) .pit-footer,.entry-head,.bay-title .eyebrow,.hero-actions button span,#inspection-tags,#carNote,.cal-header,#splits,#home #fleet .eyebrow{display:none}
-  .bay-head{padding-bottom:5px}
-  #modelName{font-size:28px;margin:0}
-  .hero-actions{gap:4px}
-  #home .hero-actions button{font-size:12px;min-height:33px;padding:5px 9px}
-  #inspection-views{display:grid;width:100%;grid-template-columns:repeat(4,1fr)}
-  #home #inspection-views button{min-height:32px;font-size:12px;padding:5px}
-  #home #inspection-views button:last-child{border:0}
-  #calibration{margin-top:5px}
-  #home .cal-list button{padding:5px 6px;gap:0}
-  .cal-list b{font-size:17px}
-  .cal-list span{font-size:10px}
-  #cal-tyre{font-size:12px}
-  #cal-tyre:before{display:none}
-  #entry{grid-template-rows:minmax(0,1fr) auto auto auto;gap:5px}
-  #home #track-open{padding:8px 12px;grid-template-rows:auto auto minmax(0,1fr)}
-  #track-open .pit-meta{font-size:10px}
-  #track-open strong{font-size:17px;white-space:nowrap;margin:4px 0}
-  #track-ink{padding:3px;margin:0;border-bottom:0}
-  .track-params{display:none}
-  #home :is(#aids-open,#lesson-open,#tune-open){min-height:36px;padding:6px 12px;font-size:12px}
-  #home :is(#entry,#fleet) button.ignite{min-height:41px;padding-block:7px;font-size:15px}
-  #home #fleet{gap:5px;grid-template-rows:minmax(0,1fr) auto auto}
-  #home #fleet:has(#tune-status:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto auto}
-  #home #cars button{padding:4px 9px;gap:2px}
-  #home #cars strong{font-size:17px}
-  #home #cars small{font-size:10px}
-  #home #cars{gap:4px}
+  #home:not([data-page=hub]){--gutter:3vw}
+  #home:not([data-page=hub]) .identity span,#home:not([data-page=hub]) #device,#home:not([data-page=hub]) .pit-footer,
+  #inspection-tags,.cal-header,.bay-title .eyebrow,.hero-actions button span{display:none}
+  #home:not([data-page=hub]) .pit-nav{min-height:42px;padding-top:0;grid-template-columns:auto 1fr auto}
+  #home:not([data-page=hub]) #sections{display:flex;grid-row:1;grid-column:2;gap:3px}
+  #home:not([data-page=hub]) #sections button{font-size:12px;padding-inline:7px;min-height:40px}
+  #home #music{min-height:35px;width:35px}
+  #home[data-page=garage] #pit-content{min-height:275px;gap:6px 2.4vw;padding-block:6px;
+    grid-template-columns:minmax(0,1fr) minmax(201px,31%);grid-template-rows:minmax(0,1fr) clamp(55px,15.8vh,83px)}
+  #home #inspection-views button,#home .hero-actions button{min-height:30px;padding-block:4px;font-size:11px}
+  #home #cars strong{font-size:12px}
+  #home #cars button{gap:1px;padding-block:1px 4px}
+  #home #calibration{gap:3px}
+  #home .cal-list button,#home #tune-open,#home #car-apply{font-size:12px;min-height:30px;padding-block:3px}
+  #home .cal-list span,#home #tune-status{font-size:11px}
+  #home .cal-list b{font-size:16px}
+  #home #cal-tyre{font-size:12px}
+  #home[data-page=drive] #pit-content{padding-block:6px}
+  #home #entry{grid-template-columns:minmax(0,1.32fr) minmax(240px,1fr);gap:3.4vw}
+  #entry h2{font-size:20px;letter-spacing:0}
+  .event-line{gap:.6em;font-size:11px;padding-block:7px}
+  #practice-splits{margin-top:8px}
+  #practice-splits strong{font-size:19px}
+  #home #entry .race-field{font-size:12px;min-height:36px}
+  #home #entry #launch{min-height:41px;font-size:15px}
 }
-@media(max-height:500px) and (min-width:641px) and (max-width:790px){
-  #home #device{display:none}
-  #home :is(#track-place,#track-open .pit-meta){font-size:10px}
-  #home #sections{gap:1px}
+@media(prefers-reduced-motion:reduce){
+  #home *,#home *:before,#home *:after{animation:none!important;transition:none!important}
+  #home .tour{display:none}
 }
-
-/* Full-bleed garage camera. The transparent inspection area is the optical
-   frame and drag target, while the real room extends behind the controls. */
-#garage,#hero{isolation:auto}
-.bay-title{padding-left:clamp(9px,1vw,18px);border-left:3px solid var(--team)}
-#hero{border:0;overflow:visible;background:none;touch-action:pan-y;cursor:grab}
-#hero:active{cursor:grabbing}
-#display:not(.flat){position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;cursor:inherit}
-#display.flat{position:absolute;inset:0;pointer-events:none}
-#hero:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:
-  linear-gradient(90deg,#07090b31 0%,transparent 13% 51%,#0a0b0d38 63%,#0a0c0eef 75%,#0a0b0dfc),
-  linear-gradient(0deg,#090b0efc 0%,#090b0ee8 10%,#090a0b4d 28%,transparent 34% 66%,#07080b91 80%,#07090bfc)}
-#inspection-tags b{background:#0a0c0ec7;color:#eff3f5}
-#home :is(.pit-nav,.pit-footer){border-color:#e5e8eb38}
-#home .pit-nav{position:relative;z-index:2}
-#home:is([data-page=drive],[data-page=garage]) .pit-nav:before{
-  content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:#090a0da8
-}
-#home:is([data-page=drive],[data-page=garage]) .pit-footer{color:#c1c6ca}
-#home .identity:before{height:1.03em;width:3px;transform:skewX(-12deg)}
-#home #sections button[aria-pressed=true]{background:none}
-.bay-head{padding-top:6px;position:relative}
-.bay-title .eyebrow{font-size:clamp(10px,.75vw,14px);color:#c3c9cc;letter-spacing:.16em}
-#modelName{font:600 clamp(48px,4.6vw,96px)/.95 var(--read);letter-spacing:.015em;text-shadow:0 3px 21px #060709ba}
-#home .hero-actions button{border-color:#cfd5d647;background:#111416ad;font-weight:500;border-radius:0}
-#home .hero-actions button:is(:focus-visible,:hover){background:#35383a;color:#fff;border-color:#ddd}
-.bay-controls{margin-top:3px;border:0;min-height:39px;background:transparent}
-#inspection-views{background:#090a0c86;border-block:1px solid #a0a3a552}
-#home #inspection-views button{letter-spacing:.05em;color:#c8cdd1;font-weight:520;padding-inline:clamp(12px,1.15vw,25px);border:0;min-height:clamp(36px,4.85vh,59px)}
-#home #inspection-views button[aria-pressed=true]{background:#ffffff17;box-shadow:inset 0 -2px var(--team)}
-#home #inspection-views [data-view=orbit]:before{content:"";width:6px;height:6px;display:inline-block;border:1px solid #fff8;border-radius:50%}
-#home #inspection-views [data-view=orbit]{display:flex;gap:7px;align-items:center;justify-content:center}
-#home #inspection-views [data-view=orbit][aria-pressed=true]:before{background:var(--ready);border-color:var(--ready)}
-#home #carNote{font-weight:500;color:#d7d9dc;text-shadow:0 1px 5px black,0 1px 8px black;margin-right:0;text-align:end}
-#home #calibration{margin-top:clamp(7px,1.65vh,24px)}
-#home .cal-list{background:#10121487;border:0;border-top:1px solid #a4aeb35e}
-#home .cal-list button{background:transparent;border:0;padding-block:clamp(9px,1.25vh,21px)}
-#home .cal-list button+button:before{content:"";position:absolute;left:0;top:19%;height:62%;width:1px;background:#c2c9ce4a}
-#home .cal-list button:is(:hover,:focus-visible){background:#ffffff0e}
-.cal-list button span{color:#bbc2c7}
-#home .cal-list b{font-variant-numeric:tabular-nums}
-#home #track-open{background:none;border:0;border-block:1px solid #e7e8ef38;border-radius:0;padding-inline:0}
-#home #track-open:is(:hover,:focus-visible){border-color:var(--orange);background:#ffffff03}
-#home #track-open strong{font-weight:660;line-height:1.26;letter-spacing:.005em}
-#track-open .pit-meta span+span{color:var(--action)}
-#track-ink{background-size:24px 24px;background-image:radial-gradient(#d4dadd2e .8px,transparent 1px);border:0}
-#home #track-ink svg{filter:drop-shadow(1px 5px 8px #000a)}
-#home #track-ink .map-rail{stroke-width:9px;stroke:#8b999f30}
-#home #track-ink [class|=split]{stroke-width:3.1px}
-#home :is(#aids-open,#lesson-open){background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding-inline:0}
-#home :is(#aids-open,#lesson-open) b{font-weight:560}
-#home :is(#aids-open,#lesson-open):is(:hover,:focus-visible){background:#ffffff07;border-color:#fff9}
-#home #lesson-open{border-color:transparent}
-#home .entry-head{margin-block:6px 4px}
-#home .entry-head .eyebrow i{width:4px;height:1.2em;background:#ff833e;transform:none}
-#home .entry-head .eyebrow{font-size:1.12em;letter-spacing:.14em}
-#home .entry-head span+span{letter-spacing:.15em}
-#home button.ignite,#menu button.ignite{border-radius:0;background:#ff792f linear-gradient(97deg,#ff9048,#ff772c 70%,#ff843b);font-weight:710;overflow:hidden}
-#home button.ignite:before,#menu button.ignite:before{content:"";height:105%;width:1px;background:#3a160932;position:absolute;right:26%;transform:skewX(-13deg)}
-#home #tune-save:before,#menu button.ignite:before{display:none}
-#home button.ignite:is(:hover,:focus-visible){filter:brightness(1.09)}
-#home #fleet .eyebrow{font-weight:650}
-#home #cars button{background:linear-gradient(90deg,#10131566,#15181920);border-color:transparent;border-bottom-color:#e1eeff37;border-left:3px solid var(--paint);padding-left:6%}
-#home #cars button[aria-pressed=true]{background:linear-gradient(96deg,color-mix(in srgb,var(--paint) 16%,#111416aa),#11141629);border-color:transparent;border-bottom-color:var(--paint);border-left-color:var(--paint)}
-#home #cars button[aria-pressed=true]:after{content:"";position:absolute;right:14px;width:8px;height:8px;background:var(--paint);transform:skewX(-12deg)}
-#home #cars strong{font-family:var(--read);font-style:normal}
-@media(min-width:741px){
-  #home:is([data-page=drive],[data-page=garage]) #pit-content{grid-template-columns:minmax(0,1fr) clamp(295px,27.5vw,610px);gap:clamp(22px,4.3vw,88px)}
-  #home .cal-list button:first-child{padding-left:2px}
-}
-@media(min-width:741px) and (max-width:1180px){
-  #home:is([data-page=drive],[data-page=garage]) #pit-content{gap:24px;grid-template-columns:minmax(0,1fr) minmax(266px,32%)}
-  #inspection-views{grid-template-columns:repeat(5,1fr)}
-  #home #inspection-views button{padding-inline:4px}
-  #modelName{font-size:34px}
-}
-@media(min-width:741px) and (max-height:640px){
-  .bay-head{padding-top:0}
-  #modelName{font-size:32px}
-  #home #calibration{margin-top:4px}
-  #home .cal-list button{padding-block:4px}
-}
-@media(max-width:740px) and (min-height:501px), (max-width:640px){
-  #hero:after{background:linear-gradient(0deg,#0a0c0efc 0%,#090a0bef 42%,#090a0b80 54%,transparent 62% 72%,#080a0ce0 87%,#090a0cfc)}
-  #modelName{font-size:clamp(23px,6.8vw,37px)}
-  .bay-head{padding-top:0}
-  #home #calibration{margin-top:2px}
-  #inspection-views{grid-template-columns:repeat(5,1fr)}
-  #home #inspection-views button{min-height:34px;padding:6px 3px}
-  #home #inspection-views [data-view=orbit]{gap:3px}
-  #home .cal-list button{padding-block:6px}
-  #home #track-open{padding:10px 6px}
-  #home :is(#aids-open,#lesson-open){padding-inline:6px;min-height:37px}
-  #home .bay-controls{min-height:36px}
-  .bay-title{border-left-width:2px;padding-left:7px}
-  #home #track-ink [class|=split]{stroke-width:2px}
-  #home #track-ink .map-rail{stroke-width:6px}
-}
-@media(max-height:500px) and (min-width:641px){
-  #home:is([data-page=drive],[data-page=garage]) #pit-content{grid-template-columns:minmax(0,1fr) minmax(240px,32%);gap:20px}
-  #hero:after{background:linear-gradient(90deg,#0708092e,transparent 15% 54%,#07080bd6 69%,#08090bfe),linear-gradient(0deg,#090b0efc,#090b0e57 22%,transparent 31% 60%,#0a0b0c96 79%,#090b0efd)}
-  .bay-head{padding:0 0 2px}
-  #modelName{font-size:25px}
-  #home #calibration{margin-top:3px}
-  #home .cal-list button{padding:4px 6px}
-  #home .bay-controls{min-height:31px}
-  #inspection-views{grid-template-columns:repeat(5,1fr)}
-  #home #inspection-views button{min-height:30px;padding:5px}
-  #home :is(#aids-open,#lesson-open){min-height:33px}
-  #home #track-open{padding-block:6px 2px}
-  #home #track-open strong{font-size:16px}
-}
-@media(prefers-reduced-motion:no-preference){
-  #home :is(.full-page:not([hidden]),#entry:not([hidden]),#fleet:not([hidden])){animation:pit-reveal .36s cubic-bezier(.16,.8,.26,1) both}
-  #home :is(.cal-header,.hero-actions):not([hidden]){animation:readout .48s ease both}
-  #home #tracks button:is(:hover,:focus-visible) svg{transform:scale(1.085)}
-  #home #tracks button svg{transition:transform .36s ease}
-  #home #tracks path:not(.map-rail){stroke-dasharray:0}
-  #home #inspection-views [data-view=orbit][aria-pressed=true]:before{animation:orbit-pulse 2.4s infinite}
-  #home #tracks button[aria-pressed=true] svg{animation:readout .52s ease both}
-  #home .cal-list b{animation:readout .47s ease both}
-}
-@media(max-width:640px) and (max-height:600px){
-  #home:is([data-page=drive],[data-page=garage]) #pit-content{padding-block:4px;gap:4px}
-  #home #track-open{padding-block:6px}
-  #home .cal-header,#home .cal-header button{min-height:31px}
-  #home .cal-list button{padding-block:4px}
-  #home .bay-head{padding-bottom:2px}
-}
-@keyframes pit-reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes readout{from{opacity:.22}to{opacity:1}}
-@keyframes orbit-pulse{0%,100%{opacity:.63}50%{opacity:1}}
-@media(prefers-reduced-motion:reduce){#home svg .tour{display:none}}

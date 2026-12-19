@@ -9,6 +9,7 @@ try {
   page.on('pageerror',e=>{console.log(e);errors.push(e.message);});
   page.on('console',m=>{if(m.type()==='error'){console.log(m.text());errors.push(m.text());}});
   await openSite(page);
+  await page.click('#drive-open');
   await page.waitForSelector('#home');
   const trackIds=await page.locator('#tracks button').evaluateAll(buttons=>buttons.map(b=>b.dataset.track));
   assert.deepEqual(trackIds,['bahrain','jeddah','melbourne','suzuka','shanghai','miami','montreal','monaco',
@@ -16,14 +17,14 @@ try {
     'austin','mexico','interlagos','vegas','lusail','abudhabi']);
   assert.equal(await page.locator('#cars button').count(),6);
   assert.ok(await page.locator('#launch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
-  const orange=async selector=>{
+  const ivory=async selector=>{
     const target=page.locator(selector);
     const check=async()=>{
       const values=await target.evaluate(b=>{
         const s=getComputedStyle(b);
         return [s.backgroundColor,s.backgroundImage.includes('linear-gradient'),s.color];
       });
-      assert.deepEqual(values,['rgb(255, 121, 47)',true,'rgb(30, 14, 7)'],selector+' contrast');
+      assert.deepEqual(values,['rgb(238, 231, 217)',true,'rgb(22, 22, 21)'],selector+' contrast');
     };
     await page.mouse.move(2,2);await check();
     await target.hover();await check();
@@ -32,9 +33,9 @@ try {
     await page.waitForFunction(sel=>document.querySelector(sel).getAnimations().length===0,selector);
     await check();
   };
-  await orange('#launch');
-  await page.click('#academy-open');await orange('#academy-launch');
-  await page.click('#drive-open');console.log('CONTROL orange CTA at rest, hover and keyboard focus');
+  await ivory('#launch');
+  await page.click('#academy-open');await ivory('#academy-launch');
+  await page.click('#drive-open');console.log('CONTROL ivory CTA at rest, hover and keyboard focus');
   await page.click('#settings-open');
   assert.equal(await page.isVisible('#tilt-tab'),false);
   assert.equal(await page.isVisible('#controls-tab'),true);
@@ -113,7 +114,7 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForSelector('#menu');
   const paused=await page.textContent('#time');
-  await orange('#resume');
+  await ivory('#resume');
   assert.equal(await page.locator('#menu #modes,#menu #aids,#menu #quality').count(),0);
   await page.click('#controls-open');
   assert.equal(await page.textContent('#time'),paused);
@@ -345,7 +346,7 @@ try {
   assert.match(await plan.textContent('#home-tilt .tilt-result'),/4°.*14°/);
   assert.deepEqual(await savedTilt(),[155,4,.12,1.25]);
   await openSite(plan);
-  await plan.tap('#launch');
+  await plan.tap('#drive-open');await plan.tap('#launch');
   await plan.waitForSelector('#road[data-renderer="plan"] canvas');
   await plan.waitForSelector('#hud');
   assert.match(await plan.locator('#track').textContent(),/轻量/);
@@ -459,7 +460,7 @@ try {
     }];}});
   });
   await openSite(lost);
-  await lost.click('#launch');
+  await lost.click('#drive-open');await lost.click('#launch');
   await lost.waitForSelector('#hud',{timeout:60000});
   assert.equal(await lost.locator('#road').getAttribute('data-renderer'),'3d');
   await lost.evaluate(()=>window.setTestThrottle(1));

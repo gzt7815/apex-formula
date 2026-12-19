@@ -44,12 +44,12 @@ async function visit(options={},freeze=false){
   return page;
 }
 // A decoded image and an opaque layer alone don't prove the compositor
-// painted the car. Check the orange nose in the actual browser capture.
+// painted the car. Check the silver nose in the actual browser capture.
 async function capture(page,name,scene){
   const rect=scene==='intro'?await page.locator('#launch-car').boundingBox():null;
   const frame=await page.screenshot({path:join(dir,name+'.jpg'),type:'jpeg',quality:91});
   if(scene!=='intro')return;
-  const orange=await page.evaluate(async({rect,jpeg})=>{
+  const silver=await page.evaluate(async({rect,jpeg})=>{
     const shot=new Image();
     shot.src='data:image/jpeg;base64,'+jpeg;
     await shot.decode();
@@ -60,12 +60,12 @@ async function capture(page,name,scene){
     let count=0;
     for(let i=0;i<data.length;i+=4){
       const r=data[i],g=data[i+1],b=data[i+2];
-      if(r>145&&r>1.6*g&&g>b+10)count++;
+      if(r>106&&g>94&&b>85&&Math.max(r,g,b)-Math.min(r,g,b)<55)count++;
     }
     return count/(48*48);
   },{rect,jpeg:frame.toString('base64')});
-  console.log('ARRIVAL visible nose',name,orange);
-  assert.ok(orange>.35,name+' car not painted');
+  console.log('ARRIVAL visible nose',name,silver);
+  assert.ok(silver>.35,name+' car not painted');
 }
 async function shot(page,name,width,height,scene){
   await page.setViewportSize({width,height});

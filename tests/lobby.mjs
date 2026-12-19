@@ -30,8 +30,20 @@ try {
     };
     const press=async key=>{await sample(key);await sample(-1);};
     await openSite(page);
-    await page.waitForSelector('#home');
+    await page.waitForSelector('#home[data-page=hub]:not([inert])');
     if(i===1){
+      await sample(-1);await press(14);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'race-open');
+      await press(15);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'drive-open');
+      await press(15);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-open');
+      await press(15);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'race-open');
+      await press(0);await page.waitForSelector('#race-event');
+      await press(1);await page.waitForSelector('#hub');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'race-open');
+      await press(15);await press(0);await page.waitForSelector('#entry');
       const stick=async(x,y)=>{
         const n=await page.evaluate(([a,b])=>window.stick(a,b),[x,y]);
         await page.waitForFunction(old=>window.samples()>=old+2,n);
@@ -48,7 +60,9 @@ try {
       assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-launch');
       await press(5);await page.waitForSelector('#race-event');
       assert.equal(await page.evaluate(()=>document.activeElement.id),'race-launch');
+      await press(5);await page.waitForSelector('#academy-portal');
       await press(5);await page.waitForSelector('#settings');
+      await press(5);await page.waitForSelector('#hub');
       await press(5);await page.waitForSelector('#entry');
       await page.focus('#academy-open');await press(0);await page.waitForSelector('#academy-portal');
       await page.focus('#school-car');await press(0);await page.waitForSelector('#fleet');
@@ -59,10 +73,11 @@ try {
       await press(1);
       await page.waitForSelector('#academy-portal');
       await press(1);
-      await page.waitForSelector('#entry');
+      await page.waitForSelector('#hub');
+      await page.click('#drive-open');
       await page.locator('#launch').focus();
       assert.ok(await page.locator('#launch').evaluate(b=>getComputedStyle(b).backgroundImage.includes('linear-gradient')));
-      await page.click('#choose-car');
+      await page.click('#hub-open');await page.click('#choose-car');
       assert.equal(await page.locator('#cars button').count(),6);
       await page.click('[data-car=ion]');
       await page.click('#tune-open');
@@ -90,13 +105,14 @@ try {
       await page.click('#tune-save');
       assert.match(await page.textContent('#tune-type'),/原厂/);
       await press(1);
-      await page.waitForSelector('#entry');
+      await page.waitForSelector('#hub');
       console.log('TUNE select ION, apply speed preset, adjust bias by stick, persist, restore factory');
       console.log('CONTROL stick, shoulders, A and B navigate drive, modes, academy and garage without pointer');
     }
     await page.click('#choose-car');
     await page.locator('#cars button').nth(i%3).click();
     await page.click('#car-apply');
+    await page.click('#drive-open');
     await page.click('#track-open');
     await page.locator('#tracks [data-track='+['','shanghai','monza','spielberg'][i]+']').click();
     await page.click('#settings-open');

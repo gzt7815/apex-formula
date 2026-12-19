@@ -196,7 +196,7 @@ try{
   assert.equal(await reduced.textContent('#motion-pref b'),'增强');
   await reduced.click('#motion-pref');
   assert.equal(await reduced.textContent('#motion-pref b'),'关闭');
-  await reduced.click('#preferences-back');await reduced.click('#launch');
+  await reduced.click('#preferences-back');await reduced.click('#drive-open');await reduced.click('#launch');
   await reduced.waitForSelector('#hud',{timeout:60000});
   assert.equal(await reduced.getAttribute('#road','data-motion'),'off');
 }finally{await browser.close();}

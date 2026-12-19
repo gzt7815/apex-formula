@@ -20,12 +20,20 @@
   <div class="tilt-result"></div>
 </template>
 <section id="home" inert hidden aria-label="驾驶主页">
+  <div id="feature" aria-hidden="true">
+    <img data-scene="pavilion" alt="" decoding="async" fetchpriority="high">
+    <img data-scene="cockpit" alt="" decoding="async" fetchpriority="low">
+    <img data-scene="rear" alt="" decoding="async" fetchpriority="low">
+    <canvas id="daylight"></canvas>
+  </div>
   <nav class="pit-nav" aria-label="主菜单">
-    <div class="identity"><canvas id="brand" width="470" height="100" aria-label="APEX"></canvas> FORMULA</div>
+    <div class="identity"><canvas id="brand" width="470" height="100" aria-label="APEX"></canvas><span>FORMULA</span></div>
     <div id="sections">
-      <button id="drive-open" data-page="drive">练习模式</button>
-      <button id="rank-open" data-page="rank">排位赛</button>
-      <button id="race-open" data-page="race">生涯模式</button>
+      <button id="hub-open" data-page="hub">车库</button>
+      <button id="drive-open" data-page="drive"><span class="mode-image"></span><span class="mode-tag">PRACTICE</span><strong>练习模式</strong><small id="practice-date"></small></button>
+      <button id="rank-open" data-page="rank"><span class="mode-image"></span><span class="mode-tag">QUALIFYING</span><strong>排位赛</strong><small id="rank-date"></small></button>
+      <button id="race-open" data-page="race"><span class="mode-image"></span><span class="mode-tag">CAREER</span><strong>生涯模式</strong><small id="race-date"></small></button>
+      <button id="academy-open" data-page="school">驾驶学院</button>
       <button id="settings-open" data-page="settings">设置</button>
     </div>
     <div class="pit-status">
@@ -121,17 +129,14 @@
         <button id="race-launch" class="ignite">前往发车格 <span id="race-key"></span></button>
       </div>
     </article>
-    <article id="garage" data-screen="drive garage">
+    <article id="garage" data-screen="garage" hidden>
       <div class="bay-head">
         <div class="bay-title">
-          <span class="eyebrow">车辆工程　 /　 <span id="team-name"></span></span>
+          <span class="eyebrow">GARAGE　 /　 <span id="team-name"></span></span>
           <h1 id="modelName"></h1>
         </div>
-        <div class="hero-actions" data-screen="drive">
-          <button id="choose-car">更换赛车 <span>↗</span></button>
-          <button id="academy-open">专项教程 <span>↗</span></button>
-        </div>
-        <div class="hero-actions" data-screen="garage" hidden>
+        <div class="hero-actions">
+          <button id="finish" aria-label="切换 27 号车漆"></button>
           <button id="gallery">27 号展厅 <span>↗</span></button>
         </div>
       </div>
@@ -149,44 +154,64 @@
         </div>
         <div id="carNote"></div>
       </div>
-      <div id="calibration" aria-label="本场车辆调校">
-        <div class="cal-header">
-          <strong>车辆调校</strong><span id="cal-state"></span>
-          <span id="cal-notice" role="status" hidden></span>
-          <button data-tune="aero">全部参数　↗</button>
-        </div>
+    </article>
+    <aside id="calibration" data-screen="garage" aria-label="本场车辆调校" hidden>
+        <div class="cal-header"><strong>车辆调校</strong><span id="cal-state"></span></div>
         <div class="cal-list">
           <button data-tune="aero"><span>前 / 尾翼负载</span><b id="cal-aero"></b></button>
           <button data-tune="aero"><span>前 / 后离地</span><b id="cal-height"></b></button>
           <button data-tune="brakes"><span>前轮制动力</span><b id="cal-bias"></b></button>
           <button data-tune="stint"><span>轮胎 / 燃油</span><b id="cal-tyre"></b></button>
         </div>
-      </div>
-    </article>
-    <aside id="entry" data-screen="drive" aria-label="本次驾驶">
-      <div class="entry-head"><span class="eyebrow"><i></i>自由练习</span><span>FREE PRACTICE</span></div>
-      <button id="track-open" aria-label="选择赛道">
-        <span class="pit-meta">
-          <img alt="" id="track-flag"><b id="track-round"></b><span id="track-place"></span>
-          <span>更换赛道 ↗</span>
-        </span>
-        <strong id="track-name"></strong>
-        <span class="track-params"><span id="track-note"></span><span id="track-light"></span></span>
-        <span id="track-ink"></span>
-        <span id="splits" aria-label="分段长度">
-          <span class="split-0">S1 <b></b></span><span class="split-1">S2 <b></b></span><span class="split-2">S3 <b></b></span>
-        </span>
-      </button>
-      <button id="aids-open" aria-label="驾驶辅助设置"><b id="aids-name"></b><span id="gear-select"></span></button>
-      <button id="lesson-open"><b id="lesson-name"></b><span id="lesson-action">开启　↗</span></button>
-      <button id="launch" class="ignite"><span>开始驾驶</span><span id="goKey"></span></button>
+        <button id="tune-open">调整参数 <span id="tune-type">原厂　↗</span></button>
+        <small id="tune-status" role="status" hidden></small>
+        <button id="car-apply" class="ignite">使用这辆车 <span>→</span></button>
     </aside>
+    <section id="hub" data-screen="hub" aria-label="车库首页" hidden>
+      <div class="collection">
+        <div class="collection-index">
+          <button id="car-prev" aria-label="上一辆车">←</button>
+          <span id="car-index"></span>
+          <button id="car-next" aria-label="下一辆车">→</button>
+        </div>
+        <h1 id="current-car" aria-live="polite"></h1>
+        <div id="car-type"></div>
+        <small id="hub-status" role="status"></small>
+        <div class="collection-actions">
+          <button id="choose-car">更换赛车</button>
+          <button id="hub-tune">车辆调校</button>
+        </div>
+      </div>
+      <div id="hub-stage"></div>
+    </section>
+    <nav id="events" data-screen="hub" aria-label="赛事" hidden></nav>
+    <article id="entry" class="full-page" data-screen="drive" aria-label="练习模式" hidden>
+      <section class="practice-event">
+        <div class="eyebrow">FREE PRACTICE　 /　 练习模式</div>
+        <h2 id="track-name"></h2>
+        <button id="track-open" aria-label="选择赛道">
+          <span class="event-line"><img alt="" id="track-flag"><span id="track-round"></span><span id="track-place"></span><span>更换赛道 ↗</span></span>
+          <span id="track-ink"></span>
+        </button>
+        <div id="practice-splits" class="race-facts"></div>
+      </section>
+      <section class="practice-options">
+        <div class="eyebrow">SESSION　 /　 练习设置</div>
+        <button class="race-field" id="practice-car">参赛车辆 <b></b><span>↗</span></button>
+        <button class="race-field" id="aids-open" aria-label="驾驶辅助设置"><b id="aids-name"></b><span id="gear-select"></span><span>↗</span></button>
+        <button class="race-field" id="lesson-open"><b id="lesson-name"></b><span id="lesson-action"></span></button>
+        <div class="practice-info"><span id="practice-length"></span><span id="practice-bends"></span><span id="practice-light"></span></div>
+        <button id="launch" class="ignite"><span>开始驾驶</span><span id="goKey"></span></button>
+      </section>
+    </article>
+    <div id="edition" data-screen="hub" role="group" aria-label="车库镜头" hidden>
+      <button id="studio-toggle">3D 看车</button>
+      <button id="exterior" data-shot="0" aria-label="整车"></button><button id="interior" data-shot="1" aria-label="座舱"></button>
+      <button id="tail" data-shot="2" aria-label="尾翼"></button>
+      <button id="playback" aria-label="暂停封面轮播"><i></i></button>
+    </div>
     <aside id="fleet" data-screen="garage" aria-label="更换赛车" hidden>
-      <div class="eyebrow">GARAGE　 /　 车辆选择</div>
       <div id="cars" aria-label="选择赛车"></div>
-      <button id="tune-open">车辆调校 <span id="tune-type">原厂　↗</span></button>
-      <small id="tune-status" hidden></small>
-      <button id="car-apply" class="ignite">使用这辆车 <span>→</span></button>
     </aside>
     <article id="tuning" class="full-page" data-screen="tuning" hidden>
       <div class="pit-title">
@@ -226,6 +251,9 @@
             <span><strong id="survey-laps"></strong>正赛圈数</span>
           </div>
           <div id="survey-note"></div>
+          <div id="splits" aria-label="分段长度">
+            <span class="split-0">S1 <b></b></span><span class="split-1">S2 <b></b></span><span class="split-2">S3 <b></b></span>
+          </div>
         </aside>
       </div>
       <small>真实赛道基于公开路线，周边场景、高程与横坡为近似建模。</small>

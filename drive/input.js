@@ -125,6 +125,28 @@ export function devices() {
 // When moving outside a row, wrap within it before falling back to tab order.
 function neighbour(options,current,move) {
   const vertical=Math.abs(move)===2,sign=Math.sign(move);
+  if(current.closest('#home[data-page="hub"]')){
+    const rows=[['hub-open','academy-open','settings-open'],['car-prev','car-next'],
+      ['choose-car','hub-tune'],['drive-open','rank-open','race-open'],
+      ['studio-toggle',...options.filter(b=>b.hasAttribute('data-shot')).map(b=>b.id),'playback']]
+      .map(row=>row.map(id=>options.find(b=>b.id===id)).filter(Boolean)).filter(row=>row.length);
+    const i=rows.findIndex(row=>row.includes(current));
+    if(i>=0){
+      const row=rows[i],j=row.indexOf(current);
+      if(!vertical)return row[(j+row.length+sign)%row.length];
+      const next=rows[(i+rows.length+sign)%rows.length];
+      return next[Math.min(j,next.length-1)];
+    }
+  }
+  if(current.closest('#home[data-page="drive"]')){
+    const row=['launch','track-open','practice-car','aids-open','lesson-open'];
+    const i=row.indexOf(current.id);
+    if(i>=0&&vertical)return options.find(el=>el.id===row[(i+sign+row.length)%row.length])??current;
+  }
+  if(current.closest('#cars')&&!vertical){
+    const row=options.filter(el=>el.closest('#cars'));
+    return row[(row.indexOf(current)+sign+row.length)%row.length];
+  }
   const box=el=>{
     const r=el.getBoundingClientRect();
     return vertical?{a:r.top+r.height/2,b:r.left+r.width/2,size:r.width/2,along:r.height/2}:
