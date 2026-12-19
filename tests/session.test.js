@@ -147,28 +147,26 @@ test('入门模式仍需玩家转向，标准模式不在弯前自动刹车',()=
   }
 });
 
-test('蒙扎主直道 · 记录起步左右轮接地、驱动力与航向的演化',()=>{
+test('蒙扎主直道 · 起步微小偏角不会在后轮打滑时放大，方向盘保持中立',()=>{
   const traces=[];
   for(const error of [0,1e-9,-1e-9,.0001,-.0001]){
     const g=new DrivingSession('standard'),s=g.state;
     s.heading=error;
-    let at=0,peak=0;
-    const rows=[];
+    let peak=0,steer=0,delta=0;
     while(g.distance<810 && g.elapsed<20){
       g.step({axis:0,throttle:1});
       peak=Math.max(peak,Math.abs(g.pose.offset));
-      if(s.tick<4||s.tick===24||s.tick===120||s.tick>=at){
-        const [l,r]=s.wheels.slice(-2);
-        rows.push([s.tick,g.distance,g.pose.offset,g.pose.k,s.yawRate,s.heading,s.steerAngle,
-          l.roadHeight-r.roadHeight,l.load-r.load,l.fx-r.fx,l.omega-r.omega,s.diffTorque,s.bank]
-          .map(v=>Number(v.toPrecision(4))));
-        at=s.tick+240;
-      }
+      steer=Math.max(steer,Math.abs(s.steerAngle));
+      delta=Math.max(delta,Math.abs(s.wheels[2].omega-s.wheels[3].omega));
     }
-    console.log('TANGENT',JSON.stringify({error,peak,rows}));
-    traces.push({peak,invalid:g.invalid,d:g.distance});
+    traces.push({error,peak,delta,steer,heading:s.heading,invalid:g.invalid,d:g.distance});
   }
-  assert.ok(traces[0].peak<.2&&!traces[0].invalid&&traces[0].d>=810,JSON.stringify(traces));
+  console.log('Monza launch',JSON.stringify(traces));
+  for(const t of traces){
+    assert.ok(t.peak<.2&&!t.invalid&&t.d>=810,JSON.stringify(t));
+    assert.equal(t.steer,0);
+    assert.ok(Math.abs(t.heading-t.error)<.0002,JSON.stringify(t));
+  }
 });
 
 test('主直道接地分区对称，第三段粗糙路面保留独立起伏',()=>{

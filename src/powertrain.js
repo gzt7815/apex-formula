@@ -199,7 +199,18 @@ export function powertrain(s, controls, aids) {
   // A real lift or brake command returns the car to its coast map.
   const limiter = cut < 1 && s.throttle > .12 && s.brake < .04 && s.fuel > 0 && transmission > 0;
   const lock = torque > 0 || limiter ? s.setup.diffPower : s.setup.diffCoast;
-  s.diffTorque = lock * clamp((left.omega - right.omega) * (9 + drive * .0025),
+  // Beyond peak longitudinal slip a faster rear tyre produces LESS forward
+  // force. A purely viscous 9 Nm/(rad/s) coupling then amplifies microscopic
+  // road-height differences during a standing start. Model the finite
+  // breakaway torque of the power-side clutch pack. Its small-speed slope
+  // follows d(Fx*r)/d(omega) at the contact patch, bounded for a 240 Hz step.
+  // No heading, lane or steering target enters the differential.
+  const delta=left.omega-right.omega;
+  const slipping=unit((Math.max(left.slip,right.slip)-.072)/.039);
+  const breakaway=slipping*unit(drive/1750)*112;
+  const slope=Math.min(155,.65*C.radius*C.radius*Math.max(left.capacity,right.capacity)/Math.max(3.5,rolling));
+  const preload=breakaway*Math.tanh(delta*slope/112);
+  s.diffTorque = lock * clamp(delta*(9+drive*.0025)+preload,
     -100 - drive * .27, 100 + drive * .27);
   left.driveTorque = torque * .5 - s.diffTorque;
   right.driveTorque = torque * .5 + s.diffTorque;
