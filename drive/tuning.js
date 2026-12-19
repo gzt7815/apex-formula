@@ -86,15 +86,15 @@ export function setupDesk(apply){
     apply(selected,saved);
   };
   return {
-    configured,
+    configured,values:read,
     page(step){
       const index=(groups.indexOf(group)+groups.length+step)%groups.length;
       display(groups[index]);items[0].slider.focus();
     },
-    open(car,track){
+    open(car,track,category='aero'){
       selected=car;venue=track;base=baseline(car);
       starting=read(car,track);current={...starting};
-      display(groups[0]);
+      display(groups.find(g=>g.id===category)??groups[0]);
     }
   };
 }

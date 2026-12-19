@@ -110,27 +110,62 @@
       </div>
     </article>
     <article id="garage" data-screen="drive garage">
-      <div class="eyebrow"><i></i><span id="team-name">APEX FORMULA</span></div>
-      <h1 id="modelName"></h1>
-      <div id="hero"><span id="carNumber"></span><canvas id="display" aria-label="所选赛车与驾驶员"></canvas></div>
-      <div id="carNote"></div>
-      <div class="hero-actions" data-screen="drive">
-        <button id="choose-car">更换赛车 <span>↗</span></button>
-        <button id="academy-open">专项教程 <span>↗</span></button>
+      <div class="bay-head">
+        <div class="bay-plate"><span id="carNumber"></span></div>
+        <div class="bay-title">
+          <span class="eyebrow">车辆工程　 /　 <span id="team-name"></span></span>
+          <h1 id="modelName"></h1>
+        </div>
+        <div class="hero-actions" data-screen="drive">
+          <button id="choose-car">更换赛车 <span>↗</span></button>
+          <button id="academy-open">专项教程 <span>↗</span></button>
+        </div>
+        <div class="hero-actions" data-screen="garage" hidden>
+          <button id="gallery">27 号展厅 <span>↗</span></button>
+        </div>
       </div>
-      <div class="hero-actions" data-screen="garage" hidden>
-        <button id="gallery">27 号展厅 <span>↗</span></button>
+      <div id="hero">
+        <canvas id="display" aria-label="所选赛车与驾驶员，拖动检查赛车，双击复位"></canvas>
+        <div id="inspection-tags" aria-hidden="true">
+          <span><i></i><b></b></span><span><i></i><b></b></span>
+        </div>
+      </div>
+      <div class="bay-controls">
+        <div id="inspection-views" role="group" aria-label="检查赛车">
+          <button data-view="overview">整车</button><button data-view="front">前翼</button>
+          <button data-view="rear">后桥</button><button data-view="plan">俯视</button>
+        </div>
+        <div id="carNote"></div>
+      </div>
+      <div id="calibration" aria-label="本场车辆调校">
+        <div class="cal-header">
+          <strong>车辆调校</strong><span id="cal-state"></span>
+          <span id="cal-notice" role="status" hidden></span>
+          <button data-tune="aero">全部参数　↗</button>
+        </div>
+        <div class="cal-list">
+          <button data-tune="aero"><span>前 / 尾翼负载</span><b id="cal-aero"></b></button>
+          <button data-tune="aero"><span>前 / 后离地</span><b id="cal-height"></b></button>
+          <button data-tune="brakes"><span>前轮制动力</span><b id="cal-bias"></b></button>
+          <button data-tune="stint"><span>轮胎 / 燃油</span><b id="cal-tyre"></b></button>
+        </div>
       </div>
     </article>
     <aside id="entry" data-screen="drive" aria-label="本次驾驶">
-      <div class="eyebrow">01　/　选择赛道</div>
+      <div class="entry-head"><span class="eyebrow"><i></i>自由练习</span><span>FP　 /　 SESSION</span></div>
       <button id="track-open" aria-label="选择赛道">
-        <span class="pit-meta"><span id="track-place"></span><span>更换　↗</span></span>
-        <span id="track-ink"></span>
+        <span class="pit-meta">
+          <img alt="" id="track-flag"><b id="track-round"></b><span id="track-place"></span>
+          <span>更换赛道 ↗</span>
+        </span>
         <strong id="track-name"></strong>
-        <span id="track-note"></span>
+        <span class="track-params"><span id="track-note"></span><span id="track-light"></span></span>
+        <span id="track-ink"></span>
+        <span id="splits" aria-label="分段长度">
+          <span class="split-0">S1 <b></b></span><span class="split-1">S2 <b></b></span><span class="split-2">S3 <b></b></span>
+        </span>
       </button>
-      <div class="eyebrow">02　/　驾驶教程</div>
+      <button id="aids-open" aria-label="驾驶辅助设置"><b id="aids-name"></b><span id="gear-select"></span></button>
       <button id="lesson-open"><b id="lesson-name"></b><span id="lesson-action">开启　↗</span></button>
       <button id="launch" class="ignite"><span>开始驾驶</span><span id="goKey"></span></button>
     </aside>

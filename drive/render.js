@@ -109,6 +109,21 @@ function treadShader(band,wall,ink) {
 // The single-sample clear coat is analytic: horizon, sky and a broad band
 // of reflected light. It follows the world normal, without another scene pass.
 function lacquer(shader,lighting){
+  if(lighting==='workshop'){
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      vec3 eyeDir=normalize(vViewPosition);
+      vec3 paintRay=reflect(-eyeDir,normal)*mat3(viewMatrix);
+      vec2 roof=abs(paintRay.xz)/max(.03,paintRay.y);
+      float strips=(1.-smoothstep(.035,.13,abs(roof.y-.56)))*(1.-smoothstep(1.,1.48,roof.x));
+      float flank=pow(max(0.,1.-abs(paintRay.y-.27)),32.)*smoothstep(.22,.94,abs(paintRay.x));
+      vec3 coat=mix(vec3(.065),vec3(.125,.133,.155),smoothstep(-.06,.12,paintRay.y))
+        +vec3(.94,.99,1.)*(strips*4.6+flank*2.2)+vec3(1.,.49,.24)*pow(max(0.,-paintRay.x),32.);
+      float fresnel=.032+.52*pow(1.-clamp(dot(eyeDir,normal),0.,1.),4.);
+      outgoingLight=mix(outgoingLight,coat,fresnel);
+      #include <opaque_fragment>
+    `);
+    return;
+  }
   const night=lighting==='night',dusk=lighting==='dusk';
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 eyeDir=normalize(vViewPosition);

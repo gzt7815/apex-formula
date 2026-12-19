@@ -37,7 +37,7 @@ const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replace('/*ARRIVAL_CSS*/',await read('drive/arrival.css'))
   .replace('<!--ARRIVAL-->',()=>arrival)
   .replace('/*ARRIVAL_JS*/',await read('drive/arrival.js'))
-  .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',(await Promise.all(['style','home','controller','review','tuning','graphics-check','projection','mobile','race','instruments'].map(name=>read('drive/'+name+'.css')))).join('\n'))
+  .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',(await Promise.all(['style','home','controller','review','tuning','graphics-check','projection','mobile','race','instruments','workshop'].map(name=>read('drive/'+name+'.css')))).join('\n'))
   .replace('/*BUNDLE*/',()=>outputFiles[0].text)
   .replace('</body>',()=>'<script type="text/plain" id="licenses">'+credits.join('\n')+'</script></body>');
 await mkdir('dist',{recursive:true});

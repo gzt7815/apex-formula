@@ -11,6 +11,7 @@ await mkdir(folder,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:true,
   args:['--enable-unsafe-swiftshader','--mute-audio']});
 const errors=[];
+const cropped=[];
 async function open(width,height,hasTouch=false){
   const p=await browser.newPage({viewport:{width,height},hasTouch,reducedMotion:'reduce'});
   p.on('pageerror',e=>{console.error(e.message);errors.push(e.message);});
@@ -41,9 +42,37 @@ async function photograph(p,name,required=[]){
 }
 try {
   const p=await open(1440,900);
-  const paths=['#launch','#choose-car','#lesson-open','#track-open'];
+  const paths=['#launch','#choose-car','#lesson-open','#track-open','#aids-open','#cal-aero','#cal-tyre','#display'];
   const main=await photograph(p,'home',paths);
   assert.ok(main.edges.every(e=>e.at(-1)));
+  assert.equal(await p.locator('#track-ink path[class|=split]').count(),3);
+  assert.equal(await p.locator('#splits b').evaluateAll(nodes=>nodes.reduce((a,n)=>a+parseInt(n.textContent),0)),5793);
+  for(const view of ['front','rear','plan','overview']){
+    await p.click('#inspection-views [data-view='+view+']');
+    assert.equal(await p.getAttribute('#display','data-view'),view);
+    if(view!=='overview')await photograph(p,'inspect-'+view);
+  }
+  const canvas=await p.locator('#display').boundingBox();
+  await p.mouse.move(canvas.x+canvas.width*.55,canvas.y+canvas.height*.5);
+  await p.mouse.down();await p.mouse.move(canvas.x+canvas.width*.8,canvas.y+canvas.height*.5,{steps:3});await p.mouse.up();
+  await p.waitForSelector('#inspection-tags[hidden]',{state:'attached'});
+  await photograph(p,'inspect-rotate');
+  await p.click('[data-view=overview][aria-pressed]');
+  await p.click('#cal-bias');
+  const bias=await p.inputValue('#setup-bias');
+  await p.focus('#setup-bias');await p.keyboard.press('ArrowRight');
+  await p.click('#tune-save');await p.waitForSelector('#cal-notice');
+  assert.equal(await p.textContent('#cal-bias'),(+bias+.1).toFixed(1)+'%');
+  await p.click('#cal-aero');
+  await p.click('[data-setup=speed]');await p.click('#tune-save');
+  await p.waitForFunction(()=>document.querySelector('#inspection-tags').textContent.includes('86%'));
+  assert.equal(await p.textContent('#cal-aero'),'91 / 86%');
+  await photograph(p,'calibrated');
+  await p.click('#cal-tyre');await p.waitForSelector('#setup-fuel');
+  await p.click('[data-setup=stock]');await p.click('#tune-save');
+  assert.equal(await p.textContent('#cal-aero'),'100 / 100%');
+  await p.setViewportSize({width:2880,height:1800});await photograph(p,'high-dpi',paths);
+  await p.setViewportSize({width:1440,height:900});
   await p.click('#choose-car');await photograph(p,'garage',['#tune-open','#car-apply']);
   await p.click('#tune-open');await photograph(p,'tuning',['#tune-save']);
   await p.click('#drive-open');await p.click('#track-open');
@@ -107,9 +136,10 @@ try {
   await p.keyboard.press('Escape');await p.waitForSelector('#menu');await photograph(p,'pause');
   await p.close();
   const touch=await open(390,844,true);
-  for(const [name,width,height] of [['phone',390,844],['landscape',844,390],['compact',320,560],['tablet',1024,768]]){
+  for(const [name,width,height] of [['phone',390,844],['landscape',844,390],['compact',320,560],['short',667,375],['tablet',1024,768]]){
     await touch.setViewportSize({width,height});
-    await photograph(touch,name,paths);
+    const m=await photograph(touch,name,paths);
+    for(const item of m.edges)if(!item.at(-1))cropped.push([name,...item]);
   }
   await touch.setViewportSize({width:390,height:844});
   for(const [key,name] of [['settings-open','phone-settings'],['race-open','phone-career'],['rank-open','phone-rank']]){
@@ -119,4 +149,5 @@ try {
   }
   await touch.close();
   assert.deepEqual(errors,[]);
+  assert.deepEqual(cropped,[],'All primary controls within the first screen');
 } finally { await browser.close(); }
