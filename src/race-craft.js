@@ -2,21 +2,9 @@ import {clamp,unit,approach} from './spec.js';
 import {station} from './pit-lane.js';
 import {wrap} from './circuit.js';
 
-// Stable driver traits, never scaled by the player's position or times.
-// Higher precision changes how early a driver weighs the next corner.
-const profiles=[
-  ['晚刹进攻',.86,.51,.54],['直道突围',.73,.65,.67],['长距离控胎',.36,.94,.42],
-  ['稳守内线',.42,.73,.91],['晚刹进攻',.93,.38,.59],['交叉走线',.67,.81,.62],
-  ['长距离控胎',.41,.96,.52],['直道突围',.80,.48,.75],['稳守内线',.54,.66,.90],
-  ['交叉走线',.58,.84,.68],['晚刹进攻',.76,.55,.77]
-];
-
+import {temperament} from './race-options.js';
+export {temperament} from './race-options.js';
 export const wearRates={soft:1.43,medium:1,hard:.72};
-export function temperament(index,level){
-  const [label,attack,save,defend]=profiles[index%profiles.length];
-  const precision=level==='pro'?1:level==='sport'?.78:.55;
-  return {label,attack,save,defend,precision};
-}
 
 export function equipDriver(c,index,level){
   Object.assign(c,{style:temperament(index,level),intent:'grid',pressure:null,

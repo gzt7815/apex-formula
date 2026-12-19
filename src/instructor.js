@@ -5,13 +5,7 @@ import {roadRPM,autoDownRPM} from './powertrain.js';
 import {lineColor} from './racing-line.js';
 import {paceSettings,paceCurve,demandAt,pacePedals,reachable} from './pace.js';
 
-export const lessons={free:'自由驾驶',demo:'教练示范',follow:'循线辅助',coach:'自主练习'};
-export const lessonNotes={
-  free:'按所选等级驾驶。教程可选择示范、循线或自主练习。',
-  demo:'轻点油门开始示范。观察制动和降挡，转向或刹车接管。',
-  follow:'自动循线，自己踩油门。制动按辅助等级介入，转向可接管。',
-  coach:'看路面刹车标记，跟随提示练习。辅助按所选等级生效。'
-};
+export {lessons,lessonNotes} from './lesson-catalogue.js';
 
 // Preserve the larger margin of a learner on an unfamiliar approach.
 function practiceSpeeds(points,ix) {

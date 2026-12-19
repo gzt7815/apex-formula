@@ -1,4 +1,4 @@
-import {compoundLabel} from './pit-service.js';
+import {shortCompoundLabel as compoundLabel} from './setup.js';
 
 const origin='https://apex-formula-timing.gongzhentao7815.chatgpt.site';
 export const displayName=input=>String(input??'').normalize('NFKC').trim();

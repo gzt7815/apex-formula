@@ -3,7 +3,8 @@ import { setupFor,clamp } from './spec.js';
 // UI units are mm, degrees or percentages. The physics engine always receives
 // metres and dimensionless factors, plus brake bias as a separate fraction.
 // Ranges deliberately leave room above and below the factory configurations.
-const compounds=['soft','medium','hard'];
+export const compounds=['soft','medium','hard'];
+export const shortCompoundLabel={soft:'软胎',medium:'中胎',hard:'硬胎'};
 export const tyreName={soft:'软胎',medium:'中性胎',hard:'硬胎'};
 export const compoundLabel=index=>tyreName[compounds[index]];
 export const groups=[

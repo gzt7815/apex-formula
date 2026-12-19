@@ -2,34 +2,13 @@ import {angle,wrap} from './circuit.js';
 import {raceContact} from './race-contact.js';
 import {CAR,clamp,approach,unit} from './spec.js';
 import {paceCurve,reachable,demandAt} from './pace.js';
-import {activeLane,gridSlot,MAX_GRID,station} from './pit-lane.js';
+import {activeLane,gridSlot,station} from './pit-lane.js';
 import {compounds,PitStop,tyreWear} from './pit-service.js';
 import {coverLane,detectionZones,energyPlan,equipDriver,harvest,hybridStep,
   passingLane,pitDecision,wearRates} from './race-craft.js';
 
-export const drivers=[
-  ['林澈','#0dbbaa','medium','28'],['COSTA','#d32956','soft','67'],['KLEIN','#5274ff','medium','12'],
-  ['ITO','#faf3db','hard','05'],['SILVA','#ffd02e','soft','54'],['PARK','#a26bfa','medium','18'],
-  ['WELLS','#ee6339','hard','33'],['卢昱','#40cced','soft','47'],['MÜLLER','#ace146','medium','91'],
-  ['MARTIN','#afbeca','hard','24'],['ROCHA','#fa79a3','medium','06']
-];
-export const raceLevels={club:'入门',sport:'进阶',pro:'专家'};
-export const raceLengths=['3','5','10','25%','50%','100%'];
-export const gridChoices={front:'头排',mid:'中游',last:'末位'};
-export function raceOptions(track,choice={}) {
-  const cfg=activeLane(track);
-  const distance=raceLengths.includes(String(choice.distance))?String(choice.distance):'5';
-  const laps=distance.endsWith('%')?Math.ceil(cfg.laps*parseInt(distance,10)/100):Number(distance);
-  const size=[4,8,MAX_GRID].includes(Number(choice.size))?Number(choice.size):8;
-  const level=Object.hasOwn(raceLevels,choice.level)?choice.level:'sport';
-  const grid=Object.hasOwn(gridChoices,choice.grid)?choice.grid:'mid';
-  const slot=grid==='front'?0:grid==='last'?size-1:Math.floor(size/2);
-  const metres=track.length*laps-cfg.start;
-  // Enough for a dry race plus a margin. Never refill at a stop or recovery.
-  const fuel=clamp(3+metres*.00037,8,110);
-  const wearScale=clamp(126000/metres,1,9);
-  return {distance,laps,metres,grid,size,level,slot,fuel,wearScale};
-}
+import {drivers} from './race-options.js';
+export {drivers,raceOptions,raceLevels,raceLengths,gridChoices} from './race-options.js';
 
 // Closing speed and space, not position in the classification, determine
 // the pedal request. When the two cars have independent lanes, release it.

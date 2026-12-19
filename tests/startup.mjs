@@ -110,8 +110,8 @@ async function sample(page,mode,dwell=0){
   }
   // The HTML now contains both initial modules. Check the whole transfer
   // and reject any wasted second copy fetched by the racing engine.
-  assert.ok(data.decoded<=720,'Keep menu styles, templates and JS below 720 KiB');
-  if(mode.endsWith('cold'))assert.ok(data.total<640,'No 3D or racing engine downloads before entry');
+  assert.ok(data.decoded<=600,'Keep menu styles, templates and JS below 600 KiB');
+  if(mode.endsWith('cold'))assert.ok(data.total<520,'No 3D or racing engine downloads before entry');
   const menuFiles=data.assets.filter(([name])=>/^(garage|common)-.*\.js$/.test(name));
   assert.equal(menuFiles.length,mode==='10M-compatibility'?2:0,'Once per module graph');
   const timeLabel=await page.evaluate(()=>window.menuReading);
@@ -184,7 +184,19 @@ async function blockedPhotos(){
   const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
   let release;
   const paused=new Promise(resolve=>{release=resolve;});
-  const blocked=new Set(),errors=[],unexpected=[];
+  const blocked=new Set(),errors=[],unexpected=[],waiting=new Set();
+  let admit;
+  const selected=new Promise(resolve=>{admit=resolve;});
+  // An initial burst of slow requests must not hold the menu hostage.
+  // Delay the whole network until an event has actually been selected.
+  await page.route(/^https?:/,async route=>{
+    const req=route.request();
+    if(!req.isNavigationRequest()){
+      waiting.add(new URL(req.url()).pathname.split('/').pop());
+      await selected;
+    }
+    await route.continue();
+  });
   await page.route(/\/code\/(?:garage|common)-[^/]+\.js$/,r=>{
     unexpected.push(r.request().url());return r.abort();
   });
@@ -209,14 +221,17 @@ async function blockedPhotos(){
     assert.equal(preview.cover,640);
     assert.ok(preview.card&&preview.fontSources===1&&preview.bundles===0);
     await page.click('#events #drive-open');
+    await page.waitForSelector('#home[data-page=drive] #launch');
+    console.log('MENU selected before external responses',JSON.stringify([...waiting]));
+    admit();
     await page.click('#launch');
     await page.waitForSelector('#hud:not([hidden])',{timeout:60000});
     assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
     assert.deepEqual(errors,[]);
     assert.deepEqual(unexpected,[]);
-    report.push('', '堵住开场和车库高清图、禁止请求外部菜单脚本，仍可选择练习并进入 3D 驾驶舱。');
+    report.push('', '只收到主页就能选择练习。继续阻塞开场和车库高清图，仍可进入 3D 驾驶舱。');
   }finally{
-    release();
+    admit();release();
     await page.unrouteAll({behavior:'wait'});
     await page.close();
   }

@@ -3,7 +3,7 @@ import {devices} from './input.js';
 import {prepareSurvey} from './survey-store.js';
 import {lobby,mapPath} from './home.js';
 import {loadGrid,failed} from './grid-loading.js';
-import {muted,unlockContext} from './sound.js';
+import {muted,unlockContext} from './audio-session.js';
 
 // Timings stay in this document. Include network latency and the welcome
 // in the time to a working menu, and the GPU fence in the time to drive.

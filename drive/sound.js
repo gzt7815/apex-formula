@@ -1,19 +1,6 @@
 import {TurboSix} from '../src/v6-audio.js';
-
-// One browser audio session from the menu through to the grid. Muting a
-// test visit must also suppress audio unlocks and late worker callbacks.
-export const muted=new URLSearchParams(location.search).get('mute')==='1';
+import {unlockContext,closeContext} from './audio-session.js';
 const revision=document.querySelector('meta[name=revision]').content;
-let context;
-export function unlockContext(){
-  const Audio=window.AudioContext??window.webkitAudioContext;
-  if(muted||!Audio||document.hidden)return;
-  try{
-    context??=new Audio({latencyHint:'interactive'});
-    if(context.state!=='running')context.resume().catch(()=>{});
-    return context;
-  }catch{return null;}
-}
 
 // Load the matching processor from the deployed revision. Keep game audio
 // isolated from system volume and fade the output whenever play stops.
@@ -67,11 +54,7 @@ export function soundEngine() {
     clearTimeout(stop);
     if(buffer){buffer.onaudioprocess=null;buffer.disconnect();}
     node?.disconnect();node?.port.close();out?.disconnect();
-    // This context previously served the menu too. Retire the entire
-    // graph, even if the engine was muted after switching off the music.
-    const previous=context;
-    context=null;
-    if(previous&&previous.state!=='closed')previous.close().catch(()=>{});
+    closeContext();
   }
   return {unlock,mix,dispose};
 }

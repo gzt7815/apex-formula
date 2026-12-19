@@ -9,19 +9,7 @@ const metres=x=>Math.round(x)+' m';
 const sec=x=>x.toFixed(2)+' s';
 const kph=x=>Math.round(x*3.6)+' km/h';
 const radians=180/Math.PI;
-export function techniqueTargets(c) {
-  switch(c.id) {
-    case 'upshift':return '升挡转速 · 换挡时给油 · 直线稳定';
-    case 'brake':return '刹车点 · 降挡间隔 · 入弯松刹';
-    case 'pass':return '借尾流 · 并排间距 · 整车超越';
-    case 'draft':case 'follow':return '跟车距离 · 横向对齐 · 相对速度';
-    case 'classic-drs':return '开翼时机 · 有效开翼 · 制动位置';
-    case 'energy-deploy':return '电能输出 · 制动位置 · 电能回收';
-    case 'lap':case 'race':return '弯心位置 · 轮胎滑动 · 出弯速度';
-    case 'esses':case 'senna-s':case 'eau-rouge':return '换向 · 连续弯心 · 车身稳定';
-    default:return '弯心位置 · 最低速度 · 出弯加速';
-  }
-}
+export {techniqueTargets} from './lesson-catalogue.js';
 
 export class DrivingData {
   constructor(game) {

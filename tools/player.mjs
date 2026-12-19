@@ -95,11 +95,12 @@ export async function player(define,atlasPattern){
     visit(root);
     const bytes=[...files].reduce((n,c)=>n+Buffer.byteLength(c.code),0);
     console.log('BOOT',path(entry),files.size,bytes,[...files].map(c=>c.name).join(' '));
+    if(entry===menu&&bytes>280*1024)throw Error('Unexpected menu growth '+bytes);
     for(const chunk of files)for(const id of chunk.moduleIds){
       const name=path(id);
       if(/^src\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/.test(name))
         throw Error('Whole season atlas in '+path(entry));
-      if(entry===menu&&/^(node_modules\/three\/|model\/car\.js|drive\/(render|scenery|main)\.js)/.test(name))
+      if(entry===menu&&/^(node_modules\/three\/|model\/car\.js|drive\/(render|scenery|main|sound)\.js|src\/(race-traffic|coach-data|instructor|tires|powertrain|lighting|academy|v6-audio)\.js)/.test(name))
         throw Error('Unexpected startup dependency '+name);
       if(entry===studio&&id===menu)throw Error('Showroom should not initialise the game');
     }

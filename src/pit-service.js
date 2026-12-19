@@ -2,8 +2,7 @@ import {activeLane,pitBox,pitPose} from './pit-lane.js';
 import {CAR,approach,clamp} from './spec.js';
 import {angle} from './circuit.js';
 
-export const compounds=['soft','medium','hard'];
-export const compoundLabel={soft:'软胎',medium:'中胎',hard:'硬胎'};
+export {compounds,shortCompoundLabel as compoundLabel} from './setup.js';
 export const changeSeconds=2.7;
 
 export function tyreWear(state) {

@@ -1,9 +1,8 @@
-import {raceOptions,raceLevels,gridChoices,raceLengths,drivers} from '../src/race-traffic.js';
+import {raceOptions,raceLevels,gridChoices,raceLengths,drivers,temperament} from '../src/race-options.js';
 import {loadCareer} from '../src/career.js';
 import {calendar} from '../src/calendar.js';
-import {compounds,compoundLabel} from '../src/pit-service.js';
+import {compounds,shortCompoundLabel as compoundLabel} from '../src/setup.js';
 import {activeLane,gridSlot} from '../src/pit-lane.js';
-import {temperament} from '../src/race-craft.js';
 
 const $=id=>document.getElementById(id);
 const key='apex.grand-prix';

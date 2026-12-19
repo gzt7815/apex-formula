@@ -1,11 +1,4 @@
-export const controlChallenges = [
-  {id:'classic-drs',group:'controls',venue:'monza',tag:'经典可调尾翼',name:'01 / DRS 开翼与关翼',
-    skill:'等进入许可区，手动开翼。在直道提示点制动，确认尾翼合上。单车规则，不模拟 2026 主动空气动力。',
-    ready:'油门起步。DRS 灯亮后点 {drs}，到标记点再制动。',result:'在许可区手动开翼，并以制动关闭实际尾翼'},
-  {id:'energy-deploy',group:'controls',venue:'monza',tag:'电能释放与回收',name:'02 / 电能释放与回收',
-    skill:'加速时按住 BOOST，制动前松手，观察功率和电量的变化。',
-    ready:'油门起步，按住 {boost} 释放电能。先感受加速，再练刹车回收。',result:'持续释放电能，再用制动完成电能回收'}
-];
+export {controlChallenges} from './lesson-catalogue.js';
 
 export function controlPlan(track,id) {
   if(id==='classic-drs'){

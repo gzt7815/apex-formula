@@ -1,16 +1,6 @@
 import { clamp } from './spec.js';
 
-const make=(id,name,venue,turns,tag,skill,ready,result)=>({id,group:'iconic',name,venue,turns,tag,skill,ready,result});
-export const iconicChallenges=[
-  make('stowe','01 / Stowe','silverstone',['15'],'机库直道末端 · T15',
-    '直线减速，稍晚贴右侧弯心，再逐步回正加速。','沿机库直道接近。先摆直车身完成主要减速，再转向。','完成 Stowe 的制动、右弯心和出弯补油'),
-  make('senna-s','02 / 塞纳 S 弯','interlagos',['01','02'],'下坡换向 · T1–2',
-    '下坡前先减速，从左换右，给紧接的第三弯留空间。','在发车直道稳住车身，提前为下坡左弯减速。','完成塞纳 S 的下坡制动、两次转向和受控补油'),
-  make('eau-rouge','03 / Eau Rouge–Raidillon','spa',['02','03','04'],'坡底到上缘 · T2–4',
-    '先稳住速度，连贯地左、右、左上坡。','下坡先看坡底切入点，稳住速度再转向。','连贯通过 Eau Rouge 到 Raidillon 的三段弯'),
-  make('shanghai-spiral','04 / 上海螺旋弯','shanghai',['01–02'],'由宽收紧 · T1–2',
-    '长右弯越走越紧；留出减速余量，别误了接下来的左弯。','从外侧接近长右弯，第一段不用急着贴死内侧。','完成上海螺旋弯的减速收紧和出弯换边准备')
-];
+export {iconicChallenges} from './lesson-catalogue.js';
 
 const gate=(from,to,stage,cue,fail,ok,hold=.12)=>({from,to,stage,cue,fail,ok,hold});
 const withTurn=b=>e=>e.steer*b.side>.045;

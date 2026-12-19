@@ -3,16 +3,13 @@ import {prepareSurvey} from './survey-store.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {hostCountry} from '../src/calendar.js';
 import {activeLane} from '../src/pit-lane.js';
-import {raceLight} from '../src/lighting.js';
+import {raceLight} from '../src/event-light.js';
 import {apex} from '../model/parts/wordmark.js';
 import {catalogue,paintCar,paintCards,portrait} from './plates.js';
 import {garage,levels,silver} from '../src/garage.js';
 import {defaultVenue,venues,venue,rounds,outline} from '../src/venues.js';
 import {compoundLabel} from '../src/setup.js';
-import {challengeFor,challenges,groups} from '../src/academy.js';
-import {lessons,lessonNotes} from '../src/instructor.js';
-import {techniqueTargets} from '../src/coach-data.js';
-
+import {challengeFor,challenges,groups,lessons,lessonNotes,techniqueTargets} from '../src/lesson-catalogue.js';
 import {readProfile,drivingAids} from '../src/preferences.js';
 import {preferences} from './settings.js';
 import {menuMusic} from './music.js';

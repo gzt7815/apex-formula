@@ -4,13 +4,9 @@ import {wrap} from './circuit.js';
 import {clamp} from './spec.js';
 import {protection} from './barriers.js';
 import {openPit,station,activeLane} from './pit-lane.js';
+import {raceLight,sun} from './event-light.js';
+export {raceLight,sun};
 
-export const sun=[5.4,8,8.8];
-
-// Representative event light, independent of a player's time zone.
-// No simulation of local weather or prediction of a future start time.
-const afterDark=new Set(['bahrain','jeddah','singapore','vegas','lusail']);
-export const raceLight=id=>afterDark.has(id)?'night':id==='abudhabi'?'dusk':'day';
 export function lightPoles(track){
   if(raceLight(track.id)==='day')return [];
   const posts=[],rows=Math.ceil(track.length/(track.id==='bahrain'?28:track.id==='jeddah'?22:track.street?29:41));

@@ -4,7 +4,7 @@ import {stickDefaults,stickDeadzones,stickCurves,stickOutput} from '../src/gamep
 import { PRESETS, aidLevels } from '../src/spec.js';
 import { levels } from '../src/garage.js';
 import { drivingAids, guides, qualityNames, motionNames, cameraNames, padNames, musicNames, saveProfile } from '../src/preferences.js';
-import { muted } from './sound.js';
+import { muted } from './audio-session.js';
 
 const $=id=>document.getElementById(id);
 const next=(values,current)=>values[(values.indexOf(current)+1)%values.length];

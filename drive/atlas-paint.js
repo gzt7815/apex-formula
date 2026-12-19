@@ -1,6 +1,6 @@
 import {unit} from '../src/spec.js';
 import {skyBearing,skylineSlope} from '../src/relief.js';
-import {sun,raceLight} from '../src/lighting.js';
+import {sun,raceLight} from '../src/event-light.js';
 
 const tau=Math.PI*2;
 const mix=(a,b,t)=>a+(b-a)*t;

@@ -1,5 +1,5 @@
 import {validName,displayName,formatLap,timingService} from '../src/timing.js';
-import {compoundLabel} from '../src/pit-service.js';
+import {shortCompoundLabel as compoundLabel} from '../src/setup.js';
 
 const $=id=>document.getElementById(id);
 const saved='apex.timing.name';
