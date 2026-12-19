@@ -3,16 +3,24 @@ import {hostCountry} from '../src/calendar.js';
 const $=id=>document.getElementById(id);
 const emblems=APEX_EMBLEMS;
 export const flag=id=>emblems[hostCountry[id]];
-const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-
-// Yield a complete paint before each expensive construction pass. A promise
-// microtask in the frame callback alone would still run before that paint.
+// Give the progress caption a paint between expensive passes. Some
+// compositors deliver one animation callback per second. A late decoration
+// must not hold up a ready file, a scene or the actual first draw.
 export async function stage(step,status){
   const screen=$('loading');
   screen.dataset.step=step;
   $('arrival-status').textContent=status;
-  await nextFrame();
-  await new Promise(resolve=>setTimeout(resolve,0));
+  await new Promise(resolve=>{
+    const frame=requestAnimationFrame(()=>{
+      clearTimeout(limit);
+      // A microtask inside the frame would still be before the paint.
+      setTimeout(resolve,0);
+    });
+    const limit=setTimeout(()=>{
+      cancelAnimationFrame(frame);
+      resolve();
+    },42);
+  });
 }
 
 // The same destination for a normal return and a manual retry after

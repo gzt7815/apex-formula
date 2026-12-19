@@ -885,12 +885,17 @@ export async function start(input,config,returnToMenu){
   // The first frame uses the same camera, field and GPU fence as the
   // live session. Redraw if a phone rotates or the context changes here.
   do {
-    await new Promise(resolve=>requestAnimationFrame(resolve));
-    if(view.lost?.())continue;
+    // stage() has already yielded. The completion fence is independent
+    // of the compositor cadence, including on a throttled external screen.
+    if(view.lost?.()){
+      dirty=true;
+      await new Promise(resolve=>setTimeout(resolve,32));
+      continue;
+    }
     view.draw(session,mode,0,true,session.rivals,clock.remainder,tilt.wheel.roll);
     times.submitted=performance.now();
     dirty=gridRedraw=false;
-    while(!dirty&&!view.ready())await new Promise(resolve=>requestAnimationFrame(resolve));
+    while(!dirty&&!view.ready())await new Promise(resolve=>setTimeout(resolve,12));
   } while(dirty);
   times.rendered=performance.now();
   times.size=view.frameInfo?.();

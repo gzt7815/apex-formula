@@ -1,6 +1,6 @@
 // Measure the real, published entry point and first presented 3D grid.
-// No clock interception or changes to game state. One isolated run also
-// checks the rendering fallback with the worker request blocked.
+// The normal measurements use real clocks and game state. Separate tests
+// cover a blocked worker, stalled requests and slow animation callbacks.
 import {openSite} from './live.mjs';
 import {measureBay} from './bay-load.mjs';
 import {chromium} from 'playwright';
@@ -439,6 +439,58 @@ async function stalledPair(){
     await page.close();
   }
 }
+// A browser can repaint the loading overlay only once a second. Delay
+// just those callbacks. Leave the clock, GPU fences and drive untouched.
+async function slowCompositor(){
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  try{
+    await page.addInitScript(observe);
+    await page.addInitScript(()=>{
+      const native=requestAnimationFrame.bind(window),cancel=cancelAnimationFrame.bind(window);
+      const delayed=new Map();
+      const info=window.slowGrid={count:0,cancelled:0,early:false};
+      window.requestAnimationFrame=fn=>{
+        if(document.getElementById('loading')?.dataset.scene!=='track')return native(fn);
+        const id=-(++info.count);
+        delayed.set(id,setTimeout(()=>{
+          delayed.delete(id);
+          native(fn);
+        },1000));
+        return id;
+      };
+      window.cancelAnimationFrame=id=>{
+        if(!delayed.has(id))return cancel(id);
+        clearTimeout(delayed.get(id));delayed.delete(id);
+        info.cancelled++;
+      };
+      const gl=WebGL2RenderingContext.prototype,wait=gl.clientWaitSync;
+      gl.clientWaitSync=function(...args){
+        const status=wait.apply(this,args);
+        if(this.canvas.parentElement?.id==='road'&&
+          (status===this.ALREADY_SIGNALED||status===this.CONDITION_SATISFIED))
+          info.complete??=Math.round(performance.now());
+        return status;
+      };
+      new MutationObserver(()=>{
+        if(document.getElementById('hud')?.hidden===false&&!info.complete)info.early=true;
+      }).observe(document,{attributes:true,attributeFilter:['hidden'],subtree:true});
+    });
+    await openSite(page,'&mute=1&track=monaco');
+    await page.click('#launch');
+    await page.waitForSelector('#hud:not([hidden])',{timeout:60000});
+    const {stats,t}=await page.evaluate(()=>({stats:window.slowGrid,t:window.garageTimes}));
+    console.log('THROTTLED',JSON.stringify({...stats,total:t.hud-t.launch,submit:t.fence-t.frame,
+      gpu:t.ready-t.fence,display:t.hud-t.ready}));
+    assert.ok(stats.cancelled>=3&&stats.count>=stats.cancelled);
+    assert.ok(!stats.early&&stats.complete>=t.fence&&t.hud>=stats.complete);
+    assert.equal(await page.textContent('#speed'),'0');
+    await page.keyboard.down('w');
+    await page.waitForFunction(()=>+document.getElementById('speed').textContent>=8);
+    await page.keyboard.up('w');
+    report.push('', '模拟加载动画每秒刷新一次，摩纳哥点击出发到可驾驶 '+(t.hud-t.launch)+
+      ' ms，显卡完成首帧后才显示仪表。');
+  }finally{await page.close();}
+}
 const quick=[];
 try{
   for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','2M-cold','10M-serial','10M-retry','10M-compatibility']){
@@ -496,6 +548,7 @@ try{
   await hangingStart('main');
   await hangingStart('vehicle');
   await stalledPair();
+  await slowCompositor();
   await measureBay(browser,report);
 }finally{
   await browser.close();
