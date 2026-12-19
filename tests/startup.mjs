@@ -565,8 +565,8 @@ async function stalledPair(){
     await page.close();
   }
 }
-// Delay overlay repaints and, on a prepared launch, also throttle the
-// last short paint timer. Leave the clock, GPU fences and drive untouched.
+// Delay overlay repaints and throttle the final short paint timer.
+// A fully prepared launch should not request either kind of wait.
 async function slowCompositor(prepared){
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   try{
@@ -583,7 +583,7 @@ async function slowCompositor(prepared){
       const info=window.slowGrid={count:0,cancelled:0,early:false,stages:[],held:0,expired:0};
       const schedule=window.setTimeout.bind(window);
       window.setTimeout=(fn,ms,...args)=>{
-        if(prepared&&ms===42&&document.getElementById('loading')?.dataset.step==='frame'){
+        if(ms===42&&document.getElementById('loading')?.dataset.step==='frame'){
           info.held++;
           return schedule(()=>{info.expired++;fn(...args);},1100);
         }
@@ -635,9 +635,9 @@ async function slowCompositor(prepared){
     assert.equal(course,prepared?'ready':'direct');
     if(prepared)assert.equal(await page.getAttribute('#road canvas','data-body-build'),'staged');
     assert.ok(t.grid<=t.scene&&t.scene<=t.frame&&t.frame<=t.fence);
-    assert.deepEqual(stats.stages,prepared?['frame']:['grid','scene','frame']);
+    assert.deepEqual(stats.stages,prepared?[]:['grid','scene','frame']);
     assert.equal(stats.cancelled,stats.count);
-    assert.equal(stats.held,prepared?1:0);
+    assert.equal(stats.held,prepared?0:1);
     assert.equal(stats.expired,0);
     assert.ok(!stats.early&&stats.complete>=t.fence&&t.hud>=stats.complete);
     assert.equal(await page.textContent('#speed'),'0');

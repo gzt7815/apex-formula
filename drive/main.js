@@ -894,13 +894,14 @@ export async function start(input,config,returnToMenu){
     if(!seen)startAcademyDemo();
   }
   const caption=performance.now();
-  await stage('frame','正在绘制起跑画面',true,times.scene);
+  // With an assembled grid, submit real work before the browser's
+  // next turn. The progress screen can paint while the GPU is drawing.
+  await stage('frame','正在绘制起跑画面',!assembled,times.scene);
   times.frameWait=performance.now()-caption;
   // The first frame uses the same camera, field and GPU fence as the
   // live session. Redraw if a phone rotates or the context changes here.
   do {
-    // stage() has already yielded. The completion fence is independent
-    // of the compositor cadence, including on a throttled external screen.
+    // No animation callback can substitute for completion of this draw.
     if(view.lost?.()){
       dirty=true;
       await new Promise(resolve=>setTimeout(resolve,32));
