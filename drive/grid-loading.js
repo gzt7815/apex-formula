@@ -1,6 +1,8 @@
 import {hostCountry} from '../src/calendar.js';
 
 const $=id=>document.getElementById(id);
+const emblems=APEX_EMBLEMS;
+export const flag=id=>emblems[hostCountry[id]];
 const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 
 // Yield a complete paint before each expensive construction pass. A promise
@@ -24,17 +26,17 @@ export function loadGrid(config,route){
   $('arrival-retry').hidden=true;
   $('arrival-mode').textContent=race?'生涯模式':ranked?'排位赛':challenge?'驾驶教程':'练习模式';
   $('arrival-name').textContent=track.name;
+  $('road').setAttribute('aria-label',track.name);
   $('arrival-name').toggleAttribute('data-long',track.name.length>9);
   $('arrival-km').textContent=(track.length/1000).toFixed(3);
   $('arrival-turns').textContent=track.turnCount;
-  const place=$('arrival-place'),country=hostCountry[track.id];
+  const place=$('arrival-place'),src=flag(track.id);
   place.textContent=track.place??track.name;
-  if(country){
-    const flag=new Image();
-    flag.alt='';
-    flag.onerror=()=>flag.remove();
-    flag.src='./flags/'+country+'.svg?revision='+document.querySelector('meta[name=revision]').content;
-    place.prepend(flag);
+  if(src){
+    const emblem=new Image();
+    emblem.alt='';
+    emblem.src=src;
+    place.prepend(emblem);
   }
   const map=$('arrival-map'),line=$('arrival-line'),start=track.at(0);
   map.setAttribute('viewBox',route.viewBox);

@@ -268,13 +268,17 @@ async function settledEvent(){
     await waitMark('start','monza');
     await page.click('#track-open');
     await waitMark('cancel','monza');
+    const flags=await page.locator('#tracks small img').evaluateAll(els=>els.map(img=>img.src));
+    assert.equal(flags.length,24);
+    assert.ok(flags.every(src=>src.startsWith('data:image/webp;')));
     await page.click('#tracks [data-track=madrid]');
     await waitMark('ready','madrid');
     const reading=await page.evaluate(()=>{
       const start=performance.getEntriesByName('apex-course-start')[0].startTime;
       const ready=performance.getEntriesByName('apex-course-ready')[0].startTime;
       const long=window.menuTasks.filter(([t])=>t>=start-3&&t<=ready).map(t=>t[1]);
-      return {build:Math.round(ready-start),long,switchMs:window.switchMs,
+      return {build:Math.round(ready-start),long:long.length,longMs:long.reduce((a,b)=>a+b,0),
+        longest:Math.max(...long,0),switchMs:window.switchMs,
         driving:!document.getElementById('hud').hidden,canvas:document.querySelectorAll('#road canvas').length};
     });
     assert.ok(!reading.driving&&!reading.canvas&&reading.switchMs>0);
@@ -294,6 +298,54 @@ async function settledEvent(){
     report.push('', '桌面预备测试，取消蒙扎后改选马德里。选单中准备 '+reading.build+
       ' ms，点击出发后搭建 '+(t.frame-t.scene)+' ms，到可驾驶 '+(t.hud-t.launch)+' ms。');
   }finally{await page.close();}
+}
+// Keep a real response suspended past the retry, including the case
+// where a parent module is cached but one of its imports never arrives.
+async function hangingStart(asset){
+  const page=await browser.newPage({viewport:{width:1024,height:640}});
+  let release;
+  const blocked=new Promise(resolve=>{release=resolve;});
+  const held=[],rescued=[],errors=[];
+  const stuck=asset==='main'?/\/code\/main-[\w-]+\.js$/:
+    /\/(?:code\/vehicle-[\w-]+\.js|survey\/madrid-[\w-]+\.json)$/;
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',req=>{
+    if(req.url().includes('?retry='))rescued.push(new URL(req.url()).pathname.split('/').at(-1));
+  });
+  await page.route(stuck,async route=>{
+    held.push(new URL(route.request().url()).pathname.split('/').at(-1));
+    await blocked;
+    await route.continue().catch(()=>{});
+  });
+  try{
+    await page.addInitScript(observe);
+    await openSite(page,'&mute=1&track=madrid','domcontentloaded');
+    await page.waitForSelector('#home[data-page=drive]:not([inert])');
+    await page.click('#launch');
+    await page.waitForSelector('#loading[data-step=grid]');
+    assert.equal(await page.getAttribute('#road','aria-label'),'马德里城市赛道');
+    await page.waitForFunction(()=>document.getElementById('arrival-status').textContent.includes('载入'));
+    await page.waitForSelector('#hud:not([hidden])',{timeout:45000});
+    const t=await page.evaluate(()=>window.garageTimes);
+    console.log('RECOVER',asset,JSON.stringify({held,rescued,files:t.scene-t.launch,elapsed:t.hud-t.launch}));
+    assert.equal(await page.getAttribute('#road','data-renderer'),'3d');
+    assert.equal(await page.getAttribute('#road','aria-label'),'马德里城市赛道');
+    assert.ok(held.some(name=>name.startsWith(asset+'-')));
+    assert.ok(held.every(name=>rescued.includes(name)));
+    assert.ok(!rescued.some(name=>/^(garage|common|three|bodywork)-/.test(name)));
+    assert.equal(rescued.length,new Set(rescued).size);
+    assert.equal(await page.locator('#road canvas').count(),1);
+    await page.keyboard.down('w');
+    await page.waitForFunction(()=>+document.getElementById('speed').textContent>=8);
+    await page.keyboard.up('w');
+    assert.deepEqual(errors,[]);
+    report.push('', '模拟 '+held.length+' 个请求无响应，自动恢复。点击出发至文件就绪 '+(t.scene-t.launch)+
+      ' ms，至可驾驶 '+(t.hud-t.launch)+' ms。');
+  }finally{
+    release();
+    await page.unrouteAll({behavior:'wait'});
+    await page.close();
+  }
 }
 const quick=[];
 try{
@@ -317,7 +369,7 @@ try{
     });
     if(mode==='10M-serial')await page.route('**/code/atlas-*.js',route=>route.abort());
     let attempts=0;
-    if(mode==='10M-retry')await page.route('**/survey/monza-*.json',route=>{
+    if(mode==='10M-retry')await page.route(/\/survey\/monza-[\w-]+\.json(?:\?retry=1)?$/,route=>{
       if(++attempts===1)return route.abort('connectionreset');
       return route.continue();
     });
@@ -349,6 +401,8 @@ try{
     results.readyToDrive+' ms，全程 '+results.hud+' ms。');
   await blockedPhotos();
   await settledEvent();
+  await hangingStart('main');
+  await hangingStart('vehicle');
   await measureBay(browser,report);
 }finally{
   await browser.close();

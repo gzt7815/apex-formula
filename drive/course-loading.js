@@ -26,7 +26,7 @@ export function planCourse(track){
         release=null;
         until=performance.now()+Math.min(9,Math.max(3,deadline.timeRemaining()));
         resolve();
-      },{timeout:120});
+      },{timeout:48});
       release=()=>{cancelIdleCallback(handle);release=null;resolve();};
     });
     if(cancelled)throw new DOMException('Event changed','AbortError');

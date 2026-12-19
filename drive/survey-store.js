@@ -1,3 +1,5 @@
+import {recover} from './network.js';
+
 // The browser build redirects the four raw atlas imports here. Scripts and
 // published source tests keep using the canonical per-layer collections.
 // Course and timing geometry always come from the synchronous road model.
@@ -11,23 +13,22 @@ async function read(source){
   const path=sheets[source];
   if(!path)throw Error('Missing course survey '+source);
   const url=new URL(path,document.baseURI);
-  let sheet;
-  for(let attempt=0;attempt<2;attempt++){
-    let response;
-    try{
-      response=await fetch(url,attempt?{cache:'reload'}:{});
-      if(!response.ok)throw Error('Course survey '+source+' HTTP '+response.status);
-      sheet=await response.json();
-      break;
-    }catch(error){
-      const status=response?.status;
-      const transient=!status||status===408||status===429||status>=500||response.ok;
-      if(attempt||!transient||navigator.onLine===false)throw error;
-      const wait=Number(response?.headers.get('Retry-After'));
-      if(wait>2)throw error;
-      await new Promise(done=>setTimeout(done,wait>0?wait*1000:120));
+  const sheet=await recover(async(retry,signal)=>{
+    const src=new URL(url);
+    if(retry)src.searchParams.set('retry','1');
+    const response=await fetch(src,{signal,priority:'high'});
+    if(!response.ok){
+      const error=Error('Course survey '+source+' HTTP '+response.status);
+      error.response=response;
+      throw error;
     }
-  }
+    return response.json();
+  },error=>{
+    const {status,headers}=error.response??{};
+    if(status&&status!==408&&status!==429&&status<500)return null;
+    const wait=Number(headers?.get('Retry-After'));
+    return wait>2?null:wait>0?wait*1000:120;
+  });
   if(sheet.source!==source||!sheet.heights||!sheet.ridges||!sheet.places)
     throw Error('Incomplete course survey '+source);
   if(sheet.line)courseLines[source]=sheet.line;

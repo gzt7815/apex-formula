@@ -52,6 +52,17 @@ const selectSurvey={
 };
 await mkdir('dist/art',{recursive:true});
 const plates=await catalogue();
+// Tiny menu emblems travel with the cards. Opening the circuit list should
+// not queue one network request per host ahead of a selected race.
+const emblems={};
+await mkdir('dist/flags',{recursive:true});
+for(const iso of new Set(Object.values(hostCountry))){
+  const source=await readFile('node_modules/flag-icons/flags/4x3/'+iso+'.svg');
+  const thumb=await sharp(source).resize(80,60).webp({lossless:true}).toBuffer();
+  emblems[iso]='data:image/webp;base64,'+thumb.toString('base64');
+  await writeFile('dist/flags/'+iso+'.svg',source);
+}
+console.log('Host emblems',Object.keys(emblems).length,JSON.stringify(emblems).length,'inline bytes');
 const {metafile:{outputs:workerFiles}}=await build({
   entryPoints:{atlas:'drive/atlas-worker.js'},plugins:[selectSurvey],define:{APEX_SURVEYS:'{}'},
   outdir:'dist/code',entryNames:'[name]-[hash]',metafile:true,bundle:true,minify:true,
@@ -60,29 +71,43 @@ const {metafile:{outputs:workerFiles}}=await build({
 const atlasWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/atlas-worker.js')
   .replace(/^dist\//,'./');
 console.log('Surface worker',atlasWorker);
-const {menuCode,studioCode,drivingCode,inspectionCode,embedded}=await player({
+const {menuCode,studioCode,drivingCode,parents,inspectionCode,embedded}=await player({
   APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
-  APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates)
+  APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates),
+  APEX_EMBLEMS:JSON.stringify(emblems)
 },atlasPattern);
 // The studio is independent. Browsers with import maps can open the garage
 // even when the server stalls on every additional request.
 const before=`(()=>{
   const studio=location.hash==='#showroom';
-  function preload(paths,priority){
-    for(const url of paths){
+  function preload(paths,priority,parents){
+    for(const [index,url] of paths.entries()){
       const link=document.createElement('link');
       link.rel='modulepreload';link.href=url;link.fetchPriority=priority;
+      if(parents&&inline&&link.relList.supports?.('modulepreload')){
+        link.dataset.engine='loading';
+        link.dataset.parents=parents[index].join(',');
+        link.onload=()=>{link.dataset.engine='ready';};
+        link.onerror=()=>{link.dataset.engine='failed';};
+      }
       document.head.append(link);
     }
   }
   const inline=HTMLScriptElement.supports?.('importmap');
   if(studio||!inline)preload(studio?${JSON.stringify(studioCode)}:${JSON.stringify(menuCode)},'high');
-  if(studio||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return;
+  if(studio)return;
+  let started=false;
+  function prepare(){
+    if(started)return;
+    started=true;
+    preload(${JSON.stringify(drivingCode)},'auto',${JSON.stringify(parents)});
+  }
+  document.addEventListener('drive-intent',prepare,{once:true});
+  if(navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return;
   document.addEventListener('bay-intent',()=>preload(${JSON.stringify(inspectionCode.filter(code=>!drivingCode.includes(code)))},'high'),{once:true});
   // Let a deep link load the driver immediately. On the hub, give the
   // menu priority and let the browser fetch future modules in parallel
-  // at low priority once it is interactive. Do not execute them yet.
-  const prepare=()=>preload(${JSON.stringify(drivingCode)},'low');
+  // once it is interactive. Do not execute them yet.
   const params=new URLSearchParams(location.search);
   if(['track','activity','race','rank','academy','benchmark','drive'].some(k=>params.has(k))){
     // A modulepreload must not resolve a dependency before the import map.
@@ -112,7 +137,16 @@ const boot=`(()=>{
       el.remove();
     }
     const map=document.createElement('script');
-    map.type='importmap';map.textContent=JSON.stringify({imports});
+    // Scope a retry to the missing branch of the graph. Unaffected
+    // dependencies keep their native module cache and all existing URLs.
+    const paths=${JSON.stringify(drivingCode)},scopes={};
+    const groups=${JSON.stringify(parents)};
+    groups.push(paths.map((_,i)=>i));
+    for(const [index,indices] of groups.entries()){
+      const urls=Object.fromEntries(indices.map(i=>[paths[i],paths[i]+'?retry='+index]));
+      for(const name of Object.values(urls))scopes[name]=urls;
+    }
+    map.type='importmap';map.textContent=JSON.stringify({imports,scopes});
     document.head.append(map);
     entry=imports[entry];
     document.dispatchEvent(new Event('menu-sources'));
@@ -176,9 +210,5 @@ const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replace('/*BUNDLE*/',()=>boot);
 await writeFile('dist/credits.txt',credits.join('\n'));
 await mkdir('dist',{recursive:true});
-await mkdir('dist/flags',{recursive:true});
-for(const iso of new Set(Object.values(hostCountry))){
-  await cp('node_modules/flag-icons/flags/4x3/'+iso+'.svg','dist/flags/'+iso+'.svg');
-}
 await writeFile('dist/index.html',html);
 await cp('src','dist/src',{recursive:true});

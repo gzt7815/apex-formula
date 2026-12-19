@@ -1,5 +1,6 @@
 import {beginRoad,beginMaps} from './atlas-loader.js';
 import {devices} from './input.js';
+import {loadDriver} from './driver-load.js';
 import {prepareSurvey} from './survey-store.js';
 import {lobby,mapPath} from './home.js';
 import {loadGrid,failed} from './grid-loading.js';
@@ -7,7 +8,7 @@ import {muted,unlockContext} from './audio-session.js';
 
 // Timings stay in this document. Include network latency and the welcome
 // in the time to a working menu, and the GPU fence in the time to drive.
-let menuTime,driveTime;
+let menuTime,driveTime,waitTime,waitName;
 function showTimes(){
   const label=document.getElementById('load-times');
   if(!label)return;
@@ -15,7 +16,8 @@ function showTimes(){
   const seconds=ms=>(ms/1000).toFixed(2)+' 秒';
   label.textContent=[
     first>0&&'首字节 '+seconds(first),menuTime&&'菜单可操作 '+seconds(menuTime),
-    driveTime&&'上次出发到可驾驶 '+seconds(driveTime)
+    driveTime&&'上次出发到可驾驶 '+seconds(driveTime),
+    waitTime>=400&&'其中等待'+waitName+' '+seconds(waitTime)
   ].filter(Boolean).join('　·　');
   label.hidden=!label.textContent;
 }
@@ -23,7 +25,7 @@ document.addEventListener('garage-open',()=>{menuTime=performance.now();showTime
 
 // Choosing an event can start the download without creating a WebGL context.
 let driving,preview;
-const driver=()=>driving??=import('./main.js');
+const driver=()=>driving??=loadDriver();
 function leaveEvent(keep){
   const old=preview;
   preview=null;
@@ -63,10 +65,25 @@ async function drive(input,config,returnToMenu){
   if(!config.check&&config.profile.sound&&!muted&&navigator.userActivation?.isActive)unlockContext();
   config.planned=leaveEvent(config.challenge||config.check?null:config.track);
   if(!config.planned)beginMaps(config.track);
+  // The two downloads overlap. Only the last needed resource contributes
+  // to the time reported here. Never add simultaneous waits together.
+  let engine=false,course=false;
+  const progress=setTimeout(()=>{
+    if(!config.check&&(!engine||!course)){
+      document.getElementById('arrival-status').textContent=
+        !engine&&!course?'正在载入赛车与赛道':course?'正在载入驾驶程序':'正在载入赛道数据';
+    }
+  },950);
+  const arrived=(name,value)=>{
+    waitTime=performance.now()-start;
+    waitName=name;
+    return value;
+  };
   const [game]=await Promise.all([
-    driver(),prepareSurvey(config.track),
+    driver().then(result=>{engine=true;return arrived('驾驶程序',result);}),
+    prepareSurvey(config.track).then(()=>{course=true;arrived('赛道数据');}),
     config.check?null:loadGrid(config,mapPath(config.track))
-  ]);
+  ]).finally(()=>clearTimeout(progress));
   await game.start(input,config,returnToMenu);
   if(!config.check)driveTime=performance.now()-start;
 }

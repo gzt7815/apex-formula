@@ -109,6 +109,18 @@ export async function player(define,atlasPattern){
   const menuCode=graph(menu),studioCode=graph(studio);
   if(menuCode.length>2)throw Error('Keep the initial garage within two script requests');
   const extra=entry=>graph(entry).filter(code=>!menuCode.includes(code));
-  return {menuCode,studioCode,drivingCode:extra(drive),inspectionCode:extra(inspect),
+  // A failed module is sticky in the document's module map. Give only
+  // that file and its importing ancestors fresh URLs for a single retry.
+  // No second engine build, and no new URL for the menu's shared state.
+  const drivingCode=extra(drive);
+  const parents=drivingCode.map((_,missing)=>{
+    const refresh=new Set([missing]);
+    for(const i of refresh)drivingCode.forEach((file,j)=>{
+      if(byName.get(file.slice(7)).imports.includes(drivingCode[i].slice(7)))refresh.add(j);
+    });
+    if(!refresh.has(0))throw Error('Driving module is not reachable from main');
+    return [...refresh].sort((a,b)=>a-b);
+  });
+  return {menuCode,studioCode,drivingCode,parents,inspectionCode:extra(inspect),
     embedded:await embeddedMenu(menuCode)};
 }
