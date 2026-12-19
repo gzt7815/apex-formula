@@ -39,16 +39,25 @@ export function coverUV(name,side,i){
 const red='#d62a26',yellow='#f7cb25',white='#f4f5ef',blue='#1755ab';
 function madrid(track){
   const at=track.fromSurvey;
-  const navy=at(2260),stripes=at(2540),out=at(2800);
+  const crest=at(1775),bridge=at(1900),island=at(2062),apex=at(2110);
+  const exit=at(2204),navy=at(2260),stripes=at(2540),out=at(2800);
   const left=at(1262),change=at(1318),right=at(1371);
   const rows=[[140,'graphite'],[302,'gold'],[534,'graphite'],[927,'cobalt'],
-    [1190,'red'],[1258,'claret'],[1507,'cobalt'],[1652,'teal'],[1775,'graphite'],
-    [2000,'sky'],[2520,'navy'],[2960,'red'],[3270,'gold'],[3520,'teal'],
+    [960,'graphite'],[1507,'cobalt'],[1775,'teal'],[1900,'graphite'],
+    [2204,'claret'],[2520,'navy'],[2960,'red'],[3270,'gold'],[3520,'teal'],
     [3744,'graphite'],[4014,'green'],[4270,'graphite'],[4550,'gold'],
     [4768,'green'],[4960,'cobalt'],[5150,'graphite']].map(([d,c])=>[at(d),c]);
   return (d,side,i)=>{
     const wall=rows.find(([end])=>end>d)?.[1]??'graphite';
     const kerb=i%2?red:yellow;
+    // A short black and white section over the ridge gives way to the
+    // claret footbridge and the paved island inside the left at T11.
+    if(d>=crest&&d<bridge)return {wall:Math.floor(i/4)%2?'graphite':'ice',
+      kerb,apron:'#42464c',full:true};
+    if(d>=bridge&&d<island)return {wall,kerb:'#49464c',apron:'#41454b',full:true};
+    if(d>=island&&d<exit)return side>0?
+      {wall,kerb,apron:d<apex?yellow:'#853653',ribbon:'#473d45',seam:'#50bcdf',full:true}:
+      {wall,tall:true,kerb:'#49454c',apron:'#49444a',full:true};
     if(d>=navy&&d<out){
       if(side>0)return {wall,kerb:'#46484e',apron:'#45464b',full:true};
       if(d<stripes)return {wall:'navy',kerb:'#263c73',apron:'#21386f',full:true};
@@ -191,7 +200,8 @@ function tint(id,d,side,i,wall){
   if(id==='austin'){
     const flag=d>700&&d<1110&&left||d>4340&&d<4920&&left;
     const lake=d>2465&&d<2720&&!left;
-    return {wall,kerb,apron:flag?red:d>1890&&d<2200?'#008a93':emerald,
+    const summit=!left&&d>=554&&d<710;
+    return {wall,kerb,apron:flag||summit?red:d>1890&&d<2200?'#008a93':emerald,
       turf:i%25<12?'#b9a570':'#bcad70',runoff:flag?blue:lake?'#0496b7':red,
       bands:flag?[red,white,red,white,blue,white,red]:null,
       border:lake?'#175cb0':d>1460&&d<2100?'#d9cdbc':null};
@@ -228,8 +238,9 @@ function tint(id,d,side,i,wall){
   if(id==='silverstone'){
     const luffield=!left&&d>2088&&d<2328;
     const vale=d>5435&&d<5645;
-    return {wall,kerb:i%2?'#171c23':white,apron:luffield?blue:vale?'#223465':grass,
-      runoff:luffield?'#1157b8':vale?'#202e58':'#445056',border:vale?'#374680':null,
+    const copse=left&&d>3080&&d<3300,club=left&&d>5650&&d<5840;
+    return {wall,kerb,apron:luffield?blue:vale?'#223465':club||copse?emerald:grass,
+      runoff:luffield?'#1157b8':copse||vale?'#202e58':'#445056',teeth:club,border:vale?'#374680':null,
       turf:i%24<12?'#869949':'#90a051'};
   }
   if(id==='spielberg')return {wall,kerb,apron:d>360&&d<590?grass:blue,runoff:'#bf2027'};
@@ -260,19 +271,25 @@ function tint(id,d,side,i,wall){
       ribbon:wide&&!left?emerald:null};
   }
   if(id==='melbourne')return {wall,kerb:i%2?yellow:emerald,apron:'#375649'};
-  if(id==='suzuka')return {wall,kerb,apron:grass,
-    turf:d>4800||d<1150?'#bdab78':i%24<12?'#9b9b5b':'#919454'};
+  if(id==='suzuka'){
+    const degner=left&&d>=2320&&d<2500;
+    return {wall,kerb,apron:degner?i%2?emerald:white:grass,seam:degner?'#66b2d0':null,
+      turf:d>4800||d<1150?'#bdab78':i%24<12?'#9b9b5b':'#919454'};
+  }
   if(id==='shanghai'){
     const hairpin=d>=4680&&d<4940;
-    const apron=grass;
-    const runoff=d>=1490&&d<1660?'#775396':hairpin?'#269c9b':'#398857';
-    return {wall,kerb,apron,runoff,outer:d>830&&d<1080&&left?red:undefined,
+    const six=d>=1490&&d<1660;
+    const runoff=six?d>1570?'#626568':'#775396':hairpin?'#269c9b':'#398857';
+    return {wall,kerb,apron:six?emerald:grass,runoff,seam:six&&left?'#77b7d3':null,
+      outer:d>830&&d<1080&&left||six&&!left?red:undefined,
       border:hairpin?'#1869ab':null};
   }
   // Sakhir. Blue escape strips around the T4 plateau, the downhill
   // left and the last two rights. Short green verge at Turn 1.
-  return {wall,kerb,apron:d<720&&left?grass:d>1390&&d<1670&&!left?'#cba86e':blue,
-    turf:d<=694&&left?'#8aa445':'#d9b986',runoff:'#2a70c5',border:'#d1ba93'};
+  const eight=left&&d>2100&&d<2320,ten=!left&&d>2690&&d<2810;
+  return {wall,kerb,apron:eight?'#17a99d':d<720&&left?grass:d>1390&&d<1670&&!left?'#cba86e':blue,
+    turf:d<=694&&left?'#8aa445':'#d9b986',runoff:ten?'#764795':'#2a70c5',
+    border:eight?'#27aaa2':ten?null:'#d1ba93'};
 }
 
 export function courseFinish(track){

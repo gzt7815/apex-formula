@@ -89,7 +89,7 @@ test('24 站低侧路肩不被地形抬高，马德里回头弯全程保留内�
       }
     }
     if(id!=='madrid')continue;
-    for(const turn of [5,6,12,16,20].map(i=>track.turns[i-1])){
+    for(const turn of [5,6,11,12,16,20].map(i=>track.turns[i-1])){
       for(let d=turn.start+1;d<turn.end;d++){
         const kerb=track.kerbSpec(d,turn.side),q=track.at(d);
         assert.ok(kerb,'Madrid '+turn.label+' at '+d);

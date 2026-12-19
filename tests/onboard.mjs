@@ -59,6 +59,7 @@ async function onboard(id){
     for(const [j,d] of [a-39,(a+b)*.5,b+24].entries())views.push({d,name:'M11-'+n+'-'+j});
   }
   const sections={
+    madrid:id==='madrid'?[1860,1915,1945,2045,2090,2110,2140,2180,2200].map(track.fromSurvey):[],
     portimao:[470,650,953,1090,1190,1280,1620,1742,2221,2396,2440,2543,2691,2945,3210,3660,4110,4330],
     istanbul:[334,455,1100,1347,1795,2048,2284,2488,2569,2700,2852,2930,3100,3510,4060,4198,4843,5130],
     vegas:[1041,1422,1542,1953,2141,2216,2502,3085,3188,3250,3456,3975,4350,4620,5030,5110,5160,5190,5240,5280,5659,6030],
@@ -71,14 +72,14 @@ async function onboard(id){
     baku:[1511,2055,2106,2515,2696,2722,2745,2770,2802,2825,2865,3712,3806,4352,3630,3680,3730,3750,3770,3890],
     monza:[845,901,927,951,1380,2103,2149,3411,3480,3501,3521,3530,3960,4134,5075],
     hungary:[649,997,1115,1400,2327,2391,2424,2460,3186,3790,4072],
-    silverstone:[892,1032,2155,2240,2818,3960,5520,5585],
+    silverstone:[892,1032,2155,2240,2818,3960,5520,5585,3055,3110,3170,5650,5695,5760],
     spielberg:[407,1295,1380,1440,1970,2150,3805,3850,3955,3992],
     spa:[372,762,931,1030,1110,1185,1260,1401,3510,6752,6808],
     montreal:[791,830,1860,1908,2663,3860,3885,3910,3935,3960,3985],
     miami:[1560,1650,3320,3410,3443,3461,3485,3510,3540,3580,3620],
-    suzuka:[track.bridge?.[0]-55,track.bridge?.[0]-14,track.bridge?.[1]-38,track.bridge?.[1]+16],
-    bahrain:[795,2245,2687,2770,4910],jeddah:[2390,2440,4277,4340,5574],
-    melbourne:[730,2750,3486,4680,4740,1740,1797,1830,1860,1900,1945,3150,3230,3270,3300,3330,3385,3420,3450,3505],shanghai:[875,1564,3490,4780]
+    suzuka:[track.bridge?.[0]-55,track.bridge?.[0]-14,track.bridge?.[1]-38,track.bridge?.[1]+16,2240,2290,2340,2370,2425,2490],
+    bahrain:[795,2245,2687,2770,4910,2130,2180,2710],jeddah:[2390,2440,4277,4340,5574],
+    melbourne:[730,2750,3486,4680,4740,1740,1797,1830,1860,1900,1945,3150,3230,3270,3300,3330,3385,3420,3450,3505],shanghai:[875,1564,3490,4780,1490,1530,1590]
   };
   for(const [i,d] of (sections[id]??[]).entries())views.push({d,name:'ref-'+(i+1)});
   for(const [i,turn] of track.turns.entries())
@@ -177,7 +178,8 @@ async function onboard(id){
         console.log('CORNER',file,Math.round(d),speed,clock);
         // Keep the full series as workflow artifacts without duplicating
         // every single frame into the textual job log.
-        if(['baku','melbourne','monaco','madrid'].includes(id)&&!views[j].name.startsWith('T'))console.log('COCKPIT_JPEG '+file+' '+jpeg);
+        if(['baku','melbourne','monaco','madrid'].includes(id)&&!views[j].name.startsWith('T')||
+           ['silverstone','suzuka','bahrain','austin','vegas','shanghai'].includes(id)&&views[j].name.startsWith('ref-'))console.log('COCKPIT_JPEG '+file+' '+jpeg);
       }
     }
     {

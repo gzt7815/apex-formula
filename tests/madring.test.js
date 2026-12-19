@@ -26,6 +26,14 @@ test('马德里 · 车载圈的五号弯双折、两处公路下穿、七号弯�
   assert.ok(rise>9&&rise<12);
   assert.ok(t.at(at(1600)).slope>.065&&t.at(at(1600)).slope<.095);
   for(let d=at(4030);d<t.length;d+=7)assert.ok(Math.abs(t.at(d).z)<.6);
+  const island=at(2130),inside=contact(t,t.at(island),1).width-t.halfWidth(island);
+  const outside=contact(t,t.at(island),-1).width-t.halfWidth(island);
+  assert.ok(inside>6&&inside<7&&outside>2.1&&outside<2.95,'T11 island '+inside+' / '+outside);
+  for(let d=at(2050);d<at(2190);d++){
+    const limit=contact(t,t.at(d),1).width;
+    for(let y=t.halfWidth(d)+.05;y<limit;y+=.2)
+      assert.ok(['kerb','asphalt'].includes(t.material(d,y)),'T11 paved island '+d+' / '+y);
+  }
   for(let d=at(2250);d<at(2780);d+=2){
     assert.ok(Math.abs(t.halfWidth(d)-6)<.1);
     for(const side of [-1,1]){

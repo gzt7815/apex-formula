@@ -22,7 +22,7 @@ test('斯帕 · 旧维修区贴右墙，陡坡穿过谷底，Pouhon 下坡延续
   assert.equal(track.material(bus.apex,-y-2.7),'asphalt');
 });
 
-test('银石 · 黑白路肩的凸条随弯内走向，旧发车直道的坡度持续',()=>{
+test('银石 · 红白路肩的凸条随弯内走向，旧发车直道的坡度持续',()=>{
   const track=venue('silverstone');
   for(const i of [2,3,6,15,16]){
     const {apex,side}=track.turns[i],spec=track.kerbSpec(apex,side);
@@ -31,8 +31,21 @@ test('银石 · 黑白路肩的凸条随弯内走向，旧发车直道的坡度�
   }
   assert.ok(track.at(415).z>4.5&&track.at(3450).z>10);
   assert.ok(track.at(2850).slope>0);
+  for(const d of [3120,3175,5690,5725])
+    assert.equal(track.material(d,track.halfWidth(d)+3.38),'asphalt','outside exit at '+d);
   const d=track.turns[6].apex;
   assert.equal(track.material(d,-track.halfWidth(d)-3.1),'asphalt');
+});
+
+test('铃鹿 · 德格纳外侧彩带后直接接砂石',()=>{
+  const track=venue('suzuka');
+  for(const turn of track.turns.slice(7,9)){
+    const d=turn.apex,edge=track.halfWidth(d),spec=track.kerbSpec(d,1);
+    assert.ok(spec);
+    assert.equal(track.material(d,edge+.15),'kerb');
+    assert.equal(track.material(d,edge+spec.width+.45),'asphalt');
+    assert.equal(track.material(d,edge+spec.width+.84),'gravel');
+  }
 });
 
 test('红牛环 · T9/10 白线、路肩、2.5 m 砂石带及三色铺装依次相接',()=>{

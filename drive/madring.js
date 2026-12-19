@@ -1,6 +1,38 @@
 import {protection} from '../src/barriers.js';
 import {seated} from './landscape.js';
 
+// Pedestrian crossing on the descent towards T11. Keep the span level,
+// with its footings behind the real rail, clear of both braking lines.
+function footbridge(track,frame){
+  const d=track.fromSurvey(1924),{box,tube,face}=frame({...track.at(d),cross:0});
+  const steel='#889398',dark='#353942',wine='#8e2044';
+  const rail=(a,b,w=.048)=>tube(a,b,w,w,steel,5);
+  box(0,0,6,4.08,38,.35,dark);
+  for(let y=-18;y<=18;y+=2)box(0,y,5.85,4.06,.14,.18,'#424754');
+  for(const side of [-1,1]){
+    const x=side*2.04;
+    for(const y of [side*19,side*(Math.max(...[-2,0,2].map(dx=>protection(track,d+dx,side).width))+2.22)]){
+      box(0,y,-4,3.6,1.03,4.94,'#838488');
+      for(const beam of [-1.46,1.46])box(beam,y,.94,.36,.43,5.07,dark);
+      box(0,y,5.47,3.85,.55,.53,dark);
+      tube([-1.46,y,1],[1.46,y,5.54],.117,.117,steel,5);
+      tube([1.46,y,1],[-1.46,y,5.54],.117,.117,steel,5);
+    }
+    box(x,0,5.89,.14,38.2,1.63,wine);
+    box(x,0,5.84,.19,38.2,.065,'#b4455b');
+    for(const h of [7.5,7.81,8.16])rail([x,-19,h],[x,19,h]);
+    for(let y=-19;y<=19;y+=2)rail([x,y,7.52],[x,y,8.19],.039);
+    // One flight at each end. A shallow steel stringer joins the steps.
+    for(let j=0;j<36;j++)box(0,side*(19.15+.3*j),6.01-.17*j,3.91,.307,.18,'#8a8886');
+    for(const a of [-1.93,1.93]){
+      const edge=(y,h)=>[a,side*y,h];
+      face(edge(19,5.73),edge(29.8,-.39),edge(29.8,.12),edge(19,6.24),dark);
+      for(const z of [7.1,7.61])rail(edge(19,z),edge(29.8,z-6.12));
+      for(let j=0;j<=36;j+=4)rail(edge(19+.3*j,6-.17*j),edge(19+.3*j,7.61-.17*j));
+    }
+  }
+}
+
 // Each deck follows the approach grade. Distances are tied to the survey,
 // not the rotating start grid or a time-based animation.
 export function motorway(track,b,frame,loc){
@@ -44,6 +76,7 @@ export function motorway(track,b,frame,loc){
       for(const z of [8.32,9.25])box(0,0,z,.13,70,.1,'#72879c');
     }
   }
+  footbridge(track,frame);
   for(const [s,col,w] of [[1522,'#00847b',1.7],[2875,'#ba1926',3.1],[3207,'#f1b421',2.1],
     [4302,'#f3b327',7.7],[4447,'#edb71e',2]]){
     const d=track.fromSurvey(s),{box}=frame(d),ink='#343c47';

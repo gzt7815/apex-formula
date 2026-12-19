@@ -355,7 +355,7 @@ export async function buildScenery(scene,track,route,renderer) {
       const q=track.brakeBoard(b,n);
       if(!q) continue;
       const rail=protection(track,q.d,-b.side).width;
-      if(track.quay&&b.id===10&&q.d>track.tunnel[1]){
+      if(track.quay&&b.id===10&&q.d>track.tunnel[1]||track.id==='vegas'&&b.id===14){
         const digits=String(n),face=mat(texture(128,132*digits.length,(g,w,h)=>{
           g.fillStyle=ink;g.fillRect(0,0,w,h);
           g.fillStyle=white;g.fillRect(3,3,w-6,h-6);
@@ -368,6 +368,10 @@ export async function buildScenery(scene,track,route,renderer) {
         brackets.quad(loc(q,-rail-.09,.48,.03),loc(q,-rail,.48,.03),
           loc(q,-rail,top,.03),loc(q,-rail-.09,top,.03),'#556165');
         continue;
+      }
+      if(track.id==='suzuka'&&b.id===8&&n===50){
+        const y=-Math.min(q.edge+2.58,protection(track,q.d,-1).width-1.14);
+        batch.quad(loc(q,y+1.05,.04),loc(q,y-1.05,.04),loc(q,y-1.05,1.22),loc(q,y+1.05,1.22),white);
       }
       const mounted=rail<(q.edge??HALF)+3.7;
       const y=-b.side*(mounted?rail+.27:(q.edge??HALF)+2.6),z=mounted?1.33:.04;
@@ -484,6 +488,7 @@ export async function buildScenery(scene,track,route,renderer) {
           const col=style?.kerb??(track.id==='monza'?['#dd2926',white,'#008357'][i%3]:
             i%2?'#e82f27':track.id==='spa'?'#fbd049':white);
           const backing=style?.apron??apron;
+          if(style?.seam)band(paintwork,-.075,0,.015,style.seam);
           band(paintwork,0,width/6,.008,col,1,top);
           // A wide braking strip follows the widening shoulder. Keep
           // each flat course narrower than the rest of the paint mesh.
@@ -511,6 +516,13 @@ export async function buildScenery(scene,track,route,renderer) {
           }else if(kerb.braking)band(paintwork,width,width+.08,.009,col);
           else if(!harbour)band(paintwork,width,width+.77,.009,backing);
           else if(side<0)band(paintwork,width,width+.14,.01,'#f0ece0');
+          if(style?.teeth){
+            // One white tooth per kerb plate. Use each end's road frame
+            // so the tip follows the grade and camber all the way out.
+            const a=loc(q,side*(edge+width+.035),.015),b=loc(r,side*(next+width+.035),.015);
+            const tip=loc(r,side*(next+width+.73),.015);
+            paintwork.quad(a,b,tip,loc(q,side*(edge+width+.061),.015),white);
+          }
           if(!track.pavedToWall(midpoint)){
             const end=width+(gravel||.77);
             band(gravel?bed:paintwork,end,end,.009,gravel?'#d5c39e':backing,1,-.018);

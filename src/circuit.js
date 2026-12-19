@@ -208,10 +208,13 @@ export class Circuit {
         d>t[5].start-10&&d<t[6].end+3||side===-1&&d>t[12].apex&&d<t[12].end+23)
         return {start:this.apron(d,side),material:'asphalt'};
     }
+    // Both Degner exits have gravel directly behind the painted ribbon.
+    if(this.id==='suzuka'&&side>0&&d>this.turns[7].apex-8&&d<this.turns[8].end+15)
+      return {start:this.apron(d,side),material:'gravel'};
     if(this.id==='silverstone'||this.id==='spa'){
       const left=side>0;
       const paved=this.id==='silverstone'?
-        (!left&&d>2088&&d<2328||left&&d>3080&&d<3300||d>5435&&d<5645):
+        (!left&&d>2088&&d<2328||left&&d>3080&&d<3300||d>5435&&d<5645||left&&d>5650&&d<5840):
         (left&&d>337&&d<483||!left&&d>1040&&d<1205||left&&d>2950&&d<3210||d>6685&&d<6830);
       if(paved){
         const kerb=this.kerbSpec(d,side);

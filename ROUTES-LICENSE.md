@@ -99,33 +99,35 @@ also leaves more room at the kerb to preserve the two changes of direction.
 
 ### Onboard references
 
-2026 年 12 月 19 日逐站校对。车载链接定位到真实排位赛录像中的一个代表性片段，时间按视频播放器计。地标、路线、高低变化与路面材质参照了同一站的多处画面。拉斯维加斯的影像来自 2025 年雨地排位，干地参考取 2024 年。另在[新加坡 2026 年正赛车载](https://www.bilibili.com/video/BV1cRp961E38/?t=54)复核了桥梁与弯道的相对位置。
+2026 年 12 月 19 日逐站校对。每站分别链接排位和正赛中的一个代表性片段，时间按播放器计，两段的起点不一定相同。马德里正赛采用集锦的首圈镜头，其余 23 站采用正赛车载，其中葡萄牙与土耳其是博塔斯的长录像。排位列均为实车车载。
+
+同一站的场地和涂装会跨年变化。银石采用 2026 年正赛的红白路肩，可在 [Club 出口](https://www.bilibili.com/video/BV14eTX6LEmM/?t=96)看到绿底白齿。拉斯维加斯十五号弯内墙采用 2025 年雨地排位的深蓝色，2024 年干地正赛中的同一处为黄色。新加坡的白色钢拱用于对齐两年的桥位，墙面配色仅作辅助参考。
 
 数据列按 [OpenF1 的标识](https://openf1.org/docs/)列出场次、车号、圈序。2021 年两站采用 TracingInsights 发布的车载记录。速度与位置采样沿测绘里程对齐，用于判断高差、转向和制动位置。不同年份、赛道版本、胎况以及 GPS 采样误差会影响结果。游戏没有导入实拍画面、原始遥测、转播图形或商业标识，也未声称达到激光扫描精度。
 
-| 分站 | 排位车载 | 对照内容 | 参考数据 |
-| --- | --- | --- | --- |
-| 巴林 | [2025 · 00:39](https://www.bilibili.com/video/BV1QFdzYrEr3/?t=39) | 十号弯下坡、蓝色外沿和对面的塔楼 | [10010 / 81 / 14](https://api.openf1.org/v1/laps?session_key=10010&driver_number=81&lap_number=14) |
-| 吉达 | [2025 · 01:16](https://www.bilibili.com/video/BV1JfLczdETg/?t=76) | 二十二号弯变向和蓝色铺装的收窄 | [10018 / 1 / 18](https://api.openf1.org/v1/laps?session_key=10018&driver_number=1&lap_number=18) |
-| 墨尔本 | [2025 · 00:39](https://www.bilibili.com/video/BV17aQxYBE3x/?t=39) | 湖畔公路分道线和高速左右弯出口砂石 | [9689 / 4 / 19](https://api.openf1.org/v1/laps?session_key=9689&driver_number=4&lap_number=19) |
-| 铃鹿 | [2025 · 00:36](https://www.bilibili.com/video/BV196RdYsE3Z/?t=36) | 德格纳右弯、蓝色跨线梁和桥后坡度 | [10002 / 1 / 16](https://api.openf1.org/v1/laps?session_key=10002&driver_number=1&lap_number=16) |
-| 上海 | [2025 · 00:29](https://www.bilibili.com/video/BV1VsXWYbE5P/?t=29) | 六号弯外沿，长直道末端的制动区 | [9994 / 81 / 19](https://api.openf1.org/v1/laps?session_key=9994&driver_number=81&lap_number=19) |
-| 迈阿密 | [2025 · 00:50](https://www.bilibili.com/video/BV1ZyVczEE9j/?t=50) | 高架下坡顶、折返与护墙 | [10029 / 1 / 17](https://api.openf1.org/v1/laps?session_key=10029&driver_number=1&lap_number=17) |
-| 蒙特利尔 | [2025 · 01:06](https://www.bilibili.com/video/BV1AeMsz1ETw/?t=66) | 最后一组减速弯和蓝墙的相对位置 | [9959 / 63 / 20](https://api.openf1.org/v1/laps?session_key=9959&driver_number=63&lap_number=20) |
-| 摩纳哥 | [2025 · 00:41](https://www.bilibili.com/video/BV1uEjMzcEyC/?t=41) | 隧道出口向左切入，短直段后向右，右侧保留逃生通道 | [9975 / 4 / 26](https://api.openf1.org/v1/laps?session_key=9975&driver_number=4&lap_number=26) |
-| 波尔蒂芒 | [2021 · 00:41](https://www.bilibili.com/video/BV1US4y1k75G/?t=41) | 八号弯后盲坡、谷底和反坡 | [2021 / 77 / 18](https://github.com/TracingInsights/2021/blob/main/Portuguese%20Grand%20Prix/Qualifying/BOT/18_tel.json) |
-| 银石 | [2025 · 00:52](https://www.bilibili.com/video/BV1aNGFzAExL/?t=52) | 旧发车直道、Maggotts 至 Chapel 的连续变向 | [9943 / 1 / 17](https://api.openf1.org/v1/laps?session_key=9943&driver_number=1&lap_number=17) |
-| 斯皮尔伯格 | [2025 · 00:54](https://www.bilibili.com/video/BV1NMgfzEEGW/?t=54) | 最后两个右弯出口的砂石带和红白红铺装 | [9951 / 4 / 17](https://api.openf1.org/v1/laps?session_key=9951&driver_number=4&lap_number=17) |
-| 斯帕 | [2025 · 00:15](https://www.bilibili.com/video/BV1pM8vzfE1P/?t=15) | 旧维修区、谷底与 Raidillon 坡顶 | [9935 / 4 / 16](https://api.openf1.org/v1/laps?session_key=9935&driver_number=4&lap_number=16) |
-| 亨格罗林 | [2025 · 00:44](https://www.bilibili.com/video/BV17chgzHEmg/?t=44) | 六、七号弯的黄桥、岛面和连续反打 | [9924 / 16 / 17](https://api.openf1.org/v1/laps?session_key=9924&driver_number=16&lap_number=17) |
-| 蒙扎 | [2025 · 00:55](https://www.bilibili.com/video/BV1RrYTzVEHc/?t=55) | 老赛道下穿段、桥墩和 Ascari 的入口 | [9908 / 1 / 17](https://api.openf1.org/v1/laps?session_key=9908&driver_number=1&lap_number=17) |
-| 马德里 | [2026 · 00:43](https://www.bilibili.com/video/BV1T2YY6dECn/?t=43) | 会展区通道、长弯内侧的蓝色开口、红黄路肩和外看台 | [11365 / 1 / 18](https://api.openf1.org/v1/laps?session_key=11365&driver_number=1&lap_number=18) |
-| 巴库 | [2025 · 00:42](https://www.bilibili.com/video/BV1FRpdzYEUC/?t=42) | 老城路口、城墙石材、收窄与坡顶 | [9594 / 16 / 19](https://api.openf1.org/v1/laps?session_key=9594&driver_number=16&lap_number=19) |
-| 伊斯坦布尔 | [2021 · 00:41](https://www.bilibili.com/video/BV133411e7Hd/?t=41) | 八号弯四次转向和弯后的下坡 | [2021 / 77 / 26](https://github.com/TracingInsights/2021/blob/main/Turkish%20Grand%20Prix/Qualifying/BOT/26_tel.json) |
-| 新加坡 | [2025 · 00:51](https://www.bilibili.com/video/BV1AtxazyERu/?t=51) | 安德逊桥白色桁架、红墙和桥后回头弯 | [9892 / 63 / 17](https://api.openf1.org/v1/laps?session_key=9892&driver_number=63&lap_number=17) |
-| 奥斯汀 | [2025 · 00:11](https://www.bilibili.com/video/BV1KqsFzsEjL/?t=11) | 一号弯上坡、宽弯顶和下坡彩条 | [9884 / 1 / 11](https://api.openf1.org/v1/laps?session_key=9884&driver_number=1&lap_number=11) |
-| 墨西哥城 | [2025 · 01:03](https://www.bilibili.com/video/BV1aZxwzkEBq/?t=63) | 体育场入口、两侧看台和蓝色岛面 | [9873 / 4 / 20](https://api.openf1.org/v1/laps?session_key=9873&driver_number=4&lap_number=20) |
-| 英特拉格斯 | [2025 · 00:08](https://www.bilibili.com/video/BV18LkUBREu8/?t=8) | 塞纳 S 弯下坡、内侧包厢和右侧看台 | [9865 / 4 / 20](https://api.openf1.org/v1/laps?session_key=9865&driver_number=4&lap_number=20) |
-| 拉斯维加斯 | [2025 · 01:20](https://www.bilibili.com/video/BV1d8UsBUEfu/?t=80) | 大道横道线、天桥和十四至十六号弯 | [9640 / 63 / 24](https://api.openf1.org/v1/laps?session_key=9640&driver_number=63&lap_number=24) |
-| 卢赛尔 | [2025 · 00:57](https://www.bilibili.com/video/BV1bqSPB7EL6/?t=57) | 连右弯的紫红白路肩和青红缓冲区 | [9846 / 81 / 17](https://api.openf1.org/v1/laps?session_key=9846&driver_number=81&lap_number=17) |
-| 亚斯码头 | [2025 · 01:13](https://www.bilibili.com/video/BV1Df2RBWEh7/?t=73) | 酒店桥下、青色外沿和最后两个右弯 | [9835 / 1 / 17](https://api.openf1.org/v1/laps?session_key=9835&driver_number=1&lap_number=17) |
+| 分站 | 排位车载 | 正赛 | 对照内容 | 参考数据 |
+| --- | --- | --- | --- | --- |
+| 巴林 | [2025 · 00:39](https://www.bilibili.com/video/BV1QFdzYrEr3/?t=39) | [2025 · 00:54](https://www.bilibili.com/video/BV1ZsdZYTEAu/?t=54) | 八号弯外蓝绿铺装、十号弯下坡及出弯紫色外沿 | [10010 / 81 / 14](https://api.openf1.org/v1/laps?session_key=10010&driver_number=81&lap_number=14) |
+| 吉达 | [2025 · 01:16](https://www.bilibili.com/video/BV1JfLczdETg/?t=76) | [2025 · 01:22](https://www.bilibili.com/video/BV1pMLgzQEgt/?t=82) | 二十二号弯变向、蓝色铺装收窄，末段绿白路肩和灯列 | [10018 / 1 / 18](https://api.openf1.org/v1/laps?session_key=10018&driver_number=1&lap_number=18) |
+| 墨尔本 | [2025 · 00:39](https://www.bilibili.com/video/BV17aQxYBE3x/?t=39) | [2026 · 00:56](https://www.bilibili.com/video/BV16DPSzKE9U/?t=56) | 湖畔公路分道线、九至十号弯出口的绿黄路肩和砂石 | [9689 / 4 / 19](https://api.openf1.org/v1/laps?session_key=9689&driver_number=4&lap_number=19) |
+| 铃鹿 | [2025 · 00:36](https://www.bilibili.com/video/BV196RdYsE3Z/?t=36) | [2026 · 00:43](https://www.bilibili.com/video/BV1kpXhBpEV8/?t=43) | 德格纳第一个右弯外侧绿白带、砂石，跨线梁和桥后坡度 | [10002 / 1 / 16](https://api.openf1.org/v1/laps?session_key=10002&driver_number=1&lap_number=16) |
+| 上海 | [2025 · 00:29](https://www.bilibili.com/video/BV1VsXWYbE5P/?t=29) | [2025 · 00:36](https://www.bilibili.com/video/BV1JmoWYEE4Z/?t=36) | 六号弯右内红绿岛面与左出口绿带，长直道末端的制动区 | [9994 / 81 / 19](https://api.openf1.org/v1/laps?session_key=9994&driver_number=81&lap_number=19) |
+| 迈阿密 | [2025 · 00:50](https://www.bilibili.com/video/BV1ZyVczEE9j/?t=50) | [2026 · 01:03](https://www.bilibili.com/video/BV1zuRYBoEFU/?t=63) | 高架下坡顶、折返前的橙白路肩和下坡开口 | [10029 / 1 / 17](https://api.openf1.org/v1/laps?session_key=10029&driver_number=1&lap_number=17) |
+| 蒙特利尔 | [2025 · 01:06](https://www.bilibili.com/video/BV1AeMsz1ETw/?t=66) | [2026 · 01:15](https://www.bilibili.com/video/BV1d6GR62Ei5/?t=75) | 最后一组减速弯、右侧分流线和蓝色冠军墙脚 | [9959 / 63 / 20](https://api.openf1.org/v1/laps?session_key=9959&driver_number=63&lap_number=20) |
+| 摩纳哥 | [2025 · 00:41](https://www.bilibili.com/video/BV1uEjMzcEyC/?t=41) | [2026 · 00:50](https://www.bilibili.com/video/BV15eEg6vEcB/?t=50) | 隧道口右墙距离牌和制动路肩，左切、短直、右切与右侧逃生通道 | [9975 / 4 / 26](https://api.openf1.org/v1/laps?session_key=9975&driver_number=4&lap_number=26) |
+| 波尔蒂芒 | [2021 · 00:41](https://www.bilibili.com/video/BV1US4y1k75G/?t=41) | [2021 · 41:42](https://www.bilibili.com/video/BV1hf4y1a7wp/?t=2502) | 下坡回头弯外侧绿带、八号弯后盲坡和反坡 | [2021 / 77 / 18](https://github.com/TracingInsights/2021/blob/main/Portuguese%20Grand%20Prix/Qualifying/BOT/18_tel.json) |
+| 银石 | [2025 · 00:52](https://www.bilibili.com/video/BV1aNGFzAExL/?t=52) | [2026 · 00:58](https://www.bilibili.com/video/BV14eTX6LEmM/?t=58) | 旧发车直道、Copse 外侧绿蓝铺装和 Club 出口白齿 | [9943 / 1 / 17](https://api.openf1.org/v1/laps?session_key=9943&driver_number=1&lap_number=17) |
+| 斯皮尔伯格 | [2025 · 00:54](https://www.bilibili.com/video/BV1NMgfzEEGW/?t=54) | [2026 · 01:07](https://www.bilibili.com/video/BV1NWKS6aEjd/?t=67) | 最后两个右弯出口的砂石带和红白红铺装 | [9951 / 4 / 17](https://api.openf1.org/v1/laps?session_key=9951&driver_number=4&lap_number=17) |
+| 斯帕 | [2025 · 00:15](https://www.bilibili.com/video/BV1pM8vzfE1P/?t=15) | [2024 · 00:24](https://www.bilibili.com/video/BV1mH4y1c7Xr/?t=24) | 旧维修区护墙、谷底至 Raidillon 坡顶红黄路肩 | [9935 / 4 / 16](https://api.openf1.org/v1/laps?session_key=9935&driver_number=4&lap_number=16) |
+| 亨格罗林 | [2025 · 00:44](https://www.bilibili.com/video/BV17chgzHEmg/?t=44) | [2024 · 00:45](https://www.bilibili.com/video/BV1ZZ421T73s/?t=45) | 六、七号弯的黄桥、浅色岛面和连续反打 | [9924 / 16 / 17](https://api.openf1.org/v1/laps?session_key=9924&driver_number=16&lap_number=17) |
+| 蒙扎 | [2025 · 00:55](https://www.bilibili.com/video/BV1RrYTzVEHc/?t=55) | [2024 · 01:00](https://www.bilibili.com/video/BV1ZW421Q75h/?t=60) | 老赛道下穿段、桥墩和 Ascari 的红白绿内沿 | [9908 / 1 / 17](https://api.openf1.org/v1/laps?session_key=9908&driver_number=1&lap_number=17) |
+| 马德里 | [2026 · 00:43](https://www.bilibili.com/video/BV1T2YY6dECn/?t=43) | [2026 集锦 · 00:47](https://www.bilibili.com/video/BV1k2YB6cEcb/?t=47) | 公路下穿、天桥后十一号弯红黄路肩与浅蓝细线、倾斜长弯的开口 | [11365 / 1 / 18](https://api.openf1.org/v1/laps?session_key=11365&driver_number=1&lap_number=18) |
+| 巴库 | [2025 · 00:42](https://www.bilibili.com/video/BV1FRpdzYEUC/?t=42) | [2024 · 01:20](https://www.bilibili.com/video/BV1Aj4de9ECf/?t=80) | 老城路口、城墙和坡顶，十五号弯的双白线与下坡路肩 | [9594 / 16 / 19](https://api.openf1.org/v1/laps?session_key=9594&driver_number=16&lap_number=19) |
+| 伊斯坦布尔 | [2021 · 00:41](https://www.bilibili.com/video/BV133411e7Hd/?t=41) | [2021 · 31:26](https://www.bilibili.com/video/BV1dT4y1d7qN/?t=1886) | 湿地黄桥、八号弯四次转向和弯后的下坡 | [2021 / 77 / 26](https://github.com/TracingInsights/2021/blob/main/Turkish%20Grand%20Prix/Qualifying/BOT/26_tel.json) |
+| 新加坡 | [2025 · 00:51](https://www.bilibili.com/video/BV1AtxazyERu/?t=51) | [2026 · 00:54](https://www.bilibili.com/video/BV1cRp961E38/?t=54) | 安德逊桥白色桁架、沿街护墙和桥后回头弯 | [9892 / 63 / 17](https://api.openf1.org/v1/laps?session_key=9892&driver_number=63&lap_number=17) |
+| 奥斯汀 | [2025 · 00:11](https://www.bilibili.com/video/BV1KqsFzsEjL/?t=11) | [2024 · 00:17](https://www.bilibili.com/video/BV1wkyVYZENa/?t=17) | 一号弯上坡、宽弯顶、右侧红色外带和下坡彩条 | [9884 / 1 / 11](https://api.openf1.org/v1/laps?session_key=9884&driver_number=1&lap_number=11) |
+| 墨西哥城 | [2025 · 01:03](https://www.bilibili.com/video/BV1aZxwzkEBq/?t=63) | [2024 · 01:10](https://www.bilibili.com/video/BV1uJ1LYLEph/?t=70) | 体育场入口、两侧看台和绿岛外侧蓝紫色铺装 | [9873 / 4 / 20](https://api.openf1.org/v1/laps?session_key=9873&driver_number=4&lap_number=20) |
+| 英特拉格斯 | [2025 · 00:08](https://www.bilibili.com/video/BV18LkUBREu8/?t=8) | [2024 · 00:14](https://www.bilibili.com/video/BV1X4DpYnEpt/?t=14) | 塞纳 S 弯下坡、雨地内缘和右侧看台 | [9865 / 4 / 20](https://api.openf1.org/v1/laps?session_key=9865&driver_number=4&lap_number=20) |
+| 拉斯维加斯 | [2025 · 01:20](https://www.bilibili.com/video/BV1d8UsBUEfu/?t=80) | [2024 · 01:28](https://www.bilibili.com/video/BV1rUztYHEHK/?t=88) | 大道横道线、天桥、十四号弯右墙距离牌与十五号弯内墙 | [9640 / 63 / 24](https://api.openf1.org/v1/laps?session_key=9640&driver_number=63&lap_number=24) |
+| 卢赛尔 | [2025 · 00:57](https://www.bilibili.com/video/BV1bqSPB7EL6/?t=57) | [2024 · 01:06](https://www.bilibili.com/video/BV1jT6TY9ESj/?t=66) | 连右弯的酒红白路肩、计时线前后的蓝紫红铺装 | [9846 / 81 / 17](https://api.openf1.org/v1/laps?session_key=9846&driver_number=81&lap_number=17) |
+| 亚斯码头 | [2025 · 01:13](https://www.bilibili.com/video/BV1Df2RBWEh7/?t=73) | [2024 · 01:18](https://www.bilibili.com/video/BV1j6qNYrEAz/?t=78) | 酒店桥下、青色外沿和最后两个右弯 | [9835 / 1 / 17](https://api.openf1.org/v1/laps?session_key=9835&driver_number=1&lap_number=17) |
