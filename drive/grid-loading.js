@@ -6,23 +6,38 @@ export const flag=id=>emblems[hostCountry[id]];
 // Give the progress caption a paint between expensive passes. Some
 // compositors deliver one animation callback per second. A late decoration
 // must not hold up a ready file, a scene or the actual first draw.
-export async function stage(step,status,paint=true){
+export async function stage(step,status,paint=true,batchStart){
   const screen=$('loading');
   screen.dataset.step=step;
   $('arrival-status').textContent=status;
   if(!paint)return;
   await new Promise(resolve=>{
-    const finish=()=>{clearTimeout(limit);resolve();};
+    // After an expensive batch the browser already owes us a render
+    // opportunity. Yield a task, without depending on both the animation
+    // clock and short timers running at full speed. A short first caption
+    // still gets its normal paint before any heavy work starts.
+    const task=batchStart!=null&&performance.now()-batchStart>=32&&typeof MessageChannel==='function'
+      ?new MessageChannel():null;
+    let finished=false;
+    const finish=()=>{
+      if(finished)return;
+      finished=true;
+      clearTimeout(limit);
+      cancelAnimationFrame(frame);
+      task?.port1.close();task?.port2.close();
+      resolve();
+    };
     const frame=requestAnimationFrame(()=>{
       // Yield to a task after paint. Keep the deadline active until
       // that task actually runs, even if the browser throttles timers.
       if(globalThis.scheduler?.yield)globalThis.scheduler.yield().then(finish,finish);
       else setTimeout(finish,0);
     });
-    const limit=setTimeout(()=>{
-      cancelAnimationFrame(frame);
-      resolve();
-    },42);
+    const limit=setTimeout(finish,42);
+    if(task){
+      task.port1.onmessage=finish;
+      task.port2.postMessage(null);
+    }
   });
 }
 

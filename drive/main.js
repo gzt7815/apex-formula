@@ -290,7 +290,8 @@ export async function start(input,config,returnToMenu){
   }
   const road=$('road');
   const times=config.startTimes;
-  await stage('scene','正在布置赛道');
+  times.configured=performance.now();
+  await stage('scene','正在布置赛道',true,times.loaded);
   times.scene=performance.now();
   let view=await createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality,profile.motion,config.planned);
   times.built=performance.now();
@@ -887,7 +888,9 @@ export async function start(input,config,returnToMenu){
     try{seen=localStorage.getItem(watchedKey)==='1';}catch{}
     if(!seen)startAcademyDemo();
   }
-  await stage('frame','正在绘制起跑画面');
+  const caption=performance.now();
+  await stage('frame','正在绘制起跑画面',true,times.scene);
+  times.frameWait=performance.now()-caption;
   // The first frame uses the same camera, field and GPU fence as the
   // live session. Redraw if a phone rotates or the context changes here.
   do {

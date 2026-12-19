@@ -104,6 +104,7 @@ body[data-controller=pad] :is(#home,#menu,#academy-result,#academy-demo) :is(but
 #grid-times{font-variant-numeric:tabular-nums}
 #grid-times summary{color:#e6d7bf;cursor:pointer;width:fit-content;padding:.34em 0}
 #grid-times p{margin:0 0 .45em}
+#grid-yields{display:block;margin-top:.35em;font-size:smaller}
 #grid-times dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.28em 1em;margin:0 0 .8em}
 #grid-times dt{background:linear-gradient(to right,#e6d7bf20 var(--part),transparent var(--part));padding:2px .5em}
 #grid-times dd{align-self:center;color:#f6f4ef;text-align:right;margin:0;white-space:nowrap}

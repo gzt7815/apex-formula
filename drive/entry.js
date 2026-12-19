@@ -20,6 +20,10 @@ function showBreakdown(t){
   const body={reused:'复用车身模型',staged:'车身已预载',partial:'接续装配车身'}[t.bodyPhase];
   details.querySelector('p').textContent=[t.track,info,t.prepared,body].filter(Boolean).join('　·　');
   const build=details.querySelector('small');
+  const configured=Math.round(t.configured-t.start)-Math.round(t.loaded-t.start);
+  const wait=Math.round(t.scene-t.start)-Math.round(t.configured-t.start);
+  details.querySelector('#grid-yields').textContent='车辆与计时设置 '+configured+' ms　·　设置后等待刷新 '+wait+
+    ' ms　·　起跑画面提交前等待刷新 '+Math.round(t.frameWait)+' ms';
   build.hidden=!t.buildCosts;
   if(t.buildCosts){
     const labels=['渲染环境','车身','悬挂与车手','材质','等待赛道','镜头与特效'];

@@ -186,10 +186,14 @@ async function roundTrips(page){
     const breakdown=await page.evaluate(()=>({
       total:parseFloat(document.getElementById('load-times').textContent.split('上次出发到可驾驶 ')[1]),
       rows:[...document.querySelectorAll('#grid-times dd')].map(e=>parseInt(e.textContent)),
+      setup:[...document.getElementById('grid-yields').textContent.matchAll(/(\d+) ms/g)].map(m=>Number(m[1])),
       display:document.querySelector('#grid-times p').textContent
     }));
     console.log('BREAKDOWN',course,JSON.stringify(breakdown));
     assert.equal(breakdown.rows.length,6);
+    assert.equal(breakdown.setup.length,3);
+    assert.equal(breakdown.setup[0]+breakdown.setup[1],breakdown.rows[1]);
+    assert.ok(breakdown.setup[2]<=breakdown.rows[3]+1);
     assert.ok(breakdown.rows.every(ms=>Number.isInteger(ms)&&ms>=0));
     assert.ok(Math.abs(breakdown.rows.reduce((s,v)=>s+v,0)-breakdown.total*1000)<=6);
     assert.match(breakdown.display,course==='madrid'?/马德里/:/蒙扎/);
@@ -557,8 +561,8 @@ async function stalledPair(){
     await page.close();
   }
 }
-// A browser can repaint the loading overlay only once a second. Delay
-// just those callbacks. Leave the clock, GPU fences and drive untouched.
+// Delay overlay repaints and, on a prepared launch, also throttle the
+// last short paint timer. Leave the clock, GPU fences and drive untouched.
 async function slowCompositor(prepared){
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   try{
@@ -572,7 +576,15 @@ async function slowCompositor(prepared){
       });
       const native=requestAnimationFrame.bind(window),cancel=cancelAnimationFrame.bind(window);
       const delayed=new Map();
-      const info=window.slowGrid={count:0,cancelled:0,early:false,stages:[]};
+      const info=window.slowGrid={count:0,cancelled:0,early:false,stages:[],held:0,expired:0};
+      const schedule=window.setTimeout.bind(window);
+      window.setTimeout=(fn,ms,...args)=>{
+        if(prepared&&ms===42&&document.getElementById('loading')?.dataset.step==='frame'){
+          info.held++;
+          return schedule(()=>{info.expired++;fn(...args);},1100);
+        }
+        return schedule(fn,ms,...args);
+      };
       window.requestAnimationFrame=fn=>{
         if(document.getElementById('loading')?.dataset.scene!=='track')return native(fn);
         const id=-(++info.count);
@@ -619,6 +631,8 @@ async function slowCompositor(prepared){
     assert.equal(course,prepared?'ready':'direct');
     assert.deepEqual(stats.stages,prepared?['scene','frame']:['grid','scene','frame']);
     assert.equal(stats.cancelled,stats.count);
+    assert.equal(stats.held,prepared?1:0);
+    assert.equal(stats.expired,0);
     assert.ok(!stats.early&&stats.complete>=t.fence&&t.hud>=stats.complete);
     assert.equal(await page.textContent('#speed'),'0');
     await page.keyboard.down('w');
