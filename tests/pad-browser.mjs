@@ -103,7 +103,7 @@ try{
         trace.push(row);observe.disconnect();window.pilot({});
       }
     });
-    for(const el of [speed,gear,document.querySelector('#time')])observe.observe(el,{childList:true});
+    for(const el of [speed,gear,document.querySelector('#time')])observe.observe(el,{childList:true,subtree:true});
     window.pilot({7:.67});
   });
   try{await p.waitForFunction(()=>window.padGears.length===3,null,{polling:32,timeout:16000});}
@@ -166,7 +166,7 @@ try{
   assert.equal(await p.textContent('#show-controller b'),'隐藏');
   await p.click('#drive-open');await p.click('#academy-open');await p.click('#academy-launch');
   await p.waitForSelector('#academy-coach',{timeout:60000});
-  await p.waitForFunction(()=>document.querySelector('#time').textContent!=='0:00.000');
+  await p.waitForFunction(()=>document.querySelector('#time').textContent!=='00:00.000');
   assert.equal(await p.locator('#driver-pad').isVisible(),false);
   await p.keyboard.press('h');
   await p.waitForSelector('#driver-pad [data-input=coach] [data-view="3d"] canvas');

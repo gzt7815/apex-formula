@@ -1,5 +1,5 @@
 import { DrivingSession, RELEASE_SECONDS } from '../src/session.js';
-import { mountDisplays } from './instruments.js';
+import { mountClock, mountDisplays } from './instruments.js';
 import { SurfacePulse } from '../src/rumble.js';
 import { PhysicsClock } from '../src/index.js';
 import { devices } from './input.js';
@@ -32,14 +32,15 @@ const $=id=>document.getElementById(id);
 const write=(id,value)=>{if($(id).textContent!==String(value)) $(id).textContent=value;};
 const two=n=>String(n).padStart(2,'0');
 function stamp(seconds){
-  if(seconds==null) return '—:——.———';
-  const ms=Math.round(seconds*1000);
-  return Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0');
+  if(seconds==null) return '——:——.———';
+  const ms=Math.max(0,Math.round(seconds*1000));
+  return two(Math.floor(ms/60000))+':'+two(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0');
 }
 
 function instruments(session,input) {
   const {track}=session;
   const updateRace=raceHUD(session,input);
+  const setClock=mountClock($('time'));
   const strip=$('projection').querySelector('.signal-glass'),cue=$('cue');
   const normal=$('call'),hud=$('hud');
   apex($('logo').getContext('2d'),235,50,470,100,'#ffffff');
@@ -116,7 +117,7 @@ function instruments(session,input) {
     lap=session.lap;
     const race=session.race;
     write('lap',race?'L'+Math.min(lap,race.opts.laps)+'/'+race.opts.laps:'LAP '+two(lap));
-    write('time',stamp(race?.player.finished!=null?session.last?.time:elapsed-session.lapStart));
+    setClock(stamp(race?.player.finished!=null?session.last?.time:elapsed-session.lapStart));
     const demo=session.lesson==='demo';
     write('valid',session.challenge?'练习计时':demo?(session.last?'教练上圈 · 不计成绩':'示范圈 · 不计成绩'):
       session.assisted?'教学圈 · 不计成绩':invalid?'本圈无效':session.ranked?'本次最快':'最佳圈速');

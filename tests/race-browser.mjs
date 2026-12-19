@@ -139,7 +139,20 @@ try{
   assert.equal(await p.getAttribute('#pit-call','aria-pressed'),'false');
   await press(p,12);
   await p.waitForSelector('#car-status');
-  assert.equal(await p.locator('.tyre-reading').count(),4);
+  await p.waitForSelector('#status-car',{timeout:10000});
+  assert.deepEqual(await p.locator('.tyre-reading small').allTextContents(),['FL','FR','RL','RR']);
+  const area=await p.locator('#status-car').evaluate(canvas=>{
+    const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let filled=0;
+    for(let i=3;i<data.length;i+=4)if(data[i]>96)filled++;
+    return filled/(canvas.width*canvas.height);
+  });
+  assert.ok(area>.18&&area<.85,'car alpha coverage '+area);
+  for(const id of ['car-status','timing']){
+    console.log('::group::Instrument '+id);
+    console.log('PANEL_JPEG '+id+' '+(await p.locator('#'+id).screenshot({type:'jpeg',quality:96})).toString('base64'));
+    console.log('::endgroup::');
+  }
   assert.match(await p.textContent('#engine-temp'),/引擎 \d+°/);
   await separate(p,['#timing','#message','#car-status','#race-pits','#race-lights','.tools']);
   await press(p,12);
@@ -179,9 +192,16 @@ try{
       assert.ok(pit.y>=height*.58,'small landscape pit group below sightline');
     }
     await separate(m,['#timing','.tools','#race-lights','#race-pits','#dash','#touch-systems','#touch-steer','.pedal[data-input=KeyW]','.pedal[data-input=KeyS]']);
-    const hud=['#timing','#car-status','#race-pits','.pedal[data-input=KeyW]','.pedal[data-input=KeyS]','#touch-steer'];
+    const hud=['#timing','#car-status','#race-lights','#race-pits','.pedal[data-input=KeyW]','.pedal[data-input=KeyS]','#touch-steer'];
     await separate(m,hud);
     assert.ok(await m.isVisible('#time'),'visible time '+width);
+    assert.ok(await m.evaluate(()=>{
+      const clock=document.getElementById('time'),bounds=document.getElementById('timing').getBoundingClientRect();
+      return clock.textContent==='00:00.000'&&clock.children.length===9&&[...clock.children].every(s=>{
+        const {left,right}=s.getBoundingClientRect();
+        return left>=bounds.left&&right<=bounds.right;
+      });
+    }),'visible digits '+width);
     if(width===568||width===390){
       console.log('::group::Phone pit controls '+width);
       console.log('PHONE_JPEG '+width+' '+(await m.screenshot({type:'jpeg',quality:82})).toString('base64'));

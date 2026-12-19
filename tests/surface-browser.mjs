@@ -35,6 +35,12 @@ async function leaveTrack(target){
     const fuel=await p.textContent('#fuel-state');
     await p.waitForTimeout(250);
     await p.evaluate(()=>{window.drive=true;});
+    if(target==='kerb'){
+      await p.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>58);
+      await p.keyboard.press('v');await p.waitForSelector('#car-status',{state:'hidden'});
+      await p.keyboard.press('v');await p.waitForSelector('#car-status');
+      assert.equal(await p.getAttribute('body','data-controller'),'pad');
+    }
     await p.waitForFunction(()=>window.signals.some(v=>v.stop),null,{polling:40,timeout:34000});
     const events=await p.evaluate(()=>window.signals);
     const effects=events.filter(e=>e.type==='dual-rumble');

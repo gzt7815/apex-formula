@@ -10,15 +10,40 @@ const locations=['左前','右前','左后','右后'];
 const tyres={soft:'软胎',medium:'中胎',hard:'硬胎',inter:'半雨胎',wet:'雨胎'};
 const parts={frontWing:'前翼',rearWing:'尾翼',engine:'引擎',gearbox:'变速箱',floor:'底板'};
 
+// The display face uses proportional numerals. A fixed cell for each
+// glyph keeps both separators and all seven digits stationary even when
+// the font lacks a tabular variant. Do not lay out new nodes every frame.
+export function mountClock(clock){
+  const cells=Array.from('00:00.000',char=>{
+    const field=document.createElement('span');
+    field.textContent=char;
+    return field;
+  });
+  clock.replaceChildren(...cells);
+  let last='';
+  return value=>{
+    if(value===last)return;
+    last=value;
+    // Very long unattended laps may exceed 99 minutes. Keep the full
+    // minutes in the first two slots, leaving the seconds exactly in place.
+    const extra=value.length-cells.length;
+    clock.toggleAttribute('data-long',extra>0);
+    for(let i=0;i<cells.length;i++)put(cells[i],i?value[i+extra]:value.slice(0,extra+1));
+  };
+}
+
 function mountStatus(){
+  const panel=$('car-status');
   const wheels=locations.map((name,i)=>{
     const cell=document.createElement('div');
     cell.className='tyre-reading';
     cell.style.gridArea=['1/1','1/3','2/1','2/3'][i];
     const temp=document.createElement('b'),wear=document.createElement('span');
-    cell.append(temp,wear);
+    const corner=document.createElement('small'),bar=document.createElement('i');
+    corner.textContent=['FL','FR','RL','RR'][i];
+    cell.append(corner,temp,wear,bar);
     $('wheel-status').append(cell);
-    return {cell,temp,wear};
+    return {cell,temp,wear,bar};
   });
   let next=-1;
   return game=>{
@@ -26,16 +51,24 @@ function mountStatus(){
     next=game.elapsed+.125;
     const s=game.state,ideal=operatingTemperature(s.compound);
     const dmg=s.damage;
+    if(panel.dataset.compound!==s.compound){
+      panel.dataset.compound=s.compound;
+      panel.style.setProperty('--body-ink',game.vehicle.accent);
+    }
     let worst=0,part='';
     function worstDamage(name,d){if(d>worst){worst=d;part=name;}}
     for(const k in parts)worstDamage(parts[k],dmg[k]);
     for(const [i,w] of s.wheels.entries()){
-      const {cell,temp,wear}=wheels[i];
+      const {cell,temp,wear,bar}=wheels[i];
       const diff=w.tireTemp-ideal;
       const tone=w.damage>.1||w.wear>.8?'danger':diff>20?'hot':diff< -17?'cold':'ready';
       if(cell.dataset.tone!==tone)cell.dataset.tone=tone;
       put(temp,Math.round(w.tireTemp)+'°');
-      put(wear,percent(w.wear));
+      const used=percent(w.wear);
+      if(wear.textContent!==used){
+        put(wear,used);
+        bar.style.setProperty('--wear',used);
+      }
       cell.setAttribute('aria-label',locations[i]+'胎温 '+temp.textContent+'，磨耗 '+wear.textContent+'，损伤 '+percent(w.damage));
       worstDamage(locations[i]+'轮',w.damage);
     }

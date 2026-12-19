@@ -26,9 +26,17 @@ function dashboard(){
   if(!el('menu').hidden)issues.push('paused');
   if(rect('cue').width||/按住[左右]转|松开方向/.test(el('stage').textContent))issues.push('manual cue under follow');
   if(message.height&&(message.top<timing.bottom||message.height>65))issues.push('notice on top of clock or mirror');
+  const glyphs=[...el('time').children].map(s=>{
+    const r=s.getBoundingClientRect();return [r.left,r.right,r.top,r.bottom];
+  });
+  if(glyphs.length!==9||!/^\d{2}:\d{2}\.\d{3}$/.test(el('time').textContent))issues.push('clock format');
+  if(glyphs.some(([l,r,y,b])=>l<timing.left||r>timing.right||y<timing.top||b>timing.bottom))issues.push('clock overflow');
   if(!clock.width||clock.right>timing.right+1||clock.top<timing.top)issues.push('clipped clock');
+  const panel=rect('car-status');
+  if(panel.width&&(panel.left<0||panel.bottom>innerHeight||panel.top<innerHeight*.55||
+    panel.top<message.bottom||panel.right>innerWidth*.33))issues.push('status obstructs sightline');
   if(el('shiftMode').textContent!=='自动')issues.push('not automatic');
-  return {issues,lap:el('lap').textContent,d:parseFloat(el('progress').getAttribute('stroke-dasharray'))||0,
+  return {issues,glyphs,lap:el('lap').textContent,d:parseFloat(el('progress').getAttribute('stroke-dasharray'))||0,
     speed:Number(el('speed').textContent),time:el('time').textContent,sector:el('section').textContent,
     message:el('message').textContent,h:Math.ceil(message.height),projecting:!!rect('projection').width};
 }
@@ -38,6 +46,7 @@ async function onboard(id){
   const narrow=['spa','baku','istanbul'].includes(id);
   const wide=['monaco','montreal','miami','madrid','austin','suzuka'].includes(id);
   const width=narrow?560:wide?710:640,height=narrow?350:wide?440:400;
+  const carStatus=['monaco','spa','singapore','miami','silverstone'].includes(id);
   const projection=!['portimao','interlagos','istanbul','montreal'].includes(id);
   const page=await browser.newPage({viewport:{width,height}});
   page.on('pageerror',e=>errors.push(e.message));
@@ -55,18 +64,19 @@ async function onboard(id){
     }
   };
   try{
-    await page.addInitScript(projection=>{
+    await page.addInitScript(({projection,carStatus})=>{
       localStorage.setItem('apex.driver',JSON.stringify({camera:2,mode:'beginner',
-        quality:'fast',instruments:'focus',sound:false,music:'off',projection}));
-    },projection);
+        quality:'fast',instruments:'focus',sound:false,music:'off',projection,carStatus}));
+    },{projection,carStatus});
     await openSite(page,'&mute=1&activity=follow&track='+id);
     assert.equal(await page.textContent('#track-name'),track.name);
     await page.click('#launch');
     await page.waitForSelector('#hud:not([hidden])[data-lesson="follow"][data-camera="cockpit"]',{timeout:65000});
     assert.equal(await page.getAttribute('#road','data-renderer'),'3d');
     assert.equal(await page.isVisible('#dash .numbers'),false,'wheel LCD must stand alone on the grid');
+    if(carStatus)await page.waitForSelector('#status-car',{timeout:12000});
     const grid=await page.evaluate(dashboard);
-    assert.equal(grid.time,'0:00.000');
+    assert.equal(grid.time,'00:00.000');
     assert.equal(grid.lap,'LAP 01');
     assert.deepEqual(grid.issues,[]);
     await capture('00',grid);
@@ -77,6 +87,7 @@ async function onboard(id){
       await page.waitForTimeout(220);
       const read=await page.evaluate(dashboard);
       for(const reason of read.issues)issues.add(reason);
+      if(JSON.stringify(read.glyphs)!==JSON.stringify(grid.glyphs))issues.add('moving digits');
       if(errors.length)throw Error(errors.join(', '));
       maxMessage=Math.max(maxMessage,read.h);
       if(read.projecting)projected++;

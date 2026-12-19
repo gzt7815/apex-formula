@@ -205,7 +205,6 @@
   #hud[data-touch][data-race] #pit-radio{font-size:10px}
 }
 @media(max-width:375px){
-  #hud[data-touch][data-race] #time{display:none}
   #hud[data-touch][data-race] #race-interval{display:none}
   #hud[data-touch][data-race] #race-position{font-size:14px}
   #hud[data-touch][data-race] #race-rank{padding:1px 6px}

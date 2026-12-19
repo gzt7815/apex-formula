@@ -244,8 +244,8 @@
     <div id="session-stack">
     <section id="timing" aria-label="圈速与分段">
       <div class="bar"><canvas id="logo" width="470" height="100" aria-label="APEX"></canvas><span id="track">云岭试车场</span></div>
-      <div class="time"><em id="lap">LAP 01</em><strong id="time">0:00.000</strong></div>
-      <div class="record"><span id="valid">最佳圈速</span><b id="best">—:——.———</b></div>
+      <div class="time"><em id="lap">LAP 01</em><strong id="time">00:00.000</strong></div>
+      <div class="record"><span id="valid">最佳圈速</span><b id="best">——:——.———</b></div>
       <div id="race-rank"><em id="race-position"></em><span id="race-interval"></span></div>
       <div class="sectors"><i></i><i></i><i></i></div>
       <div id="reference" hidden><span id="reference-time"></span><b id="reference-gap"></b></div>
@@ -253,19 +253,43 @@
     </section>
     <div id="message" role="status"></div>
     <aside id="car-status" aria-label="实时赛车状态" hidden>
-      <div class="health-title"><span id="status-compound"></span><span>胎温 / 磨耗</span></div>
+      <div class="health-title"><span id="status-compound"></span><span>胎温 °C <i></i> 磨耗 %</span></div>
       <div id="wheel-status">
-        <svg viewBox="0 0 44 94" aria-hidden="true">
-          <g fill="currentColor">
-            <path id="wing-front" d="M0 8 18 4 22 7 26 4 44 8V3L26 0h-8L0 3Z"/>
-            <path d="m19 6-2 25-6 9 1 26 6 10v9h8v-9l6-10 1-26-6-9-2-25Z" opacity=".82"/>
-            <path d="M17 34H8l-2 9 1 17 7 8 2-18ZM27 34h9l2 9-1 17-7 8-2-18Z" opacity=".52"/>
-            <path id="wing-rear" d="M6 84h32v10H6z"/>
-          </g>
-          <path d="M1 17h42M1 72h42M1 24l19-8m4 0 19 8M1 78l18-8m6 0 18 8" fill="none" stroke="currentColor" stroke-width="2"/>
-          <path fill="#051826" d="M18 38q4-8 8 0v13l-4 7-4-7Z"/>
-          <circle fill="#6be9dc" cx="22" cy="42" r="3"/>
-        </svg>
+        <div id="car-view" aria-hidden="true">
+          <canvas id="status-car" width="144" height="360" hidden></canvas>
+          <svg viewBox="0 0 100 250">
+            <defs>
+              <linearGradient id="hp-rubber">
+                <stop stop-color="#171e27"/><stop offset=".23" stop-color="#636b76"/>
+                <stop offset=".7" stop-color="#303a48"/><stop offset="1" stop-color="#0d1219"/>
+              </linearGradient>
+              <linearGradient id="hp-shell">
+                <stop stop-color="#000" stop-opacity=".68"/><stop offset=".26" stop-color="#fff" stop-opacity=".21"/>
+                <stop offset=".65" stop-color="#151b29" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".62"/>
+              </linearGradient>
+              <g id="hp-half" stroke-linejoin="round">
+                <path stroke="#92a0b3" stroke-width="2" fill="none" d="M43 39 20 54 42 73M44 52 20 54M43 190 21 207 45 226M23 210 48 201"/>
+                <g stroke="#808893" stroke-width="1" fill="url(#hp-rubber)">
+                  <rect x="6" y="38" width="15" height="32" rx="3"/>
+                  <rect x="5" y="189" width="19" height="33" rx="4"/>
+                </g>
+                <path fill="#222e3a" stroke="#8e9bab" d="M50 5 6 13 6 32 37 25 50 25ZM50 86 14 106 13 176 33 191 33 233H50Z"/>
+                <path fill="none" stroke="var(--body-ink)" stroke-width="3" d="M7 12V34M10 16 45 10M12 23 41 18M14 110V178"/>
+                <path fill="var(--body-ink)" d="M50 12 46 13 40 77 36 98 19 105 18 139 35 164 45 209 50 222Z"/>
+                <path fill="#15202c" d="M17 109 33 106 30 116 17 119ZM27 142 40 153 42 179Z"/>
+                <path fill="none" stroke="#e8edf1" stroke-width="2.5" d="M39 79 29 92 22 88 17 91"/>
+              </g>
+            </defs>
+            <use href="#hp-half"/><use href="#hp-half" transform="translate(100 0) scale(-1 1)"/>
+            <path fill="url(#hp-shell)" d="M46 12H54L62 94 82 108 81 140 63 171 50 222 37 171 19 140 18 108 38 94Z"/>
+            <path fill="#10161e" stroke="#9aafbf" stroke-width="2.5" d="M37 95Q50 83 63 95L59 123Q50 138 41 123Z"/>
+            <circle cx="50" cy="113" r="9" fill="url(#hp-rubber)"/>
+            <path stroke="#161c25" stroke-width="5" fill="none" d="M35 108Q50 86 65 108M50 87V100"/>
+            <path fill="url(#hp-rubber)" stroke="#95a4b2" d="M21 222H79V244H21Z"/>
+            <path stroke="var(--body-ink)" stroke-width="3" d="M23 225H77M23 239H77"/>
+          </svg>
+          <i id="wing-front"></i><i id="wing-rear"></i>
+        </div>
       </div>
       <div class="health-systems"><span id="engine-temp"></span><span id="fuel-state"></span></div>
       <div class="health-systems"><span id="aero-damage"></span><span id="energy-state"></span></div>

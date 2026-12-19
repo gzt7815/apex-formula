@@ -469,7 +469,7 @@ try {
   const frozen=await sessionSnapshot();
   assert.equal(frozen.lap,old.lap);
   assert.equal(frozen.valid,old.valid);
-  assert.notEqual(frozen.time,'0:00.000');
+  assert.notEqual(frozen.time,'00:00.000');
   assert.ok(Number(frozen.speed)>=40);
   const seconds=stamp=>{const [m,s]=stamp.split(':').map(Number);return m*60+s;};
   // The last visible 3D HUD can legitimately lag the independent physics

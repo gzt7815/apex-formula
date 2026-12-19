@@ -282,7 +282,7 @@ try {
   await demo.waitForSelector('#academy-demo[data-state="playing"]');
   await skipDemo(demo);
   assert.equal(await demo.isVisible('#driver-pad'),false);
-  await demo.waitForFunction(()=>document.querySelector('#time').textContent==='0:00.000');
+  await demo.waitForFunction(()=>document.querySelector('#time').textContent==='00:00.000');
   assert.equal(await demo.locator('#drs.open').count(),0);
   await demo.keyboard.press('Escape');await demo.locator('#backHome').click();
   await demo.waitForSelector('#academy-portal');

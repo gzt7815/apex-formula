@@ -4,6 +4,7 @@ import { createCar } from '../model/car.js';
 import { pitMotion } from '../src/pit-motion.js';
 import { pitEquipment } from './pit-crew.js';
 import { compoundInk,sidewall } from '../model/parts/wheels.js';
+import { telemetryCar } from './telemetry-car.js';
 import { groundShadow } from './shadow.js';
 import { sun,raceLight } from '../src/lighting.js';
 import { cockpitSeat } from './cockpit.js';
@@ -127,7 +128,7 @@ function lacquer(shader,lighting){
   `);
 }
 
-export function mountCar(scene,vehicle,lighting='day') {
+export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null) {
   const base=new T.Group(), body=createCar({driving:true,vehicle});
   const shadow=groundShadow(),shade=shadow.mesh;
   scene.add(base);
@@ -200,6 +201,7 @@ export function mountCar(scene,vehicle,lighting='day') {
     soft.transparent=true;soft.depthWrite=false;soft.opacity=.27;
     cover.push({node,original,soft});
   });
+  if(portraitRenderer)telemetryCar(portraitRenderer,base,shade);
   for(const wheel of wheels)wheel.tread=treadShader(wheel.band,wheel.wall,
     compoundInk[vehicle.compound]??compoundInk.medium);
   let fitted=vehicle.compound??'medium';
@@ -283,7 +285,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
   const blur=speedBlur(renderer,scene,motion,brakeBoards,fence);
   const activeMotion=blur?motion:'off';
   container.dataset.motion=activeMotion;
-  const pose=mountCar(scene,vehicle,raceLight(track.id));
+  const pose=mountCar(scene,vehicle,raceLight(track.id),renderer);
   const spray=mountSpray(scene);
   const service=track.pitLane?pitEquipment(scene,track,container):null;
   const line=mountLine(scene),boards=mountBoards(scene);

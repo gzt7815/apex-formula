@@ -26,10 +26,15 @@ export function devices() {
   addEventListener('keydown',e=>{
     if(e.isComposing||e.target.type==='text')return;
     if(e.target.type==='range'&&e.code.startsWith('Arrow'))return;
+    // An instrument shortcut must not interrupt held triggers or disable
+    // the controller's surface feedback on the next physics update.
+    if(pad&&!document.getElementById('hud')?.hidden&&
+      ['KeyV','KeyJ','KeyI','KeyT','BracketLeft','BracketRight','KeyC','KeyL','KeyM'].includes(e.code))return;
     if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyG','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))keyboardDrive=true;
     select(false);
   },true);
   addEventListener('pointerdown',e=>{
+    if(pad&&e.pointerType==='mouse'&&e.target.closest('#race-pits,.tools'))return;
     lastTouch=e.pointerType==='touch';
     if(lastTouch||compact.matches)keyboardDrive=false;
     select(false);

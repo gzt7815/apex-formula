@@ -1,5 +1,5 @@
-/* The timing card, notification and optional telemetry form one stack.
-   A second status line or a wrapped message can only push the next row down. */
+/* Notifications always flow below timing. The optional engineer display
+   stays clear of either the steering wheel or the phone pedals. */
 #hud>header,#hud[data-touch]>header{align-items:flex-start}
 #session-stack{width:clamp(198px,15.3vw,246px);flex:none;display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
 #hud:not([data-focus]) #session-stack{width:clamp(228px,17vw,260px)}
@@ -14,13 +14,18 @@
   background:linear-gradient(90deg,#ffffff0d,transparent)
 }
 #hud #timing #lap{
-  padding:5px 7px;border-radius:3px;background:#ff772e;color:#10151f;
+  width:3em;flex:none;text-align:center;padding:5px 2px;border-radius:2px;background:#ff772e;color:#10151f;
   font:800 italic 17px/1 Barlow,sans-serif;white-space:nowrap;letter-spacing:.01em
 }
 #hud #timing #time{
-  font:700 clamp(30px,2.4vw,38px)/1.08 Raj,system-ui,sans-serif;letter-spacing:.005em;
-  font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px #0006
+  display:grid;flex:none;grid-template-columns:repeat(2,.51em) .24em repeat(2,.51em) .21em repeat(3,.47em);
+  font:700 clamp(30px,2.4vw,38px)/1.08 Raj,system-ui,sans-serif;letter-spacing:0;
+  font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px #0006;
+  text-align:center;direction:ltr
 }
+#time>span{display:block;min-width:0;line-height:inherit}
+#time>span:nth-child(n+7){color:#d9e3eb}
+#time[data-long]>span:first-child{font-size:.55em;align-self:center}
 #timing .sectors{gap:3px;padding:0 1px}
 #hud #timing .sectors i{height:3px;background:#879eb84d}
 #hud #timing .sectors i.on{background:#ff853f}
@@ -28,7 +33,7 @@
 #timing .record{padding:0 11px 5px}
 #reference,#rank-status{font:600 11px/1.3 system-ui;letter-spacing:0;font-variant-numeric:tabular-nums;padding:4px 8px}
 #reference{display:flex;align-items:center;justify-content:space-between;color:#9beaf2;background:#0b303acc}
-#reference-gap{font:700 16px/1 Raj,sans-serif;color:#83ffb6;font-variant-numeric:tabular-nums}
+#reference-gap{font:700 13px/1 ui-monospace,Consolas,monospace;color:#83ffb6;font-variant-numeric:tabular-nums}
 #reference-gap.behind{color:#ffa282}
 #rank-status{max-width:none;color:#bdecdc}
 #session-stack #message:empty{display:none}
@@ -42,108 +47,148 @@
 #hud #menu #display-options button{font-size:13px;padding-inline:4px}
 #hud #menu #display-options button[aria-pressed=true]{background:#76e5ce13;border-color:#76e5ce66;color:#92f2de}
 
-/* Four contact patches flank an overhead silhouette. Keep the values
-   readable without relying on colour to indicate temperature or damage. */
+/* The car is a single orthographic render of the selected chassis.
+   The tyre data, wear traces and damaged wings update independently. */
+#hud{--panel-width:206px}
 #car-status{
-  width:min(100%,202px);padding:9px 10px;display:grid;gap:5px;
-  color:#eff8ff;background:linear-gradient(145deg,#06121ef0,#071827de);
-  border:1px solid #daeaff33;border-radius:7px;box-shadow:0 3px 12px #010b1433;
-  font:600 12px/1.3 system-ui;font-variant-numeric:tabular-nums
+  --compound:#f1c548;
+  width:min(100%,var(--panel-width));padding:7px 10px 8px;display:grid;gap:4px;
+  color:#f2f5f9;background:linear-gradient(105deg,#0b1017f5,#101923ea);
+  border:1px solid #bccfe136;border-radius:3px;box-shadow:0 3px 10px #0003;
+  font:600 12px/1.25 system-ui;font-variant-numeric:tabular-nums
 }
-.health-title,.health-systems{display:flex;justify-content:space-between;align-items:center;gap:3px}
-.health-title{color:#d1e1ed;font-size:11px}
-#status-compound{color:#ffb574}
-#wheel-status{display:grid;grid-template-columns:1fr 25% 1fr;row-gap:6px;align-items:center;padding:2px 0}
-#wheel-status svg{grid-area:1/2/3/3;width:100%;height:82px;color:#bfdae6}
-.tyre-reading{display:grid;justify-items:end;position:relative;padding-right:17px;line-height:1.02;--temp:#79ebbd}
-.tyre-reading:nth-of-type(even){justify-items:start;padding-left:17px;padding-right:0}
-.tyre-reading:after{content:"";position:absolute;right:4px;top:12%;height:76%;width:8px;border-radius:3px;background:var(--temp);box-shadow:inset 0 0 0 2px #ffffff1f}
-.tyre-reading:nth-of-type(even):after{left:4px;right:auto}
-.tyre-reading[data-tone=cold]{--temp:#8ad7ff}
-.tyre-reading[data-tone=hot]{--temp:#ffb25b}
-.tyre-reading[data-tone=danger]{--temp:#ff7473}
-.tyre-reading b{color:var(--temp);font:700 19px/1 Raj,sans-serif;font-variant-numeric:tabular-nums}
-.tyre-reading span{color:#fff}
-.health-systems{font-size:11px;color:#ddebfa}
-#wheel-status+.health-systems{border-top:1px solid #e4f5ff30;padding-top:5px}
+#car-status[data-compound=soft]{--compound:#ff464f}
+#car-status[data-compound=hard]{--compound:#f6f6f1}
+#car-status[data-compound=inter]{--compound:#4ad99e}
+#car-status[data-compound=wet]{--compound:#51bbff}
+.health-title,.health-systems{display:flex;justify-content:space-between;align-items:center;gap:3px;white-space:nowrap}
+.health-title{color:#b9c5d0;font-size:11px;border-bottom:1px solid #d6e8ff29;padding:0 0 5px}
+.health-title i{display:inline-block;height:.85em;margin:0 .24em;vertical-align:-.08em;border-right:1px solid #61707d}
+#status-compound{color:#fbfbfc;line-height:1;padding-left:6px;border-left:4px solid var(--compound)}
+#wheel-status{
+  display:grid;grid-template-columns:minmax(0,1fr) 32% minmax(0,1fr);grid-template-rows:1fr 1fr;
+  align-items:center;padding:2px 0;row-gap:4px;
+  background:linear-gradient(90deg,transparent,#829db30a 17%,#869aa718 50%,#829db30a 83%,transparent)
+}
+#car-view{grid-area:1/2/3/3;height:114px;position:relative;display:grid;place-items:center}
+#car-view :is(canvas,svg){position:absolute;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 1px #aac9d690)}
+#status-car{transform:scaleY(-1)}
+#status-car:not([hidden])+svg{display:none}
+#car-view i.critical{position:absolute;top:2%;height:9%;width:74%;border:1px solid #ff603b;background:#ff3b2985}
+#car-view #wing-rear.critical{top:auto;bottom:2%;width:53%}
+.tyre-reading{
+  display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto 2px;
+  justify-content:start;align-items:baseline;column-gap:5px;row-gap:2px;
+  font:600 12px/1.1 ui-monospace,Consolas,monospace;--temp:#86d8b2
+}
+.tyre-reading:nth-of-type(odd){justify-content:end;text-align:right}
+.tyre-reading[data-tone=cold]{--temp:#83c1ff}
+.tyre-reading[data-tone=hot]{--temp:#ffb856}
+.tyre-reading[data-tone=danger]{--temp:#ff6f63}
+.tyre-reading small{font:600 11px/1 Raj,sans-serif;letter-spacing:.06em;color:#a4b4c2}
+.tyre-reading b{color:#fff;font:700 21px/1 Raj,sans-serif;font-variant-numeric:tabular-nums}
+.tyre-reading:is([data-tone=hot],[data-tone=cold],[data-tone=danger]) b{color:var(--temp)}
+.tyre-reading span{grid-column:1/3;color:#d5dfe5}
+.tyre-reading i{grid-column:1/3;width:100%;background:linear-gradient(90deg,var(--temp) var(--wear),#9bacbd42 var(--wear));height:2px}
+.tyre-reading:nth-of-type(odd) small{grid-area:1/2}
+.tyre-reading:nth-of-type(odd) b{grid-area:1/1}
+.tyre-reading:nth-of-type(odd) i{transform:scaleX(-1)}
+.health-systems{font-size:12px;color:#d2dce5}
+#wheel-status+.health-systems{border-top:1px solid #d6e8ff29;padding-top:5px}
 #car-status .critical{color:#ff9576}
-#hud[data-status] #chart{max-height:30vh}
+#hud:not([data-touch]) #car-status{
+  position:fixed;bottom:var(--low);left:max(var(--edge),env(safe-area-inset-left));width:var(--panel-width)
+}
+#hud[data-status]:not([data-touch]) #chart{
+  left:calc(var(--edge) + var(--panel-width) + 16px);top:auto;bottom:var(--low);
+  width:clamp(98px,11vw,158px);max-height:26vh
+}
 @media(max-width:960px),(max-height:640px){
+  #hud{--panel-width:174px}
   #hud #session-stack{width:164px;gap:4px}
   #hud:not([data-focus]) #session-stack{width:175px}
   #hud #session-stack .time{padding:3px 7px 3px 5px;gap:5px;min-height:33px}
-  #hud #timing #lap{font-size:15px;padding:4px 6px}
+  #hud #timing #lap{font-size:15px;padding-block:4px}
   #hud #timing #time{font-size:25px}
   #hud #session-stack #message:not(:empty){font-size:11px;padding:4px 6px}
   #reference,#rank-status{font-size:10px;padding:3px 6px}
-  #reference-gap{font-size:14px}
+  #reference-gap{font-size:11px}
   #car-status{padding:6px 7px;gap:3px}
-  #wheel-status svg{height:62px}
-  .tyre-reading{font-size:10px}
-  .tyre-reading b{font-size:16px}
+  #car-view{height:88px}
+  .tyre-reading{font-size:11px;column-gap:3px;row-gap:1px}
+  .tyre-reading small{font-size:10px}
+  .tyre-reading b{font-size:18px}
   .health-systems,.health-title{font-size:10px}
+  .health-title{padding-bottom:3px}
+}
+@media(max-height:625px),(max-width:915px){
+  #hud[data-status] #chart{display:none}
 }
 @media(max-height:625px),(max-width:735px){
-  #hud[data-status] #chart{display:none}
   #hud:not([data-focus]) #timing .bar{display:none}
 }
 @media(max-width:735px),(max-height:440px){
+  #hud{--panel-width:min(26vw,171px)}
   #hud #session-stack,#hud:not([data-focus]) #session-stack{width:145px}
-  #hud #timing #time{font-size:23px}
-  #hud #timing #lap{font-size:14px;padding:4px}
+  #hud #session-stack .time{gap:3px;padding-inline:4px}
+  #hud #timing #time{font-size:22px}
+  #hud #timing #lap{font-size:14px}
   #hud #timing .record{padding:0 6px 3px;font-size:10px}
   #hud #timing .record b{font-size:14px}
   #hud:not([data-touch]) #chart{top:auto;bottom:var(--low)}
-  #hud #session-stack #car-status{padding:5px;gap:2px}
-  #wheel-status{row-gap:4px;padding:0}
-  #wheel-status svg{height:56px}
+  #hud #session-stack #car-status{padding:5px 7px;gap:2px}
+  #car-view{height:clamp(67px,17vh,82px)}
+  #wheel-status{row-gap:3px;padding:0}
   #wheel-status+.health-systems{padding-top:3px}
-  .tyre-reading{padding-right:13px}
-  .tyre-reading:nth-of-type(even){padding-left:13px}
-  .tyre-reading:after{width:6px}
+  .tyre-reading{column-gap:2px}
+  .tyre-reading b{font-size:16px}
   #hud:not([data-touch])[data-camera=cockpit][data-lock] #dash .numbers{padding:2px 6px}
 }
 @media(max-width:715px) and (orientation:landscape){
   #hud[data-touch][data-race] #race-pits:has(#pit-window:not([hidden])) #pit-state{display:none}
 }
-/* Short cockpit mirrors sit halfway down the frame. Anchor optional
-   readouts to the lower corners, clear of both glass and wheel LCD. */
 @media(orientation:landscape) and (max-height:560px){
-  #hud[data-camera=cockpit]:not([data-touch]) #car-status{
-    position:fixed;bottom:max(7px,env(safe-area-inset-bottom));left:max(var(--edge),env(safe-area-inset-left));
-    width:min(26vw,164px);max-height:39vh
-  }
+  #hud:not([data-touch]) #car-status{bottom:max(7px,env(safe-area-inset-bottom))}
   #hud[data-camera=cockpit][data-race]:not([data-touch]) #race-pits{
     bottom:max(7px,env(safe-area-inset-bottom));right:max(var(--edge),env(safe-area-inset-right))
   }
   #hud[data-camera=cockpit][data-race] #race-pits:has(#pit-window:not([hidden])) #pit-state{display:none}
 }
 @media(max-width:510px){
+  #hud{--panel-width:min(43vw,155px)}
   #hud #session-stack,#hud:not([data-focus]) #session-stack{width:137px}
-  #hud #timing #time{font-size:22px}
+  #hud #timing #time{font-size:21px}
   #hud #timing #lap{font-size:13px}
   #hud[data-touch] #tilt span{display:none}
   #hud[data-touch] #tilt{width:44px;padding:0}
 }
 @media(max-width:390px){
   #hud #session-stack,#hud:not([data-focus]) #session-stack{width:min(127px,36vw)}
-  #hud #timing #lap{display:none}
-  #hud #timing #time{display:block;font-size:22px;margin:auto}
+  #hud:not([data-race]) #timing #lap{display:none}
+  #hud:not([data-race]) #timing #time{margin:auto}
   #hud #session-stack .time{padding:3px;min-height:30px}
   #reference{flex-wrap:wrap}
-  #car-status .health-systems{flex-wrap:wrap}
-  #hud[data-touch][data-race] #timing #lap{display:block;font-size:12px;padding-inline:2px}
-  #hud[data-touch][data-race] #timing #time{font-size:19px}
+  #hud[data-race] #timing #lap{display:block;font-size:11px}
+  #hud[data-race] #timing #time{font-size:min(19px,5.55vw)}
 }
-/* Leave the bottom half of a phone clear for steering and braking. */
+@media(orientation:portrait) and (max-width:600px){
+  #hud[data-touch] #session-stack #car-status{
+    position:fixed;left:var(--left);bottom:calc(var(--base) + var(--pedal) + var(--row) + 2*var(--gap));
+    width:min(44vw,164px);padding:5px;gap:3px
+  }
+}
 @media(orientation:landscape) and (max-height:500px){
   #hud[data-touch][data-status] #session-stack{width:min(157px,30vw);gap:3px}
   #hud[data-touch][data-status] #car-status{padding:4px;gap:1px}
-  #hud[data-touch][data-status] #wheel-status{grid-template-columns:1fr 12% 1fr;row-gap:2px;padding:0}
-  #hud[data-touch][data-status] #wheel-status svg{height:30px}
-  #hud[data-touch][data-status] .tyre-reading{display:flex;align-items:baseline;justify-content:flex-end;gap:3px;padding-right:10px}
-  #hud[data-touch][data-status] .tyre-reading:nth-of-type(even){justify-content:flex-start;padding:0 0 0 10px}
+  #hud[data-touch][data-status] .health-title{padding-bottom:2px}
+  #hud[data-touch][data-status] #wheel-status{grid-template-columns:1fr 14% 1fr;row-gap:2px;padding:0}
+  #hud[data-touch][data-status] #car-view{height:40px}
+  #hud[data-touch][data-status] .tyre-reading{display:flex;align-items:baseline;justify-content:flex-start;gap:2px;position:relative;padding-bottom:3px}
+  #hud[data-touch][data-status] .tyre-reading:nth-of-type(odd){justify-content:flex-end}
+  #hud[data-touch][data-status] .tyre-reading i{position:absolute;bottom:0}
+  #hud[data-touch][data-status] .tyre-reading small{font-size:9px}
   #hud[data-touch][data-status] .tyre-reading b{font-size:14px}
+  #hud[data-touch][data-status] .tyre-reading span{font-size:10px}
   #hud[data-touch][data-status] #wheel-status+.health-systems{padding-top:1px}
   #hud[data-touch][data-status] #session-stack #message:not(:empty){
     position:fixed;top:calc(var(--safe-top) + 50px);bottom:auto;left:auto;right:var(--right);
