@@ -26,24 +26,32 @@ const fragmentShader=`
   void main(){
     // Strongest flow on the tarmac passing beside the wheels. Leave more
     // of the approach in focus on the inside, tapering toward the ground.
-    float ground=smoothstep(.035,.52,-vRay.y);
-    float inside=vBand.y*(1.-.73*ground);
-    float edge=smoothstep(.02+.23*inside,.93-.27*ground,vBand.x);
-    float sweep=.86+.44*ground-.34*smoothstep(.06,.40,vRay.y);
-    vec2 travel=vRay*(edge*sweep*(1.-.78*inside)*exposure);
-    // Symmetric taps keep the lane boundaries centred. Stable sub-pixel
-    // offsets break up the repeated images of thin posts and fence wires.
+    float ground=smoothstep(.0,.39,-vRay.y);
+    float inside=vBand.y*(1.-.70*ground);
+    float edge=smoothstep(.21*inside,.73-.24*ground,vBand.x);
+    float sweep=1.05+.36*ground-.32*smoothstep(.06,.45,vRay.y);
+    float strength=edge*sweep*(1.-.80*inside)*exposure;
+    vec2 travel=vRay*strength;
+    // Shorten the forward half of the shutter at the frame boundary.
+    // Redistribute its unused length inwards instead of repeating the last
+    // pixel of the guardrail, or darkening the screen with a vignette.
+    vec2 margin=mix(vUv,1.-vUv,step(vec2(0.),travel));
+    vec2 available=margin/max(abs(travel),vec2(.00001));
+    float bias=min(.0,min(available.x,available.y)-.5);
+    // Stratified taps with a fixed interleaved offset. The outer pair
+    // samples the full streak and the central taps retain its direction.
     float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
     vec3 original=texture2D(frame,vUv).rgb;
-    // Taper both ends of the shutter to keep a crisp core on fine paint
-    // lines, using the same eight neighbouring samples at every quality.
     vec3 streak=vec3(0.);
-    for(int i=0;i<4;i++){
-      vec2 offset=travel*((float(i)+.5+.88*jitter)*.125);
-      float weight=.155-.02*float(i);
-      streak+=weight*(texture2D(frame,vUv-offset).rgb+texture2D(frame,vUv+offset).rgb);
+    for(int i=0;i<6;i++){
+      float f=float(i);
+      float dt=(f+.5+.94*jitter)/12.;
+      float weight=(1.30-.12*f)/12.;
+      streak+=weight*(texture2D(frame,vUv+travel*(bias-dt)).rgb+
+                       texture2D(frame,vUv+travel*(bias+dt)).rgb);
+      jitter=fract(jitter+1.118034)-.5;
     }
-    gl_FragColor=vec4(mix(original,streak,.80+.08*ground),1.);
+    gl_FragColor=vec4(mix(original,streak,.84+.11*smoothstep(.01,.115,strength)),1.);
   }`;
 
 // Dynamic objects draw into the normal depth buffer and leave a stencil
@@ -73,8 +81,8 @@ function filterWire(fence){
     shader.fragmentShader='uniform vec3 wireSweep;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       float screenX=gl_FragCoord.x*wireSweep.x-1.;
       float inner=max(0.,-sign(screenX)*wireSweep.y);
-      float edge=smoothstep(.35+.14*inner,.94,abs(screenX));
-      float nearWire=smoothstep(1./38.,1./13.,gl_FragCoord.w);
+      float edge=smoothstep(.35+.14*inner,.81,abs(screenX));
+      float nearWire=smoothstep(1./64.,1./20.,gl_FragCoord.w);
       float span=1.+wireSweep.z*nearWire*edge*(1.-.78*inner);
       diffuseColor*=textureGrad(map,vMapUv,dFdx(vMapUv)*span,dFdy(vMapUv));
     `);
@@ -142,7 +150,7 @@ export function speedBlur(renderer,world,mode,brakeBoards,fence){
     if(forward.w<=.1)return;
     focus.set(clamp(.5+.5*forward.x/forward.w,.34,.66),clamp(.5+.5*forward.y/forward.w,.28,.74));
     const projection=camera.projectionMatrix.elements;
-    cutoff.value=projection[14]/38-projection[10];
+    cutoff.value=projection[14]/(mode==='strong'?78:60)-projection[10];
     renderer.copyFramebufferToTexture(frame.value);
     const clear=renderer.autoClear,reset=renderer.info.autoReset;
     renderer.autoClear=renderer.info.autoReset=false;

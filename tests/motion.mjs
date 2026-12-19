@@ -104,13 +104,17 @@ try{
         if(before){
           const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
           const after=pixels(this);
-          const result={left:0,right:0,centre:0,velocity,w,h,copies,fov,tyre,exposure,wire};
+          const result={left:0,right:0,centre:0,energy:0,streaks:0,velocity,w,h,copies,fov,tyre,exposure,wire};
           for(let i=0;i<after.length;i+=4){
             const diff=Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
             const x=(i/4%w+.5)/w;
             if(x>=.33&&x<.67){
               if(diff)result.centre++;
-            }else if(diff>8)result[x<.5?'left':'right']++;
+            }else if(diff>8){
+              result[x<.5?'left':'right']++;
+              result.energy+=diff;
+              if(diff>50)result.streaks++;
+            }
           }
           window.proof={result,before:snapshot(this,before),after:snapshot(this,after)};
           before=null;
@@ -174,6 +178,8 @@ try{
     }
     assert.equal(result.copies,1);
     assert.equal(result.centre,0);
+    assert.ok(result.exposure>.086,'must exceed even the former top-speed angular shutter at 195 km/h');
+    assert.ok(result.streaks>result.w*result.h*.002,'must affect high-contrast detail, not just subpixel noise');
     assert.ok(result.left>result.w*result.h*.006&&result.right>result.w*result.h*.006);
     assert.deepEqual(errors,[]);
     await page.close();

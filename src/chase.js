@@ -80,11 +80,14 @@ export function displayPose(session,remainder=0) {
 // afterwards made medium and high speeds look identical on wide displays.
 export function motionExposure(s,mode,service=false,width=1){
   if(mode==='off'||service||!(s.speed>25))return 0;
-  const speed=ramp((s.speed-25)/61);
+  // Most of a lap lies between 150 and 300 km/h. Keep building optical
+  // flow on the longest straights, with a smooth onset at pit-lane speeds.
+  const x=unit((s.speed-25)/70);
+  const speed=.62*x+.38*ramp(x);
   const braking=1-ramp(((s.brake??0)-.10)/.55);
   const forward=1-ramp((Math.abs(s.sideslip??0)-.05)/.18);
-  const limit=mode==='strong'?Math.min(.127,154/width):Math.min(.089,110/width);
-  return speed*(1.65-.65*speed)*braking*forward*limit;
+  const limit=mode==='strong'?Math.min(.321,528/width):Math.min(.218,352/width);
+  return speed*(1.29-.29*speed)*braking*forward*limit;
 }
 
 // Cap the backing store, not a percentage of the last frame rate. In

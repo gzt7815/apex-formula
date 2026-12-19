@@ -48,10 +48,14 @@ test('速度感 · 连续左右变向时清晰区平滑换侧，直线同速收�
 test('速度感 · 小屏和超宽屏都区分中速与高速，保留强度上限',()=>{
   for(const width of [720,960,1920,3440,3840]){
     for(const mode of ['standard','strong']){
-      const values=[25,40,55,70,82,86].map(speed=>motionExposure({speed},mode,false,width));
+      const values=[25,40,55,70,82,86,95].map(speed=>motionExposure({speed},mode,false,width));
       assert.equal(values[0],0);
       assert.ok(values.every((v,i)=>!i||v>values[i-1]));
-      assert.ok(values.at(-1)*width<=(mode==='strong'?154:110)+1e-8);
+      const maximum=Math.min(width*(mode==='strong'?.321:.218),mode==='strong'?528:352);
+      assert.ok(Math.abs(values.at(-1)*width-maximum)<1e-8);
+      const previous=Math.min(width*(mode==='strong'?.127:.089),mode==='strong'?154:110);
+      assert.ok(values[2]*width>previous && values[4]*width>2*previous);
+      assert.equal(motionExposure({speed:110},mode,false,width),values.at(-1));
     }
   }
 });
