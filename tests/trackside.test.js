@@ -5,7 +5,7 @@ import {protection} from '../src/barriers.js';
 import {terraceGroups,occupied} from '../src/trackside.js';
 import {pitPose,yasPass} from '../src/pit-lane.js';
 import {DrivingSession} from '../src/session.js';
-import {sites,siteFrame,outerStadium,stadiumSeating,hotelWings} from '../src/venue-sites.js';
+import {saoPauloFrames,sites,siteFrame,outerStadium,stadiumSeating,hotelWings} from '../src/venue-sites.js';
 import {toWGS84} from '../src/relief.js';
 
 test('地标 · 经纬度对齐，建筑基底和体育场看台不侵入赛道',()=>{
@@ -83,4 +83,17 @@ test('斯帕 Raidillon · 左侧路肩外为铺装区，四轮越线仍作废',(
   game.pose=p;game.started=true;
   game.step({throttle:.05,steer:0});
   assert.ok(game.invalid && !game.hits);
+});
+
+test('英特拉格斯 · 包厢须避开维修区出口，绿顶场馆须同时避开上下两段赛道',()=>{
+  const track=venue('interlagos');
+  track.pitLane=true;
+  const {suite,dome}=saoPauloFrames(track);
+  for(let s=510;s<=700;s+=.5){
+    const p=pitPose(track,s),dx=p.x-suite.x,dy=p.y-suite.y;
+    assert.ok(Math.abs(dx*suite.c+dy*suite.s)>24.5||Math.abs(dy*suite.c-dx*suite.s)>10.5);
+  }
+  const q=track.project(dome.x,dome.y);
+  assert.ok(Math.abs(q.offset)>protection(track,q.d,Math.sign(q.offset)).width+17);
+  assert.ok(Number.isFinite(dome.z));
 });

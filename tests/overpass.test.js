@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {venue} from '../src/venues.js';
-import {deckFrame,deckPiers} from '../src/overpass.js';
+import {andersonFrame,deckFrame,deckPiers} from '../src/overpass.js';
 import {protection} from '../src/barriers.js';
 
 for(const id of ['miami','montreal','singapore'])test('跨线桥与护墙净距 · '+id,()=>{
@@ -30,6 +30,12 @@ for(const id of ['miami','montreal','singapore'])test('跨线桥与护墙净距 
   }else if(id==='singapore'){
     const [a,b]=track.anderson;
     assert.ok(b-a>66&&b-a<74);
+    const {centre:p,left,right}=andersonFrame(track);
+    for(const y of [left-.81,right+.81])for(let x=-35;x<=35;x+=.25){
+      const q=track.project(p.x+p.c*x-p.s*y,p.y+p.s*x+p.c*y);
+      assert.ok(Math.abs(q.offset)>protection(track,q.d,Math.sign(y)).width+.05,
+        'Anderson stonework at '+q.d+' offset '+q.offset);
+    }
     assert.ok(a>track.turns[11].apex&&b<track.turns[12].apex);
     for(let d=a+3;d<b-3;d+=.5){
       for(const side of [-1,1]){

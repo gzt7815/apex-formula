@@ -104,6 +104,14 @@ export function roadLight(track,line,lamps=[]){
 
   function finish(){
     const prints=[stamp(517),stamp(613),stamp(331)];
+    // The fixtures under the flyovers and on the parapets replace
+    // roadside masts. Include their pools of light in the same atlas.
+    const pools=lamps.slice();
+    for(const {d} of track.decks??[])pools.push({d,side:0});
+    if(track.anderson){
+      const [start,end]=track.anderson;
+      for(let d=start;d<end;d+=22)pools.push({d,side:0});
+    }
     for(let i=0;i<rows;i++){
       const a=origin(i),b=a+stretch;
       g.save();g.beginPath();g.rect(0,i*height/rows,width,height/rows);g.clip();
@@ -216,7 +224,7 @@ export function roadLight(track,line,lamps=[]){
         g.fillStyle=night?'#14234469':'#38235625';
         g.fillRect(a,-25,stretch,50);
         g.globalCompositeOperation='screen';
-        for(const {d,side} of lamps)for(const delta of [0,track.length,-track.length]){
+        for(const {d,side} of pools)for(const delta of [0,track.length,-track.length]){
           const x=d+delta;
           if(x<a-29||x>b+29)continue;
           const light=g.createRadialGradient(x,side*4,0,x,side*4,29);

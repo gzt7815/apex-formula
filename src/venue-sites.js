@@ -1,4 +1,6 @@
-import {fromWGS84} from './relief.js';
+import {fromWGS84,relief} from './relief.js';
+import {pitStrip} from './pit-lane.js';
+import {protection} from './barriers.js';
 
 // OSM contributors, ODbL 1.0. See PLACES-LICENSE.md.
 // [way / node, longitude, latitude, CCW azimuth from east, base radius].
@@ -39,3 +41,16 @@ export function siteFrame(track){
   return {x,y,c:Math.cos(a),s:Math.sin(a),d,z:track.at(d).z,scale:track.geo.scale};
 }
 
+
+// The uphill road runs immediately behind Bico do Pato. Site the pavilion
+// on the far bank in geographic coordinates, including the terrain height.
+// The hospitality frontage is measured from the outer pit apron at T3.
+export function saoPauloFrames(track){
+  const d=track.fromSurvey(604),q=track.at(d);
+  let y=0;
+  for(let s=d-32;s<=d+32;s+=2)y=Math.max(y,protection(track,s,1).width,pitStrip(track,s).apron);
+  const suite={...track.at(d,y+14),c:q.c,s:q.s,cross:0};
+  const a=fromWGS84(track,-46.70057,-23.69807);
+  const dome={...a,c:1,s:0,z:relief(track)?.at(a.x,a.y)??track.at(3734).z,cross:0};
+  return {suite,dome};
+}

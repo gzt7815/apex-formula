@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {cast,lightRibbon,sun,lightPoles,raceLight} from '../src/lighting.js';
 import {venues,venue} from '../src/venues.js';
+import {deckFrame} from '../src/overpass.js';
 import {openPit} from '../src/pit-lane.js';
 import {protection} from '../src/barriers.js';
 import {calendar,hostCountry} from '../src/calendar.js';
@@ -17,6 +18,15 @@ test('分站照明与标识 · 灯柱在护墙外，不穿过维修区和分流�
     assert.ok(lights.length>170);
     for(const {side,d,y,h,reach} of lights){
       assert.equal(openPit(track,d,side),null);
+      if(track.anderson)assert.ok(d<=track.anderson[0]-7||d>=track.anderson[1]+7);
+      for(const deck of track.decks??[]){
+        const {x,y:centre,c,s}=deckFrame(track,deck);
+        for(const offset of [y,y-reach-1.27]){
+          const p=track.at(d,side*offset),dx=p.x-x,dy=p.y-centre;
+          assert.ok(Math.abs(dx*c+dy*s)>deck.span*.5+.29||Math.abs(dy*c-dx*s)>deck.width*.5+.29,
+            id+' lamp '+d+' intersects '+deck.d);
+        }
+      }
       assert.ok(y>protection(track,d,side).width+.45&&h>9&&reach>0);
     }
   }

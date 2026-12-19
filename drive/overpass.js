@@ -1,4 +1,4 @@
-import {deckFrame,deckPiers} from '../src/overpass.js';
+import {andersonFrame,deckFrame,deckPiers} from '../src/overpass.js';
 
 // Public roads and footbridges crossing the race course.
 // Bridge positions and skew follow the mapped roads. Piers, soffit heights,
@@ -44,12 +44,12 @@ export function drawOverpass(track,deck,frame){
 // Race traffic uses just the east carriageway. The three bowstrings run
 // lengthwise. Nothing spans the view towards the Fullerton hairpin.
 export function drawAnderson(track,frame){
-  const [a,b]=track.anderson,mid=(a+b)*.5;
-  const {box,tube}=frame({...track.at(mid),cross:0});
+  const {centre,left,right}=andersonFrame(track),far=right-10.6;
+  const {box,tube}=frame(centre);
   const enamel='#f5f4e9',shade='#b0c0ca',stone='#cbc6b7',bronze='#63574b';
-  box(0,-5.3,-2.54,70,25,1.17,'#6e7b83');
-  box(0,-10.6,-1.35,68,9.2,1.32,'#515964');
-  for(const y of [-15.9,-5.3,5.3]){
+  box(0,(left+far)*.5,-2.54,70,left-far+4.2,1.17,'#6e7b83');
+  box(0,right-5.3,-1.35,68,9.2,1.32,'#515964');
+  for(const y of [far,right,left]){
     const truss=(x,h=0)=>[x,y,1.48+6.44*(1-(x/33)**2)+h];
     box(0,y,.42,66,.53,.44,enamel);
     for(let i=0;i<18;i++){
@@ -70,7 +70,7 @@ export function drawAnderson(track,frame){
       tube([x,y,5.69],[x,y,6.27],.208,.29,'#fff0c8',8);
     }
   }
-  for(const y of [-17.43,6.87]){
+  for(const y of [far-1.53,left+1.53]){
     box(0,y,-1.68,69,2.14,1.87,stone);
     for(let x=-33;x<=33;x+=2.75){
       box(x,y,.16,.12,.12,1.32,enamel);

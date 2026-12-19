@@ -1,7 +1,6 @@
 import {Color,IcosahedronGeometry} from 'three';
-import {outerStadium,stadiumSeating,hotelWings,hotelLink} from '../src/venue-sites.js';
+import {saoPauloFrames,outerStadium,stadiumSeating,hotelWings,hotelLink} from '../src/venue-sites.js';
 import {fromWGS84} from '../src/relief.js';
-import {protection} from '../src/barriers.js';
 import {seated} from './landscape.js';
 
 const white='#f6f7f3',navy='#192a47',metal='#b7c6d3',red='#e52c39',tau=Math.PI*2;
@@ -289,10 +288,9 @@ export function cotaPark(track,frame){
 }
 
 export function saoPaulo(track,frame){
-  // Elevated suites on the inside of Curva do Sol. The exit of the pit
-  // lane follows the opposite bank at this point.
-  const d=track.fromSurvey(604),y=protection(track,d,1).width+11.3;
-  const {box}=frame({...track.at(d),cross:0});
+  // The inside of Curva do Sol is shared with the pit exit.
+  const {suite,dome}=saoPauloFrames(track);
+  const {box}=frame(suite),y=0;
   box(0,y,-6,41,14,9,'#8f9297');
   for(const h of [3,6.72]){
     box(0,y,h,43,15,.96,'#cc2027');
@@ -304,8 +302,7 @@ export function saoPaulo(track,frame){
   box(0,y,10.46,44,16,.51,white);
   box(0,y,10.93,44,16,1.25,'#bc2122');
   // Pavilion above the left bank, seen on the approach to Bico do Pato.
-  const t=track.fromSurvey(2770),p=frame({...track.at(t),cross:0});
-  const side=protection(track,t,1).width+26;
+  const p=frame(dome),side=0;
   p.tube([0,side,-8],[0,side,3],16.1,16.1,'#266756',18);
   const vertex=(i,j)=>{
     const h=j*Math.PI/12,a=(i+j*.5)*tau/18;

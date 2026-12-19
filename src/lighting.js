@@ -1,3 +1,4 @@
+import {deckFrame} from './overpass.js';
 import {straightFor} from './start-straight.js';
 import {wrap} from './circuit.js';
 import {clamp} from './spec.js';
@@ -14,6 +15,7 @@ export function lightPoles(track){
   if(raceLight(track.id)==='day')return [];
   const posts=[],rows=Math.ceil(track.length/(track.id==='bahrain'?28:track.id==='jeddah'?22:track.street?29:41));
   const {side:pitSide,split,merge}=activeLane(track);
+  const decks=(track.decks??[]).map(deck=>({...deck,...deckFrame(track,deck)}));
   for(let i=0;i<rows;i++)for(const side of [-1,1]){
     const d=track.length*(i+(side===1?.73:.23))/rows;
     const x=station(d,track.length);
@@ -22,11 +24,23 @@ export function lightPoles(track){
     const laneSide=track.id==='abudhabi'&&x>283?-pitSide:pitSide;
     if(x>split-15&&x<merge+15&&(side===laneSide||track.id==='abudhabi'&&x>224&&x<338))continue;
     if(openPit(track,d,side))continue;
+    // Anderson Bridge has its own lanterns. A full-width light head here
+    // would cut through the bowstring and hang backwards over the river.
+    if(track.anderson&&d>track.anderson[0]-7&&d<track.anderson[1]+7)continue;
     const width=Math.max(...[-1,0,1].map(k=>protection(track,d+k,side).width));
     const grid=x>=straightFor(track).start&&x<straightFor(track).end;
     const y=width+.64;
     const reach=Math.min(y-5.8,grid?4.5:track.street?4.2:6.7);
     const h=grid?15.2:track.street?10.85:13.46;
+    if(decks.length){
+      const a=track.at(d),mid=side*(y-reach*.5);
+      const x=a.x-a.s*mid,z=a.y+a.c*mid;
+      // A bounding circle includes the lamp unit at both ends, even
+      // when a ramp passes the mast obliquely.
+      const clearance=reach*.5+1.67;
+      if(decks.some(p=>Math.abs((x-p.x)*p.c+(z-p.y)*p.s)<p.span*.5+clearance&&
+        Math.abs((z-p.y)*p.c-(x-p.x)*p.s)<p.width*.5+clearance))continue;
+    }
     posts.push({d,side,y,reach,h});
   }
   return posts;
