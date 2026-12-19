@@ -151,8 +151,8 @@
       </div>
       <div class="bay-controls">
         <div id="inspection-views" role="group" aria-label="检查赛车">
-          <button data-view="orbit" title="自动运镜，再次选择固定机位">巡览</button>
-          <button data-view="overview">整车</button><button data-view="front">前翼</button>
+          <button data-view="overview" title="复位到整车视角">整车</button><button data-view="side">正侧</button>
+          <button data-view="front">前翼</button>
           <button data-view="rear">后桥</button><button data-view="plan">俯视</button>
         </div>
         <div id="carNote"></div>
@@ -211,7 +211,7 @@
       <button id="studio-toggle">3D 看车</button>
       <button id="exterior" data-shot="0" aria-label="整车"></button><button id="interior" data-shot="1" aria-label="座舱"></button>
       <button id="tail" data-shot="2" aria-label="尾翼"></button>
-      <button id="playback" aria-label="暂停封面轮播"><i></i></button>
+      <button id="playback" data-still aria-label="播放封面轮播"><i></i></button>
     </div>
     <aside id="fleet" data-screen="garage" aria-label="更换赛车" hidden>
       <div id="cars" aria-label="选择赛车"></div>

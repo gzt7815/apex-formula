@@ -30,9 +30,9 @@ export function pavilion(home){
   const shots=[...film.querySelectorAll('img[data-scene]')],loaded=[];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const render=daylight($('daylight')),stop=new AbortController(),listen={signal:stop.signal};
-  const storage='apex.cover';
-  let paused=false,index=0,requested=0,active=false,dispose=false,elapsed=0,previous=0,frame=0,time=0;
-  try{paused=localStorage.getItem(storage)==='pause';}catch{}
+  // Each visit opens on a still composition. Only the playback button
+  // can start the optional cover sequence, including on returning devices.
+  let paused=true,index=0,requested=0,active=false,dispose=false,elapsed=0,previous=0,frame=0,time=0;
   const still=()=>paused||reduced.matches;
   const period=12600;
   function load(i){
@@ -88,7 +88,6 @@ export function pavilion(home){
   keys.forEach((key,i)=>key.onclick=()=>select(i));
   play.onclick=()=>{
     paused=!paused;
-    try{localStorage.setItem(storage,paused?'pause':'play');}catch{}
     schedule();
   };
   document.addEventListener('visibilitychange',schedule,listen);

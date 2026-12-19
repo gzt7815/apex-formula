@@ -18,6 +18,8 @@ try {
     await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
     await page.screenshot({path:dir+'/'+name+'.png',animations:'disabled'});
   }
+  assert.deepEqual(await page.locator('#studio canvas').evaluate(c=>[c.width,c.height]),[2880,1800]);
+  assert.equal(await page.getAttribute('#turn','aria-pressed'),'false');
   await shot('main');
   // Exercise the real download. Validate the embedded textures, geometry and
   // measured pivot positions from the exported model, not a local source copy.

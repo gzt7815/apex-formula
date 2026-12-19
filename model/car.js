@@ -39,7 +39,7 @@ function batchParts(root) {
  * Canvas-generated markings need a DOM. The model owns no lights, camera,
  * runtime or dynamics state and can be inspected independently.
  */
-export function createCar({driving=false,vehicle}={}) {
+export function createCar({driving=false,articulated=driving,vehicle}={}) {
   const car = new THREE.Group();
   if(driving) car.userData.driving=true;
   car.name = 'APEX 27 - SF-25 exterior study';
@@ -68,7 +68,7 @@ export function createCar({driving=false,vehicle}={}) {
   cockpit(car,m);
   frontWing(car,m);
   rearWing(car,m);
-  runningGear(car,m);
+  runningGear(car,m,articulated);
   if(vehicle) {
     const rear=car.getObjectByName('Single-pylon rear wing & DRS');
     // Change chord around the pylon, keeping the wheelbase unchanged.

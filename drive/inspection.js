@@ -1,5 +1,6 @@
 import {equipment,lightRig} from './workshop-room.js';
 import {FrameQueue} from '../src/frame-times.js';
+import {inspectionRatio} from '../model/studio-pixels.js';
 import * as T from 'three';
 import {FormulaCar} from '../src/vehicle.js';
 import {mountCar} from './render.js';
@@ -11,6 +12,8 @@ const label=(text,point)=>({text,point});
 const views={
   overview:{eye:[4.9,2.44,7.68],aim:[.36,.47,0],wide:3.31,tall:1.42,
     parts:t=>[label('尾翼负载  '+t.rearWing+'%',[-2.07,.96,.45]),label('前翼负载  '+t.frontWing+'%',[2.82,.3,.72])]},
+  side:{eye:[.32,1.21,10],aim:[.32,.45,0],wide:3.36,tall:1.38,
+    parts:t=>[label('后部离地  '+t.rideRear+' mm',[-1.63,.07,.74]),label('前部离地  '+t.rideFront+' mm',[1.95,.07,.77])]},
   front:{eye:[5.85,1.07,2.5],aim:[1.96,.36,.04],wide:1.73,tall:.83,
     parts:t=>[label('前轮外倾  −'+t.camberFront.toFixed(1)+'°',[1.97,.69,.81]),label('前部离地  '+t.rideFront+' mm',[2.96,.12,-.65])]},
   rear:{eye:[-5.72,1.48,-2.14],aim:[-1.68,.46,0],wide:1.79,tall:.89,
@@ -177,10 +180,9 @@ function projectLabels(camera,set,W,H,left,top,w,h){
   }
 }
 
-// Render each preset from its own driving mesh, including its number,
-// sidepod width, wing chord and helmet. Use one idle GPU frame per shot.
-// Drawing the full inspection after the small view keeps it off screen,
-// without a second WebGL context or six permanent copies of the car.
+// Render only the small card into a reusable offscreen target. The large
+// inspection stays intact while the GPU returns a thumbnail, and changing
+// a single finish never redraws the other pictures.
 function portraits(renderer,environment,vehicles){
   const studio=new T.Scene(),eye=new T.PerspectiveCamera(17.6,2.25,.1,26);
   studio.environment=environment;
@@ -190,35 +192,46 @@ function portraits(renderer,environment,vehicles){
   studio.add(top,rim,new T.HemisphereLight(0xf9fafb,0x8d887d,.66));
   eye.position.set(7.65,1.85,4.82);eye.lookAt(.48,.48,0);
   const images=[...$('cars').querySelectorAll('canvas')];
-  const size=new T.Vector2();
+  const {width,height}=images[0],stride=width*4;
+  const target=new T.WebGLRenderTarget(width,height,{samples:4,colorSpace:T.SRGBColorSpace});
+  const row=new Uint8Array(stride);
+  let busy=false,disposed=false;
   function next(){
     return vehicles.findIndex((v,i)=>images[i].dataset.finish!==String(v.paint));
   }
   return {
-    needed:()=>next()>=0,
-    render(){
+    needed:()=>!busy&&!disposed&&next()>=0,
+    async render(){
       const i=next();
-      if(i<0)return;
-      const image=images[i],car=vehicles[i],model=new T.Group();
-      const pose=mountCar(model,car,'workshop');
-      studio.add(model);
-      pose(new FormulaCar({setup:car.setup}).state,{z:0,slope:0,heading:0},false,0);
-      const ratio=renderer.getPixelRatio();
-      renderer.getSize(size);
-      const w=Math.min(size.x,Math.round(image.width/ratio)),h=Math.round(w/eye.aspect);
+      if(busy||disposed||i<0)return;
+      busy=true;
+      const image=images[i],car=vehicles[i],paint=car.paint,model=new T.Group();
       try{
-        renderer.setViewport(0,0,w,h);renderer.setScissor(0,0,w,h);renderer.setScissorTest(true);
+        const pose=mountCar(model,car,'thumbnail');
+        studio.add(model);
+        pose(new FormulaCar({setup:car.setup}).state,{z:0,slope:0,heading:0},false,0);
+        renderer.setRenderTarget(target);
         renderer.render(studio,eye);
-        const ctx=image.getContext('2d'),surface=renderer.domElement;
-        ctx.clearRect(0,0,image.width,image.height);
-        ctx.drawImage(surface,0,surface.height-Math.floor(h*ratio),Math.floor(w*ratio),Math.floor(h*ratio),
-          0,0,image.width,image.height);
-        image.dataset.finish=car.paint;
+        renderer.setRenderTarget(null);
+        const pixels=new Uint8Array(stride*height);
+        await renderer.readRenderTargetPixelsAsync(target,0,0,width,height,pixels);
+        if(disposed||car.paint!==paint)return;
+        // WebGL counts rows from the bottom. Flip without resampling.
+        for(let y=0;y<height/2;y++){
+          const top=y*stride,bottom=(height-1-y)*stride;
+          row.set(pixels.subarray(top,top+stride));
+          pixels.copyWithin(top,bottom,bottom+stride);
+          pixels.set(row,bottom);
+        }
+        const frame=new ImageData(new Uint8ClampedArray(pixels.buffer),width,height);
+        image.getContext('2d').putImageData(frame,0,0);
+        image.dataset.finish=paint;
       }finally{
-        renderer.setScissorTest(false);renderer.setViewport(0,0,size.x,size.y);
-        studio.remove(model);release(model);
+        if(!disposed&&renderer.getRenderTarget()===target)renderer.setRenderTarget(null);
+        studio.remove(model);release(model);busy=false;
       }
-    }
+    },
+    dispose(){disposed=true;target.dispose();}
   };
 }
 
@@ -242,20 +255,9 @@ export function inspection(canvas,flat,vehicles){
   const queue=new FrameQueue(context);
   const stop=new AbortController(),listen={signal:stop.signal};
   let selected='',drag,tune,appearance='',pending=0,shown=false,dirty=true;
-  let phase=0,prev=0,yaw=0,transition=null,pose=null,slow=0,budget=2020;
+  let prev=0,yaw=0,transition=null,pose=null;
   const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp;
   function preset(id){
-    if(id==='orbit'){
-      // Vary height and focal length as the dolly travels around the nose,
-      // sidepod and diffuser. Keep the optical axis away from the menu.
-      const a=.025+1.075*Math.sin(.61-phase*.115);
-      const distance=8.4+.68*Math.cos(phase*.115);
-      const intro=1-Math.min(1,phase/2.4);
-      return {x:.32+Math.sin(a)*.13,y:.454,z:0,
-        azimuth:a+.12*intro**3,elevation:.215+.078*Math.sin(.56-phase*.17)-.045*intro,
-        range:distance,tall:1.27+.16*Math.abs(Math.sin(a)),
-        wide:3.255-.65*Math.sin(a)**2+.22*intro**3,drop:.023};
-    }
     const shot=views[id],{eye,aim}=shot;
     const dx=eye[0]-aim[0],dy=eye[1]-aim[1],dz=eye[2]-aim[2];
     return {x:aim[0],y:aim[1],z:aim[2],range:Math.hypot(dx,dy,dz),azimuth:Math.atan2(dx,dz)+yaw,
@@ -276,28 +278,27 @@ export function inspection(canvas,flat,vehicles){
     result.tall+=Math.sin(Math.PI*t)*.55;
     return result;
   }
-  let collectible=false,idle=0;
+  let idle=0;
+  function developing(){return shown&&home.dataset.page==='garage'&&!document.hidden&&!drag&&!transition;}
   function develop(){
-    if(idle||!cards.needed()||!shown||home.dataset.page!=='garage')return;
-    idle=setTimeout(()=>{idle=0;collectible=true;schedule();},115);
+    if(idle||!developing()||!cards.needed())return;
+    idle=setTimeout(()=>{
+      idle=0;
+      if(!developing()||context.isContextLost())return;
+      if(!queue.ready()){develop();return;}
+      cards.render().then(develop).catch(e=>console.warn('赛车缩略图未能载入',e));
+    },80);
   }
   function schedule(){if(!pending&&shown&&!document.hidden)pending=requestAnimationFrame(draw);}
   function redraw(){dirty=true;schedule();}
   function draw(time){
     pending=0;
     if(!shown||!tune||document.hidden||context.isContextLost())return;
-    const animate=selected==='orbit'||transition;
-    if(!dirty&&animate&&time-prev<1000/42){schedule();return;}
-    if(!dirty&&!queue.ready()){schedule();return;}
-    if(dirty)queue.clear();
+    if(!dirty&&transition&&time-prev<1000/45){schedule();return;}
+    if(!queue.ready()){schedule();return;}
     const {width:w,height:h,left,top}=host.getBoundingClientRect();
     const W=canvas.clientWidth,H=canvas.clientHeight;
     if(!w||!h||!W||!H)return;
-    const delta=prev?Math.max(0,(time-prev)/1000):0;
-    if(!dirty&&delta>.069&&delta<1.15){
-      if(++slow>12&&budget>1140){budget=Math.max(1140,budget-300);slow=0;}
-    }else if(delta<.035)slow=Math.max(0,slow-1);
-    if(selected==='orbit'&&!home.inert)phase+=Math.min(.12,delta);
     dirty=false;prev=time;
     pose=cameraPose(time);
     const {x,y,z,range,elevation,azimuth,tall,wide,drop}=pose;
@@ -310,39 +311,36 @@ export function inspection(canvas,flat,vehicles){
     // itself is composed in the free area between the title and controls.
     camera.setViewOffset(w,h,-left,-top-h*drop,W,H);
     camera.updateProjectionMatrix();
-    const ratio=Math.min(devicePixelRatio*1.18,2,(animate?budget:2680)/Math.max(W,H*.98),
-      Math.sqrt((animate?2.45e6:4.6e6)/(W*H)));
+    const moving=!!transition||!!drag,ratio=inspectionRatio(W,H,moving);
     if(canvas.width!==Math.floor(W*ratio)||canvas.height!==Math.floor(H*ratio)){
-      if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
-      renderer.setSize(W,H,false);
+      renderer.setDrawingBufferSize(W,H,ratio);
     }
-    if(collectible&&home.dataset.page==='garage'&&!drag&&!transition){
-      collectible=false;
-      cards.render();
-    }
-    develop();
-    tags.hidden=!!yaw||!!drag||selected==='orbit'||!!transition;
-    render(camera,!drag&&selected!=='plan'&&budget>=1300);
+    tags.hidden=!!yaw||moving;
+    render(camera,!moving&&selected!=='plan');
     queue.submit();
     canvas.dataset.azimuth=azimuth.toFixed(4);
-    canvas.toggleAttribute('data-moving',!!transition||selected==='orbit');
+    canvas.toggleAttribute('data-moving',moving);
+    canvas.dataset.quality=moving?'interactive':'detail';
+    develop();
     if(!tags.hidden)projectLabels(camera,views[selected].parts(tune),W,H,left,top,w,h);
-    if(selected==='orbit'||transition)schedule();
+    if(transition)schedule();
   }
   const observer=new ResizeObserver(redraw);
   observer.observe(host);observer.observe(canvas);
   function select(id){
-    if(id==='orbit'&&selected==='orbit')id='overview';
+    if(selected===id&&!yaw&&!transition)return;
     transition=pose&&!reduce.matches?{from:pose,began:performance.now()}:null;
     selected=id;drag=null;yaw=0;
-    if(id==='orbit')phase=0;
     canvas.dataset.view=id;
+    if(transition)canvas.setAttribute('data-moving','');
     for(const b of controls.children)b.setAttribute('aria-pressed',String(b.dataset.view===id));
     redraw();
   }
   for(const b of controls.children)b.onclick=()=>select(b.dataset.view);
-  select(reduce.matches?'overview':'orbit');
-  reduce.addEventListener('change',()=>select(reduce.matches?'overview':'orbit'),listen);
+  select('overview');
+  reduce.addEventListener('change',()=>{
+    if(reduce.matches&&transition){transition=null;redraw();}
+  },listen);
   document.addEventListener('visibilitychange',()=>{
     prev=0;
     if(!document.hidden)redraw();
@@ -352,32 +350,37 @@ export function inspection(canvas,flat,vehicles){
   home.addEventListener('scroll',()=>{if(shown)redraw();},{...listen,passive:true});
   host.addEventListener('pointerdown',e=>{
     if(e.button!==0||!e.isPrimary)return;
-    const current=pose?.azimuth??0;
-    if(selected!=='overview'||transition){
-      select('overview');
-      yaw=current-preset('overview').azimuth;
-      if(transition)transition.from.azimuth=current;
-    }
-    drag={x:e.clientX,start:yaw,id:e.pointerId};
+    // Capture the exact visible angle. Never hand the camera over to an
+    // automatic orbit, including when a transition is interrupted.
+    if(transition){transition=null;redraw();}
+    drag={x:e.clientX,start:yaw,id:e.pointerId,azimuth:pose?.azimuth,changed:false};
     host.setPointerCapture(e.pointerId);
-  });
+  },listen);
   host.addEventListener('pointermove',e=>{
     if(!drag||drag.id!==e.pointerId)return;
+    if(!drag.changed){
+      if(Math.abs(e.clientX-drag.x)<2)return;
+      drag.changed=true;
+      if(selected!=='overview'){
+        const current=drag;
+        select('overview');transition=null;drag=current;
+        drag.start=(current.azimuth??preset('overview').azimuth)-preset('overview').azimuth;
+      }
+    }
     yaw=drag.start+(drag.x-e.clientX)/Math.max(200,host.clientWidth)*tau;
     redraw();
-  });
+  },listen);
   host.addEventListener('lostpointercapture',e=>{
     if(drag?.id!==e.pointerId)return;
     drag=null;
-    if(Math.abs(yaw)<.035)yaw=0;
     redraw();
-  });
-  host.addEventListener('dblclick',()=>select('overview'));
+  },listen);
+  host.addEventListener('dblclick',()=>select('overview'),listen);
   return {
     activate(on){
       shown=on;prev=0;
       if(on)redraw();
-      else{cancelAnimationFrame(pending);pending=0;transition=null;}
+      else{cancelAnimationFrame(pending);pending=0;transition=null;drag=null;}
     },
     show(car,values){
       tune=values;
@@ -386,8 +389,10 @@ export function inspection(canvas,flat,vehicles){
         appearance=key;
         release(rig);rig.clear();
         const pose=mountCar(rig,car,'workshop');
+        let triangles=0;
         rig.traverse(child=>{
           if(!child.isMesh)return;
+          triangles+=(child.geometry.index??child.geometry.attributes.position).count/3;
           const m=child.material;
           child.castShadow=!m.transparent;
           child.receiveShadow=!!m.isMeshStandardMaterial;
@@ -398,13 +403,14 @@ export function inspection(canvas,flat,vehicles){
           }
           if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
         });
+        canvas.dataset.triangles=triangles;
         renderer.shadowMap.needsUpdate=true;
         pose(new FormulaCar({compound:car.compound,setup:car.setup}).state,{z:0,slope:0,heading:0},false,0);
       }
       redraw();
     },
     dispose(){
-      shown=false;stop.abort();clearTimeout(idle);queue.clear();
+      shown=false;stop.abort();clearTimeout(idle);queue.clear();cards.dispose();
       cancelAnimationFrame(pending);observer.disconnect();release(scene);render.dispose();releaseLighting();
       renderer.dispose();renderer.forceContextLoss();
     }

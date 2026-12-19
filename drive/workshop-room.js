@@ -169,7 +169,7 @@ export function lightRig(scene,renderer){
   const key=new T.DirectionalLight(0xfff8f2,2.35);
   key.position.set(2.4,6.2,2.2);
   key.castShadow=true;
-  key.shadow.mapSize.set(1536,1536);
+  key.shadow.mapSize.set(2048,2048);
   Object.assign(key.shadow.camera,{left:-3.75,right:3.75,top:3.75,bottom:-3.75,near:.5,far:14});
   key.shadow.bias=-.0001;
   key.shadow.normalBias=.004;

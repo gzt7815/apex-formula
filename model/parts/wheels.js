@@ -393,8 +393,8 @@ function suspension(o,m,at,front,mark) {
   }
 }
 
-export function runningGear(car,m) {
-  const tread=rubber(car.userData.driving),wall=sidewall(m.compound);
+export function runningGear(car,m,articulated=car.userData.driving) {
+  const tread=rubber(articulated),wall=sidewall(m.compound);
   const badge=label((g,w,h)=>{
     g.beginPath();g.arc(w/2,h/2,w*.47,0,tau);g.fillStyle='#f1f1ee';g.fill();
     g.beginPath();g.arc(w/2,h/2,w*.432,0,tau);g.fillStyle='#202529';g.fill();
@@ -414,7 +414,7 @@ export function runningGear(car,m) {
 
     const at=(dx,y,z)=>[x+dx,y,s*z];
     const inner=(dx,y,d)=>at(dx,y,1-2*half-d);
-    const carrier=car.userData.driving?group(hub,wheel.name+' upright'):hub;
+    const carrier=articulated?group(hub,wheel.name+' upright'):hub;
     brakes(carrier,m,inner,front);
     if(front) deflector(carrier,m,inner,s,badge);
     suspension(under,m,at,front,mark);

@@ -2,7 +2,10 @@ import {muted,unlockContext} from './sound.js';
 
 const level={off:0,soft:.28,normal:.56};
 export function menuMusic(home,preference){
-  const url='./src/menu-score.js?revision='+document.querySelector('meta[name=revision]').content;
+  // Dynamic import resolves relative to a split chunk, Worker to the page.
+  // Both paths must use the published game's base (including its subfolder).
+  const url=new URL('./src/menu-score.js',document.baseURI);
+  url.searchParams.set('revision',document.querySelector('meta[name=revision]').content);
   let ctx,worker,score,source,gain,began=0,position=0;
   let ready=false,loading=false,away=document.hidden;
   const events=new AbortController(),{signal}=events;
@@ -48,7 +51,7 @@ export function menuMusic(home,preference){
     worker?.terminate();worker=null;
     // Older mobile browsers may support Web Audio without module workers.
     try{
-      const {scoreRate,renderScore}=await import(url);
+      const {scoreRate,renderScore}=await import(url.href);
       if(enabled())receive({channels:renderScore(),rate:scoreRate});
     }catch{}finally{loading=false;}
   }

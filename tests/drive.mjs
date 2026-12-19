@@ -273,7 +273,9 @@ try {
   await page.keyboard.down('w');
   try {
     const cue=label=>document.getElementById('cue').textContent===label && !!document.getElementById('cue').offsetWidth;
-    await page.waitForFunction(cue,'按住右转',{polling:20,timeout:62000});
+    // Software rendering can spend several wall seconds on a second of
+    // track time. Keep a stall watchdog and check actual on-track timing.
+    await page.waitForFunction(cue,'按住右转',{polling:20,timeout:85000});
     await page.keyboard.down('d');
     const guidance=await page.evaluate(()=>{
       const cue=document.querySelector('#cue'),projection=document.querySelector('#projection');
@@ -285,11 +287,22 @@ try {
     console.log('T1 turn in',guidance,JSON.stringify(await readInstruments()));
     // Monza starts with a right-left chicane. There is no straight cue
     // between T1 and T2, so change direction on the next visible prompt.
-    await page.waitForFunction(cue,'按住左转',{polling:20,timeout:18000});
+    await page.waitForFunction(cue,'按住左转',{polling:20,timeout:30000});
     await page.keyboard.up('d');
     await page.keyboard.down('a');
     await page.waitForFunction(()=>['松开方向','按住右转'].includes(document.getElementById('cue').textContent)
-      && parseFloat(document.getElementById('meters').textContent)>.97,null,{polling:20,timeout:16000});
+      && parseFloat(document.getElementById('meters').textContent)>.97,null,{polling:20,timeout:32000});
+    const prompts=await page.evaluate(()=>window.turnTrace.filter(([e])=>e==='cue'));
+    const cueSeconds=prompt=>{
+      const [,minutes,seconds]=prompt[1].match(/^(\d+):(\d+\.\d+)$/);
+      return +minutes*60+Number(seconds);
+    };
+    const right=prompts.find(row=>row[4]==='按住右转');
+    const left=prompts.find(row=>row[4]==='按住左转');
+    const release=prompts.find(row=>row[4]==='松开方向'&&parseFloat(row[2])>.94);
+    assert.ok(right&&left&&release,JSON.stringify(prompts));
+    const [a,b,c]=[right,left,release].map(cueSeconds);
+    assert.ok(a<b&&b<c&&b-a<6&&c-b<6&&c<26,'Timed T1 / T2 sequence '+[a,b,c]);
   } catch (error) {
     console.log('T1 cue timeout',JSON.stringify(await readInstruments()),JSON.stringify(await page.evaluate(()=>window.turnTrace)));
     throw error;

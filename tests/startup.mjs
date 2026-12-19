@@ -9,8 +9,8 @@ const browser=await chromium.launch({channel:'chrome',headless:true,
   args:['--enable-unsafe-swiftshader','--mute-audio']});
 const report=['### 进入车库和起跑 · 实际页面毫秒数','',
   '正常开场，不跳过。固定 1440 × 900。受限网络采用 10 Mbit/s、80 ms 延迟。渲染使用云端软件 GPU。','',
-  '| 条件 | 首屏 | 车库可操作 | 开始驾驶 → 驾驶舱 | HTML KiB | 首次操作前 KiB |',
-  '| --- | ---: | ---: | ---: | ---: | ---: |'];
+  '| 条件 | 首屏 | 车库可操作 | 开始驾驶 → 驾驶舱 | 从打开到驾驶 | HTML KiB | 首次操作前 KiB |',
+  '| --- | ---: | ---: | ---: | ---: | ---: | ---: |'];
 function observe(){
   const stamps=window.garageTimes={};
   const mark=s=>stamps[s]??=Math.round(performance.now());
@@ -54,7 +54,9 @@ async function sample(page,mode){
   for(const name of ['garage','practice','launch','grid','scene','frame','ready','hud'])
     assert.ok(Number.isFinite(data[name]),mode+' missing '+name);
   assert.ok(data.garage<=data.practice&&data.launch>=data.practice&&data.readyToDrive>0);
-  report.push('| '+[mode,data.first,data.garage,data.readyToDrive,data.html,data.total].join(' | ')+' |');
+  assert.ok(data.decoded<=450,'Keep the menu HTML light');
+  if(mode.endsWith('cold'))assert.ok(data.total<980,'No 3D or racing engine downloads before entry');
+  report.push('| '+[mode,data.first,data.garage,data.readyToDrive,data.hud,data.html,data.total].join(' | ')+' |');
   await page.keyboard.down('w');
   await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>=8,null,{timeout:30000});
   await page.keyboard.up('w');

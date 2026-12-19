@@ -279,7 +279,7 @@ export function lobby(input,start,warmGrid) {
     displayCar(v,tuned,spec);
   }
   collection.forEach(v=>{
-    const b=button('cars','<canvas width="324" height="144" aria-hidden="true"></canvas><strong>'+v.name+'</strong><small>'+v.role+'</small>',()=>chooseCar(v));
+    const b=button('cars','<canvas width="648" height="288" aria-hidden="true"></canvas><strong>'+v.name+'</strong><small>'+v.role+'</small>',()=>chooseCar(v));
     b.style.setProperty('--paint',v.accent);b.dataset.car=v.id;
   });
   const mapped=new Set(),revision=document.querySelector('meta[name=revision]').content;

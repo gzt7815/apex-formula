@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { apex } from './parts/studio.js';
 import { contacts } from './contacts.js';
 import { createCar } from './car.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { inspectionRatio } from './studio-pixels.js';
 
 const $=id=>document.getElementById(id);
 function drawLogo(dark) {
@@ -102,8 +102,7 @@ async function start(){
     invalidate();
   }
   function resize(){
-    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio,1.35),2,3000/innerWidth));
-    renderer.setSize(innerWidth,innerHeight);
+    canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
     hero.aspect=innerWidth/innerHeight;
     hero.updateProjectionMatrix();
     ortho.right=ortho.top*hero.aspect;
@@ -113,7 +112,7 @@ async function start(){
     else invalidate();
   }
   // Render on demand. No permanent animation loop when the car is stationary.
-  let request=0;
+  let request=0,dragging=false;
   function invalidate(){
     dirty=true;
     if(!request) request=requestAnimationFrame(paint);
@@ -121,13 +120,19 @@ async function start(){
   function paint(now){
     if(controls.autoRotate) controls.update(Math.min((now-previous)/1000,.065));
     previous=now;
-    if(dirty || controls.autoRotate) renderer.render(scene,camera);
+    if(dirty || controls.autoRotate){
+      const ratio=inspectionRatio(innerWidth,innerHeight,controls.autoRotate||dragging);
+      if(canvas.width!==Math.floor(innerWidth*ratio)||canvas.height!==Math.floor(innerHeight*ratio))
+        renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio);
+      renderer.render(scene,camera);
+    }
     dirty=false;
     request=controls.autoRotate?requestAnimationFrame(paint):0;
     if($('loading')) $('loading').remove();
   }
   buttons.forEach((b,i)=>b.onclick=()=>select(i));
-  controls.addEventListener('start',()=>{spin(false);active(-1)});
+  controls.addEventListener('start',()=>{dragging=true;spin(false);active(-1);});
+  controls.addEventListener('end',()=>{dragging=false;invalidate();});
   controls.addEventListener('change',invalidate);
   $('turn').onclick=()=>spin(!controls.autoRotate);
   $('reset').onclick=()=>select(0);
@@ -138,6 +143,7 @@ async function start(){
     clearTimeout(clearNotice);
     $('notice').textContent='正在导出模型…';
     try {
+      const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js');
       const binary=await new GLTFExporter().parseAsync(car,{binary:true,onlyVisible:true});
       const url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));
       const a=document.createElement('a');

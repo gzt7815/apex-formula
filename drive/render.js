@@ -129,7 +129,9 @@ function lacquer(shader,lighting){
 }
 
 export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null) {
-  const base=new T.Group(), body=createCar({driving:true,vehicle});
+  // Keep suspension and wheel pivots for the loaded pose in the garage,
+  // but use the exhibition surfaces, perforated rims and steering links.
+  const base=new T.Group(), body=createCar({driving:lighting!=='workshop',articulated:true,vehicle});
   const shadow=groundShadow(),shade=shadow.mesh;
   scene.add(base);
   base.add(body,shade);
@@ -157,7 +159,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null) {
   const converted=new Map();
   base.traverse(obj=>{
     const m=obj.material;
-    if(lighting==='workshop'||!m?.isMeshStandardMaterial)return;
+    if(lighting==='workshop'||lighting==='thumbnail'||!m?.isMeshStandardMaterial)return;
     if(!converted.has(m)) {
       const fast=new T.MeshPhongMaterial({color:m.color,map:m.map,side:m.side,
         specular:new T.Color().setScalar(m.name==='carbon'?.008:m.isMeshPhysicalMaterial?.047:m.roughness>.79?.006:
