@@ -69,7 +69,14 @@ function guided(session,axis,demand,analog) {
     ramp(1-Math.abs(p.k)/.003)*ramp(1-s.brake*2):0;
   const cue=()=>{
     const target=lineSteering(session,null,rejoin);
-    return smooth?demand+(target-demand)*ramp((speed-5)/7):target;
+    // A staggered racing line can begin metres away from a standing
+    // start. With a centred stick, ease into that line only once the
+    // car has enough speed to finish the lane change. Otherwise an early
+    // paddle shift and stop can leave it pointing at the verge.
+    const launch=!training&&!session.race&&!inTurn&&session.distance<85&&p.d<95&&
+      seconds>2.5&&Math.abs(p.k)<.00045&&room>2.3;
+    const blend=launch?Math.max(ramp((speed-16)/8),ramp(amount/.13)):1;
+    return demand+(target-demand)*blend*(smooth?ramp((speed-5)/7):1);
   };
   if(reversing||linked&&side===linked.side)return cue();
   if(!analog) return entering || leaving || !axis && (!inTurn||holding)?cue():demand;

@@ -197,8 +197,13 @@ function fullRace(id,distance,grid,level,calls){
   if(distance==='100%')assert.ok(field.cars.every(c=>c.stops&&c.completed>42));
   if(grid==='mid')assert.ok(field.passes>0);
 }
-for(const params of [['spielberg','100%','front','sport',[24,49]],['spa','25%','mid','sport',[5]]]){
+for(const params of [
+  ['spielberg','100%','front','sport',[24,49]],['spa','25%','mid','sport',[5]],
+  // The last row has to clear the entire queue. Include the slowest
+  // street hairpin, the narrowing spiral and the braking run in Baku.
+  ['monaco','3','last','sport',[2]],['shanghai','3','mid','club',[2]],['baku','3','last','pro',[2]]
+]){
   try{fullRace(...params);}
   catch(error){console.error('Race failure',params[0],error);failures.push(params[0]);}
 }
-assert.deepEqual(failures,[],'Every sprint and both endurance drives must pass');
+assert.deepEqual(failures,[],'Every sprint, traffic scenario and endurance drive must pass');

@@ -347,7 +347,13 @@ export class RaceTraffic {
         const parallel=forecast(.23)+side*margin;
         if(side>0)min=Math.max(min,Math.min(room,parallel));
         else max=Math.min(max,Math.max(-room,parallel));
-        const pinched=room-side*forecast(.68)<margin+.42||
+        // The other car may still be on the outside straight when our
+        // nose reaches its rear tyre. Check the *apex* space while we
+        // can still slot in behind it without stopping in the turn.
+        const runsOut=gap>1.65&&gap<12&&corner.radius<48&&side===corner.side&&
+          runToTurn>0&&runToTurn<Math.min(58,v*2.45)&&Math.abs(offset)<1.85&&
+          this.track.halfWidth(corner.apex)-1.32-side*(this.lineAt(corner.apex)+offset)<margin+.83;
+        const pinched=runsOut||room-side*forecast(.68)<margin+.42||
           wide&&tightEntry&&room-side*forecast(.98)<margin+.55;
         // Recognise a faster car from behind *before* it reaches the rear
         // tyre. Waiting until both axles are level is too late on a taper.

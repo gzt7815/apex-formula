@@ -198,3 +198,34 @@ test('连续两圈按屏幕时机操作，跨线后保留车况并刷新圈速',
   assert.ok(laps.every(l=>l.valid) && laps[1].fuel<laps[0].fuel);
   assert.equal(game.best,Math.min(...laps.map(l=>l.time)));
 });
+
+test('摇杆回中 · 起步后升挡减速、短暂松油再降挡，滑行仍在主直道',()=>{
+  const trials=[];
+  const course=venue('monza');
+  for(const response of ['smooth','direct'])for(const kph of [37,42,48,52,61])for(const delay of [.14,.27,.48,.63]){
+    const g=new DrivingSession('beginner',course);
+    g.response=response;
+    let peak=0,yaw=0,steer=0,off=0;
+    const step=(throttle,brake,paddle=0)=>{
+      g.step({axis:null,steer:0,hardware:{x:0,y:0,rx:0,ry:0,lt:brake,rt:throttle},
+        throttle,brake,upshift:paddle===1,downshift:paddle===-1});
+      peak=Math.max(peak,Math.abs(g.pose.offset));
+      yaw=Math.max(yaw,Math.abs(g.state.heading));
+      steer=Math.max(steer,Math.abs(g.state.steerAngle));
+      if(g.state.wheels.some(w=>w.material!=='asphalt'))off++;
+    };
+    while(g.state.speed*3.6<kph&&g.elapsed<6)step(.67,0);
+    assert.ok(g.state.speed*3.6>=kph);
+    for(let n=0;n*DT<delay;n++)step(0,.32,n?0:1);
+    for(let n=0;n*DT<.145;n++)step(0,0);
+    for(let n=0;n*DT<.23;n++)step(0,.53,n?0:-1);
+    for(let n=0;n*DT<6;n++)step(0,0);
+    trials.push({response,kph,delay,peak,yaw,steer,off,hits:g.hits});
+  }
+  const worst=[...trials].sort((a,b)=>b.peak-a.peak)[0];
+  console.log('Neutral paddle trials',trials.length,JSON.stringify(worst));
+  for(const t of trials){
+    assert.ok(!t.hits&&!t.off&&t.peak<2,JSON.stringify(t));
+    if(t.kph<=52)assert.equal(t.steer,0,JSON.stringify(t));
+  }
+});
