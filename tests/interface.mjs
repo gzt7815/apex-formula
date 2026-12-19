@@ -13,7 +13,8 @@ const browser=await chromium.launch({channel:'chrome',headless:true,
 const errors=[];
 async function open(width,height,hasTouch=false){
   const p=await browser.newPage({viewport:{width,height},hasTouch,reducedMotion:'reduce'});
-  p.on('pageerror',e=>errors.push(e.message));
+  p.on('pageerror',e=>{console.error(e.message);errors.push(e.message);});
+  p.on('console',e=>{if(e.type()==='error')console.error('Browser:',e.text().slice(0,1200));});
   p.on('console',e=>{if(e.type()==='error'&&/THREE|WebGL|Shader Error/.test(e.text()))errors.push(e.text().slice(0,400));});
   await openSite(p,'&mute=1&size=12&grid=last');
   await p.waitForSelector('#home:not([inert])');
@@ -90,7 +91,8 @@ try {
   for(let i=0;i<3&&await p.textContent('#race-size b')!=='12 辆';i++)await p.click('#race-size');
   assert.equal(await p.textContent('#race-size b'),'12 辆');
   await p.click('#race-grid');await p.click('#race-launch');
-  await p.waitForSelector('#hud:not([hidden]) #race-overlay[data-phase=grid]');
+  await p.waitForSelector('#hud:not([hidden]) #race-overlay[data-phase=grid], #loading[data-scene=error]',{timeout:55000});
+  assert.equal(await p.isVisible('#loading[data-scene=error]'),false,'Unable to draw grid');
   await photograph(p,'grid',['#timing','#race-lights']);
   const models=await p.locator('#road').evaluate(({dataset:d})=>({
     total:+d.gridModels,triangles:+d.gridTriangles,counts:d.gridDetail?.split('/').map(Number)

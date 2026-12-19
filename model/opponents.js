@@ -148,7 +148,10 @@ export function mountGhost(scene){
 export function mountRivals(scene,cars,container,lighting,lacquer){
   const art=gridArtwork(cars),model=gridGeometry(art),pose=new T.Object3D();
   const level=(detail,key)=>fleet(scene,cars,detail,art,model,lighting,lacquer,key);
-  const close=level(model.exact,'full'),middle=level(model.lod(.039),'mid'),far=level(model.lod(.11),'far');
+  // Derive both decimated meshes before binding any per-instance sheet
+  // rows to the full mesh. Only vertices may participate in the merge.
+  const midMesh=model.lod(.039),farMesh=model.lod(.11);
+  const close=level(model.exact,'full'),middle=level(midMesh,'mid'),far=level(farMesh,'far');
   let previous='',visible=-1;
   container.dataset.gridTriangles=String(model.triangles);
   container.dataset.gridModels=String(cars.length);

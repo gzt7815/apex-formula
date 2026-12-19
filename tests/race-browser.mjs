@@ -7,6 +7,7 @@ const errors=[];
 async function pageFor(mobile=false){
   const p=await browser.newPage({viewport:mobile?{width:844,height:390}:{width:1280,height:720},hasTouch:mobile});
   p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',e=>{if(e.type()==='error')console.error('Browser:',e.text().slice(0,1200));});
   await p.addInitScript(fallback=>{
     if(fallback){
       const base=HTMLCanvasElement.prototype.getContext;

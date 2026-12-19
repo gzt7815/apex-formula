@@ -110,6 +110,7 @@ try{
   catch(e){console.error('Paddles',await p.evaluate(()=>[window.padGears,document.querySelector('#hud').innerText]));throw e;}
   const gears=await p.evaluate(()=>window.padGears);
   const driveSignals=await p.evaluate(()=>window.signals.filter(item=>item.effect));
+  if(driveSignals.length)console.error('Unexpected road signal',gears,await p.evaluate(()=>document.querySelector('#hud').innerText));
   assert.deepEqual(driveSignals,[]);
   console.log('RUMBLE XInput effects on asphalt during throttle, shifts and braking',driveSignals.length);
   console.log('CONTROL paddles',JSON.stringify(gears));
