@@ -35,6 +35,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
   const results=[];
   let index=0,running=true,begin=null,report,refresh,submitted=false,timer,previous=0,drawTime=0,update=0;
   let watch,tick,waitingSince=0,retries=0;
+  let renderBound=false,checkAt=Infinity;
   function stop(){
     running=false;
     cancelAnimationFrame(tick);
@@ -122,6 +123,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     session.restart();clock.reset();
     drawTime=previous=update=0;begin=null;
     watch=new RefreshWatch();
+    renderBound=false;checkAt=Infinity;
     report=new FrameTimes();refresh=new FrameTimes();submitted=false;
     road.dataset.camera=inCar.dataset.camera=modeNames[camera];
     const {width,height}=view.graphicsInfo();
@@ -147,7 +149,8 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     if(document.hidden)return;
     // Windows can pace an occluded Chrome window at 1 Hz even when
     // visibilityState still says visible. Keep the already valid passes.
-    const state=watch.sample(now,document.hasFocus());
+    const state=watch.sample(now,document.hasFocus(),renderBound);
+    renderBound=false;checkAt=Infinity;
     if(state==='restart'){stage();return;}
     if(state==='hold'){
       info.textContent='检测暂停 · 窗口被限到约 1 FPS。切回游戏并保持窗口可见，恢复后会自动重测这一项。';
@@ -168,7 +171,10 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
       index++;retries=0;stage();return;
     }
     if(submitted)view.complete(now);
+    const drawStart=performance.now();
     view.draw(session,trials[index].camera,drawTime?(now-drawTime)*.001:0,!drawTime,session.rivals,clock.remainder);
+    checkAt=drawStart+350;
+    renderBound=performance.now()>=checkAt;
     $('loading').hidden=true;inCar.hidden=false;
     drawTime=now;submitted=true;
     if(now-update>230){
@@ -188,6 +194,12 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
   // frame. A timer may restart a trial but can never count as a frame.
   timer=setInterval(()=>{
     if(document.hidden||!running||watch.suspended)return;
+    // Only sample an unusually slow frame once. Reading the fence
+    // never advances the report or counts timer ticks as animation.
+    if(performance.now()>=checkAt){
+      renderBound ||= view.busy();
+      checkAt=Infinity;
+    }
     if(performance.now()-waitingSince>11000){
       if(retries++||view.lost?.())return unavailable();
       cancelAnimationFrame(tick);

@@ -347,6 +347,16 @@ try {
     };
   });
   await openSite(plan);
+  await plan.tap('#choose-car');
+  await plan.waitForSelector('#display.flat[data-finish]');
+  const firstPaint=await plan.getAttribute('#display','data-finish');
+  await plan.tap('[data-car=strada]');
+  await plan.waitForFunction(before=>document.getElementById('display').dataset.finish!==before,firstPaint);
+  assert.ok(await plan.locator('#display').evaluate(canvas=>{
+    const ctx=canvas.getContext('2d');
+    return canvas.width===900&&ctx.getImageData(450,200,1,1).data[3]>0;
+  }));
+  await plan.tap('[data-car=apex]');await plan.tap('#car-apply');
   const sensitivity='input[name=tiltSensitivity]',deadZone='input[name=tiltDeadZone]';
   const savedTilt=()=>plan.evaluate(()=>{
     const p=JSON.parse(localStorage.getItem('apex.driver'));

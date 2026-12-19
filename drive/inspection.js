@@ -2,8 +2,7 @@ import {equipment,lightRig} from './workshop-room.js';
 import {FrameQueue} from '../src/frame-times.js';
 import {inspectionRatio} from '../model/studio-pixels.js';
 import * as T from 'three';
-import {FormulaCar} from '../src/vehicle.js';
-import {mountCar} from './vehicle-view.js';
+import {mountExhibit,release} from './exhibit-car.js';
 import {texture} from '../model/parts/studio.js';
 
 const $=id=>document.getElementById(id);
@@ -151,16 +150,6 @@ function workshop(scene,renderer){
   return paint;
 }
 
-function release(root){
-  const meshes=new Set(),maps=new Set(),materials=new Set();
-  root?.traverse(o=>{
-    if(!o.isMesh)return;
-    if(o.isInstancedMesh)o.dispose();
-    meshes.add(o.geometry);materials.add(o.material);if(o.material.map)maps.add(o.material.map);
-  });
-  for(const obj of [...meshes,...materials,...maps])obj.dispose();
-}
-
 function projectLabels(camera,set,W,H,left,top,w,h){
   const anchors=set.map(({point,text})=>{
     const v=new T.Vector3(...point).project(camera);
@@ -180,62 +169,7 @@ function projectLabels(camera,set,W,H,left,top,w,h){
   }
 }
 
-// Render only the small card into a reusable offscreen target. The large
-// inspection stays intact while the GPU returns a thumbnail, and changing
-// a single finish never redraws the other pictures.
-function portraits(renderer,environment,vehicles){
-  const studio=new T.Scene(),eye=new T.PerspectiveCamera(17.6,2.25,.1,26);
-  studio.environment=environment;
-  studio.environmentIntensity=.81;
-  const top=new T.DirectionalLight(0xfff6e4,2.5),rim=new T.DirectionalLight(0xf3f7ff,1.9);
-  top.position.set(4,6,3);rim.position.set(-2,3,-3);
-  studio.add(top,rim,new T.HemisphereLight(0xf9fafb,0x8d887d,.66));
-  eye.position.set(7.65,1.85,4.82);eye.lookAt(.48,.48,0);
-  const images=[...$('cars').querySelectorAll('canvas')];
-  const {width,height}=images[0],stride=width*4;
-  const target=new T.WebGLRenderTarget(width,height,{samples:4,colorSpace:T.SRGBColorSpace});
-  const row=new Uint8Array(stride);
-  let busy=false,disposed=false;
-  function next(){
-    return vehicles.findIndex((v,i)=>images[i].dataset.finish!==String(v.paint));
-  }
-  return {
-    needed:()=>!busy&&!disposed&&next()>=0,
-    async render(){
-      const i=next();
-      if(busy||disposed||i<0)return;
-      busy=true;
-      const image=images[i],car=vehicles[i],paint=car.paint,model=new T.Group();
-      try{
-        const pose=mountCar(model,car,'thumbnail');
-        studio.add(model);
-        pose(new FormulaCar({setup:car.setup}).state,{z:0,slope:0,heading:0},false,0);
-        renderer.setRenderTarget(target);
-        renderer.render(studio,eye);
-        renderer.setRenderTarget(null);
-        const pixels=new Uint8Array(stride*height);
-        await renderer.readRenderTargetPixelsAsync(target,0,0,width,height,pixels);
-        if(disposed||car.paint!==paint)return;
-        // WebGL counts rows from the bottom. Flip without resampling.
-        for(let y=0;y<height/2;y++){
-          const top=y*stride,bottom=(height-1-y)*stride;
-          row.set(pixels.subarray(top,top+stride));
-          pixels.copyWithin(top,bottom,bottom+stride);
-          pixels.set(row,bottom);
-        }
-        const frame=new ImageData(new Uint8ClampedArray(pixels.buffer),width,height);
-        image.getContext('2d').putImageData(frame,0,0);
-        image.dataset.finish=paint;
-      }finally{
-        if(!disposed&&renderer.getRenderTarget()===target)renderer.setRenderTarget(null);
-        studio.remove(model);release(model);busy=false;
-      }
-    },
-    dispose(){disposed=true;target.dispose();}
-  };
-}
-
-export function inspection(canvas,flat,vehicles){
+export function inspection(canvas,flat){
   let context;
   try{context=canvas.getContext('webgl2',{alpha:true,antialias:true});}catch{}
   const controls=$('inspection-views'),tags=$('inspection-tags');
@@ -250,7 +184,6 @@ export function inspection(canvas,flat,vehicles){
   const rig=new T.Group();
   scene.add(rig);
   const releaseLighting=lightRig(scene,renderer);
-  const cards=portraits(renderer,scene.environment,vehicles);
   const home=$('home'),host=$('hero'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const queue=new FrameQueue(context);
   const stop=new AbortController(),listen={signal:stop.signal};
@@ -277,17 +210,6 @@ export function inspection(canvas,flat,vehicles){
     result.wide+=Math.sin(Math.PI*t)*1.5;
     result.tall+=Math.sin(Math.PI*t)*.55;
     return result;
-  }
-  let idle=0;
-  function developing(){return shown&&home.dataset.page==='garage'&&!document.hidden&&!drag&&!transition;}
-  function develop(){
-    if(idle||!developing()||!cards.needed())return;
-    idle=setTimeout(()=>{
-      idle=0;
-      if(!developing()||context.isContextLost())return;
-      if(!queue.ready()){develop();return;}
-      cards.render().then(develop).catch(e=>console.warn('赛车缩略图未能载入',e));
-    },80);
   }
   function schedule(){if(!pending&&shown&&!document.hidden)pending=requestAnimationFrame(draw);}
   function redraw(){dirty=true;schedule();}
@@ -321,7 +243,6 @@ export function inspection(canvas,flat,vehicles){
     canvas.dataset.azimuth=azimuth.toFixed(4);
     canvas.toggleAttribute('data-moving',moving);
     canvas.dataset.quality=moving?'interactive':'detail';
-    develop();
     if(!tags.hidden)projectLabels(camera,views[selected].parts(tune),W,H,left,top,w,h);
     if(transition)schedule();
   }
@@ -388,29 +309,12 @@ export function inspection(canvas,flat,vehicles){
       if(appearance!==key){
         appearance=key;
         release(rig);rig.clear();
-        const pose=mountCar(rig,car,'workshop');
-        let triangles=0;
-        rig.traverse(child=>{
-          if(!child.isMesh)return;
-          triangles+=(child.geometry.index??child.geometry.attributes.position).count/3;
-          const m=child.material;
-          child.castShadow=!m.transparent;
-          child.receiveShadow=!!m.isMeshStandardMaterial;
-          if(m.name==='carbon'){
-            m.roughness=.59;
-            m.metalness=.1;
-            m.envMapIntensity=.46;
-          }
-          if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-        });
-        canvas.dataset.triangles=triangles;
-        renderer.shadowMap.needsUpdate=true;
-        pose(new FormulaCar({compound:car.compound,setup:car.setup}).state,{z:0,slope:0,heading:0},false,0);
+        canvas.dataset.triangles=mountExhibit(rig,car,renderer);
       }
       redraw();
     },
     dispose(){
-      shown=false;stop.abort();clearTimeout(idle);queue.clear();cards.dispose();
+      shown=false;stop.abort();queue.clear();
       cancelAnimationFrame(pending);observer.disconnect();release(scene);render.dispose();releaseLighting();
       renderer.dispose();renderer.forceContextLoss();
     }

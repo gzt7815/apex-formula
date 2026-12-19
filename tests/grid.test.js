@@ -95,10 +95,12 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
       let last=protection(track,0,side).width;
       for(let d=0;d<track.length;d+=1.75){
         const wall=contact(track,track.at(d),side);
-        // The Monte Carlo tunnel and the Nouvelle Chicane have close Armco.
-        // Include the two-metre interpolation panel at either end of the taper.
-        const portal=track.tunnel&&d>=track.tunnel[0]-92&&d<=track.tunnel[1]+92;
+        // The narrow street runs continuously from the tunnel to the
+        // harbour. The old 12 m setback applied to open straights.
         const q=track.quay,harbour=q&&d>=q.start-70&&d<=q.end+150;
+        const portal=track.tunnel&&d>=track.tunnel[0]-92&&d<=(q?.start??track.tunnel[1]+92);
+        if(q&&d>=track.tunnel[1]&&d<=q.start-38)
+          assert.ok(Math.abs(wall.width-track.halfWidth(d)-1.6)<.02,'Tunnel exit clearance '+d);
         // Sharp barrier ends at this open junction are tested as finite
         // segments in harbour.test. Across it, a ray may abruptly hit
         // the street on the other side instead of the same piece of rail.

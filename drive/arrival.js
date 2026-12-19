@@ -85,7 +85,7 @@
     if(performance.now()-began>360)screen.dataset.late='';
   };
   car.onerror=()=>{screen.dataset.noArt='';};
-  car.src='./apex-27.jpg?v='+document.querySelector('meta[name=art]').content;
+  car.src='./apex-27.webp?v='+document.querySelector('meta[name=art]').content;
   screen.addEventListener('click',e=>{if(e.target!==retry)skip();},{signal});
   addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;

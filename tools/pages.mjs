@@ -1,5 +1,6 @@
 import { build } from 'esbuild';
 import sharp from 'sharp';
+import {catalogue} from './car-art.mjs';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -46,11 +47,13 @@ const selectSurvey={
       ()=>({path:resolve('drive/survey-store.js')}));
   }
 };
+await mkdir('dist/art',{recursive:true});
+const plates=await catalogue();
 // Fingerprint each module by content. Garage, track preview and cockpit
 // share one copy of their dependencies, including the car and Three.js.
 const {metafile:{outputs}}=await build({
   entryPoints:{garage:'drive/entry.js',exhibit:'model/viewer.js'},
-  plugins:[selectSurvey],define:{APEX_SURVEYS:JSON.stringify(sheets)},
+  plugins:[selectSurvey],define:{APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates)},
   outdir:'dist/code',entryNames:'[name]-[hash]',chunkNames:'[name]-[hash]',
   metafile:true,splitting:true,bundle:true,minify:true,format:'esm',
   legalComments:'none',target:'es2022'
@@ -129,9 +132,11 @@ const outline=apexContours.map(path=>'M'+path.join('L')+'Z').join('');
 const arrival=(await read('drive/arrival.html')).replace('APEX_PATH',outline);
 // Lightweight first paint travels with the menu, even before Pages has
 // returned any other requests. Let the browser reuse full photos across builds.
-await mkdir('dist/art',{recursive:true});
 const fingerprint=createHash('sha256');
-fingerprint.update(await readFile('drive/apex-27.jpg'));
+const arrivalCar=await sharp('drive/apex-27.jpg').webp({quality:89,effort:5}).toBuffer();
+fingerprint.update(arrivalCar);
+await writeFile('dist/apex-27.webp',arrivalCar);
+console.log('Intro car',arrivalCar.length,'bytes');
 const previews={};
 for(const shot of ['pavilion','cockpit','rear','events']){
   const source=await readFile('drive/art/'+shot+'.jpg');
@@ -160,5 +165,4 @@ for(const iso of new Set(Object.values(hostCountry))){
   await cp('node_modules/flag-icons/flags/4x3/'+iso+'.svg','dist/flags/'+iso+'.svg');
 }
 await writeFile('dist/index.html',html);
-await cp('drive/apex-27.jpg','dist/apex-27.jpg');
 await cp('src','dist/src',{recursive:true});

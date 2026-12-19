@@ -169,7 +169,7 @@ try{
     assert.equal(await page.getAttribute('#loading','data-scene'),reducedMotion==='reduce'?'still':'intro');
     assert.equal(await page.locator('#road canvas').count(),0);
     assert.equal(await page.evaluate(()=>document.getElementById('home').inert),false);
-    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('apex-27.jpg'))),
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('apex-27.webp'))),
       reducedMotion!=='reduce');
     await page.close();
   }

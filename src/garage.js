@@ -1,5 +1,6 @@
 // Original variants on a shared chassis. Each package changes the actual
 // spring, aero and driveline maps as well as the exterior.
+export const silver={paint:0x988e81,trim:0xab784e,accent:'#ccb99f',titanium:true};
 export const garage=[
   {id:'apex',name:'APEX 27',number:'27',paint:0xff6108,trim:0xff3604,accent:'#ff7029',role:'均衡型',note:'转向和制动平衡，适合熟悉赛道。',setup:{},bias:.565,wing:1,pod:1},
   {id:'strada',name:'STRADA 08',number:'08',paint:0xd2223a,trim:0xffc449,accent:'#ff5261',role:'低阻型',note:'小尾翼和较长的滑行距离，入弯要留出制动空间。',setup:{frontWing:.84,rearWing:.76,diffCoast:.82,engineBrake:.9,spring:1.06},bias:.573,wing:.78,pod:.945},

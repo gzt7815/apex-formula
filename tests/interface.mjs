@@ -101,8 +101,13 @@ try {
   assert.equal(await p.getAttribute('#display','data-view'),'overview');
   const garage=await photograph(p,'garage',bay);
   assert.ok(garage.edges.every(e=>e.at(-1)));assert.deepEqual(garage.collisions,[]);
-  await p.click('#finish');assert.match(await p.textContent('#finish'),/竞速橙/);await photograph(p,'original-orange');
+  const silver=await p.locator('#cars canvas').first().getAttribute('data-finish');
+  await p.click('#finish');assert.match(await p.textContent('#finish'),/竞速橙/);
+  await p.waitForFunction(previous=>document.querySelector('#cars canvas').dataset.finish!==previous,silver);
+  await photograph(p,'original-orange');
   await p.click('#finish');assert.match(await p.textContent('#finish'),/石墨银/);
+  await p.waitForFunction(expected=>document.querySelector('#cars canvas').dataset.finish===expected,silver);
+  assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/art/garage-')).length),1);
   await p.emulateMedia({reducedMotion:'no-preference'});
   await p.waitForSelector('#display[data-view=overview][data-quality=detail]:not([data-moving])');
   assert.equal(await p.locator('#inspection-views [data-view=orbit]').count(),0);
@@ -291,7 +296,24 @@ try {
     await touch.keyboard.press('ArrowDown');
     assert.equal(await touch.evaluate(()=>document.activeElement.id),id);
   }
+  await touch.evaluate(()=>{
+    document.getElementById('choose-car').addEventListener('click',()=>performance.mark('browse'),{once:true});
+    const watch=new MutationObserver(()=>{
+      if(document.querySelectorAll('#cars canvas[data-finish]').length===6){
+        performance.mark('plates-ready');watch.disconnect();
+      }
+    });
+    watch.observe(document.getElementById('cars'),{subtree:true,attributes:true,attributeFilter:['data-finish']});
+  });
   await touch.tap('#choose-car');await touch.waitForSelector('#display[data-azimuth]');
+  await touch.waitForFunction(()=>performance.getEntriesByName('plates-ready').length>0);
+  const strip=await touch.evaluate(()=>{
+    const requests=performance.getEntriesByType('resource').filter(r=>r.name.includes('/art/garage-'));
+    return {count:requests.length,bytes:requests[0]?.transferSize,ms:Math.round(performance.measure('browse-cars','browse','plates-ready').duration)};
+  });
+  console.log('Garage cards touch',strip);
+  assert.equal(strip.count,1);
+  assert.ok(strip.bytes>0&&strip.bytes<540000);
   assert.ok(await touch.locator('#display').evaluate(c=>c.width>=780&&c.height>=1688));
   await photograph(touch,'phone-garage',bay);
   await touch.tap('#car-apply');await touch.tap('#drive-open');

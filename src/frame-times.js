@@ -20,6 +20,13 @@ export class FrameQueue {
     return this.#pending.length<(pipeline?3:1);
   }
 
+  // Observe work in flight for the explicit display benchmark, without
+  // consuming a fence or crediting a completed frame.
+  busy(){
+    const last=this.#pending.at(-1),gl=this.gl;
+    return !!last&&gl.clientWaitSync(last,0,0)===gl.TIMEOUT_EXPIRED;
+  }
+
   submit(){
     const gl=this.gl;
     const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
@@ -127,7 +134,7 @@ export class RefreshWatch {
   #limited=0;
   #recovered=0;
   suspended=false;
-  sample(now,focused){
+  sample(now,focused,renderBound=false){
     const gap=this.#last===null?0:now-this.#last;
     this.#last=now;
     if(this.suspended){
@@ -139,7 +146,9 @@ export class RefreshWatch {
       }
       return 'hold';
     }
-    this.#limited=Math.abs(gap-1000)<=(focused?45:150)?this.#limited+1:0;
+    // When the foreground renderer itself is still drawing, an interval
+    // near 1 s is not evidence of background tab throttling.
+    this.#limited=!(focused&&renderBound)&&Math.abs(gap-1000)<=(focused?45:150)?this.#limited+1:0;
     if(this.#limited<3)return 'run';
     this.suspended=true;
     return 'hold';

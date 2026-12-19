@@ -190,8 +190,10 @@ try{
     }
     console.log('Pause return',mobile?'touch':'desktop',page.url(),hit);
     assert.deepEqual(hit.map(row=>row.slice(0,2)),['pointerdown','pointerup','click'].map(k=>[k,'backHome']));
-    assert.equal(hit[1][2],'backHome');
-    assert.ok(Math.abs(hit[0][3]-hit[1][3])<1);
+    for(const record of hit){
+      assert.equal(record[2],'backHome');
+      assert.ok(Math.abs(hit[0][3]-record[3])<1);
+    }
     assert.equal((await state()).contexts,0);
     await click('#music');
     assert.equal((await profile()).music,'off');

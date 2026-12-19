@@ -53,7 +53,7 @@ async function onboard(id){
       track.turns[11].start-64+i*(track.turns[11].end-track.turns[11].start+90)/9),
       track.turns[15].apex-18,track.turns[19].apex-14]:[];
   const views=special.map((d,j)=>({d,name:(id==='monaco'?'harbour-':'bank-')+(j+1)}));
-  if(id==='monaco')for(const distance of [137,78,43])
+  if(id==='monaco')for(const distance of [147,137,102,91,78,43])
     views.push({d:track.quay.entry-distance,name:'brake-'+distance});
   for(const [n,[a,b]] of (track.crossings??[]).entries()){
     for(const [j,d] of [a-39,(a+b)*.5,b+24].entries())views.push({d,name:'M11-'+n+'-'+j});
@@ -190,7 +190,8 @@ async function onboard(id){
       await writeFile(folder+'/'+id+'-audit.json',JSON.stringify({
         sha:process.env.GITHUB_SHA,id,sight,kerbs:audit
       },null,2));
-      assert.ok(audit.total>3000&&audit.missed<audit.total*.005,'uploaded kerb paint missing');
+      assert.ok(audit.total>3000,'insufficient kerb probes');
+      assert.equal(audit.missed,0,'uploaded kerb paint missing');
       assert.equal(audit.covered,0,'turf above a kerb');
       assert.ok(sight.checked>track.length&&sight.batches>1,'missing scenery uploads');
       assert.equal(sight.crossings,0,'static geometry blocks the driving corridor');

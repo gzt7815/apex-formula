@@ -22,7 +22,7 @@
   color:#d4c9b8;font-weight:450;letter-spacing:.2em;pointer-events:none;animation:bay-load .42s both}
 @keyframes bay-load{0%,65%{opacity:0}100%{opacity:1}}
 #display:not(.flat){position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
-#display.flat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#display.flat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:contain}
 #hero:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:
   linear-gradient(90deg,#0d0c0a26,transparent 17% 54%,#0c0d0e2b 63%,#0c0d0eef 74%,#0b0c0dfb),
   linear-gradient(0deg,#0d0e10 3%,#0c0d10ed 17%,#0d0e0f4d 30%,transparent 38% 64%,#090a0c9e 78%,#0b0c0dfd)}

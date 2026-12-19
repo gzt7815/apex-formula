@@ -4,7 +4,8 @@ import {hostCountry} from '../src/calendar.js';
 import {activeLane} from '../src/pit-lane.js';
 import {raceLight} from '../src/lighting.js';
 import {apex} from '../model/parts/wordmark.js';
-import {garage,levels} from '../src/garage.js';
+import {catalogue,paintCar,paintCards} from './plates.js';
+import {garage,levels,silver} from '../src/garage.js';
 import {defaultVenue,venues,venue,rounds,outline} from '../src/venues.js';
 import {compoundLabel} from '../src/setup.js';
 import {challengeFor,challenges,groups} from '../src/academy.js';
@@ -36,18 +37,20 @@ export function mapPath(track) {
 }
 
 function flat(canvas){
-  const ctx=canvas.getContext('2d');
-    return {show(car){
-      if(!ctx) return;
-      canvas.width=1000;canvas.height=410;
-      ctx.translate(500,210);ctx.scale(140,140);ctx.rotate(-.1);
-      ctx.fillStyle='#070d15';
-      for(const x of [-1.8,1.8]) for(const z of [-.8,.8]) ctx.fillRect(x-.38,z-.2,.76,.4);
-      ctx.fillRect(2.4,-1,.36,2);ctx.fillRect(-2.6,-.8,.32,1.6);
-      ctx.fillStyle=car.accent;ctx.fill(new Path2D('M-2.45 -.3L-.3 -.8H.55L1.3 -.25L2.6 -.1V.1L1.3 .25L.55 .8H-.3L-2.45 .3Z'));
-      ctx.fillStyle='#131e28';ctx.fillRect(-.35,-.23,.71,.46);
-      ctx.fillStyle='white';ctx.beginPath();ctx.arc(-.1,0,.16,0,7);ctx.fill();
-    },dispose(){}};
+  canvas.width=900;canvas.height=400;
+  canvas.setAttribute('aria-label','所选赛车静态展示');
+  let selection;
+  return {
+    show(car){
+      selection=car;
+      catalogue().then(image=>{
+        if(selection!==car||!canvas.isConnected)return;
+        if(image)paintCar(image,canvas,car);
+        else canvas.setAttribute('aria-label',car.name+' · 预览暂时无法载入');
+      });
+    },
+    dispose(){selection=null;}
+  };
 }
 
 const numbered=n=>String(n).padStart(2,'0');
@@ -116,12 +119,12 @@ function surveyPanel(){
   };
 }
 
-function carViewer(collection){
+function carViewer(){
   const hero=$('hero'),controls=$('inspection-views');
   let view,pending,shown=false,selection,disposed=false;
   const mount=inspection=>{
     if(disposed||!shown)return;
-    view=inspection($('display'),flat,collection);
+    view=inspection($('display'),flat);
     view.show(...selection);
     view.activate?.(true);
   };
@@ -157,7 +160,6 @@ export function lobby(input,start,warmGrid) {
   input.configure(profile);
   const home=$('home'),loading=$('loading');
   const collection=garage.map(v=>({...v}));
-  const silver={paint:0x988e81,trim:0xab784e,accent:'#ccb99f',titanium:true};
   const paintKey='apex.27.finish';
   let orange=false;
   try{orange=localStorage.getItem(paintKey)==='orange';}catch{}
@@ -216,7 +218,7 @@ export function lobby(input,start,warmGrid) {
   const meta=t=>venues.find(v=>v.id===t.id);
   home.hidden=false;
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
-  const view=carViewer(collection),table=surveyPanel(),motion=pageMotion(home);
+  const view=carViewer(),table=surveyPanel(),motion=pageMotion(home);
   let selection=requested??challenges[0],group=selection.group;
   let page='',parent='hub',previewCar=car;
   const nav=[...$('sections').querySelectorAll('[data-page]')];
@@ -280,6 +282,7 @@ export function lobby(input,start,warmGrid) {
     $('cars').firstElementChild.style.setProperty('--paint',collection[0].accent);
     $('finish').hidden=v.id!=='apex';
     $('finish').textContent='车漆　'+(orange?'竞速橙':'石墨银');
+    if(page==='garage')paintCards(collection);
     displayCar(v,tuned,spec);
   }
   collection.forEach(v=>{
@@ -501,7 +504,13 @@ export function lobby(input,start,warmGrid) {
   };
   $('hub-tune').onclick=()=>openSetup($('hub-tune'));
   $('lesson-open').onclick=()=>show('lessons');
-  $('choose-car').onclick=$('practice-car').onclick=$('school-car').onclick=$('race-car').onclick=$('rank-car').onclick=()=>show('garage');
+  for(const id of ['choose-car','practice-car','school-car','race-car','rank-car']){
+    const button=$(id);
+    button.onclick=()=>show('garage');
+    button.addEventListener('pointerenter',e=>{
+      if(e.pointerType==='mouse'&&!navigator.connection?.saveData)catalogue();
+    },{once:true});
+  }
   function openSetup(link){
     garageOrigin=page;
     if(page==='hub')parent='hub';

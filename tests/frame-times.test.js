@@ -22,12 +22,16 @@ test('绘制队列 · 首帧等待完成，行驶中最多三帧在途，同一�
   assert.equal(q.ready(true),true);
   assert.equal(q.completed,false);
   q.submit();q.submit();
+  assert.equal(q.busy(),true);
   assert.equal(q.ready(true),false);
   done=2;
   assert.equal(q.ready(true),true);assert.equal(q.completed,true);
   assert.deepEqual(disposed,[1,2]);
+  assert.equal(q.busy(),true);
+  assert.equal(q.completed,true);
   assert.equal(q.ready(true),true);assert.equal(q.completed,false);
   q.submit();q.clear();
+  assert.equal(q.busy(),false);
   assert.deepEqual(disposed,[1,2,3,4]);
   q.submit();assert.equal(q.ready(),true);assert.equal(q.completed,false);
   q.submit();done=6;assert.equal(q.ready(),true);assert.equal(q.completed,true);
@@ -45,6 +49,16 @@ test('画质检测 · 窗口仍报告焦点时也能发现每秒一次调度，�
     assert.equal(w.suspended,false);
     assert.equal(w.sample(5133,focused),'run');
   }
+});
+
+test('画质检测 · 前景持续忙碌的渲染队列不触发后台节流，空闲的一秒心跳仍暂停',()=>{
+  const w=new RefreshWatch();
+  for(let t=0;t<=12000;t+=1000)assert.equal(w.sample(t,true,true),'run');
+  for(const t of [13000,14000])assert.equal(w.sample(t,true,false),'run');
+  assert.equal(w.sample(15000,true,false),'hold');
+  const blurred=new RefreshWatch();
+  for(const t of [0,1000,2000])assert.equal(blurred.sample(t,false,true),'run');
+  assert.equal(blurred.sample(3000,false,true),'hold');
 });
 
 test('画质检测 · 只用完成帧的间隔算吞吐、慢帧和 95 分位',()=>{

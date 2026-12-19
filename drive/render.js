@@ -165,6 +165,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
   },{once:true});
   return {draw,resize,motion:container.dataset.motion,ready:pipeline=>frames.ready(pipeline),complete,lost:()=>gl.isContextLost(),
     get completed(){return frames.completed;},
+    busy:()=>frames.busy(),
     suspend:()=>resolution.suspend(),
     frameInfo:()=>({width:canvas.width,height:canvas.height,fps:resolution.fps}),
     setQuality(value,width,height){quality=value;resize(width,height);},

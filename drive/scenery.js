@@ -403,10 +403,10 @@ export function buildScenery(scene,track,route,renderer) {
           g.fillStyle=white;g.fillRect(3,3,w-6,h-6);
           for(let i=0;i<digits.length;i++)title(g,digits[i],w/2,66+132*i,78,103,ink,false);
         }));
-        const panel=new Batch(),y=-rail+.13,z=1.15,top=z+.83*digits.length;
-        panel.quad(loc(q,y+.4,z),loc(q,y-.4,z),loc(q,y-.4,top),loc(q,y+.4,top),white);
+        const panel=new Batch(),y=-rail+.13,z=1.06,top=z+.66*digits.length;
+        panel.quad(loc(q,y+.34,z),loc(q,y-.34,z),loc(q,y-.34,top),loc(q,y+.34,top),white);
         panel.mesh(scene,face);brakeBoards.push(face);
-        brackets.quad(loc(q,y-.4,z,.06),loc(q,y+.4,z,.06),loc(q,y+.4,top,.06),loc(q,y-.4,top,.06),'#39404a');
+        brackets.quad(loc(q,y-.34,z,.06),loc(q,y+.34,z,.06),loc(q,y+.34,top,.06),loc(q,y-.34,top,.06),'#39404a');
         brackets.quad(loc(q,-rail-.09,.48,.03),loc(q,-rail,.48,.03),
           loc(q,-rail,top,.03),loc(q,-rail-.09,top,.03),'#556165');
         continue;
@@ -522,7 +522,12 @@ export function buildScenery(scene,track,route,renderer) {
             i%2?'#e82f27':track.id==='spa'?'#fbd049':white);
           const backing=style?.apron??apron;
           band(paintwork,0,width/6,.008,col,1,top);
-          band(paintwork,width/6,width*.62,top,col);
+          // A wide braking strip follows the widening shoulder. Keep
+          // each flat course narrower than the rest of the paint mesh.
+          if(width>1.72){
+            band(paintwork,width/6,width*.39,top,col);
+            band(paintwork,width*.39,width*.62,top,col);
+          }else band(paintwork,width/6,width*.62,top,col);
           band(paintwork,width*.62,width*.84,top,kerb.paint??style?.outer??(kerb.second?'#f2bf35':col),1,top+(kerb.second||0));
           band(paintwork,width*.84,width,top+(kerb.second||0),kerb.paint??style?.outer??col,1,.009);
           if(style?.lip)band(paintwork,width,width+.092,.013,style.lip);

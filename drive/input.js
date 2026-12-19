@@ -57,7 +57,7 @@ export function devices() {
     const kind=menuPointer;
     menuPointer=null;
     if(kind&&e.detail&&e.target.closest('#menu'))fromPointer(kind);
-  },true);
+  });
   compact.addEventListener('change',()=>{keyboardDrive=false;select(pad);});
   select(false);
   let lastX=0,lastY=0,lastLT=0,lastRT=0,lastRX=0,lastRY=0,unsupported=false;

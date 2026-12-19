@@ -40,10 +40,11 @@ function observe(){
     if(e.target.closest('#launch'))mark('launch');
   },true);
 }
-async function sample(page,mode){
+async function sample(page,mode,dwell=0){
   await openSite(page,'&mute=1');
   await page.waitForSelector('#home[data-page=hub]:not([hidden]):not([inert])');
   await page.click('#events #drive-open');
+  if(dwell)await page.waitForTimeout(dwell);
   await page.click('#launch');
   await page.waitForSelector('#hud:not([hidden])',{timeout:90000});
   assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
@@ -87,6 +88,23 @@ try{
     }
     await sample(page,shaped?'10M-cold':'cold');
     await sample(page,shaped?'10M-warm':'warm');
+    if(shaped){
+      await sample(page,'10M-read-3s',3000);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#menu');
+      const start=Date.now();
+      await page.click('#backHome');
+      await page.waitForSelector('#home[data-page=drive]:not([inert])');
+      const result=await page.evaluate(()=>({
+        html:performance.getEntriesByType('navigation')[0].transferSize,
+        ready:window.garageTimes.garage,
+        venue:document.getElementById('track-open').textContent.trim().slice(0,36)
+      }));
+      console.log('RETURN',JSON.stringify({...result,elapsed:Date.now()-start}));
+      assert.ok(result.ready>0);
+      assert.equal(new URL(page.url()).searchParams.get('track'),'monza');
+      assert.equal(await page.locator('meta[name=revision]').getAttribute('content'),process.env.GITHUB_SHA);
+    }
     await page.close();
     assert.deepEqual(errors,[]);
   }

@@ -147,7 +147,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null) {
   const converted=new Map();
   base.traverse(obj=>{
     const m=obj.material;
-    if(lighting==='workshop'||lighting==='thumbnail'||!m?.isMeshStandardMaterial)return;
+    if(lighting==='workshop'||!m?.isMeshStandardMaterial)return;
     if(!converted.has(m)) {
       const fast=new T.MeshPhongMaterial({color:m.color,map:m.map,side:m.side,
         specular:new T.Color().setScalar(m.name==='carbon'?.008:m.isMeshPhysicalMaterial?.047:m.roughness>.79?.006:
