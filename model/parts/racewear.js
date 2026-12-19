@@ -249,11 +249,8 @@ export function racingKit(controls,driver,color){
   return side=>forearm(lower,sleeves,side,controls);
 }
 
-export function helmet(driver,color,number){
-  const head=group(driver,'Helmet and visor');
-  head.userData.driving=false;
-  head.position.set(-.049,.735,0);
-  const shell=material(0xffffff,.26,.21,{map:texture(1024,512,(g,w,h)=>{
+export function helmetWrap(color,number){
+  return texture(1024,512,(g,w,h)=>{
     g.fillStyle=black;g.fillRect(0,0,w,h);
     g.fillStyle=paint(color);g.fillRect(0,0,w,471);
     const sweep=(y,height,col,delta)=>{
@@ -273,7 +270,15 @@ export function helmet(driver,color,number){
       g.fillStyle=black;g.fillRect(x-74,279,148,43);
       apex(g,x,301,127,32,white);
     }
-  })});
+  });
+}
+
+export function helmet(driver,color,number){
+  const head=group(driver,'Helmet and visor');
+  head.userData.driving=false;
+  head.position.set(-.049,.735,0);
+  const shell=material(0xffffff,.26,.21,{map:helmetWrap(color,number)});
+  shell.name='Helmet wrap';
   const profile=spline([
     [-.138,.023,.101,.101],[-.117,.025,.136,.118],[-.078,.025,.146,.13],
     [-.031,.015,.142,.134],[.023,.004,.14,.132],[.079,-.003,.129,.121],

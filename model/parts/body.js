@@ -92,6 +92,7 @@ export function monocoque(car,m) {
     title(g,m.number,w*.51,h*.526,w*.825,h*.861,'#fff');
     title(g,m.number,w*.48,h*.475,w*.825,h*.859,'#11151b');
   },512,576);
+  no.name='Nose number';
   patch(o,no,20,24,(u,v)=>bonnet(1.618-v*.264,(.5-u)*.264,.0027));
   patch(o,mark,18,7,(u,v)=>bonnet(2.538-.073*v,(.5-u)*.163,.0026));
   const logo=label((g,w,h)=>{

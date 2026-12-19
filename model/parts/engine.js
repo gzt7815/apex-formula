@@ -83,6 +83,7 @@ function induction(o,m) {
 export function powerUnit(car,m) {
   const o=group(car,'Integral engine cover and triangular intake');
   const no=label((g,w,h)=>title(g,m.number,w/2,h/2,w*.829,h*.84,'#ffffff'),512,368);
+  no.name='Fin number';
   const brand=label((g,w,h)=>title(g,'S T R A T A',w/2,h/2,w*.977,h*.724,'#16181c'));
   for(const s of S) {
     // Split the cover along the colour breaks. All stations sample the

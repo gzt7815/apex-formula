@@ -36,7 +36,9 @@ function finish(w,h,paint,shininess=8,specular=0x151920){
   return new T.MeshPhongMaterial({map,shininess,specular});
 }
 function suit(g,w,h){
-  // Place the seam on the flank, with a wraparound stencil on the back.
+  // Looking at the back from -X, screen right points down +Z.
+  // U runs from the rear seam towards -Z, so compensate before lettering.
+  g.translate(w,0);g.scale(-1,1);
   g.fillStyle='#272d34';g.fillRect(0,0,w,h);
   function label(str,x,y,size){
     g.font='italic 900 '+size+'px Arial, sans-serif';g.textAlign='center';g.fillStyle='#eff2f1';

@@ -136,7 +136,8 @@ try {
     const gl=WebGL2RenderingContext.prototype,draw=gl.drawElementsInstanced;
     window.closeWheels=false;
     gl.drawElementsInstanced=function(mode,count,type,offset,n){
-      if(mode===this.TRIANGLES && (n===4||n===8) && count>1800)window.closeWheels=true;
+      // Front and rear axles now use separate 305 and 405 mm profiles.
+      if(mode===this.TRIANGLES && (n===2||n===4) && count>=3*14*64*2)window.closeWheels=true;
       return draw.call(this,mode,count,type,offset,n);
     };
   });
@@ -144,6 +145,7 @@ try {
   await t.waitForFunction(()=>Number(document.querySelector('#road').dataset.nearby)>=1 && window.closeWheels);
   assert.equal(await t.getAttribute('#road','data-renderer'),'3d');
   assert.equal(await t.getAttribute('#road','data-rivals'),'2');
+  assert.ok(Number(await t.getAttribute('#road','data-grid-triangles'))>45000);
   await t.close();
   const race=await trainingPage({fallback:true});
   await choose(race,'race','race');

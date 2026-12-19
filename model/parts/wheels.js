@@ -219,6 +219,7 @@ function cover(o,m,{bead:b}) {
   const z=b+.002;
   if(o.userData.driving) {
     m.face??=hubFace(m);
+    m.face.name='Rim cover';
     rod(o,m.dark,[0,0,-b],[0,0,z-.006],.244,.242,80);
     solid(o,new T.CircleGeometry(.243,56),m.face,[0,0,z-.005]);
     rod(o,m.gold,[0,0,z-.004],[0,0,z+.004],.043,.039,16);

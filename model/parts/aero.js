@@ -38,6 +38,7 @@ const front = spline([
 export function frontWing(car,m) {
   const o=group(car,'Swept front wing & adjusters');
   const sponsor=wordmark(), serial=label((g,w,h)=>title(g,'A / '+m.number,w/2,h/2,w*.89,h*.75,'#111317'));
+  serial.name='Endplate serial';
   const chord=[0,.347,.683,.849,1];
   const span=[.97,.951,.931,.914];
   const blades=[];
@@ -151,6 +152,8 @@ function swanNeck(o,m) {
 export function rearWing(car,m) {
   const o=group(car,'Single-pylon rear wing & DRS');
   const sponsor=wordmark(), number=label((g,w,h)=>title(g,m.number,w*.5,h*.5,w*.86,h*.85),384,256);
+  number.name='Endplate number';
+  sponsor.name='Rear identity';
   const crown=spline([
     [0,.715,.768],[.12,.718,.773],[.26,.739,.793],[.392,.776,.827],
     [.475,.797,.849],[.513,.801,.847],[.572,.809,.833],[.603,.804,.805],

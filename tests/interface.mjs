@@ -92,6 +92,16 @@ try {
   await p.click('#race-grid');await p.click('#race-launch');
   await p.waitForSelector('#hud:not([hidden]) #race-overlay[data-phase=grid]');
   await photograph(p,'grid',['#timing','#race-lights']);
+  const models=await p.locator('#road').evaluate(({dataset:d})=>({
+    total:+d.gridModels,triangles:+d.gridTriangles,counts:d.gridDetail?.split('/').map(Number)
+  }));
+  console.log('Grid detail',JSON.stringify(models));
+  assert.equal(models.total,11);
+  assert.ok(models.triangles>45000,'Full driving mesh on close cars');
+  assert.ok(models.counts[0]>=2,'Multiple full cars visible on the starting grid');
+  assert.equal(models.counts.reduce((a,b)=>a+b,0),models.total);
+  await p.keyboard.press('c');await photograph(p,'grid-onboard');
+  await p.keyboard.press('c');await photograph(p,'grid-cockpit');
   await p.keyboard.press('Escape');await p.waitForSelector('#menu');await photograph(p,'pause');
   await p.close();
   const touch=await open(390,844,true);

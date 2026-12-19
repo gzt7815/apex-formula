@@ -337,7 +337,7 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
     const tools=pitMotion(session.guided);
     const seat=pose(s,p,cockpit,daylight,dt,tools);
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
-    if(cars?.length)traffic??=mountRivals(scene,cars.length,container);
+    if(cars?.length)traffic??=mountRivals(scene,cars,container,lighting,lacquer);
     traffic?.(cars,s);
     const ghost=session.ghost?.car;
     if(ghost?.fade)reference??=mountGhost(scene);

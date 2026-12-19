@@ -44,6 +44,9 @@ export function createCar({driving=false,vehicle}={}) {
   if(driving) car.userData.driving=true;
   car.name = 'APEX 27 - SF-25 exterior study';
   const m = palette();
+  // Stable part roles also let the race grid batch different liveries
+  // without relying on the colour or the order of the meshes.
+  for(const role of ['orange','ember','lamp','carbon'])m[role].name=role;
   m.number=vehicle?.number ?? '27';
   m.compound=vehicle?.compound??'medium';
   if(vehicle) {
