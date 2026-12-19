@@ -86,7 +86,11 @@ The repository contains no race footage or raw telemetry.
 The Albert Park T6 reconstruction uses the [Australian GP track guide](https://program.grandprix.com.au/issue-0-formula-1/track-guide/)
 and the [direction of the widening](https://www.autosport.com/f1/news/f1-australian-gp-track-changes-albert-park/9517500/).
 The right-side extension reaches 7.5 m. Its taper and the width of the
-unchanged road are estimates. The lakeside left/right at T9–10 and the
+unchanged road are estimates. [Melbourne 2026 race](https://www.bilibili.com/video/BV16DPSzKE9U/?t=38)
+shows the T6 spectator bank and, at 59 s, the gravel and covered stand
+outside T10. [Baku 2024 race](https://www.bilibili.com/video/BV1Aj4de9ECf/?t=80)
+shows the double white road marking before T15 and the right exit kerb.
+The lakeside left/right at T9–10 and the
 downhill left at Baku T15 use shorter smoothing lengths. The driving aid
 also leaves more room at the kerb to preserve the two changes of direction.
 

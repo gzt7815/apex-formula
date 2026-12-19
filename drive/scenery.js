@@ -471,7 +471,7 @@ export function buildScenery(scene,track,route) {
           strip(1.22);
           if(i%3===0)strip(2.52,.092);
           if(d>2734&&d<2790&&i%2===0)strip(-1.28,.096);
-        }else if(d>3740&&d<4000||d>4570&&d<5050){
+        }else if(d>3670&&d<4000||d>4570&&d<5050){
           strip(.35,.098);strip(.59,.098);
         }else if(!gridZone&&Math.abs(q.k)<.009){
           if(i%5<2)for(const y of d<850||d>3920?[-2.7,1.65]:[.4])strip(y);

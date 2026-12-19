@@ -133,9 +133,12 @@ async function onboard(id){
         queueMicrotask(()=>{
           const d=parseFloat(document.getElementById('progress').getAttribute('stroke-dasharray'));
           if(!(d>=stations[photos.length]))return;
-          photos.push({d,speed:Number(document.getElementById('speed').textContent),
+          const snapshot={d,speed:Number(document.getElementById('speed').textContent),
             clock:document.getElementById('time').textContent,
-            jpeg:canvas.toDataURL('image/jpeg',.94).split(',')[1]});
+            jpeg:canvas.toDataURL('image/jpeg',.94).split(',')[1]};
+          // Some stations share one presented frame, especially when
+          // crossing two close targets at 300 km/h. Keep their real distance.
+          while(d>=stations[photos.length])photos.push(snapshot);
           if(photos.length===stations.length)gl.flush=send;
         });
       };
