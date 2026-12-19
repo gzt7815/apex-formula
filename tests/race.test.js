@@ -198,6 +198,11 @@ test('被套圈车在直道让行，刹车辅助只对同一路径上的前车�
   assert.equal(r.passingRoom({distance:276,offset:-2.9,speed:53},
     {distance:307,offset:3.4,line:3.4,speed:28},31),0);
   r.lineAt=ref;
+  const nose={distance:130,offset:5.9,speed:13,k:.043,heading:-.46,roadHeading:0};
+  const tail={distance:140,offset:2,speed:12,k:.028,lateral:1};
+  assert.equal(r.passingRoom(nose,tail,10),0,'front wing crossing into a turning queue');
+  assert.ok(Math.abs(r.passingRoom({...nose,offset:6,heading:0},{...tail,offset:-1.2,lateral:0},4))>3,
+    'wide, parallel lanes remain available at the apex');
   const v=followingSpeed(65,c,19,1.4);
   assert.ok(v<57);
   assert.equal(followingSpeed(65,c,19,3.2),Infinity);

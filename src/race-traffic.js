@@ -220,6 +220,21 @@ export class RaceTraffic {
   // a passing lane open only while it remains wide enough up the road.
   passingRoom(p,c,gap) {
     const across=c.offset-p.offset;
+    // In a switchback the following car can still be rotating into the
+    // space under the lead car's rear wing. A temporary lateral gap at
+    // different stations doesn't establish a second lane. Project the
+    // nose and the lane at the leader, including off-line recovery.
+    if(gap>2.7&&gap<24&&Math.abs(across)<7.4&&p.speed>5&&
+        (Math.max(Math.abs(p.k),Math.abs(c.k))>.017||Math.min(p.speed,c.speed)<24)){
+      const side=Math.sign(across);
+      const t=clamp(gap/Math.max(9,p.speed),.19,.62);
+      const reach=clamp((p.speed*t+2.45)*Math.sin(p.heading-p.roadHeading),-5.1,5.1);
+      const here=side*(across+clamp(c.lateral*t,-1.9,1.9)-reach);
+      const lane=side*(c.offset-this.lineAt(c.distance));
+      const nearPath=Math.abs(p.offset-this.lineAt(p.distance))<2.85;
+      const sweep=clamp((Math.abs(p.k)+Math.abs(c.k))*12,0,1.2);
+      if(here<2.78+sweep||nearPath&&lane<2.68+sweep)return 0;
+    }
     if(gap<6.8||gap>124||Math.abs(across)<2.62)return across;
     const playerLane=p.offset-this.lineAt(p.distance);
     if(Math.abs(playerLane)>1.65)return across;
