@@ -36,5 +36,10 @@ export async function loadDriver(){
     await Promise.all(fresh);
     return links[0].href+'?retry='+group;
   });
-  return import(url);
+  // The normal route must keep Rollup's native import and its bindings.
+  if(url===links[0].href)return import('./main.js');
+  const engine=await import(url);
+  if(typeof engine.start!=='function'||typeof engine.planCourse!=='function')
+    throw Error('Driving entry unavailable');
+  return engine;
 }

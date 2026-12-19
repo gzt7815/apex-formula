@@ -30,7 +30,9 @@ export async function player(define,atlasPattern){
   const path=id=>relative(process.cwd(),id).split(sep).join('/');
   const optimize={format:'esm',legalComments:'none',target:'es2022',charset:'utf8'};
   const bundle=await rollup({
-    input:{garage:menu,exhibit:studio},preserveEntrySignatures:false,
+    // The recovery URL uses a native import of the output file. Keep
+    // the same public exports on that file as on the source entry.
+    input:{garage:menu,exhibit:studio,main:drive},preserveEntrySignatures:'allow-extension',
     plugins:[{
       name:'player',
       resolveId(source){
@@ -113,6 +115,10 @@ export async function player(define,atlasPattern){
   // that file and its importing ancestors fresh URLs for a single retry.
   // No second engine build, and no new URL for the menu's shared state.
   const drivingCode=extra(drive);
+  const entry=byName.get(drivingCode[0].slice('./code/'.length));
+  if(entry?.facadeModuleId!==drive||!['start','planCourse'].every(name=>entry.exports.includes(name)))
+    throw Error('Driving entry must expose start and planCourse for a network retry');
+  console.log('Drive entry',entry.fileName,'exports start and planCourse');
   const parents=drivingCode.map((_,missing)=>{
     const refresh=new Set([missing]);
     for(const i of refresh)drivingCode.forEach((file,j)=>{
