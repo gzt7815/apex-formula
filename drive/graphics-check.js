@@ -8,7 +8,7 @@ const trials=['auto','fast','native','fine'].flatMap(quality=>[0,2].map(camera=>
 const warm=1800,windowMs=8200;
 const pace={throttle:1};
 
-export function checkGraphics(session,clock,hud,input,profile,scope){
+export async function checkGraphics(session,clock,hud,input,profile,scope){
   document.title='APEX Formula · 性能检测';
   document.body.classList.add('measuring');
   const road=$('road'),inCar=$('hud'),full=scope==='screen';
@@ -62,7 +62,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     if(input.active)input.navigate(dialog,back,exit);
   };
   setInterval(poll,20);
-  const view=createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line,'auto',profile.motion);
+  const view=await createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line,'auto',profile.motion);
   if(!view.graphicsInfo)return unavailable();
   if(full)road.querySelector('canvas').style.objectFit='contain';
   inCar.inert=true;

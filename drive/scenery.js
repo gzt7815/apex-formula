@@ -276,14 +276,13 @@ function grove(b,q,side,rng,track,w,light,plan,depth=0) {
   }
 }
 
-export function buildScenery(scene,track,route,renderer) {
+export async function buildScenery(scene,track,route,renderer) {
   const lighting=raceLight(track.id),night=lighting==='night',dusk=lighting==='dusk';
   const vegasCrossings=track.id==='vegas'?
     [885,923,1203,2418,2447,2812,3488,3765,4033,4055,4756,5319,5531,5856,5883]
       .map(s=>track.fromSurvey(s+78)):[];
   const lamps=lightPoles(track),light=roadLight(track,route,lamps);
-  const ready=collectMaps(track);
-  renderer.domElement.dataset.atlases=Object.keys(ready).join(' ');
+  let ready;
   let rng=randomSource(9231);
   function atlas(name,repeat=false){
     const item=ready[name];
@@ -296,19 +295,17 @@ export function buildScenery(scene,track,route,renderer) {
     return map;
   }
   scene.background=new T.Color(night?'#111d34':dusk?'#b98e9b':'#93c2eb');
-  const sky=panorama(scene,atlas('sky'));
-  // Overlap the largest immutable atlas uploads with later CPU work.
-  // The light ribbon must wait until the final bridge and tree are cast.
-  renderer.initTexture(sky.material.map);
+  // Build geometry that does not depend on the road random stream first.
+  // The worker paints at the same time as the CPU builds the landscape.
   const walls=mat(barrierAtlas(track)),chunks=[],finish=courseFinish(track);
   const concrete=mat(pitWall(livery(track.id)),light.options);
   const pitSide=activeLane(track).side;
   const apron=track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
   const solid=mat(null),marking=mat(null,light.options);
-  const road=mat(atlas('asphalt',true),{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
-  const turfMap=atlas('grass',true),grass=mat(turfMap,light.options);
+  const road=mat(null,{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const grass=mat(null,light.options);
   const stone=track.id==='monaco'?mat(harbourStone()):null;
-  for(const map of [walls.map,road.map,turfMap])renderer.initTexture(map);
+  renderer.initTexture(walls.map);
   renderer.getContext().flush();
   const plan=surroundings(track);
   const shoulder=(q,side,w)=>{
@@ -321,11 +318,10 @@ export function buildScenery(scene,track,route,renderer) {
     }
     return far;
   };
-  const distanceTurf=mat(turfMap);
+  const distanceTurf=mat(null);
   const elevation=ground(scene,track,Batch,distanceTurf,plan);
-  const leaves=mat(atlas('leaves'),{alphaTest:.48,alphaToCoverage:true});
-  const crowd=mat(atlas('crowd'),{alphaTest:.46,alphaToCoverage:true});
-  renderer.initTexture(leaves.map);renderer.initTexture(crowd.map);
+  const leaves=mat(null,{alphaTest:.48,alphaToCoverage:true});
+  const crowd=mat(null,{alphaTest:.46,alphaToCoverage:true});
   drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,randomSource(5601),crowd,randomSource(6517));
   const floor=landscapeFloor(track);
   if(track.line) {
@@ -390,6 +386,11 @@ export function buildScenery(scene,track,route,renderer) {
     }
     batch.mesh(scene,material);
   }
+  ready=await collectMaps(track,true);
+  road.map=atlas('asphalt',true);
+  grass.map=distanceTurf.map=atlas('grass',true);
+  renderer.initTexture(road.map);renderer.initTexture(grass.map);
+  renderer.getContext().flush();
   const steps=Math.ceil(track.length/2), scale=track.length/steps;
   for(let k=0;k<steps;k+=110) {
     const barrier=new Batch(),panels=[];
@@ -683,6 +684,14 @@ export function buildScenery(scene,track,route,renderer) {
   flags?.attach(scene);
   const sunlight=light.finish();
   renderer.initTexture(light.options.lightMap);
+  renderer.getContext().flush();
+  // The rest of the maps need only be ready before the first draw. Attach
+  // them after generating the road so a fast launch can use late arrivals.
+  Object.assign(ready,await collectMaps(track));
+  renderer.domElement.dataset.atlases=Object.keys(ready).join(' ');
+  const sky=panorama(scene,atlas('sky'));
+  leaves.map=atlas('leaves');crowd.map=atlas('crowd');
+  for(const map of [sky.material.map,leaves.map,crowd.map])renderer.initTexture(map);
   return {sky,fence,updateWalls:deflect(chunks,track),sunlight,
     brakeBoards};
 }

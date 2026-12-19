@@ -1,7 +1,7 @@
 import {prepareSurvey,ridges} from './survey-store.js';
 
 // Only one event can be on deck. A quick launch uses whatever is already
-// finished, and does not wait on a timer, a worker or a second network trip.
+// finished, never waiting for a worker or a second network trip.
 let active;
 export function cancelMaps(){
   if(!active)return;
@@ -22,27 +22,38 @@ export function beginMaps(track){
   const job=active={id,worker,items:{}};
   worker.onerror=event=>{
     event.preventDefault();
+    job.done=true;
     worker.terminate();
   };
   worker.onmessage=({data})=>{
     if(job!==active){data.image?.close();return;}
     if(data.image)job.items[data.name]=data;
-    if(data.done)worker.terminate();
+    if(data.done){job.done=true;worker.terminate();}
   };
   prepareSurvey(track).then(()=>{
     if(job===active)worker.postMessage({track:{source,id,desert,street,geo:{s,c}},arcs:ridges[source]});
   }).catch(()=>{if(job===active)cancelMaps();});
 }
 
-export function collectMaps(track){
+export async function collectMaps(track,roadOnly=false){
   if(active?.id!==track.id){cancelMaps();return {};}
-  const {items,worker}=active;
-  active=null;
-  worker.terminate();
+  const job=active;
+  // Synchronous geometry construction holds the event loop. Give pending
+  // bitmap transfers a turn before checking which maps still need painting.
+  if(!job.done)await new Promise(resolve=>setTimeout(resolve,0));
+  if(active!==job)return {};
+  const {items,worker}=job;
+  if(!roadOnly){
+    active=null;
+    worker.terminate();
+  }
   // Keep the same upright HTML canvas sources for WebGL UNPACK_FLIP_Y
   // and alpha conversion as in the single-threaded renderer.
   const ready={};
   for(const [name,{image,seed}] of Object.entries(items)){
+    if(roadOnly&&name!=='asphalt'&&name!=='grass')continue;
+    delete items[name];
+    if(!roadOnly&&(name==='asphalt'||name==='grass')){image.close();continue;}
     try{
       const canvas=document.createElement('canvas');
       canvas.width=image.width;canvas.height=image.height;

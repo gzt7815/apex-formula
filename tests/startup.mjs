@@ -1,5 +1,6 @@
 // Measure the real, published entry point and first presented 3D grid.
-// No clock interception, resource stubs or direct changes to game state.
+// No clock interception or changes to game state. One isolated run also
+// checks the rendering fallback with the worker request blocked.
 import {openSite} from './live.mjs';
 import {chromium} from 'playwright';
 import {appendFile} from 'node:fs/promises';
@@ -17,10 +18,13 @@ function observe(){
   const home=()=>document.getElementById('home');
   // Observe browser work without blocking the GPU or altering any draw.
   const gl=WebGL2RenderingContext.prototype;
+  const textures=window.trackMaps=new Set();
   for(const [method,tag] of [['compileShader','program'],['texSubImage2D','texture'],['drawElements','draw'],['fenceSync','fence']]){
     const fn=gl[method];
     gl[method]=function(...args){
       if(!stamps[tag]&&this.canvas.parentNode?.id==='road')mark(tag);
+      if(method==='texSubImage2D'&&this.canvas.parentNode?.id==='road'&&args.at(-1) instanceof HTMLCanvasElement)
+        textures.add(args.at(-1));
       return fn.apply(this,args);
     };
   }
@@ -40,6 +44,23 @@ function observe(){
     if(e.target.closest('#launch'))mark('launch');
   },true);
 }
+// Read small samples from the actual sources sent to WebGL, after timing.
+async function swatches(page){
+  return await page.evaluate(()=>{
+    const probe=document.createElement('canvas');
+    probe.width=36;probe.height=18;
+    const ctx=probe.getContext('2d',{willReadFrequently:true}),out={};
+    for(const map of window.trackMaps){
+      const key=map.width+'x'+map.height;
+      if(!['1024x1024','512x512','4096x1024','2048x512','2048x256'].includes(key))continue;
+      ctx.clearRect(0,0,36,18);
+      ctx.drawImage(map,0,0,36,18);
+      (out[key]??=[]).push(Array.from(ctx.getImageData(0,0,36,18).data));
+    }
+    return out;
+  });
+}
+let warmed;
 async function sample(page,mode,dwell=0){
   await openSite(page,'&mute=1');
   await page.waitForSelector('#home[data-page=hub]:not([hidden]):not([inert])');
@@ -67,7 +88,21 @@ async function sample(page,mode,dwell=0){
   assert.ok(data.garage<=data.practice&&data.launch>=data.practice&&data.readyToDrive>0);
   for(const stamp of ['program','texture','draw','fence'])assert.ok(data[stamp]>data.launch,stamp);
   assert.ok(data.assets.some(([path])=>path.startsWith('monza-')&&path.endsWith('.json')));
-  if(mode==='10M-read-3s')assert.deepEqual(data.atlases.split(' ').sort(),['asphalt','crowd','grass','leaves','sky']);
+  if(mode==='10M-read-3s'){
+    assert.deepEqual(data.atlases.split(' ').sort(),['asphalt','crowd','grass','leaves','sky']);
+    warmed=await swatches(page);
+    assert.equal(Object.keys(warmed).length,5);
+  }
+  if(mode==='10M-serial'){
+    assert.equal(data.atlases,'');
+    const serial=await swatches(page);
+    for(const [size,maps] of Object.entries(warmed)){
+      const diff=maps.map(a=>Math.min(...serial[size].map(b=>
+        a.reduce((v,p,i)=>v+Math.abs(p-b[i]),0)/a.length)));
+      console.log('ATLAS',size,diff);
+      assert.ok(diff.every(error=>error<2.5),'Worker and fallback disagree at '+size);
+    }
+  }
   assert.ok(data.decoded<=450,'Keep the menu HTML light');
   if(mode.endsWith('cold'))assert.ok(data.total<980,'No 3D or racing engine downloads before entry');
   report.push('| '+[mode,data.first,data.garage,data.readyToDrive,data.hud,data.html,data.total].join(' | ')+' |');
@@ -76,8 +111,10 @@ async function sample(page,mode,dwell=0){
   await page.keyboard.up('w');
   return data;
 }
+const quick=[];
 try{
-  for(const shaped of [false,true]){
+  for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','10M-serial']){
+    const shaped=mode!=='cold';
     const errors=[];
     const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
     page.on('pageerror',e=>errors.push(e.message));
@@ -88,9 +125,11 @@ try{
       await link.send('Network.emulateNetworkConditions',{offline:false,
         latency:80,downloadThroughput:1250000,uploadThroughput:400000});
     }
-    await sample(page,shaped?'10M-cold':'cold');
-    await sample(page,shaped?'10M-warm':'warm');
-    if(shaped){
+    if(mode==='10M-serial')await page.route('**/code/atlas-*.js',route=>route.abort());
+    const data=await sample(page,mode);
+    if(mode==='cold'||mode==='10M-cold')await sample(page,shaped?'10M-warm':'warm');
+    if(shaped&&mode.endsWith('cold'))quick.push(data);
+    if(mode==='10M-cold'){
       await sample(page,'10M-read-3s',3000);
       await page.keyboard.press('Escape');
       await page.waitForSelector('#menu');
@@ -110,6 +149,11 @@ try{
     await page.close();
     assert.deepEqual(errors,[]);
   }
+  const median=key=>quick.map(r=>r[key]).sort((a,b)=>a-b)[1];
+  const results=Object.fromEntries(['first','garage','readyToDrive','hud','total'].map(k=>[k,median(k)]));
+  console.log('START_MEDIAN',JSON.stringify(results));
+  report.push('', '限速首次打开三次的中位数，进入车库 '+results.garage+' ms，出发到可驾驶 '+
+    results.readyToDrive+' ms，全程 '+results.hud+' ms。');
 }finally{
   await browser.close();
   await appendFile(process.env.GITHUB_STEP_SUMMARY,report.join('\n')+'\n');

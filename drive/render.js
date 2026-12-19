@@ -15,7 +15,7 @@ import { clamp } from '../src/spec.js';
 import { mountGhost,mountRivals } from '../model/opponents.js';
 import {mountCar,lacquer} from './vehicle-view.js';
 
-export function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard') {
+export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard') {
   const canvas=document.createElement('canvas');
   const attributes={antialias:true,stencil:motion!=='off',powerPreference:'high-performance'};
   let context;
@@ -50,7 +50,13 @@ export function createView(container,track,onLost,vehicle,chase='close',route,qu
   for(const material of materials)if(material.map)maps.add(material.map);
   for(const map of maps)renderer.initTexture(map);
   context.flush();
-  const {sky,updateWalls,sunlight,brakeBoards,fence}=buildScenery(scene,track,route,renderer);
+  const {sky,updateWalls,sunlight,brakeBoards,fence}=await buildScenery(scene,track,route,renderer);
+  // A device can lose the context while the worker hands over a map,
+  // before the live-session recovery listener has been installed.
+  if(context.isContextLost()){
+    canvas.remove();renderer.dispose();
+    return createPlanView(container,track);
+  }
   // Survey batches live in world coordinates. Wall deflection edits their
   // vertices, not their transforms. Avoid re-composing the whole circuit
   // for every frame and again for the mirrors. The sky follows the camera.
