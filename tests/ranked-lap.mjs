@@ -124,6 +124,9 @@ export async function rankedLap(browser,origin){
       await repeat.keyboard.up('w');
       await repeat.waitForSelector('#road[data-renderer="3d"][data-ghost]');
       assert.ok(parseFloat(await repeat.textContent('#reference-gap'))>0);
+      console.log('::group::View from the second qualifying run');
+      console.log('GHOST_JPEG '+(await repeat.screenshot({type:'jpeg',quality:84})).toString('base64'));
+      console.log('::endgroup::');
       await repeat.keyboard.press('j');
       await repeat.waitForSelector('#road:not([data-ghost])');
       assert.equal(await repeat.isVisible('#reference'),false);

@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/pages.mjs",
     "test": "npm run test:physics && npm run test:browser",
-    "test:browser": "npm run test:arrival && npm run test:model && npm run test:driving && npm run test:academy && npm run test:graphics && npm run test:race && npm run test:strategy && npm run test:timing && npm run test:season && npm run test:audio",
+    "test:browser": "npm run test:arrival && npm run test:model && npm run test:driving && npm run test:academy && npm run test:graphics && npm run test:race && npm run test:strategy && npm run test:handover && npm run test:surface && npm run test:timing && npm run test:season && npm run test:audio",
     "test:arrival": "node tests/arrival.mjs",
     "test:audio": "node tests/audio-browser.mjs",
     "test:graphics": "node tests/motion.mjs && node tests/graphics.mjs",
@@ -14,6 +14,8 @@
     "test:season": "node tests/season-browser.mjs",
     "test:race": "node --import ./tests/live.mjs tests/race-run.mjs",
     "test:strategy": "node tests/race-browser.mjs",
+    "test:handover": "node --import ./tests/live.mjs tests/pit-handover.mjs",
+    "test:surface": "node tests/surface-browser.mjs",
     "test:physics": "node --import ./tests/live.mjs --test tests/*.test.js",
     "test:model": "node tests/browser.mjs && node tests/viewer.mjs && node tests/performance.mjs",
     "test:driving": "node tests/drive.mjs && node tests/lobby.mjs",

@@ -40,7 +40,9 @@ export class SurfacePulse {
     const first=this.dirty&&!this.touched;
     this.touched=this.dirty;
     if(this.dirty){
-      if(first)this.until=now+64;
+      // Keep one short dropout (a rib lifting a wheel) from stopping
+      // and immediately restarting both motors during sustained contact.
+      this.until=Math.max(this.until,now+(first?64:28));
       this.dirty=false;
     }else if(now>=this.until)this.clear();
     return this;

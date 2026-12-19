@@ -106,7 +106,8 @@ function instruments(session,input) {
     const sector=track.sector(p.d);
     if(!session.challenge && !session.race && !session.ranked && session.lap>lap && session.last) {
       const label=session.lesson==='demo'?(lap===1?'示范起步圈':'示范飞驰圈'):'上一圈';
-      message(label+'  '+stamp(session.last.time)+(session.last.valid?'':session.assisted?'  ·  不计成绩':'  ·  无效圈'),4);
+      const result=session.last.valid?'':session.lesson==='follow'?' · 循线':session.assisted?' · 不计成绩':' · 无效';
+      message(label+' '+stamp(session.last.time)+result,4);
       if(session.best && session.best!==saved){
         saved=session.best;
         try {localStorage.setItem(key(),saved);} catch {}
@@ -823,6 +824,7 @@ async function start(input,config){
     launchDemo=onGrid && session.lesson==='demo' && (launchDemo || controls.throttle>.05);
     if(launchDemo)controls.throttle=1;
     const priorAngle=session.state.steerAngle;
+    let ticks=0;
     if(onGrid && !digital && !controls.steer && !priorAngle && !session.rack &&
        !controls.brake && !controls.overtake && !controls.drs && !session.lastCommand.lt &&
        !session.lastCommand.buttons && !session.lastCommand.x &&
@@ -830,7 +832,7 @@ async function start(input,config){
        !clock.pendingUp && !clock.pendingDown) return;
     do {
       const step=Math.min(.1,seconds);
-      clock.advance(step,controls);
+      ticks+=clock.advance(step,controls);
       ranking?.();
       controls.drs=drs=false;
       controls.upshift=controls.downshift=upshift=downshift=false;
@@ -846,7 +848,9 @@ async function start(input,config){
     if(session.training?.result){updateTraining();return;}
     if(session.started) {
       if(usePad&&!session.guided&&profile.vibration&&session.state.speed){
-        driver.feedback(session.state,profile.vibration,now,pulse.sample(now));
+        // The input timer and animation frame sometimes run in the same
+        // tick. An empty update is not evidence the tyres have left a kerb.
+        if(ticks)driver.feedback(session.state,profile.vibration,now,pulse.sample(now));
       }else{
         pulse.clear();
         if(driver.visual)driver.stopFeedback();

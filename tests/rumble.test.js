@@ -35,6 +35,20 @@ test('震动 · 低帧率下一轮只碰 1 个物理步仍启动，细草地不�
   assert.equal(requests.length,3);
 });
 
+test('震动 · 连续压上路肩时短暂跳起不会反复启停，离开后脉冲及时截止',()=>{
+  const pulse=new SurfacePulse(),driver=new GamepadDriver(),events=[];
+  driver.read(pad({playEffect:(name,x)=>events.push(x.duration),reset:()=>events.push('stop')}));
+  const tick=(now,s)=>{pulse.capture(s);driver.feedback(s,1,now,pulse.sample(now));};
+  for(let t=0;t<=120;t+=12)tick(t,kerb);
+  tick(132,rolling);tick(144,kerb);
+  tick(156,rolling);tick(168,rolling);
+  assert.deepEqual(events,[96,96,96]);
+  tick(210,rolling);
+  assert.equal(events.at(-1),'stop');
+  tick(222,grass);
+  assert.equal(events.at(-1),96);
+});
+
 test('震动 · 直道、转向、重刹、换挡、锁死、碰撞与砂石不触发，胎噪余量不串到手柄',()=>{
   const car=new FormulaCar({speed:40});
   for(let n=0;n<80;n++)car.step({throttle:.5});
