@@ -139,7 +139,17 @@ function sampleRoute(config) {
   for(let pass=0;pass<(config.id==='monaco'?15:9);pass++) path=path.map((p,i)=>{
     let x=0,y=0;
     for(let j=-4;j<=4;j++){const q=path[(i+j+n)%n];x+=q.x;y+=q.y;}
-    const w=config.id==='monaco'&&pass>0?clamp((Math.abs(i*step-1259)-26)/37,0,1):1;
+    let w=1;
+    if(config.id==='monaco'&&pass>0){
+      const d=i*step;
+      w=clamp((Math.abs(d-1259)-26)/37,0,1);
+      // The opposing turns at the harbour are only 23 m apart. A 20 m
+      // smoothing radius erased the left and let the racing line cross
+      // both apexes flat out. Keep the short, tangent-continuous bends,
+      // including the last left back onto the quay, before resampling.
+      const taper=clamp((Math.abs(d-2122)-54)/46,0,1);
+      w=Math.min(w,Math.max(pass===1?.35:0,taper*taper*(3-2*taper)));
+    }
     return {x:p.x+(x/9-p.x)*w,y:p.y+(y/9-p.y)*w};
   });
   const base=path[0],dx=path[1].x-path[n-1].x,dy=path[1].y-path[n-1].y;

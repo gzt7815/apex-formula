@@ -9,6 +9,10 @@ The separate [width table](src/widths.js) is derived from the [Technical Univers
 Monte Carlo's open arcade and graded tunnel lighting are informed by the
 [2026 Monaco media kit](https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf#page=21)
 and [Formula 1's description of the harbour section](https://www.formula1.com/en/latest/article/90-years-on-why-monaco-still-retains-the-magic.OUHMG1RZHuF7lWv3m3Gpy).
+The Nouvelle Chicane uses the original survey vertices with a shorter filter
+at both apexes and the return to the quay. The T10–11 sequence and the
+first and second intermediate timing references follow the [FIA diagram](https://www.fia.com/system/files/decision-document/2025_monaco_grand_prix_-_race_directors_event_notes_-_circuit_map_pit_lane_map_ers_battery_containment_area_red_zones.pdf#page=2).
+Positions relative to a turn use the modelled apex, not a surveyed timing loop.
 The 1.6 m paved margin inside the tunnel, rail tapers and arcade dimensions
 are estimated for the game. City track verges inside the barriers are paved
 except for the modelled kerbs. The white lines still define track limits.

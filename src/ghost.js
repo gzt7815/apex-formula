@@ -53,7 +53,7 @@ export class PersonalGhost {
   constructor(game,store){
     const {id}=game.vehicle;
     this.track=game.track;
-    this.key=['line1',game.ranked?'qualifying':'practice',this.track.id,id,game.mode].join('/');
+    this.key=[this.track.layoutId??'line1',game.ranked?'qualifying':'practice',this.track.id,id,game.mode].join('/');
     this.store=store;
     this.ready=Promise.resolve().then(()=>store?.read(this.key)).then(lap=>{
       if(usable(lap,this.track.length)&&(!this.best||lap.ms<this.best.ms))this.best=lap;

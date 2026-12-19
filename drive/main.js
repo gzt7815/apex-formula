@@ -60,7 +60,8 @@ function instruments(session,input) {
     session.setLesson(lesson);
     labels();update();
   });
-  const prefix='apex.'+track.id+'.'+(session.vehicle.id==='apex'?'':session.vehicle.id+'.')+'best.';
+  const layout=track.layoutId?track.layoutId+'.':'';
+  const prefix='apex.'+track.id+'.'+layout+(session.vehicle.id==='apex'?'':session.vehicle.id+'.')+'best.';
   const key=()=>{
     const aids=session.studentAids??session.car.assists;
     return prefix+session.mode+'.'+[aids.braking,aids.abs,aids.traction,aids.stability].join('.');

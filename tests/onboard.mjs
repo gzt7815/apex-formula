@@ -43,6 +43,8 @@ function dashboard(){
 
 async function onboard(id){
   const track=venue(id),errors=[],issues=new Set(),sectors=[],frames=[];
+  const harbour=id==='monaco'?[track.tunnel[1]-55,track.turns[9].apex-98,track.turns[9].apex-27,track.turns[10].apex-10,track.turns[10].end+5]:[];
+  let marker=0;
   const narrow=['spa','baku','istanbul'].includes(id);
   const wide=['monaco','montreal','miami','madrid','austin','suzuka'].includes(id);
   const width=narrow?560:wide?710:640,height=narrow?350:wide?440:400;
@@ -55,7 +57,7 @@ async function onboard(id){
     const file=id+'-'+name+'.jpg';
     const shot=await page.screenshot({path:folder+'/'+file,type:'jpeg',quality:82});
     frames.push({file,d:read.d,speed:read.speed,clock:read.time});
-    if(name==='lap'&&['monaco','miami','montreal'].includes(id)||
+    if(name.startsWith('harbour')||name==='lap'&&['monaco','miami','montreal'].includes(id)||
        name==='05'&&['baku','madrid','spa','suzuka','austin'].includes(id)||
        name==='00'&&['bahrain','suzuka','melbourne','hungary','monza','vegas','miami','singapore'].includes(id)){
       console.log('::group::Visual review '+file);
@@ -96,6 +98,7 @@ async function onboard(id){
       peak=Math.max(peak,read.speed);
       if(read.d>last+1){last=read.d;stamp=Date.now();}
       if(Date.now()-stamp>18000)throw Error('No progress: '+JSON.stringify(read));
+      if(marker<harbour.length&&read.d>=harbour[marker])await capture('harbour-'+(++marker),read);
       if(read.d>=track.length*sample/10&&sample<=9)await capture(String(sample++).padStart(2,'0'),read);
     }
     await page.keyboard.up('w');
@@ -108,7 +111,8 @@ async function onboard(id){
     await appendFile(process.env.GITHUB_STEP_SUMMARY,'### '+track.name+' · '+finish.lap+'\n\n'+
       width+'×'+height+' · '+peak+' km/h · '+frames.length+' 帧 · '+errors.length+' 条脚本错误 · '+issues.size+' 项显示异常\n\n');
     assert.ok(peak>200&&last>.95*track.length);
-    assert.ok(frames.length===11);
+    assert.equal(marker,harbour.length);
+    assert.equal(frames.length,11+harbour.length);
     assert.deepEqual(sectors.map(s=>s.label),['S1','S2','S3']);
     assert.equal(projected>0,projection);
     assert.deepEqual(errors,[]);
