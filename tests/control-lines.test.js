@@ -4,6 +4,9 @@ import {venue,rounds} from '../src/venues.js';
 import {gridSlot,starterPosition,activeLane} from '../src/pit-lane.js';
 import {protection} from '../src/barriers.js';
 import {DrivingSession} from '../src/session.js';
+import {lessonZones} from '../src/instructor.js';
+import {RaceSession} from '../src/race.js';
+import {garage} from '../src/garage.js';
 import {FormulaCar} from '../src/vehicle.js';
 
 const gates={
@@ -32,6 +35,12 @@ for(const {id} of rounds)test('控制线 · '+id+' 发车、首弯、分段和�
   if(id==='montreal')assert.ok(pole.offset>0);
   if(id==='austin'){
     assert.equal(activeLane(t).start,296);
+    const race=new RaceSession('beginner',t,garage[0],{distance:3,size:8,grid:'front'});
+    const brake=lessonZones(race)[0];
+    console.log('AUSTIN P1 approach',JSON.stringify({grid:race.distance,brake:brake.start,
+      beforeBrake:brake.start-race.distance,apex:first.apex}));
+    assert.ok(brake.start>race.distance+120&&brake.start<first.apex);
+    assert.ok(brake.start>lessonZones(g)[0].start+45);
     assert.ok(t.gap(pole.distance)>200&&Math.abs(t.at(pole.distance).k)<.001);
   }
 });

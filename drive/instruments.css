@@ -106,6 +106,18 @@
 @media(max-width:715px) and (orientation:landscape){
   #hud[data-touch][data-race] #race-pits:has(#pit-window:not([hidden])) #pit-state{display:none}
 }
+/* Short cockpit mirrors sit halfway down the frame. Anchor optional
+   readouts to the lower corners, clear of both glass and wheel LCD. */
+@media(orientation:landscape) and (max-height:560px){
+  #hud[data-camera=cockpit]:not([data-touch]) #car-status{
+    position:fixed;bottom:max(7px,env(safe-area-inset-bottom));left:max(var(--edge),env(safe-area-inset-left));
+    width:min(26vw,164px);max-height:39vh
+  }
+  #hud[data-camera=cockpit][data-race]:not([data-touch]) #race-pits{
+    bottom:max(7px,env(safe-area-inset-bottom));right:max(var(--edge),env(safe-area-inset-right))
+  }
+  #hud[data-camera=cockpit][data-race] #race-pits:has(#pit-window:not([hidden])) #pit-state{display:none}
+}
 @media(max-width:510px){
   #hud #session-stack,#hud:not([data-focus]) #session-stack{width:137px}
   #hud #timing #time{font-size:22px}

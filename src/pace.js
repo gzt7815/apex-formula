@@ -56,12 +56,16 @@ export function paceCurve(line,vehicle,{lateral=.76,braking=1.02,smoothing=0,rel
 // A braking envelope can be far above the speed the car can actually
 // reach on a short straight. Project a full-throttle approach for boards
 // only. The driver still follows the unconstrained envelope on the pedals.
-export function reachable(line,track,speed,vehicle,standing){
+export function reachable(line,track,speed,vehicle,standing,start=0){
   const ref=speed.slice(),n=ref.length;
   const mass=800+(vehicle.fuel??24);
   const drag=CAR.drag*(1+.16*((vehicle.setup?.rearWing??1)-1));
-  if(standing)ref[0]=0;
-  for(let i=1;i<(standing?n:2*n);i++){
+  const launch=standing?Math.max(0,Math.round(start/line.step)):0;
+  if(standing){
+    ref.fill(0,0,launch);
+    ref[launch]=Math.min(ref[launch],Math.sqrt(2*11.8*Math.max(0,launch*line.step-start)));
+  }
+  for(let i=launch+1;i<(standing?n:2*n);i++){
     const j=(i-1)%n,p=line.points[j],v=ref[j];
     const power=542000+97000*unit((88.5-v)/16);
     const friction=(track.inDRS(p.d)?.84:1)*drag*v*v+320;

@@ -1,0 +1,114 @@
+// Run with the official deployment only. Keep time, physics, camera,
+// steering and throttle on the game's normal input and rendering paths.
+import {openSite} from './live.mjs';
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {appendFile,mkdir,writeFile} from 'node:fs/promises';
+
+const {rounds,venues,venue}=await import('../src/venues.js');
+const selection=[...rounds.map(r=>r.id),'yunling'];
+assert.deepEqual([...selection].sort(),venues.map(t=>t.id).sort());
+const group=Number(process.argv[2]);
+const tracks=selection.filter((_,i)=>i%13===group);
+assert.ok(tracks.length);
+const folder=process.env.RUNNER_TEMP+'/onboard';
+await mkdir(folder,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',headless:true,
+  args:['--enable-unsafe-swiftshader','--mute-audio']});
+const failed=[];
+
+function dashboard(){
+  const el=id=>document.getElementById(id),rect=id=>el(id).getBoundingClientRect();
+  const timing=rect('timing'),message=rect('message'),clock=rect('time');
+  const issues=[];
+  if(el('hud').dataset.lesson!=='follow')issues.push('steering handover');
+  if(el('road').dataset.camera!=='cockpit'||el('road').dataset.renderer!=='3d')issues.push('lost cockpit');
+  if(!el('menu').hidden)issues.push('paused');
+  if(rect('cue').width||/按住[左右]转|松开方向/.test(el('stage').textContent))issues.push('manual cue under follow');
+  if(message.height&&(message.top<timing.bottom||message.height>65))issues.push('notice on top of clock or mirror');
+  if(!clock.width||clock.right>timing.right+1||clock.top<timing.top)issues.push('clipped clock');
+  if(el('shiftMode').textContent!=='自动')issues.push('not automatic');
+  return {issues,lap:el('lap').textContent,d:parseFloat(el('progress').getAttribute('stroke-dasharray'))||0,
+    speed:Number(el('speed').textContent),time:el('time').textContent,sector:el('section').textContent,
+    message:el('message').textContent,h:Math.ceil(message.height),projecting:!!rect('projection').width};
+}
+
+async function onboard(id){
+  const track=venue(id),errors=[],issues=new Set(),sectors=[],frames=[];
+  const narrow=['spa','baku','istanbul'].includes(id);
+  const wide=['monaco','montreal','miami','madrid','austin','suzuka'].includes(id);
+  const width=narrow?560:wide?710:640,height=narrow?350:wide?440:400;
+  const projection=!['portimao','interlagos','istanbul','montreal'].includes(id);
+  const page=await browser.newPage({viewport:{width,height}});
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{if(r.url().includes('apex-formula-timing.'))errors.push('unexpected timing service call');});
+  const capture=async(name,read)=>{
+    const file=id+'-'+name+'.jpg';
+    const shot=await page.screenshot({path:folder+'/'+file,type:'jpeg',quality:82});
+    frames.push({file,d:read.d,speed:read.speed,clock:read.time});
+    if(name==='lap'&&['monaco','miami','montreal'].includes(id)||
+       name==='05'&&['baku','madrid','spa','suzuka','austin'].includes(id)){
+      console.log('::group::Visual review '+file);
+      console.log('COCKPIT_JPEG '+file+' '+shot.toString('base64'));
+      console.log('::endgroup::');
+    }
+  };
+  try{
+    await page.addInitScript(projection=>{
+      localStorage.setItem('apex.driver',JSON.stringify({camera:2,mode:'beginner',
+        quality:'fast',instruments:'focus',sound:false,music:'off',projection}));
+    },projection);
+    await openSite(page,'&mute=1&activity=follow&track='+id);
+    assert.equal(await page.textContent('#track-name'),track.name);
+    await page.click('#launch');
+    await page.waitForSelector('#hud:not([hidden])[data-lesson="follow"][data-camera="cockpit"]',{timeout:65000});
+    assert.equal(await page.getAttribute('#road','data-renderer'),'3d');
+    assert.equal(await page.isVisible('#dash .numbers'),false,'wheel LCD must stand alone on the grid');
+    const grid=await page.evaluate(dashboard);
+    assert.equal(grid.time,'0:00.000');
+    assert.equal(grid.lap,'LAP 01');
+    assert.deepEqual(grid.issues,[]);
+    await capture('00',grid);
+    await page.keyboard.down('w');
+    const start=Date.now();
+    let peak=0,projected=0,last=0,stamp=Date.now(),sample=1,maxMessage=0,finish;
+    while(Date.now()-start<360000){
+      await page.waitForTimeout(220);
+      const read=await page.evaluate(dashboard);
+      for(const reason of read.issues)issues.add(reason);
+      if(errors.length)throw Error(errors.join(', '));
+      maxMessage=Math.max(maxMessage,read.h);
+      if(read.projecting)projected++;
+      if(read.lap==='LAP 02'){finish=read;break;}
+      if(read.sector!==sectors.at(-1)?.label)sectors.push({label:read.sector,d:Math.round(read.d)});
+      peak=Math.max(peak,read.speed);
+      if(read.d>last+1){last=read.d;stamp=Date.now();}
+      if(Date.now()-stamp>18000)throw Error('No progress: '+JSON.stringify(read));
+      if(read.d>=track.length*sample/10&&sample<=9)await capture(String(sample++).padStart(2,'0'),read);
+    }
+    await page.keyboard.up('w');
+    assert.ok(finish,'lap timeout');
+    await capture('lap',finish);
+    const summary={id,width,height,projection,projected,peak,sectors,lap:finish.lap,banner:finish.message,
+      maxMessage,seconds:+((Date.now()-start)/1000).toFixed(2),frames:frames.length,errors,issues:[...issues]};
+    console.log('ONBOARD',JSON.stringify(summary));
+    await writeFile(folder+'/'+id+'.json',JSON.stringify({sha:process.env.GITHUB_SHA,...summary,frames},null,2));
+    await appendFile(process.env.GITHUB_STEP_SUMMARY,'### '+track.name+' · '+finish.lap+'\n\n'+
+      width+'×'+height+' · '+peak+' km/h · '+frames.length+' 帧 · '+errors.length+' 条脚本错误 · '+issues.size+' 项显示异常\n\n');
+    assert.ok(peak>200&&last>.95*track.length);
+    assert.ok(frames.length===11);
+    assert.deepEqual(sectors.map(s=>s.label),['S1','S2','S3']);
+    assert.equal(projected>0,projection);
+    assert.deepEqual(errors,[]);
+    assert.deepEqual([...issues],[]);
+    assert.match(finish.message,/上一圈/);
+  }catch(e){
+    await page.screenshot({path:folder+'/'+id+'-failure.jpg',type:'jpeg'}).catch(()=>{});
+    console.error('ONBOARD FAILURE',id,e,errors);
+    failed.push(id);
+  }finally{await page.close();}
+}
+
+try{for(const id of tracks)await onboard(id);}
+finally{await browser.close();}
+assert.deepEqual(failed,[]);

@@ -30,7 +30,8 @@ export async function rankedLap(browser,origin){
     await page.waitForSelector('#rank-updated:not(:empty)');
     if(expectEmpty)assert.equal(await page.locator('#rank-list li').count(),0);
   };
-  const driver=await browser.newPage({viewport:{width:954,height:537}});
+  const context=await browser.newContext({viewport:{width:954,height:537}});
+  const driver=await context.newPage();
   const spectator=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
   try{
     // This suite exercises real-time controls in the lightweight renderer.
@@ -111,7 +112,7 @@ export async function rankedLap(browser,origin){
     }
     // A fresh WebGL page in the same browser must restore the preceding
     // plan-view lap from disk. A short lift lets its car pull visibly ahead.
-    const repeat=await driver.context().newPage();
+    const repeat=await context.newPage();
     try{
       await repeat.setViewportSize({width:840,height:480});
       await isolate(repeat,false);
@@ -131,6 +132,6 @@ export async function rankedLap(browser,origin){
     }finally{await repeat.close();}
     assert.deepEqual(errors,[]);
     console.log('Live ranked finish, tyre and milliseconds confirmed on a second browser',formatLap(ms),compound);
-  }finally{await Promise.all([driver.close(),spectator.close()]);}
+  }finally{await Promise.all([context.close(),spectator.close()]);}
 }
 

@@ -15,9 +15,9 @@ export const footprint=[
 // Separating-axis test in the local road frame. Check BOTH cars' yaw.
 // Return the actual translations to separate all intersecting sections
 // along or across the road, without inflating the car when turning.
-export function raceContact(a,b,road=a.heading) {
+export function raceContact(a,b,road=a.heading,clearance=0) {
   const dx=b.x-a.x,dy=b.y-a.y;
-  if(dx*dx+dy*dy>40 || Math.abs(b.z-a.z)>2)return null;
+  if(dx*dx+dy*dy>(6.33+clearance)**2 || Math.abs(b.z-a.z)>2)return null;
   const sn=Math.sin(road),cs=Math.cos(road);
   const x=cs*dx+sn*dy,y=cs*dy-sn*dx;
   const ac=Math.cos(a.heading-road),as=Math.sin(a.heading-road);
@@ -27,6 +27,7 @@ export function raceContact(a,b,road=a.heading) {
   const along=forward?1:-1;
   let back=0,across=0,f=0,l=0;
   function overlap(pos,r,nx,ny){
+    r+=clearance;
     if(Math.abs(pos)>=r)return false;
     if(Math.abs(nx)>1e-7)f=Math.min(f,(r-Math.sign(along*nx)*pos)/Math.abs(nx));
     if(Math.abs(ny)>1e-7)l=Math.min(l,(r+Math.sign(sign*ny)*pos)/Math.abs(ny));

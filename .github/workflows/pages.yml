@@ -115,3 +115,40 @@ jobs:
           path: ${{ runner.temp }}/arrival/*.jpg
           retention-days: 3
           if-no-files-found: warn
+
+  onboard:
+    # A full real-time cockpit pass can be requested with the deployment.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[onboard]')
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Render the cockpit labels in Chinese
+        run: |
+          if [ -z "$(fc-list :lang=zh)" ]; then
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk || {
+              sudo apt-get -qq update
+              sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+            }
+          fi
+      - name: Drive to LAP 02 using W at the published revision
+        run: node tests/onboard.mjs ${{ matrix.pair }}
+      - name: Save cockpit screenshots and lap log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: onboard-${{ matrix.pair }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/onboard/
+          retention-days: 5
+          if-no-files-found: warn

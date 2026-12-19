@@ -311,7 +311,11 @@ export class RaceTraffic {
           const direct=o.offset+clamp(heading*o.speed*t,-3.4,3.4);
           return Math.abs(offset)<1.6?lerp(path+offset,direct,.23):direct;
         };
-        const margin=2.72+(wide?Math.min(1.36,3.5*Math.abs(heading)):Math.min(.42,1.6*Math.abs(heading)));
+        // On the inside of a hairpin the front wing sweeps sideways
+        // before the rear wheels clear. Leave the nose room to turn.
+        const sweep=Math.abs(point.curvature)>.021&&Math.abs(gap)<10
+          ?Math.min(1.22,Math.abs(point.curvature)*12+2.6*Math.abs(heading)):0;
+        const margin=2.72+Math.max(sweep,wide?Math.min(1.36,3.5*Math.abs(heading)):Math.min(.42,1.6*Math.abs(heading)));
         const parallel=forecast(.23)+side*margin;
         if(side>0)min=Math.max(min,Math.min(room,parallel));
         else max=Math.min(max,Math.max(-room,parallel));
@@ -602,9 +606,12 @@ export class RaceTraffic {
       // Only the broad phase uses track locations. Refresh candidate
       // poses at 240 Hz even between two presentation updates.
       if(close)placeBot(this.track,c);
-      const hit=close&&raceContact({x:s.x,y:s.y,z:p.z,heading:s.heading},c,p.heading);
+      const car=close&&{x:s.x,y:s.y,z:p.z,heading:s.heading};
+      const hit=close&&raceContact(car,c,p.heading);
       if(!hit){
-        if(!close||Math.abs(along)*span>6.15||Math.abs(across)>2.72||Math.abs(c.z-p.z)>2.25)c.contact=false;
+        // Re-arm damage only after the two oriented bodies actually part.
+        // Road offsets alone oscillate at the inside of a tight bend.
+        if(c.contact&&(!close||!raceContact(car,c,p.heading,.18)))c.contact=false;
         continue;
       }
       const {forward,sign,side}=hit;

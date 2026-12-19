@@ -44,11 +44,18 @@ const linePlans=new WeakMap();
 function referencePlan(game){
   if(game.lesson!=='free')return game.plan;
   const {line,track,vehicle}=game;
-  if(!linePlans.has(line))linePlans.set(line,markersFor(line,track,vehicle,line.points.map(p=>p.target),false));
-  return linePlans.get(line);
+  // Practice launches from the control line. A race begins from each
+  // driver's own grid slot, sometimes several hundred metres further on.
+  const start=game.race?.player?.start??0;
+  let plan=linePlans.get(game);
+  if(plan?.line!==line||plan?.start!==start){
+    plan={line,start,markers:markersFor(line,track,vehicle,line.points.map(p=>p.target),false,start)};
+    linePlans.set(game,plan);
+  }
+  return plan.markers;
 }
 
-function markersFor(line,track,car,speed,pace){
+function markersFor(line,track,car,speed,pace,grid=0){
   const {points,step}=line,n=points.length;
   const ix=i=>wrap(i,n);
   const at=d=>ix(Math.round(wrap(d,track.length)/step));
@@ -56,7 +63,7 @@ function markersFor(line,track,car,speed,pace){
     const zones=[];
     // A launch from rest cannot reach the flying-lap approach speed.
     // Use the intersection of the launch and braking curves on lap one.
-    const ref=car?reachable(line,track,speed,car,standing):
+    const ref=car?reachable(line,track,speed,car,standing,grid):
       standing?speed.map((v,i)=>Math.min(v,Math.sqrt(2*10.4*i*step))):speed;
     for(let i=0;i<n;i++){
       if(ref[i]<ref[ix(i-1)] || ref[i]<=ref[ix(i+1)])continue;
@@ -93,7 +100,7 @@ export function lessonZones(game){
   if(['upshift','follow','draft','pass'].includes(game.challenge?.id))return [];
   const plan=referencePlan(game);
   // Approaching the finish, the next board belongs to a flying lap.
-  return game.lap===1 && !game.challenge && game.pose.d<game.track.length-300
+  return game.lap===1 && !game.challenge && (game.distance<0&&game.race||game.pose.d<game.track.length-300)
     ?plan.launch:plan.zones;
 }
 
