@@ -17,7 +17,13 @@ function showBreakdown(t){
   const dl=details.querySelector('dl');
   dl.replaceChildren();
   const info=t.size?t.size.width+' × '+t.size.height:'轻量俯视';
-  details.querySelector('p').textContent=[t.track,info,t.prepared].filter(Boolean).join('　·　');
+  details.querySelector('p').textContent=[t.track,info,t.prepared,t.bodyReused?'复用车身模型':''].filter(Boolean).join('　·　');
+  const build=details.querySelector('small');
+  build.hidden=!t.buildCosts;
+  if(t.buildCosts){
+    const labels=['渲染环境','车身','悬挂与车手','材质','等待赛道','镜头与特效'];
+    build.textContent='场景搭建分项　'+labels.map((s,i)=>s+' '+t.buildCosts[i]+' ms').join('　·　');
+  }
   let previous=t.start;
   for(const [label,end] of [
     ['载入文件与切页',t.loaded],['设置车辆与计时',t.scene],['搭建赛道与赛车',t.built],

@@ -6,7 +6,8 @@ import { mountCourse } from './course-loading.js';
 import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
-import { cancelMaps } from './atlas-loader.js';
+import { cancelMaps,canRetainCourse } from './atlas-loader.js';
+import { drivingBody } from './driving-body.js';
 import { createPlanView } from './plan-view.js';
 import { chaseFraming, displayPose, renderScale } from '../src/chase.js';
 import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
@@ -16,6 +17,7 @@ import { mountGhost,mountRivals } from '../model/opponents.js';
 import {mountCar,lacquer} from './vehicle-view.js';
 
 export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard',planned) {
+  const started=performance.now();
   const surface=planned?.surface(motion)??raceSurface(track,motion);
   if(!surface){
     planned?.cancel();
@@ -31,13 +33,19 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   // will draw the grid. The CPU can construct the circuit while the GPU
   // processes this work. Keep the rig outside the static survey batches.
   const pending=planned&&mountCourse(scene,track,route,renderer,planned);
-  const car=new T.Group(),pose=mountCar(car,vehicle,lighting,renderer);
+  const shellStart=performance.now();
+  const {body,reused,parked}=drivingBody(vehicle,planned?.body,track.pitLane&&canRetainCourse());
+  const rigStart=performance.now();
+  const car=new T.Group(),pose=mountCar(car,vehicle,lighting,renderer,body);
+  const shaderStart=performance.now();
   const materials=renderer.compile(car,camera,scene);
   const maps=new Set();
   for(const material of materials)if(material.map)maps.add(material.map);
   for(const map of maps)renderer.initTexture(map);
   context.flush();
+  const courseStart=performance.now();
   const {sky,updateWalls,sunlight,brakeBoards,fence,park}=await (pending??mountCourse(scene,track,route,renderer));
+  const finishStart=performance.now();
   // A device can lose the context while the worker hands over a map,
   // before the live-session recovery listener has been installed.
   if(context.isContextLost()){
@@ -84,6 +92,11 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     if(frames.completed&&resolution.complete(now,quality==='auto'))setBuffer();
   }
   resize();
+  const stamps=[started,shellStart,rigStart,shaderStart,courseStart,finishStart,performance.now()];
+  const costs=stamps.slice(1).map((end,i)=>Math.round(end-started)-Math.round(stamps[i]-started));
+  canvas.dataset.bodyBuild=reused?'reused':'new';
+  canvas.dataset.buildTimes=costs.join(' ');
+  if(parked)canvas.dataset.bodyBytes=parked.bytes;
   function draw(session,mode,_dt,_snap,rivals=session.rivals,remainder=0,handRoll=0) {
     if(_snap)frames.clear();
     const {state:s,pose:p,rig,dt}=displayPose(session,remainder);
@@ -168,7 +181,10 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     frames.clear();
     let layout;
     if(repeat&&!gl.isContextLost()){
-      try{layout=park();}
+      try{
+        layout=park();
+        if(layout&&parked&&layout.bytes+parked.bytes<=192*1024**2)layout.body=parked;
+      }
       catch(error){console.warn('返回时无法保留赛道，下次重新布置',error);}
     }
     renderer.dispose();

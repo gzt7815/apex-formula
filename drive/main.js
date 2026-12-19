@@ -295,6 +295,10 @@ export async function start(input,config,returnToMenu){
   let view=await createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality,profile.motion,config.planned);
   times.built=performance.now();
   const staging=road.querySelector('canvas')?.dataset;
+  if(staging?.buildTimes){
+    times.buildCosts=staging.buildTimes.split(' ').map(Number);
+    times.bodyReused=staging.bodyBuild==='reused';
+  }
   if(staging?.courseBuild)times.prepared=staging.courseBuild==='reused'?'复用上局赛道':
     staging.courseWarm?'复用预载贴图':
     staging.courseBuild==='ready'?'赛道已预载':staging.courseBuild==='partial'?'接续预载':'直接出发';

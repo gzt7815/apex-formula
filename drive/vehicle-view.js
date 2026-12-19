@@ -116,10 +116,10 @@ export function lacquer(shader,lighting){
   `);
 }
 
-export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null) {
+export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,preparedBody=null) {
   // Keep suspension and wheel pivots for the loaded pose in the garage,
   // but use the exhibition surfaces, perforated rims and steering links.
-  const base=new T.Group(), body=createCar({driving:lighting!=='workshop',articulated:true,vehicle});
+  const base=new T.Group(),body=preparedBody??createCar({driving:lighting!=='workshop',articulated:true,vehicle});
   const shadow=groundShadow(),shade=shadow.mesh;
   scene.add(base);
   base.add(body,shade);

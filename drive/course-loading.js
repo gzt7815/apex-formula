@@ -154,6 +154,7 @@ export function planCourse(track,motion,previous){
       cancelled=true;release?.();textures.length=0;discard();
       mark('cancel');
     },
+    body:previous?.body,
     surface(requested){
       if(!spare)return null;
       if(spare.motion!==requested||spare.context.isContextLost()){

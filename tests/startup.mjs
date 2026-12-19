@@ -93,6 +93,8 @@ async function sample(page,mode,dwell=0){
       toHud:Math.round((n.transferSize+entries.reduce((v,r)=>v+r.transferSize,0))/1024),
       decoded:Math.round(n.decodedBodySize/1024),responseEnd:Math.round(n.responseEnd),
       course:document.querySelector('#road canvas').dataset.courseBuild,
+      rig:document.querySelector('#road canvas').dataset.buildTimes,
+      shell:document.querySelector('#road canvas').dataset.bodyBuild,
       atlases:document.querySelector('#road canvas').dataset.atlases,
       readyToDrive:s.hud-s.launch,assets};
   });
@@ -347,6 +349,26 @@ async function settledEvent(){
     assert.equal(await canvas.evaluate(c=>c.getContext('webgl2')===window.seenCourses.get('madrid').gl),true);
     assert.match(await canvas.getAttribute('aria-label'),/马德里/);
     assert.equal(await page.textContent('#speed'),'0');
+    const inspectBody=async()=> {
+      await page.waitForSelector('#status-car',{timeout:12000});
+      return page.evaluate(()=>{
+        const model=document.getElementById('status-car');
+        const pixels=model.getContext('2d').getImageData(0,0,model.width,model.height).data;
+        const prior=window.neutralBody;
+        let covered=0,difference=0;
+        for(let i=0;i<pixels.length;i++){
+          if(i%4===3&&pixels[i]>96)covered++;
+          if(prior)difference+=Math.abs(pixels[i]-prior[i]);
+        }
+        window.neutralBody=pixels;
+        const data=document.querySelector('#road canvas').dataset;
+        return {phase:data.bodyBuild,bytes:Number(data.bodyBytes),times:data.buildTimes.split(' ').map(Number),
+          filled:covered*4/pixels.length,difference:difference/pixels.length};
+      });
+    };
+    const original=await inspectBody();
+    assert.equal(original.phase,'new');
+    assert.ok(original.filled>.18&&original.filled<.85);
     const t=await page.evaluate(()=>window.garageTimes);
     console.log('IDLE madrid',JSON.stringify({scene:t.frame-t.scene,launch:t.hud-t.launch,gpu:t.ready-t.fence,submit:t.fence-t.frame,...reading}));
     assert.ok(t.texture>t.launch&&t.program>t.launch&&t.draw>=t.frame&&t.fence>=t.draw&&t.ready>=t.fence);
@@ -380,6 +402,12 @@ async function settledEvent(){
     });
     console.log('REUSE madrid',JSON.stringify({again,previous,newWorkers:workers.length-previous,maps,damage,...reuse}));
     assert.equal(reuse.phase,'reused');
+    const restored=await inspectBody();
+    console.log('BODY madrid',JSON.stringify({original,restored}));
+    assert.equal(restored.phase,'reused');
+    assert.ok(restored.bytes>0&&restored.bytes===original.bytes&&restored.bytes<=48*1024**2);
+    assert.ok(restored.difference<1,'Neutral car changed after a damaged run');
+    assert.ok(restored.times.length===6&&restored.times.every(n=>Number.isInteger(n)&&n>=0));
     assert.ok(reuse.released&&!reuse.sameGL&&reuse.layoutMiB>0&&reuse.layoutMiB<=192);
     assert.ok(reuse.shared>10&&reuse.changed===0,'Static buffers must survive the collision undistorted');
     assert.equal(await page.textContent('#aero-damage'),'无损伤');
@@ -395,7 +423,8 @@ async function settledEvent(){
     await page.keyboard.press('Escape');
     await page.click('#backHome');
     await page.waitForSelector('#home[data-page=drive]:not([inert])');
-    assert.match(await page.textContent('#grid-times p'),/马德里.*复用上局赛道/);
+    assert.match(await page.textContent('#grid-times p'),/马德里.*复用上局赛道.*复用车身模型/);
+    assert.match(await page.textContent('#grid-times small'),/车身 \d+ ms.*镜头与特效 \d+ ms/);
     await page.click('#track-open');
     await waitMark('cancel','madrid');
     await page.click('#tracks [data-track=monza]');
@@ -403,6 +432,7 @@ async function settledEvent(){
     await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
     assert.match(await canvas.getAttribute('aria-label'),/蒙扎/);
     assert.notEqual(await canvas.getAttribute('data-course-build'),'reused');
+    assert.equal(await canvas.getAttribute('data-body-build'),'new');
     assert.deepEqual(errors,[]);
     report.push('', '桌面预备测试，取消蒙扎和已上传的斯帕，改选马德里并复用同一个图形上下文。选单中准备 '+reading.build+
       ' ms，点击出发后搭建 '+(t.frame-t.scene)+' ms，到可驾驶 '+(t.hud-t.launch)+' ms。');
