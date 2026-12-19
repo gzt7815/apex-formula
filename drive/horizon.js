@@ -11,7 +11,6 @@ const climate={
   // Far ridge above the horizon, relief, tree height and cloud cover.
   monza:[18,13,5,.02],silverstone:[5,5,3,.1],shanghai:[2,3,3,.04],
   spa:[55,33,9,.12],spielberg:[83,52,8,.06],interlagos:[32,23,5,.09],
-  yunling:[104,66,8,.02]
 };
 
 // Generate periodic noise once per venue. Horizontal frequencies are an

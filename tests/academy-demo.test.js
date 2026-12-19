@@ -8,7 +8,7 @@ import { garage } from '../src/garage.js';
 import { venue, venues } from '../src/venues.js';
 import { evaluateRun,atDistance,techniqueTargets } from '../src/coach-data.js';
 
-function drive(c, place=c.venue??'yunling', vehicle=garage[0]) {
+function drive(c, place=c.venue??'monza', vehicle=garage[0]) {
   const game=new DrivingSession('beginner',venue(place),vehicle,c);
   game.demonstrating=true;
   const clock=new PhysicsClock(game);
@@ -82,7 +82,7 @@ for(const c of challenges) test(`正式站 · 教学示范 ${c.id} 完成实际�
 
 // Full-lap demonstrations are opening clips on each supported venue; this
 // exercises the clipping rule without re-running long full-lap simulations.
-for(const {id} of venues.filter(v=>v.id!=='yunling')) test(`正式站 · ${id} 飞驰圈示范首弯`,()=>{
+for(const {id} of venues) test(`正式站 · ${id} 飞驰圈示范首弯`,()=>{
   console.log(drive(challengeFor('lap'),id));
 });
 

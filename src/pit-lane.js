@@ -12,7 +12,6 @@ function layout(laps,start,pole,side,split,limit,release,merge,bends=[],speedLim
     bends:[[release,16.6],...bends,[merge-68,16.6]]});
 }
 export const raceVenues=Object.freeze({
-  yunling:layout(46,40,1,-1,-310,-144,198,343),
   shanghai:layout(56,190,1,-1,-302,-138,242,375),
   monza:layout(53,309,1,-1,-312,-131,360,731),
   spielberg:layout(71,119.7,1,-1,-451,-147,203,503,[[280,15.3],[340,14.9]]),
@@ -42,7 +41,7 @@ export const raceVenues=Object.freeze({
 export const PIT_LIMIT=80/3.6;
 export const MAX_GRID=12;
 export const pitBox=slot=>-50+16*slot;
-export const activeLane=track=>raceVenues[track.id]??raceVenues.yunling;
+export const activeLane=track=>raceVenues[track.id]??raceVenues.monza;
 export const station=(d,len)=>d-len*Math.floor(d/len+.5);
 export function gridSlot(track,index) {
   const {start,pole}=activeLane(track);

@@ -8,7 +8,7 @@ import {angle} from '../src/circuit.js';
 // Same follow session as the cockpit run. Reserve one lap later and keep
 // the accelerator depressed until the controller has exited the first corner.
 const failed=[];
-for(const id of [...rounds.map(r=>r.id),'yunling']){
+for(const id of rounds.map(r=>r.id)){
   const game=new RaceSession('beginner',venue(id),garage[0],{solo:true});
   game.setLesson('follow');
   const {track,state:s,paddock:field}=game,p=field.player;

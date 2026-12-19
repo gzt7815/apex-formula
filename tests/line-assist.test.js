@@ -49,7 +49,7 @@ test('切换赛车线可见性不改写入门转向或辅助制动',()=>{
   const a=new DrivingSession(),b=new DrivingSession();
   b.guide='off';
   for(let i=0;i<240*23;i++){
-    const axis=a.pose.d>750&&a.pose.d<a.track.turns[0].end?1:0;
+    const axis=a.pose.d>750&&a.pose.d<a.track.turns[0].end?a.track.turns[0].side:0;
     a.step({throttle:1,axis});b.step({throttle:1,axis});
     if(i%83===0)assert.equal(a.pose.offset,b.pose.offset);
   }

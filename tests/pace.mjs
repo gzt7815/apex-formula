@@ -110,7 +110,7 @@ for(const car of garage.slice(1))stint(car.id,car,track,3);
 for(const compound of ['medium','hard'])stint(compound,{...stock,compound,fuel:8},track);
 for(const name of ['speed','grip','stable','kerbs'])
   stint(name,prepareCar(stock,planFor(stock,name)),track);
-for(const id of ['monza','shanghai','yunling','interlagos','spielberg','silverstone']){
+for(const id of ['monza','shanghai','bahrain','interlagos','spielberg','silverstone']){
   const other=venue(id);
   for(const car of garage)stint(id+'-'+car.id,car,other);
   stint(id+'-soft',qualifying,other);

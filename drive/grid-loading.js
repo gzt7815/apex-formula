@@ -28,7 +28,7 @@ export function loadGrid(config,route){
   $('arrival-km').textContent=(track.length/1000).toFixed(3);
   $('arrival-turns').textContent=track.turnCount;
   const place=$('arrival-place'),country=hostCountry[track.id];
-  place.textContent=track.place??'中国 · 云岭';
+  place.textContent=track.place??track.name;
   if(country){
     const flag=new Image();
     flag.alt='';

@@ -29,7 +29,7 @@ async function leaveTrack(target){
     }});
   },target);
   try{
-    await openSite(p,'&mute=1&track=yunling&activity=free');
+    await openSite(p,'&mute=1&track=monza&activity=free');
     await p.click('#launch');
     await p.waitForSelector('#hud:not([hidden]) #car-status',{timeout:60000});
     const fuel=await p.textContent('#fuel-state');
@@ -49,7 +49,7 @@ async function leaveTrack(target){
     assert.ok(events.at(-1).stop);
     assert.notEqual(fuel,await p.textContent('#fuel-state'));
     if(target==='kerb'){
-      // Hands off through the left bend. RF/RR touch the outside kerb.
+      // Hands off through the right bend. LF/LR touch the outside kerb.
       assert.ok(effects[0].d>710);
       assert.ok(effects.some(e=>e.strongMagnitude>=.54));
     }else{

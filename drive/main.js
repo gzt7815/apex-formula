@@ -92,8 +92,7 @@ function instruments(session,input) {
     if(session.race||session.ranked)return;
     saved=null;
     try {
-      const legacy=track.id==='yunling' && session.vehicle.id==='apex' && !Object.keys(session.overrides).length;
-      saved=Number(localStorage.getItem(key()) ?? (legacy?localStorage.getItem(prefix+session.mode):null))||null;
+      saved=Number(localStorage.getItem(key()))||null;
     } catch {}
     session.best=saved;
   }

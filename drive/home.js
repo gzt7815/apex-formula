@@ -1,3 +1,4 @@
+import {defaultVenue} from '../src/venues.js';
 import * as T from 'three';
 import {mountCar} from './render.js';
 import {apex} from '../model/parts/studio.js';
@@ -108,8 +109,13 @@ export function lobby(input,start) {
   const season=loadCareer();
   const nextRound=season.next??rounds[0].id;
   const selected=venues.find(v=>v.id===params.get('track'))?.id;
-  let track=venue(selected??(params.has('race')?nextRound:params.has('rank')?rounds[0].id:venues[0].id));
-  const choices={drive:selected??venues[0].id,rank:selected??rounds[0].id,race:params.has('race')&&selected||nextRound};
+  if(params.has('track')&&!selected){
+    const url=new URL(location.href);
+    url.searchParams.set('track',params.has('race')?nextRound:params.has('rank')?rounds[0].id:defaultVenue);
+    history.replaceState(null,'',url);
+  }
+  let track=venue(selected??(params.has('race')?nextRound:params.has('rank')?rounds[0].id:defaultVenue));
+  const choices={drive:selected??defaultVenue,rank:selected??rounds[0].id,race:params.has('race')&&selected||nextRound};
   let lesson=Object.hasOwn(lessons,params.get('activity'))?params.get('activity'):'free';
   const desk=setupDesk((chosen,saved)=>{
     car=chosen;
@@ -141,7 +147,7 @@ export function lobby(input,start) {
     depart(requested,venue(requested.venue??track.id),true);
     return;
   }
-  const tracks=[...rounds,venues[0]];
+  const tracks=rounds;
   const byId=id=>!id||id===track.id?track:venue(id);
   const meta=t=>venues.find(v=>v.id===t.id);
   home.hidden=false;
@@ -260,7 +266,7 @@ export function lobby(input,start) {
     if(page==='rank')rank.close();
     if(Object.hasOwn(choices,id)){
       const picked=choices[id];
-      track=byId(id!=='drive'&&picked==='yunling'?(id==='race'?nextRound:rounds[0].id):picked);
+      track=byId(picked);
       event();
     }
     if((id==='garage' && page!=='tuning' && page!=='garage')||id==='settings'&&page!=='settings'||id==='tracks'){
@@ -268,7 +274,6 @@ export function lobby(input,start) {
       if(id==='tracks'){
         $('tracks-back').textContent='←　返回'+headings[parent];
         for(const b of $('tracks').children){
-          b.hidden=b.dataset.track==='yunling'&&parent!=='drive';
           const result=parent==='race'&&season.events[b.dataset.track];
           if(result)b.dataset.finish='P'+(1+result.indexOf('player'));
           else delete b.dataset.finish;

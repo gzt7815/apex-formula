@@ -74,6 +74,5 @@ test('路肩斜坡不会越过邻近赛段的横向净空，也不会倒折过�
     }
   }
   assert.ok(shortened>100);
-  assert.equal(shoulderLimit(venue('yunling'),120,1,17),45);
   console.log('Official capped terrain shoulder stations:',shortened);
 });

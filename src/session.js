@@ -2,7 +2,8 @@ import { FormulaCar, steerRack } from './vehicle.js';
 import { CAR, DT, clamp, unit, PRESETS } from './spec.js';
 import { garage } from './garage.js';
 import { racingLine } from './racing-line.js';
-import { Circuit, wrap, HALF } from './circuit.js';
+import { venue } from './venues.js';
+import { wrap, HALF } from './circuit.js';
 import { TrackSurface } from './track.js';
 import { ChaseRig } from './chase.js';
 import { Spray } from './spray.js';
@@ -19,7 +20,7 @@ import {keySteer, padSteer, resetSteering} from './steering.js';
 export {keySteer, RELEASE_SECONDS} from './steering.js';
 
 export class DrivingSession {
-  constructor(mode='beginner',track=new Circuit(),vehicle=garage[0],challenge=null) {
+  constructor(mode='beginner',track=venue(),vehicle=garage[0],challenge=null) {
     this.track=track;
     this.line=racingLine(track,vehicle);
     this.challenge=challenge;

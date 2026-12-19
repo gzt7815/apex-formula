@@ -13,7 +13,7 @@ try {
   const trackIds=await page.locator('#tracks button').evaluateAll(buttons=>buttons.map(b=>b.dataset.track));
   assert.deepEqual(trackIds,['bahrain','jeddah','melbourne','suzuka','shanghai','miami','montreal','monaco',
     'portimao','silverstone','spielberg','spa','hungary','monza','madrid','baku','istanbul','singapore',
-    'austin','mexico','interlagos','vegas','lusail','abudhabi','yunling']);
+    'austin','mexico','interlagos','vegas','lusail','abudhabi']);
   assert.equal(await page.locator('#cars button').count(),6);
   assert.ok(await page.locator('#launch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
   const orange=async selector=>{

@@ -53,7 +53,7 @@ export function seated(batch,point,rng) {
 // Hand-built foliage, four different silhouettes per biome. Multiple crossed
 // planes keep the canopy in place when passing the trees or looking back.
 export function foliage(id,random) {
-  const forest=['spielberg','spa','yunling'].includes(id);
+  const forest=['spielberg','spa'].includes(id);
   return texture(2048,512,g=>{
     const dot=(x,y,r,color)=>{
       g.beginPath();g.ellipse(x,y,r*1.08,r*.82,0,0,Math.PI*2);

@@ -61,8 +61,8 @@ test('同一速度与横摆角速度下，顺向横坡增加法向载荷，反�
     return car.step({},{bank}).wheels.reduce((sum,w)=>sum+w.load,0);
   }
   assert.ok(run(.07)>run(0) && run(0)>run(-.07));
-  const game=new DrivingSession(),t=game.track.turns[0];
+  const game=new DrivingSession(),t=game.track.turns[1];
   const d=(t.start+t.end)/2;
-  assert.ok(Math.abs(game.track.at(d).cross)>.045);
+  assert.ok(game.track.at(d).cross<-.015);
   assert.ok(game.track.at(d,3).z<game.track.at(d,-3).z);
 });

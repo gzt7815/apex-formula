@@ -63,7 +63,7 @@ function sprint(id){
   assert.equal(field.contacts,0,id+' opening stint with a clear road');
 }
 const failures=[];
-for(const id of [...rounds.map(v=>v.id),'yunling']){
+for(const id of rounds.map(v=>v.id)){
   try{sprint(id);}catch(error){console.error('Sprint failure',id,error);failures.push(id);}
 }
 assert.deepEqual(failures,[],'Every circuit must complete its three-lap race with a stop');

@@ -20,7 +20,7 @@ const sites={
   interlagos:{name:'INTERLAGOS',accent:'#3aa65e',flag:['#249550','#efc542','#305caf']},
 };
 export const livery=id=>sites[id]?.accent??'#ff641b';
-export const venueName=id=>sites[id]?.name??'YUNLING';
+export const venueName=id=>sites[id]?.name??'APEX';
 export function gantry(id){
   const site=sites[id]??{name:(id||'APEX').toUpperCase(),accent:livery(id),flag:[navy,white,navy]};
   return texture(2048,256,(g,w,h)=>{

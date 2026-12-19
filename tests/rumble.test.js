@@ -123,11 +123,11 @@ test('震动 · 赛道按轮采样，离开立即停，限频间隔内再次压�
     game.car.step({},game.sample());
     return d.feedback(s,.72,now);
   };
-  const bend=game.track.bends[0].start+30;
+  const bend=game.track.bends[0].start+7,contactEdge=game.track.halfWidth(bend)-.08;
   assert.equal(sample(bend,0,0),false);
-  assert.equal(sample(bend,7.85,10),true);
+  assert.equal(sample(bend,contactEdge,10),true);
   assert.deepEqual(game.state.wheels.map(w=>w.material),['kerb','asphalt','kerb','asphalt']);
-  assert.equal(sample(bend,7.85,16),false);
+  assert.equal(sample(bend,contactEdge,16),false);
   assert.equal(sample(bend,0,22),false);
   assert.equal(sample(bend,0,28),false);
   assert.equal(requests.length,2);
@@ -136,7 +136,7 @@ test('震动 · 赛道按轮采样，离开立即停，限频间隔内再次压�
   assert.ok(game.state.wheels.every(w=>w.material==='grass'));
   assert.ok(requests[0].strongMagnitude>requests[2].strongMagnitude);
   assert.ok(requests[0].weakMagnitude<requests[2].weakMagnitude);
-  assert.equal(sample(380,15,40),false);
+  assert.equal(sample(game.track.turns[6].apex,15,40),false);
   assert.ok(game.state.wheels.every(w=>w.material==='gravel'));
   assert.equal(requests[3],'stop');
   assert.equal(d.feedback(rolling,1,200),false);

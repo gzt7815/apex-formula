@@ -13,7 +13,6 @@ export const barriers={
 // Choose a run-off treatment on the outside of selected braking zones.
 // The remaining bends have belted tyres. The pit straight stays continuous.
 const heavy={
-  yunling:['01','05','08–09','11','17'],
   shanghai:['01–02','06','11','14–15'],
   monza:['01','04','08','11'],
   spielberg:['01','03','04','10'],

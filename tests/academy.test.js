@@ -18,9 +18,9 @@ test('分组、滚动起点、长度及适用赛道合理',()=>{
   assert.ok(groups.every(g=>challenges.some(c=>c.group===g.id)));
   assert.equal(new Set(challenges.map(c=>c.id)).size,challenges.length);
   assert.equal(challenges.filter(c=>c.group==='race').length,4);
-  const tracks=new Map([...new Set(challenges.map(c=>c.venue??'yunling'))].map(id=>[id,venue(id)]));
+  const tracks=new Map([...new Set(challenges.map(c=>c.venue??'monza'))].map(id=>[id,venue(id)]));
   for(const c of challenges){
-    const track=tracks.get(c.venue??'yunling'),s=new DrivingSession('beginner',track,undefined,c);
+    const track=tracks.get(c.venue??'monza'),s=new DrivingSession('beginner',track,undefined,c);
     const p=s.training.plan;
     assert.ok(p.length>85 && p.length<=track.length && p.start+p.length<track.length+1e-6,c.id);
     assert.ok(s.state.speed>24 && !s.started,c.id);
@@ -100,7 +100,7 @@ test('超车必须先有尾流、再并排留距离、最后整车超过；接�
 });
 
 test('正式站物理 · 先吸尾流，再平顺变道，带着侧向安全距离超过实际练习车',()=>{
-  const game=new DrivingSession('beginner',venue('yunling'),undefined,challengeFor('pass'));
+  const game=new DrivingSession('beginner',venue('monza'),undefined,challengeFor('pass'));
   let smallestGap=Infinity,maxOffset=0;
   for(let i=0;i<15*240&&!game.training.result;i++){
     const {pose:p,state:s,rivals:f,training}=game;

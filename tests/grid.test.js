@@ -49,11 +49,11 @@ for(const v of venues) test(v.name+' · 走线使用外侧入弯、内侧弯心�
   const exit=guide.at(t.end+30).offset*t.side;
   console.log('Line fit',v.id,JSON.stringify({peak,mean,entry,inside,exit,length,penalty,ref}));
   assert.ok(peak>3 && mean>1.4 && penalty<ref && entry<-1.5 && inside>1);
-  if(v.id==='yunling' || v.id==='spielberg') assert.ok(exit<-1.5);
+  if(v.id==='spielberg') assert.ok(exit<-1.5);
   assert.ok(Math.abs(angle(guide.points[0].direction-guide.points.at(-1).direction))<.025);
 });
 
-for(const config of venues.slice(1)) test(config.name+' · 入门辅助按弯向提示完成有效圈',()=>{
+for(const config of venues) test(config.name+' · 入门辅助按弯向提示完成有效圈',()=>{
   const game=new DrivingSession('beginner',venue(config.id));
   let maxOffset=0;
   for(let frame=0;frame<60*300 && !game.last && !game.invalid;frame++){
@@ -70,18 +70,19 @@ for(const config of venues.slice(1)) test(config.name+' · 入门辅助按弯向
 });
 
 test('白线、起步区涂装、路肩外铺装与草砂分界，轮胎都越界才取消计时',()=>{
-  const game=new DrivingSession(), track=game.track,d=track.bends[0].start+20;
+  const game=new DrivingSession(), track=game.track;
   for(const sign of [1,-1]){
-    assert.equal(track.material(3,8.5*sign),'asphalt');
-    assert.equal(track.material(d,8.6*sign),'kerb');
-    assert.equal(track.material(d,9.7*sign),'asphalt');
-    assert.equal(track.material(d,10.3*sign),'grass');
+    const d=track.turns[sign>0?6:5].apex,edge=track.halfWidth(d);
+    assert.equal(track.material(3,(track.halfWidth(3)+.5)*sign),'asphalt');
+    assert.equal(track.material(d,(edge+.6)*sign),'kerb');
+    assert.equal(track.material(d,(edge+1.7)*sign),'asphalt');
+    assert.equal(track.material(d,(edge+2.4)*sign),'grass');
     assert.equal(track.material(d,13.1*sign),'gravel');
   }
-  game.state.y=8.76;
+  game.state.y=track.halfWidth(0)+.76;
   game.step({throttle:1});
   assert.ok(!game.invalid);
-  game.state.y=9.23;
+  game.state.y=track.halfWidth(0)+1.23;
   game.step({throttle:1});
   assert.ok(game.invalid);
 });
@@ -259,7 +260,7 @@ test('五级辅助与独立开关，六辆车的气动及制动设定生效',()=
     assert.equal(game.car.assists.abs,value);
   }
   const drag=garage.map(v=>{
-    const game=new DrivingSession('standard',venue('yunling'),v);
+    const game=new DrivingSession('standard',venue('monza'),v);
     game.car.reset(55);
     return game.car.step().dragX;
   });
@@ -326,14 +327,14 @@ test('红牛环一号弯入门键盘提前约半秒松方向，出弯仍在白�
 
 test('提前显示提示后，正常、延迟和持续按键都能回正通过一号弯',()=>{
   for(const delay of [0,.7,1.25]) {
-    const game=new DrivingSession();
-    const turn=game.track.turns[0];
+    const game=new DrivingSession('beginner',venue('spielberg'));
+    const turn=game.track.turns[0],goal=turn.end+160;
     let start=Infinity, end=Infinity;
-    for(let i=0;i<24*240 && game.pose.d<1100;i++){
+    for(let i=0;i<24*240 && game.pose.d<goal;i++){
       if(!Number.isFinite(start) && turn.start-game.pose.d<game.state.speed*1.38) start=game.elapsed+delay;
       if(!Number.isFinite(end) && game.pose.d>=turn.end) end=game.elapsed+delay;
-      game.step({axis:game.elapsed>=start && game.elapsed<end?1:0,throttle:1});
+      game.step({axis:game.elapsed>=start && game.elapsed<end?turn.side:0,throttle:1});
     }
-    assert.ok(game.pose.d>=1100 && !game.invalid,'T1 delay '+delay);
+    assert.ok(game.pose.d>=goal && !game.invalid,'T1 delay '+delay);
   }
 });

@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import {appendFile,mkdir,writeFile} from 'node:fs/promises';
 
 const {rounds,venues,venue}=await import('../src/venues.js');
-const selection=[...rounds.map(r=>r.id),'yunling'];
+const selection=rounds.map(r=>r.id);
 assert.deepEqual([...selection].sort(),venues.map(t=>t.id).sort());
 const group=Number(process.argv[2]);
-const tracks=selection.filter((_,i)=>i%13===group);
+const tracks=selection.filter((_,i)=>i%12===group);
 assert.ok(tracks.length);
 const folder=process.env.RUNNER_TEMP+'/onboard';
 await mkdir(folder,{recursive:true});

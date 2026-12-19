@@ -16,7 +16,7 @@ test('24 站赛季按完赛名次计分，退赛不计，同一站只取最佳�
   let state=careerState();
   assert.equal(state.next,'bahrain');
   assert.equal(classify(state,'bahrain',{...fixture(1),retired:true}),state);
-  assert.equal(classify(state,'yunling',fixture(1)),state);
+  assert.equal(classify(state,'unknown',fixture(1)),state);
   state=classify(state,'bahrain',fixture(2));
   assert.equal(state.points,18);
   assert.equal(state.next,'jeddah');

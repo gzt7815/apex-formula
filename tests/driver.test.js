@@ -98,7 +98,7 @@ test('相同初速松油滑行，砂石比草地减速多，单侧压砂产生�
 test('分轮压草、压砂、沾泥与颗粒寿命，复位清除飞溅',()=>{
   for(const [offset,material] of [[8.25,'grass'],[14.8,'gravel']]){
     const game=new DrivingSession('standard');
-    const q=game.track.at(450,offset);
+    const q=game.track.at(material==='grass'?450:game.track.turns[6].apex,offset);
     game.car.reset(26);
     Object.assign(game.state,{x:q.x,y:q.y,heading:q.heading});
     game.pose=game.track.project(q.x,q.y);
@@ -111,7 +111,7 @@ test('分轮压草、压砂、沾泥与颗粒寿命，复位清除飞溅',()=>{
     game.spray.sample(s.time,(a,x,y,z)=>{
       assert.equal(a.gravel,material==='gravel');
       assert.ok(Number.isFinite(x+y+z));
-      if(material==='grass') assert.ok(y>8);
+      if(material==='grass') assert.ok(game.track.project(x,y,q.d).offset>game.track.halfWidth(q.d));
       n++;
     });
     assert.ok(n>0);

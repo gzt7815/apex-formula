@@ -11,16 +11,16 @@ export const groups = [
 ];
 
 export const challenges = [
-  {id:'upshift',group:'solo',name:'01 / 加速升挡',venue:'yunling',skill:'看转速灯，油门保持稳定，升两次挡。',ready:'保持直线。转速灯亮起时，轻点一次升挡。',result:'踩油门时合时地升两次挡',manual:true},
-  {id:'fast',group:'solo',name:'02 / 高速弯',venue:'yunling',skill:'少量入舵、稳住方向、出弯回正。',ready:'对准弯心轻推方向；转向越多不一定转得越快。',result:'通过弯心，出弯回正并恢复油门'},
+  {id:'upshift',group:'solo',name:'01 / 加速升挡',venue:'monza',skill:'看转速灯，油门保持稳定，升两次挡。',ready:'保持直线。转速灯亮起时，轻点一次升挡。',result:'踩油门时合时地升两次挡',manual:true},
+  {id:'fast',group:'solo',name:'02 / 高速弯',venue:'silverstone',skill:'少量入舵、稳住方向、出弯回正。',ready:'对准弯心轻推方向；转向越多不一定转得越快。',result:'通过弯心，出弯回正并恢复油门'},
   {id:'brake',group:'solo',name:'03 / 重刹与降挡',venue:'monza',skill:'看距离牌，先制动，车速降下来再拨挡。',ready:'在直线上先建立制动，再分两次降挡；不要一下拨到底。',result:'制动时完成两次有效降挡，然后出弯',manual:true},
-  {id:'esses',group:'solo',name:'04 / 连续 S 弯',venue:'yunling',skill:'第一个弯为第二个弯留位置，换向先回中。',ready:'先给第一弯留出路宽，不急着补满油门。',result:'顺次完成反向两弯，出弯再加速'},
+  {id:'esses',group:'solo',name:'04 / 连续 S 弯',venue:'silverstone',skill:'第一个弯为第二个弯留位置，换向先回中。',ready:'先给第一弯留出路宽，不急着补满油门。',result:'顺次完成反向两弯，出弯再加速'},
   {id:'lap',group:'solo',name:'05 / 完整飞驰圈',venue:null,skill:'把刹车点、入弯和出弯连起来，完成一个有效圈。',ready:'以滚动发车开始。先跑干净，再看圈速。',result:'完成一个没有越界或接触的计时圈'},
   ...iconicChallenges,
   ...controlChallenges,
-  {id:'follow',group:'race',name:'01 / 稳定跟车',venue:'yunling',skill:'匀速跟住，别贴着车尾才减速。',ready:'跟住同一车道的前车。用收油调整间距，别贴太近。',result:'以 14–30 米的间距稳定跟车 3 秒'},
+  {id:'follow',group:'race',name:'01 / 稳定跟车',venue:'monza',skill:'匀速跟住，别贴着车尾才减速。',ready:'跟住同一车道的前车。用收油调整间距，别贴太近。',result:'以 14–30 米的间距稳定跟车 3 秒'},
   {id:'draft',group:'race',name:'02 / 吸尾流',venue:'monza',skill:'在直线上对正前车，感受进入与离开尾流的变化。',ready:'进入前车正后方，保持安全距离，不要提前切出。',result:'在安全间距内持续利用尾流 2 秒'},
-  {id:'pass',group:'race',name:'03 / 抽头超车',venue:'yunling',skill:'先借尾流接近，确认旁边有空间，再走另一侧。',ready:'先跟进尾流，再平顺移出。车身完全超过前车才算完成。',result:'保持间距、并排通过，再拉开至少 8 米'},
+  {id:'pass',group:'race',name:'03 / 抽头超车',venue:'monza',skill:'先借尾流接近，确认旁边有空间，再走另一侧。',ready:'先跟进尾流，再平顺移出。车身完全超过前车才算完成。',result:'保持间距、并排通过，再拉开至少 8 米'},
   {id:'race',group:'race',name:'04 / 一圈竞速',venue:'spielberg',skill:'对三辆练习车跑一圈，把跟车和择机超越连起来。',ready:'你从四车车阵最后一位出发。不碰车地跑完一圈，并至少超过一辆。',result:'完成有效圈并超越至少一辆练习车'}
 ];
 
@@ -57,11 +57,11 @@ export function trainingPlan(track,line,challenge) {
       brakeAt:first.start-215};
   }
   if(id==='fast'){
-    const turn=track.turns.find((t,i)=>i>0 && t.radius>=135 && t.end-t.start>65)??first;
+    const turn=track.turns.find(t=>t.name==='Copse')??first;
     const start=Math.max(0,turn.start-105);
     return {start,length:turn.end+28-start,speed:clamp(to(turn.start+10)*.84,42,64),timeLimit:32,turn};
   }
-  const turn=track.turns.find((t,i,a)=>i>0 && a[i+1]?.side===-t.side && a[i+1].start-t.end<100)??track.turns[1];
+  const turn=track.turns.find(t=>t.name==='Maggotts')??track.turns[1];
   const second=track.turns[track.turns.indexOf(turn)+1];
   const start=Math.max(0,turn.start-90);
   return {start,length:second.end+32-start,speed:clamp(Math.min(to(turn.start+12),to(second.start+10))*.78,32,53),

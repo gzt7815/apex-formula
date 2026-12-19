@@ -8,7 +8,6 @@ import { additions, calendar } from './calendar.js';
 // Route annotations are approximate source stations, not homologation data.
 // For courses with an origin, measure from the mapped GP control line.
 export const venues=[
-  {id:'yunling',name:'云岭试车场',place:'中国 · 原创',length:6746,turnCount:17,theme:'#ff7138',description:'长直道与复合弯'},
   {id:'shanghai',name:'上海国际赛车场',place:'中国 · 上海',length:5451,turnCount:16,theme:'#47e8c3',description:'收紧的螺旋弯',source:'cn-2004',shift:222,
     turns:[[78,445,-1,'01–02'],[462,685,1,'03–04'],[906,995,-1,'05'],[1167,1257,-1,'06'],[1510,1815,1,'07'],[1860,2065,-1,'08'],[2120,2300,1,'09–10'],[2730,2788,1,'11'],[2800,3205,-1,'12–13'],[4370,4506,-1,'14–15'],[4760,4810,1,'16']],
     zones:[[0,258],[3480,4410],[5145,5451]],sectors:[0,1430,2999]},
@@ -44,6 +43,7 @@ export const venues=[
     zones:[[0,253],[831,1314],[4192,4309]],sectors:[0,1236,3179]},
   ...additions
 ];
+export const defaultVenue='monza';
 export const rounds=calendar.map((id,i)=>{
   const item=venues.find(v=>v.id===id);
   item.round=i+1;
@@ -88,7 +88,6 @@ function sourcePoints(config){
 // Keep the selection grid light. Only the selected event needs sampled
 // sections, racing geometry and clearance calculations.
 export function outline(config){
-  if(!config.source)return new Circuit();
   const {pts}=sourcePoints(config),total=pts.at(-1).d;
   const origin=config.origin??0,shift=config.shift??0;
   return {length:config.length,at(distance){
@@ -302,6 +301,6 @@ class GrandPrix extends Circuit {
   }
 }
 export function venue(id) {
-  const config=venues.find(v=>v.id===id);
-  return config?.source?new GrandPrix(config):new Circuit();
+  const config=venues.find(v=>v.id===id)??venues.find(v=>v.id===defaultVenue);
+  return new GrandPrix(config);
 }

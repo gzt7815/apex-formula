@@ -69,7 +69,7 @@ test('驾驶偏好 · 自由练习、所有课程、教练交接、重试共用�
     assert.equal(s.mode,'standard');assert.equal(s.gearbox,'auto');
   };
   for(const course of [null,...challenges]){
-    const s=new DrivingSession('beginner',venue(course?.venue??'yunling'),undefined,course);
+    const s=new DrivingSession('beginner',venue(course?.venue??'monza'),undefined,course);
     setDriver(s,p);check(s);
     if(course){
       s.step(academyDemoControls(s));

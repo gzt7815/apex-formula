@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AcademyRivals } from '../src/academy-rivals.js';
-import { Circuit } from '../src/circuit.js';
+import { venue } from '../src/venues.js';
 import { FormulaCar } from '../src/vehicle.js';
 import { DT } from '../src/spec.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} ≠ ${b}`);
 
 test('学堂：跨发车线按有符号距离选前车，车辆贴合赛道坐标并可重置',()=>{
-  const track=new Circuit(), start=track.length-18;
+  const track=venue(), start=track.length-18;
   const field=new AcademyRivals(track,{start,targetId:'lead',cars:[
     {id:'lead',gap:36,offset:1.3,pace:44},
     {id:'second',gap:19,offset:-3.1,pace:44},
@@ -37,7 +37,7 @@ test('学堂：跨发车线按有符号距离选前车，车辆贴合赛道坐�
 });
 
 test('学堂：弯中的练习车按道路坡度和横坡定位，压弯限速且不贴边',()=>{
-  const track=new Circuit(), turn=track.turns[0], middle=(turn.start+turn.end)*.5;
+  const track=venue('spielberg'), turn=track.turns[0], middle=(turn.start+turn.end)*.5;
   const field=new AcademyRivals(track,{start:middle-14,cars:[{gap:14,pace:78,speed:78,offset:20}]});
   const car=field.cars[0], road=track.at(car.d,car.offset);
   near(car.d,middle);
@@ -51,7 +51,7 @@ test('学堂：弯中的练习车按道路坡度和横坡定位，压弯限速�
 });
 
 test('学堂：同样输入时贴在前车后面有尾流，横移后阻力回升、脏空气减弱',()=>{
-  const track=new Circuit();
+  const track=venue();
   const field=new AcademyRivals(track,{cars:[{id:'lead',gap:14,pace:0,speed:0}]});
   function read(offset) {
     const c=new FormulaCar({speed:65,assists:'manual'});
@@ -67,7 +67,7 @@ test('学堂：同样输入时贴在前车后面有尾流，横移后阻力回�
 });
 
 test('学堂：车身相交只记一次接触，留出一条车道可安全并排，整车越过才算完成',()=>{
-  const track=new Circuit(), field=new AcademyRivals(track,{cars:[{gap:30,pace:0,speed:0}]});
+  const track=venue(), field=new AcademyRivals(track,{cars:[{gap:30,pace:0,speed:0}]});
   field.step(0,track.at(24.8));
   assert.equal(field.contact,true);
   assert.equal(field.newContact,true);

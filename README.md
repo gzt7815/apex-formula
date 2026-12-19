@@ -27,7 +27,7 @@
 
 按 [FIA 公告](https://www.fia.com/news/2027-fia-formula-one-world-championship-calendar-announced)与 [F1 赛历](https://www.formula1.com/en/racing/2027)排列。点击赛道可直接选中该站练习。「进站」按行驶方向标注入口所在侧和游戏内限速。弯数、全程圈数和限速为游戏配置，实际比赛以该站赛会文件为准。经典 DRS 属于游戏辅助，不能当作 2027 主动空气动力学规则或官方开翼区。
 
-分段以控制线为零点，发车位独立偏移，首圈跑程单独扣除。18 站的两条线都使用 [FIA 赛会图](https://www.fia.com/documents/circuit-maps)的累计米数。巴林、吉达、摩纳哥、波尔蒂芒和伊斯坦布尔用可查的历史弯位关系估计，摩纳哥依据 [FIA 赛道图](https://www.fia.com/system/files/decision-document/2025_monaco_grand_prix_-_race_directors_event_notes_-_circuit_map_pit_lane_map_ers_battery_containment_area_red_zones.pdf#page=2)在 T5 前 60 米和 T13 前 67 米设分段线。隧道后的港湾减速弯保留左、右、回正三个动作，摩纳哥的本机最佳圈和幽灵车在这次改线后单独记录。云岭是原创场地。中心线、维修通道、地标和分段的空间对齐仍有估差。
+分段以控制线为零点，发车位独立偏移，首圈跑程单独扣除。18 站的两条线都使用 [FIA 赛会图](https://www.fia.com/documents/circuit-maps)的累计米数。巴林、吉达、摩纳哥、波尔蒂芒和伊斯坦布尔用可查的历史弯位关系估计，摩纳哥依据 [FIA 赛道图](https://www.fia.com/system/files/decision-document/2025_monaco_grand_prix_-_race_directors_event_notes_-_circuit_map_pit_lane_map_ers_battery_containment_area_red_zones.pdf#page=2)在 T5 前 60 米和 T13 前 67 米设分段线。隧道后的港湾减速弯保留左、右、回正三个动作，摩纳哥的本机最佳圈和幽灵车在这次改线后单独记录。中心线、维修通道、地标和分段的空间对齐仍有估差。
 
 奥斯汀第一计时线取 1,658 米。[2026 赛会图](https://www.fia.com/system/files/decision-document/2026_united_states_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_and_emergency_exits_map.pdf#page=2)前两段合计 3,599 米，在模型中接近 T12 前的测速点。第二计时线按图上的 S2 标记与[上届赛会图](https://www.fia.com/system/files/decision-document/2025_united_states_grand_prix_-_event_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_quarantine_zone_map_red_zones_map.pdf#page=2)放在 T12 出弯后、T13 弯心前 65 米（约 3,925 米）。这是按弯位取得的模型站距。赛道标线、圈表和复盘共用这个位置。
 
@@ -60,7 +60,7 @@
 | 23 | [卢赛尔国际赛车场](https://gzt7815.github.io/apex-formula/?track=lusail) | 5.419 | 16 | 57 | 右 · 80 | 连续高速右弯 |
 | 24 | [亚斯码头赛道](https://gzt7815.github.io/apex-formula/?track=abudhabi) | 5.281 | 16 | 58 | 右 · 80 | 游艇港与酒店穿行 |
 
-[云岭试车场](https://gzt7815.github.io/apex-formula/?track=yunling)是原创练习场地，6.746 km、17 弯，可练习复合弯、坡顶和颠簸路面。排位与生涯只使用赛历内的 24 站。
+练习、排位和生涯共用 24 条赛历赛道。自由练习默认从蒙扎开始，升挡、跟车、超车与赛车控制课使用蒙扎，高速弯和连续 S 弯分别在银石 Copse 和 Maggotts 练习。
 
 真实赛道以 [bacinger/f1-circuits 的开放中心线](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2/circuits)为基础，投影、平滑、重采样后再按圈长标定。部分路宽参考 [TUM 赛道数据库](https://github.com/TUMFTM/racetrack-database)的卫星图估计。地形、横坡、路肩、护墙、维修区和建筑按公开资料近似建模，精度受来源和年份限制。连续同向弯有时共用一个操作提示。参见[几何数据说明与许可](ROUTES-LICENSE.md)。
 
@@ -117,7 +117,7 @@
 
 标准映射手柄产生有效输入后，主页、驾驶提示和暂停菜单会切换按钮图例。以 Xbox 为例，左摇杆转向，RT / LT 加速和制动，LB / RB 降升挡，View 切换换挡模式，A 开翼，B 超车，X 切视角，Y 复位，十字键左右分别控制声音和赛车线。Menu 开始驾驶或暂停，菜单用左摇杆或十字键选择、A 确定、B 返回，LB / RB 切页。能识别的 PlayStation 手柄使用对应图标。按键盘或触屏可切回来。
 
-地形横坡影响重力分量和轮胎法向载荷。原创云岭的弯道横坡平滑过渡，最大约 4.1°。仪表显示低侧方向与角度，弯外侧较低时标为反倾。镜头部分跟随地形，车载视角的倾斜感更明显，方向盘输入不会直接让画面侧倾。
+地形横坡影响重力分量和轮胎法向载荷。仪表显示低侧方向与角度，弯外侧较低时标为反倾。镜头部分跟随地形，车载视角的倾斜感更明显，方向盘输入不会直接让画面侧倾。
 
 发动机声由车辆状态实时合成。V6 每两转点火六次，左右气缸组交替产生排气脉冲。实际燃油发动机功率影响排气强弱，升挡会短暂断火，降挡有补油声，收油时能听见泄压和不均匀的回响。调音参考了[雷诺对涡轮 V6 的说明](https://motorsport.nextgen-auto.com/en/formula-1/Renault-also-releases-2014-F1-engine-audio-mp3-file,62464.html)、Geoff Bremner 的[单车驶过](https://freesound.org/people/Geoff-Bremner-Audio/sounds/751867/)和[两段](https://freesound.org/people/Geoff-Bremner-Audio/sounds/752118/)[赛道录音](https://freesound.org/people/Geoff-Bremner-Audio/sounds/752264/)的频谱，以及 [OpenF1](https://openf1.org/docs/#car-data) 的 2025 年蒙扎排位赛转速和挡位数据。录音来自赛道旁，仅用于对比，游戏没有嵌入这些音频。
 
@@ -218,7 +218,7 @@
 从「练习模式 → 专项教程」进入。单车练习依次是加速升挡、高速弯、重刹与降挡、连续 S 弯、完整飞驰圈。多车练习设置稳定跟车、直道尾流、抽头超车、一圈竞速。短关卡从固定位置滚动出发，界面只提示现在要做的动作。结算给出扣分原因，可回同一起点重试。通关标记保存在当前浏览器，和自由练习的最佳圈分开。通关后可以留在原关重试，也可以直接开下一关，不用回车库重新选车。飞驰圈完成后可一键进入四车竞速。教练示范、循线辅助、自主练习仍可在自由驾驶里选择。
 
 - **经典弯角**：银石 Stowe 练直线制动和右弯出口，英特拉格斯塞纳 S 练下坡制动与左右换向，斯帕 Eau Rouge–Raidillon 练三段转向，上海 T1–2 练随半径收紧逐步收油和给紧接的左弯留空间。各关按实际赛道位置检查动作；游戏建议速度不是现实遥测。
-- **赛车控制**：云岭 DRS 课切到手动尾翼，区外命令不会排队，灯亮才可以开翼，制动会收翼；电能课按真实电机出力检查部署与回收。键盘用 X 和 Shift，手柄用 A/B 或 ×/○，触屏用 DRS 和 BOOST。练的是经典后翼减阻和游戏内电能模型，并非 [F1 2026 年主动空气动力与比赛超车模式](https://corp.formula1.com/f1-2026-regulations-terminology-update/)。
+- **赛车控制**：蒙扎 DRS 课切到手动尾翼，区外命令不会排队，灯亮才可以开翼，制动会收翼；电能课按真实电机出力检查部署与回收。键盘用 X 和 Shift，手柄用 A/B 或 ×/○，触屏用 DRS 和 BOOST。练的是经典后翼减阻和游戏内电能模型，并非 [F1 2026 年主动空气动力与比赛超车模式](https://corp.formula1.com/f1-2026-regulations-terminology-update/)。
 
 首次进入每一关会先看教练操控；完整飞驰圈和四车竞速示范的是开局片段。示范可跳过或重看，不记成绩，交还控制时回到同一个练习起点。已经看过或跳过的关卡，再进时直接练习；结算页仍可重看。
 
@@ -321,7 +321,7 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 
 每次更新 main，GitHub Actions 将游戏和资源发布到同一个 GitHub Pages 地址。发布成功后，测试先核对页面提交号和线上模块，再检查驾驶、动力学、模拟手柄、桌面及手机视口、专项教程、排位赛、生涯模式与 GLB 模型。计时接口单独部署到 ChatGPT Sites，跨浏览器测试使用隔离榜单，测试成绩不会出现在公开排行。
 
-正式发布的提交说明带 `[onboard]` 或手动运行 Pages 工作流时，另做 25 条赛道实跑。Actions 在座舱视角用 W 油门与入门循线从静止跑到 LAP 02，核对分段、计时栏、过线提示和页面错误，逐站截图与数据由 Actions 临时保留。
+正式发布的提交说明带 `[onboard]` 或手动运行 Pages 工作流时，另做 24 条赛道实跑。Actions 在座舱视角用 W 油门与入门循线从静止跑到 LAP 02，核对分段、计时栏、过线提示和页面错误，逐站截图与数据由 Actions 临时保留。
 
 赛季检查逐站载入 24 条赛历赛道，从实际渲染网格检查维修区是否被地形或建筑物遮挡。竞赛检查还覆盖三圈进站、红牛环 71 圈两停和斯帕 11 圈中游发车一停。测试驾驶员提供方向、油门和刹车，圈数、油耗、磨耗与碰撞由游戏计算。测试失败时已发布的页面继续在线，修复后重新发布并全量复测。
 
