@@ -84,6 +84,18 @@ export function pitHall(track,{box,face,tie,panel,canopy,advert}){
       box(x,edge-width/2,z+3.44,8,width,.24,dark?steel:white);
       box(x,edge,z+3.46,8,.17,.26,line?trim:shade);
       box(x-3.89,wall+.09,z,.22,.24,3.47,steel);
+      if(k==='bosporus'){
+        // Paired arches above the glazed hospitality galleries.
+        for(const c of [x-2,x+2]){
+          const rim=a=>[c+1.78*Math.cos(a),wall+.21,z+1.93+1.28*Math.sin(a)];
+          for(let i=0;i<6;i++)tie(rim(i*Math.PI/6),rim((i+1)*Math.PI/6),.17,'#eaddbc');
+          for(const u of [-1,1])box(c+1.78*u,wall+.21,z,.19,.29,1.96,'#eaddbc');
+        }
+      }
+      if(k==='lusail'){
+        box(x,edge+.12,z+3.16,8,.1,.26,level?'#9252dc':'#4380de');
+        box(x,edge+.15,z+3.44,8,.17,.09,'#e6cdfe');
+      }
       if(cross)for(const d of [-2,0,2])box(x+d,wall+.16,z,.17,.54,3.5,white);
       if(line&&lit)box(x,edge+.1,z+3.47,8,.073,.073,'#f6f1da');
       if(level===0||k==='quay'||k==='marina'){

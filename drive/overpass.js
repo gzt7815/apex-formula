@@ -7,8 +7,18 @@ export function drawOverpass(track,deck,frame){
   const {span,width:w,height:h}=deck;
   const {box,tube}=frame(deckFrame(track,deck));
   const turnpike=track.id==='miami',slim=w<4.5;
-  const parkway=track.id==='singapore';
-  const fascia=parkway?'#c0c1b8':turnpike?'#3b8382':slim?'#4a657d':'#1a8561';
+  const parkway=track.id==='singapore',strip=track.id==='vegas';
+  const monorail=strip&&deck.d>5500;
+  if(monorail){
+    box(0,0,h,span,.9,1.64,'#bcbfbd');
+    box(0,0,h+1.64,span,1.1,.18,'#434d5c');
+    for(const x of deckPiers(track,deck)){
+      box(x,0,-5,1.42,1.49,h+4.45,'#9ca6af');
+      box(x,0,h-.74,2.26,2.25,.74,'#bdc2c1');
+    }
+    return;
+  }
+  const fascia=strip?'#363c56':parkway?'#c0c1b8':turnpike?'#3b8382':slim?'#4a657d':'#1a8561';
   const rib='#576270',concrete='#c4c3b8',white='#efeee4',r=slim?.42:.79;
   box(0,0,h+r,span,w,.45,concrete);
   const n=Math.max(2,Math.ceil(w/1.76));
@@ -24,6 +34,13 @@ export function drawOverpass(track,deck,frame){
     box(0,y,h+r+1.26,span,.33,.088,white);
     box(0,y+s*.16,h+.16,span,.044,.12,parkway?'#f8edca':turnpike?'#c7d9ce':'#8fd9d3');
     box(0,y,h+r+1.73,span,.064,.083,rib);
+    if(strip){
+      box(0,y,h+r+1.83,span,.085,.11,'#dbaf74');
+      box(0,y,h+r+1.7,span,.11,.112,'#fff1cc');
+      box(0,y,h+r+3.63,span,.17,.14,'#bbc2cb');
+      for(let x=-span*.5+1;x<span*.5;x+=2.95)box(x,y,h+r+1.75,.115,.125,1.95,'#a8a8b0');
+      if(s===1&&w>6)box(0,0,h+r+3.77,span,w+.52,.36,'#788399');
+    }
     for(let i=-span/2;i<=span/2;i+=3.1)
       box(i,y,h+r+1.24,.066,.075,.56,rib);
   }

@@ -5,7 +5,7 @@ import {protection} from '../src/barriers.js';
 import {terraceGroups,occupied} from '../src/trackside.js';
 import {pitPose,yasPass} from '../src/pit-lane.js';
 import {DrivingSession} from '../src/session.js';
-import {saoPauloFrames,sites,siteFrame,outerStadium,stadiumSeating,hotelWings} from '../src/venue-sites.js';
+import {saoPauloFrames,sites,siteFrame,yasBanks,outerStadium,stadiumSeating,hotelWings} from '../src/venue-sites.js';
 import {toWGS84} from '../src/relief.js';
 
 test('地标 · 经纬度对齐，建筑基底和体育场看台不侵入赛道',()=>{
@@ -96,4 +96,19 @@ test('英特拉格斯 · 包厢须避开维修区出口，绿顶场馆须同时�
   const q=track.project(dome.x,dome.y);
   assert.ok(Math.abs(q.offset)>protection(track,q.d,Math.sign(q.offset)).width+17);
   assert.ok(Number.isFinite(dome.z));
+});
+
+test('亚斯码头 · 北、西及码头看台的每个基座断面位于赛道之外',()=>{
+  const t=venue('abudhabi');
+  for(const [id,lon,lat,rows] of yasBanks){
+    const f=siteFrame(t,[id,lon,lat]);
+    for(let i=1;i<rows.length;i++)for(const k of [0,1]){
+      const a=rows[i-1][k],b=rows[i][k];
+      for(let j=0;j<=90;j++){
+        const [x,y]=a.map((s,d)=>(s+(b[d]-s)*j/90)*f.scale);
+        const q=t.project(f.x+x*f.c-y*f.s,f.y+x*f.s+y*f.c);
+        assert.ok(Math.abs(q.offset)>t.halfWidth(q.d)+2,id+' at '+q.d+' offset '+q.offset);
+      }
+    }
+  }
 });

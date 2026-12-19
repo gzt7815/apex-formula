@@ -223,9 +223,9 @@ function yasHotel({face,tube}){
     for(let i=1;i<rows.length;i++)for(let j=0;j<across;j++){
       const a=rim(i-1,j),b=rim(i,j),c=rim(i,j+1),d=rim(i-1,j+1);
       const k=.5+.5*Math.cos(.69*i-.47*j);
-      const tint=new Color().setHSL(.616+.116*k,.68,.24+.29*k);
+      const tint=new Color().setHSL(.49+.069*k,.72,.28+.21*k);
       face(a,b,c,d,tint);
-      const colour=k>.62?'#ffc1f4':'#b3dfff';
+      const colour=k>.62?'#c2f9fa':'#58dddd';
       tube(a,c,.105,.105,colour,4);tube(b,d,.105,.105,colour,4);
       if(j===0)tube(a,b,.23,.23,white,5);
       if(j===across-1)tube(c,d,.23,.23,white,5);
@@ -249,6 +249,7 @@ function yasHotel({face,tube}){
 
 export function venueStructures(id,frame,fans,rng){
   if(id==='bahrain')sakhir(frame);
+  if(id==='portimao')torreVip(frame);
   if(id==='suzuka'||id==='singapore')wheel(frame,id==='singapore');
   if(id==='vegas')sphere(frame);
   if(id==='montreal')biosphere(frame);
@@ -313,5 +314,66 @@ export function saoPaulo(track,frame){
     p.face(a,b,c,d,['#13815e','#188d60','#399a6c','#3aa676','#54b87d','#75bf88'][j]);
     p.tube(a,d,.063,.063,'#ccdcc6',4);p.tube(b,d,.052,.052,'#a1b68b',4);
     p.tube(a,b,.052,.052,'#9fc9ae',4);
+  }
+}
+
+// The rounded Torre VIP is seen past the crest at the exit of T4.
+// Set back the glazing under each projecting white balcony.
+function torreVip({face,tube}){
+  const pt=(i,r,h)=>[r*Math.cos(i*tau/24),r*Math.sin(i*tau/24),h];
+  function storey(radius,z0,z1,finish){
+    for(let j=0;j<24;j++)face(pt(j,radius,z0),pt(j+1,radius,z0),
+      pt(j+1,radius,z1),pt(j,radius,z1),finish);
+  }
+  storey(17.5,-12,4.6,'#a0a5a6');
+  for(let j=0;j<4;j++){
+    const r=18.5+j*.45,z=4.6+j*3.61;
+    storey(r+2,z,z+.58,white);
+    storey(r,z+.58,z+3.61,j%2?'#446278':'#334d63');
+    for(let i=0;i<24;i++){
+      tube(pt(i,r+2,z+1.45),pt(i+1,r+2,z+1.45),.087,.087,metal,4);
+      tube(pt(i,r+2,z+.52),pt(i,r+2,z+1.45),.061,.061,metal,4);
+      tube(pt(i,r,z+.43),pt(i,r,z+3.61),.18,.18,white,4);
+    }
+  }
+  storey(23.1,19.04,20.38,white);
+  storey(23.16,19.53,20.08,'#b63934');
+  for(let i=0;i<24;i++)
+    face(pt(i,23.1,20.38),pt(i+1,23.1,20.38),[0,0,21],[0,0,21],white);
+}
+
+// Seats, access rows and tensioned roof bays follow the mapped banks,
+// including the curved north end and the two legs of the west stand.
+export function yasTribune({point:world,face,tube},rows,fans,rng){
+  for(let i=1;i<rows.length;i++){
+    const at=(t,f,z)=>point(lerp(lerp(...rows[i-1],f),lerp(...rows[i],f),t),z);
+    const length=f=>Math.hypot(...at(1,f,0).map((v,j)=>v-at(0,f,0)[j]));
+    const bays=Math.max(1,Math.round(length(.6)/18));
+    for(const f of [0,1])face(at(0,f,-5),at(1,f,-5),at(1,f,2.67+13*f),at(0,f,2.67+13*f),'#375571');
+    for(const t of [0,1])face(at(t,0,-5),at(t,1,-5),at(t,1,15.67),at(t,0,2.67),'#31567c');
+    face(at(0,0,1.5),at(1,0,1.5),at(1,0,2.78),at(0,0,2.78),'#1888bf');
+    for(let j=0;j<18;j++){
+      const v=j/18,w=(j+1)/18,z=2.67+v*13,span=length(v);
+      face(at(0,v,z),at(1,v,z),at(1,w,z+13/18),at(0,w,z+13/18),
+        j===8?'#b7cbd4':j<8?'#126996':'#1287a9');
+      if(j===8)continue;
+      for(let x=.68;x<span-.3;x+=.99){
+        if(x%18<1.41||rng()<.18)continue;
+        seated(fans,(u,h)=>world(...at((x+u)/span,v,z+.13+h)),rng);
+      }
+    }
+    for(let j=0;j<bays;j++){
+      const a=j/bays,b=(j+1)/bays,h=(a+b)*.5;
+      const back=at(h,.96,25.2),tip=at(h,-.05,19.5);
+      tube(at(h,.96,-5),back,.35,.23,white,6);
+      for(const t of [a,b]){
+        const corner=at(t,-.065,17.2),rear=at(t,1,19.5);
+        face(corner,tip,back,rear,t===a?'#d7e5ec':'#fffbed');
+        tube(corner,back,.096,.096,white,4);
+        tube(corner,tip,.19,.19,'#fbf0d9',5);
+        tube(rear,back,.19,.19,white,5);
+      }
+      tube(at(h,.96,16),tip,.21,.19,metal,5);
+    }
   }
 }

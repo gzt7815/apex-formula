@@ -4,10 +4,10 @@ import {venue} from '../src/venues.js';
 import {andersonFrame,deckFrame,deckPiers} from '../src/overpass.js';
 import {protection} from '../src/barriers.js';
 
-for(const id of ['miami','montreal','singapore'])test('跨线桥与护墙净距 · '+id,()=>{
+for(const id of ['miami','montreal','singapore','vegas'])test('跨线桥与护墙净距 · '+id,()=>{
   const track=venue(id);
   track.pitLane=true;
-  assert.equal(track.decks.length,({miami:3,montreal:5,singapore:12})[id]);
+  assert.equal(track.decks.length,({miami:3,montreal:5,singapore:12,vegas:9})[id]);
   for(const deck of track.decks){
     const {x,y,z,c,s}=deckFrame(track,deck),piers=deckPiers(track,deck);
     let clearance=Infinity;
@@ -44,6 +44,10 @@ for(const id of ['miami','montreal','singapore'])test('跨线桥与护墙净距 
         assert.equal(track.kerbSpec(d,side),null);
       }
     }
+  }else if(id==='vegas'){
+    assert.ok(track.decks[1].d<track.turns[11].apex&&track.decks[2].d>track.turns[11].apex);
+    assert.ok(track.decks[5].d<track.turns[13].apex&&track.decks[6].d>track.turns[14].apex);
+    assert.ok(track.turns[13].radius<18&&track.turns[14].radius<48);
   }else{
     const exit=track.fromSurvey(4181),wall=protection(track,exit,-1);
     assert.ok(wall.width-track.halfWidth(exit)<2.1);

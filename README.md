@@ -31,6 +31,8 @@
 
 奥斯汀第一计时线取 1,658 米。[2026 赛会图](https://www.fia.com/system/files/decision-document/2026_united_states_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_and_emergency_exits_map.pdf#page=2)前两段合计 3,599 米，在模型中接近 T12 前的测速点。第二计时线按图上的 S2 标记与[上届赛会图](https://www.fia.com/system/files/decision-document/2025_united_states_grand_prix_-_event_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_quarantine_zone_map_red_zones_map.pdf#page=2)放在 T12 出弯后、T13 弯心前 65 米（约 3,925 米）。这是按弯位取得的模型站距。赛道标线、圈表和复盘共用这个位置。
 
+[逐站车载与数据参照](ROUTES-LICENSE.md#onboard-references)列出了全部 24 站的车载片段、关键位置和圈序。地图与车载在相同里程上对照，进弯、弯心、出弯分别检查。模型中的护墙、地标、路肩和临时设施为近似还原。受轮胎、赛车和辅助驾驶差异影响，游戏弯速与实车会有差别。
+
 [马德里赛道方](https://www.madring.com/en/press-releases/new-renders-madring)的 T12 横坡为 24%，与[吉达 T13](https://www.formula1.com/en/latest/article/new-pictures-reveal-jeddahs-sweeping-turn-13-as-construction-continues-ahead.5na8wGmMNk4DDYjMJ5QXV6)的 12° 单位不同。巴库按[赛会平面图](https://www.fia.com/system/files/decision-document/2026_azerbaijan_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf#page=2)给相向车道留出中央看台和独立护栏。墨西哥以 2250 m 标准大气压估算同温密度和风冷，其余站保留基准气压。
 
 | 站 | 赛道 | 圈长 km | 弯数 | 全程圈数 | 进站 · km/h | 练习重点 |
@@ -212,6 +214,7 @@
 
 - [FIA 蒙扎赛前资料](https://www.fia.com/sites/default/files/2017_italian_preview.pdf#page=1)记录了 4、8、11 号弯的吸能模块。
 - [FIA 奥地利赛前资料](https://www.fia.com/sites/default/files/2017_austrian_preview.pdf#page=1)记录了 4、7、8 号弯的轮胎墙。按 [2024 年赛道调整说明](https://www.fia.com/news/f1-ringing-changes-how-fia-finding-limit-red-bull-ring-thanks-key-circuit-updates)，9、10 号弯出口左侧路肩后接 2.5 米砂石带，1、3、4、6 号弯也缩短了白线到砂石的距离。
+- 卢赛尔的 T1–5、T12–15 出口按 [FIA 2024 年卡塔尔站说明](https://www.fia.com/sites/default/files/decision-document/2024%20Qatar%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes%20.pdf#page=6)铺设 2 米砂带。[2025 年修订](https://www.fia.com/system/files/decision-document/2025_qatar_grand_prix_-_race_directors_event_notes_v3.pdf#page=7)增加 T6、T10 右侧和 T16，T14 起点提前。新增带宽沿用 2 米估计，T14 提前量按车载估算。
 - [FIA 中国站赛会说明](https://www.fia.com/system/files/decision-document/2026_chinese_grand_prix_-_race_directors_competition_notes_.pdf#page=8)提及上海 7 号弯左侧的轮胎墙。
 - 直道多留草地，弯外按位置安排砂石床或沥青缓冲区。铺装参考上海 [T2](https://www.fia.com/sites/default/files/2017_china_preview.pdf#page=1) 和 [T12](https://www.fia.com/sites/default/files/decision-document/2024%20Chinese%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes.pdf#page=5) 以及[蒙扎两组减速弯的逃生通道](https://www.fia.com/sites/default/files/decision-document/2024%20Monza%20Event%20-%20F2%20Event%20Notes.pdf#page=6)。仅近似铺装材质和范围，未完整重建绕桩通道。
 

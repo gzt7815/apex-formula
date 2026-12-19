@@ -115,3 +115,40 @@ test('英特拉格斯 · 塞纳 S 下坡，Junção 起持续爬升',()=>{
   assert.ok(at(3660).z-at(3267).z>26);
   for(let d=3360;d<3580;d+=10)assert.ok(at(d).slope>.046);
 });
+
+test('波尔蒂芒 · 八号弯后俯冲、九号弯谷底及十号弯前的盲坡',()=>{
+  const t=venue('portimao'),at=s=>t.at(t.fromSurvey(s));
+  assert.ok(at(2206).z>at(2398).z+12&&at(2660).z>at(2398).z+12);
+  assert.ok(at(2306).slope<-.08&&at(2560).slope>.07);
+  const {apex,side}=t.turns[10];
+  assert.equal(t.kerbSpec(apex,side).paint,'#eebd23');
+});
+
+test('伊斯坦布尔 · 八号弯保留四次左转和两处较平缓的衔接',()=>{
+  const t=venue('istanbul'),at=d=>t.at(t.fromSurvey(d)).k;
+  const impulses=[2305,2404,2504,2689].map(s=>Math.max(...[-18,-9,0,9,18].map(k=>at(k+s))));
+  assert.ok(impulses.every(k=>k>.006),JSON.stringify(impulses));
+  assert.ok(at(2358)<.005&&at(2450)<.005);
+});
+
+test('卢赛尔 · 分侧核对 12 处外侧砂带，14 号弯提前，其他出口保留铺装',()=>{
+  const t=venue('lusail');
+  for(const bend of t.turns){
+    const d=bend.apex+2,side=-bend.side,edge=t.halfWidth(d);
+    const narrow=[1,2,3,4,5,6,10,12,13,14,15,16].includes(bend.id);
+    assert.equal(t.gravelStrip(d,side),narrow?2:0);
+    assert.equal(t.material(d,side*(edge+1.85)),narrow?'gravel':'asphalt',bend.label);
+    assert.equal(t.material(d,side*(edge+3.65)),'asphalt',bend.label);
+    assert.equal(t.gravelStrip(d,-side),0,bend.label);
+  }
+  assert.equal(t.gravelStrip(t.turns[13].apex-27,1),2);
+});
+
+test('亚斯码头 · 过 2 号弯持续爬升、3 号弯后下坡、酒店区硬路肩',()=>{
+  const t=venue('abudhabi'),at=s=>t.at(t.fromSurvey(s));
+  assert.ok(at(735).z>10.5&&at(530).slope>.03&&at(900).slope<-.026);
+  const {apex,side}=t.turns[6];
+  assert.equal(t.kerbSpec(apex,side).paint,'#fb711b');
+  for(let d=4300;d<4620;d+=8)for(const sign of [-1,1])
+    assert.equal(t.material(d,sign*(t.halfWidth(d)+2.05)),'asphalt');
+});

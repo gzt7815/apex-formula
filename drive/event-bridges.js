@@ -4,6 +4,12 @@ import {protection} from '../src/barriers.js';
 // Approximate reference points in metres from the control line. Independent
 // of the working starter, motorway decks and the pedestrian links at grid.
 const spans={
+  portimao:[[520,'navy'],[1208,'green'],[1500,'green'],[2105,'cobalt'],[3064,'gold'],[3903,'red']],
+  istanbul:[[567,'red'],[1195,'gold'],[1703,'ice'],[2388,'gold'],[3240,'green'],[4046,'grape'],[4280,'grape'],[4706,'grape']],
+  vegas:[[697,'graphite'],[1048,'green'],[1480,'gold'],[2168,'violet'],[2803,'ice'],[3928,'violet'],[4850,'graphite'],[5848,'navy']],
+  lusail:[[588,'claret'],[972,'navy'],[1620,'green'],[2203,'claret'],[2730,'grape'],[3704,'navy'],[4347,'gold'],[5027,'claret']],
+  abudhabi:[[560,'navy'],[1150,'cobalt'],[1565,'gold'],[1958,'navy'],[2365,'green'],[2905,'navy'],
+    [3429,'gold'],[3987,'ice'],[4180,'graphite'],[4813,'graphite']],
   singapore:[[617,'gold'],[1536,'gold'],[2404,'navy'],[3231,'navy'],[3754,'green'],[4092,'cobalt']],
   austin:[[451,'navy'],[1040,'green'],[1710,'mint'],[2374,'navy'],[2920,'teal'],
     [3632,'gold'],[4397,'claret'],[5182,'cobalt']],

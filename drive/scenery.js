@@ -328,6 +328,9 @@ function grove(b,q,side,rng,track,w,light,plan,depth=0) {
 
 export function buildScenery(scene,track,route) {
   const lighting=raceLight(track.id),night=lighting==='night',dusk=lighting==='dusk';
+  const vegasCrossings=track.id==='vegas'?
+    [885,923,1203,2418,2447,2812,3488,3765,4033,4055,4756,5319,5531,5856,5883]
+      .map(s=>track.fromSurvey(s+78)):[];
   const lamps=lightPoles(track),light=roadLight(track,route,lamps);
   const rng=randomSource(9231);
   scene.background=new T.Color(night?'#111d34':dusk?'#b98e9b':'#93c2eb');
@@ -436,6 +439,21 @@ export function buildScenery(scene,track,route) {
       if(track.id==='suzuka'&&d>4160&&d<4900&&i%3===0)
         paintwork.quad(loc(q,-edge+1.16,.008),loc(q,-edge+1.32,.008),
           loc(r,-next+1.32,.008),loc(r,-next+1.16,.008),white);
+      if(track.id==='vegas'&&d>820&&d<6080){
+        // Crosswalks are registered in the road survey before smoothing.
+        const crossing=vegasCrossings.find(s=>s>=d&&s<d+scale);
+        if(crossing){
+          const road=track.at(crossing),e=road.edge-.35;
+          for(let y=-e;y<e-.6;y+=1.02)
+            paintwork.quad(loc(road,y,.011,-1.64),loc(road,y+.51,.011,-1.64),
+              loc(road,y+.51,.011,1.64),loc(road,y,.011,1.64),'#b5b4ae');
+        }else if(!vegasCrossings.some(s=>Math.abs(s-d)<4)&&Math.abs(q.k)<.008){
+          const line=(y,ink)=>paintwork.quad(loc(q,y,.008),loc(q,y+.102,.008),
+            loc(r,y+.102,.008),loc(r,y,.008),ink);
+          if(i%6<2)for(const y of [-3.51,-.03,3.45])line(y,'#bbbbb9');
+          if(d<1470||d>3330&&d<5130)line(edge-.33,'#d8b150');
+        }
+      }
       if(track.id==='singapore'&&d>895&&d<4200&&Math.abs(q.k)<.006){
         const stripe=(y,w=.104)=>paintwork.quad(loc(q,y,.008),loc(q,y+w,.008),
           loc(r,y+w,.008),loc(r,y,.008),'#bfc4c7');

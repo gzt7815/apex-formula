@@ -119,7 +119,12 @@ test('横坡单位、混合城市路段、萨基尔高点、伊斯坦布尔下�
   }
   const bh=venue('bahrain'),tr=venue('istanbul'),qa=venue('lusail');
   assert.ok(bh.at(bh.turns[3].apex).z>16.5&&bh.at(bh.turns[9].apex).cross>0);
-  for(let d=tr.turns[7].start;d<tr.turns[7].end;d++)assert.ok(tr.at(d).slope<0);
+  // T8 crests at the first apex and undulates slightly mid-corner.
+  // The strong downhill run is after the fourth apex, towards T9.
+  const at=s=>tr.at(tr.fromSurvey(s));
+  assert.ok(at(2305).z>at(2446).z+1&&at(2610).z>at(2446).z+.5);
+  for(let s=2770;s<=3150;s+=15)assert.ok(at(s).slope<-.022);
+  assert.ok(at(3250).z< -20);
   const bend=qa.turns[5],d=bend.apex+2,side=-bend.side;
   assert.equal(qa.material(d,side*(qa.halfWidth(d)+1.8)),'gravel');
 });

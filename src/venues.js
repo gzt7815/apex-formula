@@ -154,18 +154,22 @@ function sampleRoute(config) {
       path[i].x-=.607*move;path[i].y+=.795*move;
     }
   }
-  for(let pass=0;pass<(config.id==='monaco'?15:9);pass++) path=path.map((p,i)=>{
+  const baseline=config.id==='monaco'?15:9;
+  const passes=Math.max(baseline,...(config.smoothing??[]).map(row=>row[2]));
+  for(let pass=0;pass<passes;pass++) path=path.map((p,i)=>{
     let x=0,y=0;
     for(let j=-4;j<=4;j++){const q=path[(i+j+n)%n];x+=q.x;y+=q.y;}
-    let w=1;
+    const extra=pass>=baseline;
+    let w=extra?0:1;
     if(config.smoothing){
-      // Preserve the two opposing movements at T5 and T5A. A uniform
-      // nine-pass filter nearly straightens their 30-metre link.
+      // Short street chicanes need their two turns to survive smoothing.
+      // At fast multi-apex bends spread out the impulse at each sparse
+      // map vertex without moving the adjacent braking points.
       const d=i*step*(config.scaleFrom??config.length)/config.length;
-      for(const [centre,reach,passes] of config.smoothing){
-        if(pass<passes-1)continue;
-        const t=clamp((Math.abs(d-centre)-reach)/38,0,1);
-        w=Math.min(w,Math.max(passes-pass,t*t*(3-2*t)));
+      for(const [centre,reach,count] of config.smoothing){
+        const t=clamp((Math.abs(d-centre)-reach)/38,0,1),fade=t*t*(3-2*t);
+        if(extra)w=Math.max(w,clamp(count-pass,0,1)*(1-fade));
+        else if(count<baseline)w=Math.min(w,Math.max(count-pass,fade));
       }
     }
     if(config.id==='monaco'&&pass>0){

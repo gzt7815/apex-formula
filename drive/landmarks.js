@@ -7,8 +7,8 @@ import {title,texture} from '../model/parts/studio.js';
 import {bowl,motorway} from './madring.js';
 import {seated} from './landscape.js';
 import {additions} from '../src/calendar.js';
-import {siteFrame} from '../src/venue-sites.js';
-import {cotaPark,saoPaulo,venueStructures} from './venue-structures.js';
+import {siteFrame,yasBanks} from '../src/venue-sites.js';
+import {yasTribune,cotaPark,saoPaulo,venueStructures} from './venue-structures.js';
 
 const tau=Math.PI*2,white='#f6f5ec',red='#ed353a',steel='#a6b4bf',navy='#182945';
 const sites={
@@ -126,7 +126,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       box(0,y(5),-6,16,10,8,'#75818c');
       for(let j=0;j<11;j++){
         const z=2+j*.56,offset=y(j*.9);
-        box(0,offset,1.8,16,.93,z-1.55,j%3?site.accent:navy);
+        box(0,offset,1.8,16,.93,z-1.55,track.id==='portimao'&&d>3400?'#bd302e':j%3?site.accent:navy);
         for(let x=-7.3;x<7.4;x+=.69) {
           if(rng()<.19)continue;
           seated(fans,(u,h)=>point(x+u,offset,z+.25+h),rng);
@@ -521,6 +521,13 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
     const spectators=new Batch();
     venueStructures(track.id,frame(anchor),spectators,rng);
     spectators.mesh(scene,spectatorMaterial);
+    b.mesh(scene,solid);
+    b=new Batch();
+  }
+  if(track.id==='abudhabi')for(const [id,lon,lat,rows] of yasBanks){
+    const fans=new Batch();
+    yasTribune(frame(siteFrame(track,[id,lon,lat])),rows,fans,rng);
+    fans.mesh(scene,spectatorMaterial);
     b.mesh(scene,solid);
     b=new Batch();
   }

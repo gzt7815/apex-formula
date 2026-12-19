@@ -78,7 +78,16 @@ export class Circuit {
         return {width:raised?1.58:inside?1.22:1.46,rise:inside?.031:.021,rib:.21,
           second:raised?.029:0,paint:raised?'#d82f29':null};
       }
-      if(this.id==='lusail')return {width:inside?1.1:1.45,rise:inside?.031:.018,rib:.28};
+      if(this.id==='lusail')return {width:inside?1.1:1.5,rise:inside?.029:.018,rib:.21};
+      if(['portimao','istanbul','vegas','abudhabi'].includes(this.id)){
+        const next=this.turns[t.id];
+        if(!inside&&next?.side===side&&d>=next.start-6&&d<=next.end+5)continue;
+        const street=this.id==='vegas';
+        const raised=inside&&Math.abs(d-t.apex)<22&&
+          (this.id==='abudhabi'?[6,7]:this.id==='portimao'?[3,5,11,13]:street?[7,8,9,15]:[4,5,9,13]).includes(t.id);
+        return {width:street?1.17:raised?1.47:inside?1.18:1.34,rise:street?.023:inside?.03:.017,
+          rib:.19,second:raised?.027:0,paint:raised?this.id==='abudhabi'?'#fb711b':'#eebd23':null};
+      }
       if(this.id==='monza') {
         // Where consecutive strips overlap, the next inside apex takes
         // precedence over the previous outside extension.
@@ -120,7 +129,10 @@ export class Circuit {
     if(this.id==='lusail'&&side){
       const step=this.length/Math.ceil(this.length/2);
       const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
-      return this.turns.some(t=>side===-t.side&&d>=t.apex&&d<t.end+18)?2.5:0;
+      // Two metres behind the outside kerb at the specified exits.
+      // In 2025 T14 starts earlier and T6, T10 and T16 also have strips.
+      return this.turns.some(t=>[1,2,3,4,5,6,10,12,13,14,15,16].includes(t.id)&&
+        side===-t.side&&d>=t.apex-(t.id===14?34:t.id===10?18:0)&&d<t.end+18)?2:0;
     }
     if(this.id!=='spielberg' || !side) return 0;
     const step=this.length/Math.ceil(this.length/2);
@@ -176,6 +188,13 @@ export class Circuit {
         d>this.turns[10].apex-30&&d<this.turns[10].end&&side===1)
         return {start:this.apron(d,side),material:'asphalt'};
     }
+    if(this.id==='lusail'){
+      const gravel=this.gravelStrip(d,side);
+      return {start:this.apron(d,side)+gravel,material:'asphalt'};
+    }
+    if(this.id==='abudhabi'){
+      return {start:this.apron(d,side),material:'asphalt'};
+    }
     if(this.id==='mexico'&&(d>3540&&d<4135||d>2020&&d<2160&&side<0)||
        this.id==='interlagos'&&(d>429&&d<532&&side<0||d>2310&&d<2435&&side<0||d>3870&&d<4050&&side<0))
       return {start:this.apron(d,side),material:'asphalt'};
@@ -207,6 +226,8 @@ export class Circuit {
         if(['06','11','12–13','14–15'].includes(t.label))
           return {start:this.apron(d,side),material:'asphalt'};
       }
+      if(this.id==='portimao'&&[1,2,3,7,8,10,11,14,15].includes(t.id)||this.id==='istanbul')
+        return {start:this.apron(d,side),material:'asphalt'};
       if(this.id==='austin'||this.id==='mexico'||this.id==='interlagos')
         return {start:this.apron(d,side),material:'asphalt'};
       if(this.id==='bahrain'&&[1,4,8,10,11,13,14,15].includes(t.id))

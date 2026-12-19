@@ -108,7 +108,7 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
         }
         // Check the painted verge on roads with individually mapped walls.
         const street=['madrid','melbourne','jeddah','montreal','miami','spa','monza','hungary',
-          'singapore','mexico','interlagos','austin'].includes(v.id);
+          'singapore','mexico','interlagos','austin','vegas','abudhabi','lusail','portimao','istanbul'].includes(v.id);
         const pinch=t=>t.castle&&d>t.castle[0]-3&&d<t.castle[1]+3;
         const bridge=track.anderson&&d>track.anderson[0]-31&&d<track.anderson[1]+39;
         const minWidth=bridge?track.halfWidth(d)+.46:v.id==='baku'?track.halfWidth(d)+(pinch(track)?-.02:1.37):

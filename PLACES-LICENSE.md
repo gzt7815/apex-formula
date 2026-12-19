@@ -123,3 +123,20 @@ and [lift](https://www.openstreetmap.org/way/1528624097). The base of the
 race-weekend track. Derived locations follow the ODbL terms above.
 The vertical profiles of structures and individual supports, spectator
 placement and temporary suites are visual estimates.
+
+## Portimão, Las Vegas and Abu Dhabi
+
+The [Torre VIP footprint](https://www.openstreetmap.org/way/157736297)
+anchors the Portuguese tower. Four banks at Yas Marina use paired profiles
+from the [North](https://www.openstreetmap.org/way/168411369),
+[West](https://www.openstreetmap.org/way/133907352),
+[Marina](https://www.openstreetmap.org/way/133907079) and
+[South](https://www.openstreetmap.org/way/133907081) stands.
+The approach and exit of the Las Vegas Strip include crossing positions
+and skews derived from OpenStreetMap ways 1436531125, 155133670, 146617830,
+25724074, 25724071, 133878942, 297110936, 43875943 and 395310512. Crosswalks
+were located from a race-area OSM map extract on 19 December 2026.
+The derived geographic values in [venue-sites](src/venue-sites.js),
+[calendar](src/calendar.js) and [scenery](drive/scenery.js) are available
+under the ODbL terms above. Heights, overhangs, arches and access stairs
+are estimated. Temporary changes for each event can differ from this map.
