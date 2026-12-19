@@ -7,6 +7,10 @@ import {checkPitMeshes} from './pit-mesh.mjs';
 
 // Use only the modules verified against the deployed commit by live.mjs.
 const {rounds,venue}=await import('../src/venues.js');
+const {heights}=await import('../src/earth-heights.js');
+const {ridges}=await import('../src/earth-ridges.js');
+const {places}=await import('../src/place-data.js');
+const {waterfronts}=await import('../src/waterfront-data.js');
 const {activeLane,pitBox,pitPose,MAX_GRID}=await import('../src/pit-lane.js');
 assert.equal(rounds.length,24);
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--enable-unsafe-swiftshader']});
@@ -18,9 +22,12 @@ assert.equal(courses.length,part?6:24);
 const folder=join(process.env.RUNNER_TEMP,'starting-straight');
 await mkdir(folder,{recursive:true});
 try{
-  for(const {id,name,round} of courses){
+  for(const {id,name,round,source} of courses){
     const page=await browser.newPage({viewport:{width:960,height:540}});
-    const errors=[];
+    const errors=[],surveys=[];
+    page.on('response',response=>{
+      if(response.url().includes('/survey/'))surveys.push(response);
+    });
     let failure;
     const scriptError=new Promise(resolve=>{failure=resolve;});
     page.on('pageerror',e=>{errors.push(e.message);failure(e);});
@@ -78,6 +85,12 @@ try{
       await page.click('#camera');await page.waitForSelector('#road[data-camera="cockpit"]');
       await page.waitForFunction(()=>window.framesDrawn.cockpit>20);
       await page.screenshot({type:'jpeg',quality:89,path:join(folder,id+'-cockpit.jpg')});
+      assert.equal(surveys.length,1,id+' should share exactly one survey between preview and grid');
+      assert.ok(new URL(surveys[0].url()).pathname.startsWith('/apex-formula/survey/'+id+'-'));
+      const reference={source,heights:heights[source],ridges:ridges[source],
+        places:places[source],waterfronts:waterfronts[source]};
+      assert.equal(JSON.stringify(await surveys[0].json()),JSON.stringify(reference),id+' delivered survey');
+      console.log('SURVEY',id,source,(await surveys[0].body()).length);
       const counts=await page.evaluate(()=>window.framesDrawn);
       console.log('Round',round,id,JSON.stringify(counts));
       assert.ok(counts.geometry>10000);

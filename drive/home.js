@@ -1,11 +1,11 @@
-import {defaultVenue} from '../src/venues.js';
+import {prepareSurvey} from './survey-store.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {hostCountry} from '../src/calendar.js';
 import {activeLane} from '../src/pit-lane.js';
 import {raceLight} from '../src/lighting.js';
 import {apex} from '../model/parts/wordmark.js';
 import {garage,levels} from '../src/garage.js';
-import {venues,venue,rounds,outline} from '../src/venues.js';
+import {defaultVenue,venues,venue,rounds,outline} from '../src/venues.js';
 import {compoundLabel} from '../src/setup.js';
 import {challengeFor,challenges,groups} from '../src/academy.js';
 import {lessons,lessonNotes} from '../src/instructor.js';
@@ -90,25 +90,29 @@ function courseMap(track) {
 // The SVG route and the event controls work before the 3D survey arrives.
 // A quick switch during a download must not resurrect a dismissed panel.
 function surveyPanel(){
-  let table,loading,active,timer,disposed=false;
+  let table,timer,disposed=false,ticket=0;
   return {
     activate(host,track){
-      active=host?{host,track}:null;
-      if(table)return table.activate(host,track);
+      const current=++ticket;
       clearTimeout(timer);
-      if(!host||loading||disposed)return;
+      table?.activate(null);
+      if(!host||disposed)return;
+      const open=async()=>{
+        try{
+          const [{circuitTable}]=await Promise.all([import('./circuit-table.js'),prepareSurvey(track)]);
+          if(current!==ticket||disposed)return;
+          table??=circuitTable();
+          table.activate(host,track);
+        }catch(e){
+          if(current===ticket&&!disposed)console.warn('3D 赛道图暂时不可用，已保留路线图',e);
+        }
+      };
       // The route is visible immediately. Avoid a second WebGL context
       // if the driver goes straight from the event card to the grid.
-      timer=setTimeout(()=>{
-        loading=import('./circuit-table.js').then(({circuitTable})=>{
-          if(!active||disposed)return;
-          table=circuitTable();
-          table.activate(active.host,active.track);
-        }).catch(e=>console.warn('3D 赛道图暂时不可用，已保留路线图',e))
-          .finally(()=>{loading=null;});
-      },390);
+      if(table)open();
+      else timer=setTimeout(open,390);
     },
-    dispose(){disposed=true;clearTimeout(timer);active=null;table?.dispose();}
+    dispose(){disposed=true;clearTimeout(timer);table?.dispose();}
   };
 }
 
@@ -431,7 +435,7 @@ export function lobby(input,start,warmGrid) {
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
-    if(['drive','race','school','rank'].includes(id))warmGrid();
+    if(['drive','race','school','rank'].includes(id))warmGrid(id==='school'?null:track);
     document.title='APEX Formula · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
     const section=['tracks','garage','tuning'].includes(id)?parent:id;

@@ -36,6 +36,7 @@
     const home=document.getElementById('home');
     try{sessionStorage.setItem('apex.opened','1');}catch{}
     home.inert=false;
+    document.dispatchEvent(new Event('garage-open'));
     screen.dataset.out='';
     const dismiss=()=>{
       if(screen.dataset.scene==='track')return;

@@ -15,6 +15,15 @@ function observe(){
   const stamps=window.garageTimes={};
   const mark=s=>stamps[s]??=Math.round(performance.now());
   const home=()=>document.getElementById('home');
+  // Observe browser work without blocking the GPU or altering any draw.
+  const gl=WebGL2RenderingContext.prototype;
+  for(const [method,tag] of [['compileShader','program'],['texSubImage2D','texture'],['drawElements','draw'],['fenceSync','fence']]){
+    const fn=gl[method];
+    gl[method]=function(...args){
+      if(!stamps[tag]&&this.canvas.parentNode?.id==='road')mark(tag);
+      return fn.apply(this,args);
+    };
+  }
   const watch=new MutationObserver(records=>{
     for(const r of records){
       const el=r.target;
@@ -43,7 +52,7 @@ async function sample(page,mode){
     const entries=performance.getEntriesByType('resource').filter(r=>r.startTime<=s.hud);
     const initial=entries.filter(r=>r.responseEnd<=s.garage);
     const html=Math.round(n.transferSize/1024);
-    const assets=entries.filter(r=>/\.m?js\b|\.webp\b|apex-27/.test(r.name))
+    const assets=entries.filter(r=>/\.m?js\b|\.webp\b|apex-27|\/survey\//.test(r.name))
       .map(r=>[r.name.split('?')[0].split('/').at(-1),Math.round(r.transferSize/1024),Math.round(r.responseEnd)]);
     return {...s,first:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0),
       html,total:Math.round((n.transferSize+initial.reduce((v,r)=>v+r.transferSize,0))/1024),
@@ -54,6 +63,8 @@ async function sample(page,mode){
   for(const name of ['garage','practice','launch','grid','scene','frame','ready','hud'])
     assert.ok(Number.isFinite(data[name]),mode+' missing '+name);
   assert.ok(data.garage<=data.practice&&data.launch>=data.practice&&data.readyToDrive>0);
+  for(const stamp of ['program','texture','draw','fence'])assert.ok(data[stamp]>data.launch,stamp);
+  assert.ok(data.assets.some(([path])=>path.startsWith('monza-')&&path.endsWith('.json')));
   assert.ok(data.decoded<=450,'Keep the menu HTML light');
   if(mode.endsWith('cold'))assert.ok(data.total<980,'No 3D or racing engine downloads before entry');
   report.push('| '+[mode,data.first,data.garage,data.readyToDrive,data.hud,data.html,data.total].join(' | ')+' |');

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {mountCar} from './render.js';
+import {mountCar} from './vehicle-view.js';
 import {pitEquipment} from './pit-crew.js';
 import {pitMotion} from '../src/pit-motion.js';
 import {pitBox,pitPose} from '../src/pit-lane.js';

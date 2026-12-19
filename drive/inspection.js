@@ -3,7 +3,7 @@ import {FrameQueue} from '../src/frame-times.js';
 import {inspectionRatio} from '../model/studio-pixels.js';
 import * as T from 'three';
 import {FormulaCar} from '../src/vehicle.js';
-import {mountCar} from './render.js';
+import {mountCar} from './vehicle-view.js';
 import {texture} from '../model/parts/studio.js';
 
 const $=id=>document.getElementById(id);

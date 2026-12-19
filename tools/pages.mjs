@@ -2,7 +2,13 @@ import { build } from 'esbuild';
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { hostCountry } from '../src/calendar.js';
+import { venues } from '../src/venues.js';
+import { heights } from '../src/earth-heights.js';
+import { ridges } from '../src/earth-ridges.js';
+import { places } from '../src/place-data.js';
+import { waterfronts } from '../src/waterfront-data.js';
 import { apexContours } from '../model/parts/wordmark.js';
 
 const sha=process.env.GITHUB_SHA;
@@ -20,10 +26,31 @@ const css=await read('model/style.css');
 const fonts=css.slice(0,css.indexOf(':root'))
   .replace('BARLOW',await font('barlow-condensed','800-italic'))
   .replace('RAJ',await font('rajdhani','600-normal'));
+// Deliver the selected venue once. Revisions to another circuit, a menu
+// or an unrelated shader leave the cached survey for this track intact.
+const sheets={};
+await mkdir('dist/survey',{recursive:true});
+for(const {id,source} of venues){
+  if(!heights[source]||!ridges[source]||!places[source])throw Error('Missing survey '+id);
+  const file=JSON.stringify({source,heights:heights[source],ridges:ridges[source],
+    places:places[source],waterfronts:waterfronts[source]});
+  const hash=createHash('sha256').update(file).digest('hex').slice(0,14);
+  const path='survey/'+id+'-'+hash+'.json';
+  await writeFile('dist/'+path,file);
+  sheets[source]='./'+path;
+}
+const selectSurvey={
+  name:'select-venue',
+  setup(builder){
+    builder.onResolve({filter:/^\.\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/},
+      ()=>({path:resolve('drive/survey-store.js')}));
+  }
+};
 // Fingerprint each module by content. Garage, track preview and cockpit
 // share one copy of their dependencies, including the car and Three.js.
 const {metafile:{outputs}}=await build({
   entryPoints:{garage:'drive/entry.js',exhibit:'model/viewer.js'},
+  plugins:[selectSurvey],define:{APEX_SURVEYS:JSON.stringify(sheets)},
   outdir:'dist/code',entryNames:'[name]-[hash]',chunkNames:'[name]-[hash]',
   metafile:true,splitting:true,bundle:true,minify:true,format:'esm',
   legalComments:'none',target:'es2022'
@@ -43,6 +70,8 @@ function graph(source){
   const inputs=new Set([...files].flatMap(path=>Object.keys(outputs[path].inputs)));
   const bytes=[...files].reduce((n,p)=>n+outputs[p].bytes,0);
   console.log('BOOT',source,files.size,bytes);
+  if([...inputs].some(p=>/^src\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/.test(p)))
+    throw Error('Whole season atlas in '+source);
   if(source==='drive/entry.js'){
     for(const input of inputs)if(/(^node_modules\/three\/|^model\/car\.js|^drive\/(?:render|scenery|main)\.js|^src\/(?:earth-heights|place-data)\.js)/.test(input))
       throw Error('Unexpected startup dependency '+input);
@@ -50,14 +79,27 @@ function graph(source){
   return [...files].map(p=>p.replace(/^dist\//,'./'));
 }
 const menuCode=graph('drive/entry.js'),studioCode=graph('model/viewer.js');
+const drivingCode=graph('drive/main.js').filter(code=>!menuCode.includes(code));
+graph('drive/inspection.js');
 // Discover all static imports in parallel, while HTML is still streaming.
 const before=`(()=>{
-  const paths=location.hash==='#showroom'?${JSON.stringify(studioCode)}:${JSON.stringify(menuCode)};
-  for(const url of paths){
-    const link=document.createElement('link');
-    link.rel='modulepreload';link.href=url;
-    document.head.append(link);
+  const studio=location.hash==='#showroom';
+  function preload(paths,priority){
+    for(const url of paths){
+      const link=document.createElement('link');
+      link.rel='modulepreload';link.href=url;link.fetchPriority=priority;
+      document.head.append(link);
+    }
   }
+  preload(studio?${JSON.stringify(studioCode)}:${JSON.stringify(menuCode)},'high');
+  if(studio||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return;
+  // Let a deep link load the driver immediately. On the hub, give the
+  // menu priority and let the browser fetch future modules in parallel
+  // at low priority once it is interactive. Do not execute them yet.
+  const prepare=()=>preload(${JSON.stringify(drivingCode)},'low');
+  const params=new URLSearchParams(location.search);
+  if(['track','activity','race','rank','academy','benchmark','drive'].some(k=>params.has(k)))prepare();
+  else document.addEventListener('garage-open',prepare,{once:true});
 })();`;
 const boot=`(()=>{
   addEventListener('hashchange',()=>location.reload());

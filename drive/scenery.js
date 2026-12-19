@@ -326,7 +326,7 @@ function grove(b,q,side,rng,track,w,light,plan,depth=0) {
   }
 }
 
-export function buildScenery(scene,track,route) {
+export function buildScenery(scene,track,route,renderer) {
   const lighting=raceLight(track.id),night=lighting==='night',dusk=lighting==='dusk';
   const vegasCrossings=track.id==='vegas'?
     [885,923,1203,2418,2447,2812,3488,3765,4033,4055,4756,5319,5531,5856,5883]
@@ -334,8 +334,10 @@ export function buildScenery(scene,track,route) {
   const lamps=lightPoles(track),light=roadLight(track,route,lamps);
   const rng=randomSource(9231);
   scene.background=new T.Color(night?'#111d34':dusk?'#b98e9b':'#93c2eb');
-  scene.fog=new T.FogExp2(night?'#26334b':dusk?'#da9e91':'#bdd4e4',track.id==='shanghai'?.0035:night?.0036:.00295);
   const sky=panorama(scene,randomSource(431+track.id.length),track);
+  // Overlap the largest immutable atlas uploads with later CPU work.
+  // The light ribbon must wait until the final bridge and tree are cast.
+  renderer.initTexture(sky.material.map);
   const walls=mat(barrierAtlas(track)),chunks=[],finish=courseFinish(track);
   const concrete=mat(pitWall(livery(track.id)),light.options);
   const pitSide=activeLane(track).side;
@@ -344,6 +346,8 @@ export function buildScenery(scene,track,route) {
   const road=mat(asphalt(rng),{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
   const turfMap=verge(rng),grass=mat(turfMap,light.options);
   const stone=track.id==='monaco'?mat(harbourStone()):null;
+  for(const map of [walls.map,road.map,turfMap])renderer.initTexture(map);
+  renderer.getContext().flush();
   const plan=surroundings(track);
   const shoulder=(q,side,w)=>{
     const far=shoulderLimit(track,q.d,side,w);
@@ -359,6 +363,7 @@ export function buildScenery(scene,track,route) {
   const elevation=ground(scene,track,Batch,distanceTurf,plan);
   const leaves=mat(foliage(track.id,randomSource(909)),{alphaTest:.48,alphaToCoverage:true});
   const crowd=mat(spectators(track.id,randomSource(165)),{alphaTest:.46,alphaToCoverage:true});
+  renderer.initTexture(leaves.map);renderer.initTexture(crowd.map);
   drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,randomSource(5601),crowd,randomSource(6517));
   const floor=landscapeFloor(track);
   if(track.line) {
@@ -694,6 +699,8 @@ export function buildScenery(scene,track,route) {
   fans.mesh(scene,crowd);
   landmarks(scene,track,Batch,solid,loc,randomSource(3737),crowd,flags,walls);
   flags?.attach(scene);
-  return {sky,fence,updateWalls:deflect(chunks,track),sunlight:light.finish(),
+  const sunlight=light.finish();
+  renderer.initTexture(light.options.lightMap);
+  return {sky,fence,updateWalls:deflect(chunks,track),sunlight,
     brakeBoards:numbers.map(([,material])=>material)};
 }
