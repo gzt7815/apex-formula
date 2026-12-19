@@ -43,10 +43,10 @@ export function devices() {
   addEventListener('pointerdown',e=>{
     menuPointer=null;
     if(pad&&e.pointerType==='mouse'&&e.target.closest('#race-pits,.tools'))return;
-    // The pause sheet grows by several rows when switching to tilt.
-    // Keep the button under the finger until the browser has resolved
-    // the actual click target. Pedals still react on the first down.
-    if(e.target.closest('#menu')){
+    // Tilt controls resize the pause sheet. The device label on the hub
+    // also changes width, shifting the neighbouring music button. Do not
+    // move either during a tap. Pedals and sliders still react on down.
+    if(e.target.closest('#menu,#home button')){
       menuPointer=e.pointerType;
       return;
     }
@@ -56,7 +56,7 @@ export function devices() {
   addEventListener('click',e=>{
     const kind=menuPointer;
     menuPointer=null;
-    if(kind&&e.detail&&e.target.closest('#menu'))fromPointer(kind);
+    if(kind&&e.detail&&e.target.closest('#menu,#home button'))fromPointer(kind);
   });
   compact.addEventListener('change',()=>{keyboardDrive=false;select(pad);});
   select(false);
@@ -64,8 +64,12 @@ export function devices() {
   let held=0,heldMs=0,lastSample=0,screen=null;
   state.releaseMenu=()=>{
     held=heldMs=lastSample=0;
-    screen=menuPointer=null;
+    screen=null;
     state.change=()=>{};
+    // A menu may remount in the click's microtask, before that click can
+    // bubble to window. Hand off the pointer before creating new controls.
+    if(menuPointer)fromPointer(menuPointer);
+    menuPointer=null;
   };
   state.poll=()=>{
     const p=driver.poll();

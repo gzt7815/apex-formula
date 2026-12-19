@@ -216,8 +216,30 @@ try{
     await click('#backHome');await page.waitForSelector('#home:not([inert])');
     await page.waitForFunction(()=>window.probe.closed===2&&window.probe.contexts===0);
     console.log('AUDIO two sessions',JSON.stringify(await silent()));
+    if(mobile){
+      // Going back by touch must restore the mobile device label even
+      // when the preceding stint used the physical keyboard.
+      assert.equal(await page.textContent('#device'),'触控');
+      await page.keyboard.press('w');
+      assert.equal(await page.textContent('#device'),'键盘 / 鼠标');
+    }
+    await page.evaluate(()=>{
+      window.musicHit=[];
+      for(const name of ['pointerdown','pointerup','click']){
+        document.addEventListener(name,e=>window.musicHit.push([
+          name,e.target.closest('button')?.id,
+          document.elementFromPoint(e.clientX,e.clientY)?.closest('button')?.id,
+          document.getElementById('music').getBoundingClientRect().left
+        ]),{once:true,capture:true});
+      }
+    });
     await click('#music');
+    const hitMusic=await page.evaluate(()=>window.musicHit);
+    console.log('MUSIC HIT',mobile?'touch':'desktop',JSON.stringify(hitMusic));
+    assert.deepEqual(hitMusic.map(row=>row.slice(0,3)),['pointerdown','pointerup','click'].map(k=>[k,'music','music']));
+    assert.ok(hitMusic.every(row=>Math.abs(hitMusic[0][3]-row[3])<1));
     assert.equal((await profile()).music,'off');
+    if(mobile)assert.equal(await page.textContent('#device'),'触控');
     await page.reload();
     await page.waitForSelector('#home');
     await click('#settings-open');
