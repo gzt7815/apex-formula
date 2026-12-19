@@ -1,3 +1,5 @@
+import {equipment} from './workshop-room.js';
+import {FrameQueue} from '../src/frame-times.js';
 import * as T from 'three';
 import {FormulaCar} from '../src/vehicle.js';
 import {mountCar} from './render.js';
@@ -99,35 +101,38 @@ function backWall(){
 
 function workshop(scene,renderer){
   const echo=new T.WebGLRenderTarget(8,8,{minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
-  const viewSize=new T.Vector2();
+  const viewSize=new T.Vector2(),gloss={value:0};
   const material=new T.MeshBasicMaterial({map:platform()});
   material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{echoMap:{value:echo.texture},screenPx:{value:viewSize}});
-    shader.fragmentShader='uniform sampler2D echoMap; uniform vec2 screenPx;\n'+shader.fragmentShader.replace(
+    Object.assign(shader.uniforms,{gloss,echoMap:{value:echo.texture},screenPx:{value:viewSize}});
+    shader.fragmentShader='uniform sampler2D echoMap; uniform vec2 screenPx; uniform float gloss;\n'+shader.fragmentShader.replace(
       '#include <opaque_fragment>',`
         vec2 screen=gl_FragCoord.xy/screenPx;
         vec3 bounce=textureLod(echoMap,screen,2.5).rgb;
         float cone=1.-smoothstep(.16,.43,length((vMapUv-.5)*vec2(1.,1.34)));
-        outgoingLight=outgoingLight*(.46+.53*cone)+bounce*.161*cone;
+        outgoingLight=outgoingLight*(.46+.53*cone)+bounce*gloss*cone;
         #include <opaque_fragment>
       `);
   };
   const floor=new T.Mesh(new T.PlaneGeometry(16,16).rotateX(-Math.PI/2),material);
-  const wall=new T.Mesh(new T.PlaneGeometry(18,4.5),new T.MeshBasicMaterial({map:backWall()}));
-  const room=new T.Group(),angle=new T.Group();
-  wall.position.set(0,2.25,-4.9);angle.add(wall);room.add(floor,angle);scene.add(room);
+  const room=new T.Group();
+  const frameRoom=equipment(room,backWall());
+  scene.background=new T.Color(0x0a0d10);
+  room.add(floor);scene.add(room);
   const paint=(camera,rig,mirror)=>{
-    angle.rotation.y=Math.atan2(camera.position.x,camera.position.z);
+    frameRoom(camera);
     renderer.getDrawingBufferSize(viewSize);
     const scale=Math.min(.55,768/viewSize.x);
     echo.setSize(Math.ceil(viewSize.x*scale),Math.ceil(viewSize.y*scale));
-    room.visible=false;
-    rig.scale.y=-1;
-    renderer.setRenderTarget(echo);
-    if(mirror)renderer.render(scene,camera);
-    else renderer.clear();
-    renderer.setRenderTarget(null);
-    rig.scale.y=1;room.visible=true;
+    gloss.value=mirror?.161:0;
+    if(mirror){
+      room.visible=false;
+      rig.scale.y=-1;
+      renderer.setRenderTarget(echo);
+      renderer.render(scene,camera);
+      renderer.setRenderTarget(null);
+      rig.scale.y=1;room.visible=true;
+    }
     renderer.render(scene,camera);
   };
   paint.dispose=()=>echo.dispose();
@@ -138,15 +143,16 @@ function release(root){
   const meshes=new Set(),maps=new Set(),materials=new Set();
   root?.traverse(o=>{
     if(!o.isMesh)return;
+    if(o.isInstancedMesh)o.dispose();
     meshes.add(o.geometry);materials.add(o.material);if(o.material.map)maps.add(o.material.map);
   });
   for(const obj of [...meshes,...materials,...maps])obj.dispose();
 }
 
-function projectLabels(camera,set,w,h){
+function projectLabels(camera,set,W,H,left,top,w,h){
   const anchors=set.map(({point,text})=>{
     const v=new T.Vector3(...point).project(camera);
-    return {x:(1+v.x)*w/2,y:(1-v.y)*h/2,text};
+    return {x:(1+v.x)*W/2-left,y:(1-v.y)*H/2-top,text};
   }).sort((a,b)=>a.x-b.x);
   const nodes=$('inspection-tags').children;
   for(const [i,{x,y,text}] of anchors.entries()){
@@ -168,6 +174,7 @@ export function inspection(canvas,flat){
   const controls=$('inspection-views'),tags=$('inspection-tags');
   if(!context){
     controls.hidden=tags.hidden=true;
+    canvas.classList.add('flat');
     return flat(canvas);
   }
   const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
@@ -183,58 +190,137 @@ export function inspection(canvas,flat){
   lamp(-3,2,-4,3.8,0xddefff);
   lamp(1,1,-5,1.1,0xffd3b7);
   scene.add(new T.HemisphereLight(0xe2e5e7,0x3e4047,1.46));
-  let selected='overview',yaw=0,drag,tune,appearance='',pending=0;
-  function draw(){
-    pending=0;
-    const w=canvas.clientWidth,h=canvas.clientHeight;
-    if(!w||!h||!tune)return;
-    const shot=views[selected],aim=new T.Vector3(...shot.aim);
-    const axis=new T.Vector3(...shot.eye).sub(aim);
-    if(yaw)axis.applyAxisAngle(new T.Vector3(0,1,0),yaw);
-    camera.aspect=w/h;
-    const lead=selected==='plan'?0:Math.min(.046,18/h);
-    const half=Math.max(shot.tall,shot.wide/camera.aspect);
-    camera.fov=2*Math.atan(half/axis.length())*180/Math.PI;
-    camera.position.copy(aim).add(axis);
-    camera.lookAt(aim);
-    camera.setViewOffset(w,h,0,-h*lead,w,h);
-    camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(2,Math.max(1,devicePixelRatio)*1.4,2304/w));
-    renderer.setSize(w,h,false);
-    tags.hidden=!!yaw||!!drag;
-    render(camera,rig,!drag&&selected!=='plan');
-    if(!tags.hidden)projectLabels(camera,shot.parts(tune),w,h);
+  const home=$('home'),host=$('hero'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const queue=new FrameQueue(context);
+  const stop=new AbortController(),listen={signal:stop.signal};
+  let selected='',drag,tune,appearance='',pending=0,shown=false,dirty=true;
+  let phase=0,prev=0,yaw=0,transition=null,pose=null,slow=0,budget=2020;
+  const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp;
+  function preset(id){
+    if(id==='orbit'){
+      // Vary height and focal length as the dolly travels around the nose,
+      // sidepod and diffuser. Keep the optical axis away from the menu.
+      const a=.025+1.075*Math.sin(.61-phase*.115);
+      const distance=8.4+.68*Math.cos(phase*.115);
+      const intro=1-Math.min(1,phase/2.4);
+      return {x:.32+Math.sin(a)*.13,y:.454,z:0,
+        azimuth:a+.12*intro**3,elevation:.215+.078*Math.sin(.56-phase*.17)-.045*intro,
+        range:distance,tall:1.27+.16*Math.abs(Math.sin(a)),
+        wide:3.255-.65*Math.sin(a)**2+.22*intro**3,drop:.023};
+    }
+    const shot=views[id],{eye,aim}=shot;
+    const dx=eye[0]-aim[0],dy=eye[1]-aim[1],dz=eye[2]-aim[2];
+    return {x:aim[0],y:aim[1],z:aim[2],range:Math.hypot(dx,dy,dz),azimuth:Math.atan2(dx,dz)+yaw,
+      elevation:Math.atan2(dy,Math.hypot(dx,dz)),tall:shot.tall,wide:shot.wide,drop:id==='plan'?0:.037};
   }
-  function redraw(){pending||=requestAnimationFrame(draw);}
+  function cameraPose(time){
+    const to=preset(selected);
+    if(!transition)return to;
+    const u=clamp((time-transition.began)/880,0,1);
+    if(u===1){transition=null;return to;}
+    const from=transition.from,t=u*u*u*(10-15*u+6*u*u);
+    const result={};
+    for(const k of Object.keys(to))result[k]=lerp(from[k],to[k],t);
+    const a=to.azimuth-from.azimuth;
+    result.azimuth=from.azimuth+Math.atan2(Math.sin(a),Math.cos(a))*t;
+    // Pull out over the car when switching between either close-up.
+    result.wide+=Math.sin(Math.PI*t)*1.5;
+    result.tall+=Math.sin(Math.PI*t)*.55;
+    return result;
+  }
+  function schedule(){if(!pending&&shown&&!document.hidden)pending=requestAnimationFrame(draw);}
+  function redraw(){dirty=true;schedule();}
+  function draw(time){
+    pending=0;
+    if(!shown||!tune||document.hidden||context.isContextLost())return;
+    const animate=selected==='orbit'||transition;
+    if(!dirty&&animate&&time-prev<1000/42){schedule();return;}
+    if(!dirty&&!queue.ready()){schedule();return;}
+    if(dirty)queue.clear();
+    const {width:w,height:h,left,top}=host.getBoundingClientRect();
+    const W=canvas.clientWidth,H=canvas.clientHeight;
+    if(!w||!h||!W||!H)return;
+    const delta=prev?Math.max(0,(time-prev)/1000):0;
+    if(!dirty&&delta>.069&&delta<1.15){
+      if(++slow>12&&budget>1140){budget=Math.max(1140,budget-300);slow=0;}
+    }else if(delta<.035)slow=Math.max(0,slow-1);
+    if(selected==='orbit'&&!home.inert)phase+=Math.min(.12,delta);
+    dirty=false;prev=time;
+    pose=cameraPose(time);
+    const {x,y,z,range,elevation,azimuth,tall,wide,drop}=pose;
+    const r=range*Math.cos(elevation);
+    camera.position.set(x+r*Math.sin(azimuth),y+range*Math.sin(elevation),z+r*Math.cos(azimuth));
+    camera.lookAt(x,y,z);
+    const span=Math.max(tall,wide*h/w);
+    camera.fov=2*Math.atan(span/range)*180/Math.PI;
+    // The entire viewport sees the same rectilinear projection. The car
+    // itself is composed in the free area between the title and controls.
+    camera.setViewOffset(w,h,-left,-top-h*drop,W,H);
+    camera.updateProjectionMatrix();
+    const ratio=Math.min(devicePixelRatio*1.18,2,(animate?budget:2680)/Math.max(W,H*.98),
+      Math.sqrt((animate?2.45e6:4.6e6)/(W*H)));
+    if(canvas.width!==Math.floor(W*ratio)||canvas.height!==Math.floor(H*ratio)){
+      if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+      renderer.setSize(W,H,false);
+    }
+    tags.hidden=!!yaw||!!drag||selected==='orbit'||!!transition;
+    render(camera,rig,!drag&&selected!=='plan'&&budget>=1300);
+    queue.submit();
+    canvas.dataset.azimuth=azimuth.toFixed(4);
+    canvas.toggleAttribute('data-moving',!!transition||selected==='orbit');
+    if(!tags.hidden)projectLabels(camera,views[selected].parts(tune),W,H,left,top,w,h);
+    if(selected==='orbit'||transition)schedule();
+  }
   const observer=new ResizeObserver(redraw);
-  observer.observe(canvas);
+  observer.observe(host);observer.observe(canvas);
   function select(id){
+    if(id==='orbit'&&selected==='orbit')id='overview';
+    transition=pose&&!reduce.matches?{from:pose,began:performance.now()}:null;
     selected=id;drag=null;yaw=0;
+    if(id==='orbit')phase=0;
     canvas.dataset.view=id;
     for(const b of controls.children)b.setAttribute('aria-pressed',String(b.dataset.view===id));
     redraw();
   }
   for(const b of controls.children)b.onclick=()=>select(b.dataset.view);
-  select('overview');
-  canvas.addEventListener('pointerdown',e=>{
+  select(reduce.matches?'overview':'orbit');
+  reduce.addEventListener('change',()=>select(reduce.matches?'overview':'orbit'),listen);
+  document.addEventListener('visibilitychange',()=>{
+    prev=0;
+    if(!document.hidden)redraw();
+    else {cancelAnimationFrame(pending);pending=0;}
+  },listen);
+  window.addEventListener('resize',redraw,listen);
+  home.addEventListener('scroll',()=>{if(shown)redraw();},{...listen,passive:true});
+  host.addEventListener('pointerdown',e=>{
     if(e.button!==0||!e.isPrimary)return;
-    if(selected!=='overview')select('overview');
+    const current=pose?.azimuth??0;
+    if(selected!=='overview'||transition){
+      select('overview');
+      yaw=current-preset('overview').azimuth;
+      if(transition)transition.from.azimuth=current;
+    }
     drag={x:e.clientX,start:yaw,id:e.pointerId};
-    canvas.setPointerCapture(e.pointerId);
+    host.setPointerCapture(e.pointerId);
   });
-  canvas.addEventListener('pointermove',e=>{
+  host.addEventListener('pointermove',e=>{
     if(!drag||drag.id!==e.pointerId)return;
-    yaw=drag.start+(drag.x-e.clientX)/Math.max(200,canvas.clientWidth)*tau;
+    yaw=drag.start+(drag.x-e.clientX)/Math.max(200,host.clientWidth)*tau;
     redraw();
   });
-  canvas.addEventListener('lostpointercapture',e=>{
+  host.addEventListener('lostpointercapture',e=>{
     if(drag?.id!==e.pointerId)return;
     drag=null;
     if(Math.abs(yaw)<.035)yaw=0;
     redraw();
   });
-  canvas.addEventListener('dblclick',()=>select('overview'));
+  host.addEventListener('dblclick',()=>select('overview'));
   return {
+    activate(on){
+      shown=on;prev=0;
+      if(on)redraw();
+      else{cancelAnimationFrame(pending);pending=0;transition=null;}
+    },
     show(car,values){
       tune=values;
       const key=[car.id,car.wing,car.nose,car.compound].join('/');
@@ -242,11 +328,12 @@ export function inspection(canvas,flat){
         appearance=key;
         release(rig);rig.clear();
         const pose=mountCar(rig,car,'workshop');
-        pose(new FormulaCar({compound:car.compound,setup:car.setup}).state,{z:0,slope:0,heading:0});
+        pose(new FormulaCar({compound:car.compound,setup:car.setup}).state,{z:0,slope:0,heading:0},false,0);
       }
-      if(!canvas.closest('[hidden]'))redraw();
+      redraw();
     },
     dispose(){
+      shown=false;stop.abort();queue.clear();
       cancelAnimationFrame(pending);observer.disconnect();release(scene);render.dispose();
       renderer.dispose();renderer.forceContextLoss();
     }

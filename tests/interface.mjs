@@ -31,7 +31,16 @@ async function photograph(p,name,required=[]){
       return [key,...[left,top,width,height].map(Math.round),width>1&&height>1&&left>=-1&&right<=innerWidth+1&&top>=-1&&bottom<=innerHeight+1];
     });
     const root=document.querySelector('#home');
-    return {edges,scroll:root?[root.scrollWidth-innerWidth,root.scrollHeight-innerHeight]:[]};
+    const collisions=[];
+    if(root?.dataset.page==='drive'){
+      const boxes=[...root.querySelectorAll('.pit-nav,#modelName,#hero,.hero-actions button,#inspection-views,.cal-list b,#entry button')]
+        .map(el=>[el.id||el.className,el.getBoundingClientRect()]).filter(([,r])=>r.width*r.height>0);
+      for(const [i,[name,a]] of boxes.entries())for(const [other,b] of boxes.slice(i+1)){
+        if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)
+          collisions.push([name,other]);
+      }
+    }
+    return {edges,collisions,scroll:root?[root.scrollWidth-innerWidth,root.scrollHeight-innerHeight]:[]};
   },required);
   console.log('VIEW',name,JSON.stringify(metrics));
   const data=await p.screenshot({type:'jpeg',quality:85,path:join(folder,name+'.jpg'),
@@ -42,17 +51,34 @@ async function photograph(p,name,required=[]){
 }
 try {
   const p=await open(1440,900);
-  const paths=['#launch','#choose-car','#lesson-open','#track-open','#aids-open','#cal-aero','#cal-tyre','#display'];
+  const paths=['#launch','#choose-car','#lesson-open','#track-open','#aids-open','#cal-aero','#cal-tyre','#hero'];
   const main=await photograph(p,'home',paths);
   assert.ok(main.edges.every(e=>e.at(-1)));
+  assert.deepEqual(main.collisions,[]);
   assert.equal(await p.locator('#track-ink path[class|=split]').count(),3);
+  assert.equal(await p.getAttribute('#display','data-view'),'overview');
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.waitForSelector('#display[data-view=orbit][data-moving]');
+  const first=await p.getAttribute('#display','data-azimuth');
+  const route=await p.locator('#track-ink .tour').evaluate(el=>el.getCTM().e);
+  await photograph(p,'orbit-start',paths);
+  await p.waitForFunction(x=>Math.abs(+document.querySelector('#display').dataset.azimuth-x)>.075,+first);
+  const second=await p.getAttribute('#display','data-azimuth');
+  const now=await p.locator('#track-ink .tour').evaluate(el=>el.getCTM().e);
+  assert.notEqual(now,route,'Tour moves between frames');
+  console.log('CAMERA sweep',first,second,'map',route,now);
+  await photograph(p,'orbit-running',paths);
+  await p.click('#inspection-views [data-view=front]');
+  await p.waitForSelector('#display[data-view=front]:not([data-moving])');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.waitForSelector('#display[data-view=overview]:not([data-moving])');
   assert.equal(await p.locator('#splits b').evaluateAll(nodes=>nodes.reduce((a,n)=>a+parseInt(n.textContent),0)),5793);
   for(const view of ['front','rear','plan','overview']){
     await p.click('#inspection-views [data-view='+view+']');
     assert.equal(await p.getAttribute('#display','data-view'),view);
     if(view!=='overview')await photograph(p,'inspect-'+view);
   }
-  const canvas=await p.locator('#display').boundingBox();
+  const canvas=await p.locator('#hero').boundingBox();
   await p.mouse.move(canvas.x+canvas.width*.55,canvas.y+canvas.height*.5);
   await p.mouse.down();await p.mouse.move(canvas.x+canvas.width*.8,canvas.y+canvas.height*.5,{steps:3});await p.mouse.up();
   await p.waitForSelector('#inspection-tags[hidden]',{state:'attached'});
@@ -154,6 +180,7 @@ try {
     await touch.setViewportSize({width,height});
     const m=await photograph(touch,name,paths);
     for(const item of m.edges)if(!item.at(-1))cropped.push([name,...item]);
+    for(const pair of m.collisions)cropped.push([name,...pair]);
   }
   await touch.setViewportSize({width:390,height:844});
   for(const [key,name] of [['settings-open','phone-settings'],['race-open','phone-career'],['rank-open','phone-rank']]){

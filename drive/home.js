@@ -65,6 +65,23 @@ function courseMap(track) {
       return '<path class="split-'+i+'" d="M'+points.join('L')+'"/>';
     }).join('');
   }
+  if(track.sectors){
+    // An accelerated route guide. Sample speed from local curvature and
+    // ease into tight bends. This never affects lap timing or a ghost.
+    const timeline=[0],steps=128,ds=track.length/steps;
+    for(let j=0;j<steps;j++){
+      const at=j*ds;
+      let bend=0;
+      for(const u of [.1,.5,.9,1.3])bend=Math.max(bend,Math.abs(track.at(at+u*ds).k));
+      timeline.push(timeline[j]+ds/Math.max(16,Math.min(87,Math.sqrt(28/Math.max(.0001,bend)))));
+    }
+    const times=timeline.map(n=>(n/timeline.at(-1)).toFixed(5)).join(';');
+    const points=timeline.map((_,i)=>(i/steps).toFixed(5)).join(';');
+    line+='<g class="tour"><circle r="'+r*.91+'" fill="#fff" fill-opacity=".23"/><circle r="'+r*.51+
+      '" fill="#fff" stroke="#121315" stroke-width="'+r*.16+'"/><animateMotion path="'+d+'" dur="'+
+      (timeline.at(-1)/9).toFixed(2)+'s" calcMode="linear" keyTimes="'+times+'" keyPoints="'+points+
+      '" repeatCount="indefinite"/></g>';
+  }
   return '<svg aria-hidden="true" viewBox="'+viewBox+'"><path class="map-rail" d="'+d+'"/>'+line+
     '<circle fill="#fff" stroke="#111" stroke-width="'+r*.29+'" cx="'+start.x+'" cy="'+(-start.y)+'" r="'+r+'"/></svg>';
 }
@@ -277,6 +294,7 @@ export function lobby(input,start) {
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
+    view.activate?.(id==='drive'||id==='garage');
     document.title='APEX Formula · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
     const section=['tracks','garage','tuning'].includes(id)?parent:id;
