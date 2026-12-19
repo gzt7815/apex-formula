@@ -49,6 +49,45 @@ async function photograph(p,name,required=[]){
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
 }
+// Opening from a lower round used to subtract the menu header twice.
+// On an ultrawide this left R22 clipped when coming from R18 or R19.
+async function checkPicker(width,height,touch){
+  const p=await open(width,height,touch);
+  try{
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    const click=selector=>touch?p.tap(selector):p.click(selector);
+    await click('#drive-open');
+    const trace=[];
+    let current='monza';
+    for(const id of ['singapore','vegas','austin','vegas','abudhabi','bahrain']){
+      await click('#track-open');
+      const pick=await p.locator('#tracks').evaluate((list,id)=>{
+        const row=list.querySelector('[aria-pressed=true]');
+        const target=list.querySelector('[data-track='+id+']');
+        const area=list.getBoundingClientRect(),r=row.getBoundingClientRect(),t=target.getBoundingClientRect();
+        const x=t.x+t.width*.5,y=t.y+t.height*.5;
+        return {from:row.dataset.track,id,name:target.querySelector('b').textContent,
+          inside:r.top>=Math.max(0,area.top)-1&&r.bottom<=Math.min(innerHeight,area.bottom)+1,
+          top:Math.round(r.y-area.y),height:list.clientHeight,
+          centre:target.contains(document.elementFromPoint(x,y)),x,y};
+      },id);
+      assert.equal(pick.from,current);
+      assert.ok(pick.inside,JSON.stringify({width,height,pick}));
+      if(!touch&&id==='vegas'){
+        // No automatic scroll to reveal the target. Use its on-screen
+        // hit box while the transition is still running.
+        assert.ok(Math.abs(pick.top-pick.height*.38)<4,JSON.stringify(pick));
+        assert.ok(pick.centre,JSON.stringify(pick));
+        await p.mouse.click(pick.x,pick.y);
+      }else await click('#tracks [data-track='+id+']');
+      await p.waitForSelector('#entry');
+      assert.equal(await p.textContent('#track-name'),pick.name);
+      current=id;
+      trace.push([pick.from,pick.top,pick.id]);
+    }
+    console.log('PICKER',width,height,JSON.stringify(trace));
+  }finally{await p.close();}
+}
 try {
   const p=await open(1440,900);
   const paths=['#current-car','#choose-car','#hub-tune','#car-prev','#car-next','#drive-open','#rank-open','#race-open','#settings-open','#academy-open','#studio-toggle'];
@@ -333,6 +372,9 @@ try {
     else await photograph(touch,'qualifying-phone');
   }
   await touch.close();
+  await checkPicker(3440,1305,false);
+  await checkPicker(390,844,true);
+  await checkPicker(667,375,true);
   assert.deepEqual(errors,[]);
   assert.deepEqual(cropped,[],'All primary controls within the first screen');
 } finally { await browser.close(); }

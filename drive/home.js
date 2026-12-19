@@ -510,7 +510,15 @@ export function lobby(input,start,warmGrid) {
     if(id==='tracks'){
       inspectEvent(track.id);
       const list=$('tracks'),selected=list.querySelector('[aria-pressed=true]');
-      if(selected)list.scrollTop=selected.offsetTop-list.offsetTop-list.clientHeight*.38;
+      if(selected){
+        // #tracks is the positioned scroll container. The button's top
+        // already excludes the page header and the mobile circuit preview.
+        list.scrollTop=selected.offsetTop-list.clientHeight*.38;
+        // On a short phone the preview itself may fill the viewport. Move
+        // the outer page only as far as needed to expose the selected row.
+        const bottom=selected.getBoundingClientRect().bottom;
+        if(bottom>innerHeight)home.scrollTop+=bottom-innerHeight+12;
+      }
     }else{
       scouted=null;
       table.activate(id==='race'?$('race-map'):id==='rank'?$('rank-map'):id==='drive'?$('track-ink'):null,track);

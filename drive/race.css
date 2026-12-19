@@ -461,6 +461,7 @@
 #home #tracks{
   display:flex;flex-direction:column;gap:0;overflow:auto;overscroll-behavior:contain;
   position:relative;border-block:1px solid #a4aeb548;
+  scrollbar-gutter:stable;overflow-anchor:none;
   margin-bottom:0;max-height:clamp(315px,calc(100svh - 320px),994px);
   scrollbar-width:thin;scrollbar-color:#646b71 #202327
 }

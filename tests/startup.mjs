@@ -25,7 +25,9 @@ function observe(){
     gl[method]=function(...args){
       const racing=this.canvas.parentNode?.id==='road';
       const staged=this.canvas.dataset?.courseWarm;
-      if(!stamps[tag]&&racing)mark(tag);
+      // The opt-in status portrait also draws offscreen and fences its
+      // readback. Only count the grid frame once the road has been built.
+      if(!stamps[tag]&&racing&&(tag!=='draw'&&tag!=='fence'||stamps.frame))mark(tag);
       if(!racing&&staged&&window.seenCourses){
         if(!window.seenCourses.has(staged))window.seenCourses.set(staged,{gl:this,program:0,texture:0,draw:0,fence:0});
         window.seenCourses.get(staged)[tag]++;
@@ -347,7 +349,7 @@ async function settledEvent(){
     assert.equal(await page.textContent('#speed'),'0');
     const t=await page.evaluate(()=>window.garageTimes);
     console.log('IDLE madrid',JSON.stringify({scene:t.frame-t.scene,launch:t.hud-t.launch,gpu:t.ready-t.fence,submit:t.fence-t.frame,...reading}));
-    assert.ok(t.texture>t.launch&&t.program>t.launch&&t.fence>t.launch);
+    assert.ok(t.texture>t.launch&&t.program>t.launch&&t.draw>=t.frame&&t.fence>=t.draw&&t.ready>=t.fence);
     await page.keyboard.down('w');
     await page.waitForFunction(()=>+document.getElementById('speed').textContent>=72);
     await page.keyboard.down('a');
