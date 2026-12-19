@@ -559,27 +559,36 @@ async function stalledPair(){
 }
 // A browser can repaint the loading overlay only once a second. Delay
 // just those callbacks. Leave the clock, GPU fences and drive untouched.
-async function slowCompositor(){
+async function slowCompositor(prepared){
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   try{
     await page.addInitScript(observe);
-    await page.addInitScript(()=>{
+    await page.addInitScript(prepared=>{
+      // Choose both paths explicitly. Host CPU count and the speed of
+      // the download otherwise decide whether a plan beats the click.
+      const capacity=prepared?8:2;
+      Object.defineProperties(navigator,{
+        hardwareConcurrency:{value:capacity},deviceMemory:{value:capacity}
+      });
       const native=requestAnimationFrame.bind(window),cancel=cancelAnimationFrame.bind(window);
       const delayed=new Map();
-      const info=window.slowGrid={count:0,cancelled:0,early:false};
+      const info=window.slowGrid={count:0,cancelled:0,early:false,stages:[]};
       window.requestAnimationFrame=fn=>{
         if(document.getElementById('loading')?.dataset.scene!=='track')return native(fn);
         const id=-(++info.count);
-        delayed.set(id,setTimeout(()=>{
+        const step=document.getElementById('loading').dataset.step;
+        const timer=setTimeout(()=>{
           delayed.delete(id);
           native(fn);
-        },1000));
+        },1000);
+        delayed.set(id,{timer,step});
         return id;
       };
       window.cancelAnimationFrame=id=>{
         if(!delayed.has(id))return cancel(id);
-        clearTimeout(delayed.get(id));delayed.delete(id);
-        info.cancelled++;
+        const {timer,step}=delayed.get(id);
+        clearTimeout(timer);delayed.delete(id);
+        info.stages.push(step);info.cancelled++;
       };
       const gl=WebGL2RenderingContext.prototype,wait=gl.clientWaitSync;
       gl.clientWaitSync=function(...args){
@@ -592,20 +601,30 @@ async function slowCompositor(){
       new MutationObserver(()=>{
         if(document.getElementById('hud')?.hidden===false&&!info.complete)info.early=true;
       }).observe(document,{attributes:true,attributeFilter:['hidden'],subtree:true});
-    });
-    await openSite(page,'&mute=1&track=monaco');
+    },prepared);
+    await openSite(page,prepared?'&mute=1':'&mute=1&track=monaco');
+    if(prepared){
+      await page.click('#events #drive-open');
+      await page.click('#track-open');
+      await page.click('#tracks [data-track=monaco]');
+      await page.waitForFunction(()=>
+        performance.getEntriesByName('apex-course-ready').some(mark=>mark.detail==='monaco'),null,{timeout:45000});
+    }
     await page.click('#launch');
     await page.waitForSelector('#hud:not([hidden])',{timeout:60000});
     const {stats,t}=await page.evaluate(()=>({stats:window.slowGrid,t:window.garageTimes}));
-    console.log('THROTTLED',JSON.stringify({...stats,total:t.hud-t.launch,submit:t.fence-t.frame,
+    const course=await page.getAttribute('#road canvas','data-course-build');
+    console.log('THROTTLED',JSON.stringify({course,...stats,total:t.hud-t.launch,submit:t.fence-t.frame,
       gpu:t.ready-t.fence,display:t.hud-t.ready}));
-    assert.ok(stats.cancelled>=3&&stats.count>=stats.cancelled);
+    assert.equal(course,prepared?'ready':'direct');
+    assert.deepEqual(stats.stages,prepared?['scene','frame']:['grid','scene','frame']);
+    assert.equal(stats.cancelled,stats.count);
     assert.ok(!stats.early&&stats.complete>=t.fence&&t.hud>=stats.complete);
     assert.equal(await page.textContent('#speed'),'0');
     await page.keyboard.down('w');
     await page.waitForFunction(()=>+document.getElementById('speed').textContent>=8);
     await page.keyboard.up('w');
-    report.push('', '模拟加载动画每秒刷新一次，摩纳哥点击出发到可驾驶 '+(t.hud-t.launch)+
+    report.push('', '模拟加载动画每秒刷新一次，摩纳哥'+(prepared?'预载完成':'直接出发')+'到可驾驶 '+(t.hud-t.launch)+
       ' ms，显卡完成首帧后才显示仪表。');
   }finally{await page.close();}
 }
@@ -666,7 +685,8 @@ try{
   await hangingStart('main');
   await hangingStart('vehicle');
   await stalledPair();
-  await slowCompositor();
+  await slowCompositor(false);
+  await slowCompositor(true);
   await measureBay(browser,report);
 }finally{
   await browser.close();
