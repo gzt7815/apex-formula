@@ -49,6 +49,22 @@ test('震动 · 连续压上路肩时短暂跳起不会反复启停，离开后�
   assert.equal(events.at(-1),96);
 });
 
+test('震动 · 慢帧持续接地跨过下一次采样，已碾过的单条路肩只补短脉冲',()=>{
+  const pulse=new SurfacePulse(),driver=new GamepadDriver(),events=[];
+  driver.read(pad({playEffect:(name,x)=>events.push(x.duration),reset:()=>events.push('stop')}));
+  const tick=(now,...states)=>{
+    for(const s of states)pulse.capture(s);
+    driver.feedback(states.at(-1),1,now,pulse.sample(now));
+  };
+  tick(0,rolling);tick(310,grass);tick(642,grass);tick(990,rolling);
+  assert.ok(events[0]>332&&events[1]>348&&events[1]<=420);
+  assert.equal(events[2],'stop');
+  tick(1300,kerb,rolling);
+  assert.equal(events[3],96);
+  driver.stopFeedback();
+  assert.equal(events.at(-1),'stop');
+});
+
 test('震动 · 直道、转向、重刹、换挡、锁死、碰撞与砂石不触发，胎噪余量不串到手柄',()=>{
   const car=new FormulaCar({speed:40});
   for(let n=0;n<80;n++)car.step({throttle:.5});

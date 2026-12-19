@@ -57,9 +57,12 @@ const blend=(x,a,b,u,v)=>u+(v-u)*ease((x-a)/(b-a));
 // instead of projecting a manual steering error all the way to the limiter.
 function joinLane(initial,x,end,target){
   const dx=x-initial.x;
-  const u=unit(dx/(end-initial.x)),fade=1-unit(dx/Math.min(24,end-initial.x));
+  // Zero curvature of the correction at pickup prevents a first-tick
+  // steering kick. A large initial yaw needs a shorter capture distance.
+  const u=unit(dx/(end-initial.x));
+  const fade=1-ease(dx/Math.min(22/(1+3*Math.abs(initial.rate)),end-initial.x));
   return initial.y+(target-initial.y)*u*u*u*(10-15*u+6*u*u)
-    +initial.rate*Math.max(-1,dx)*fade**3;
+    +initial.rate*Math.max(-1,dx)*fade;
 }
 
 // Yas Marina drops to a lower level outside T1, passes beneath the race
@@ -104,7 +107,10 @@ export function pitPath(track,x,box=null,initial=0) {
   if(track.season){
     // A tight inside wall must never make the road fold back on itself.
     // Limit the offset on the approach as well as at the apex.
-    y=Math.min(y,insideLimit(track,x,cross<0?-side:side));
+    const cap=insideLimit(track,x,cross<0?-side:side);
+    // Round over the transition onto the cap, always on its safe side.
+    const join=Math.max(0,1-Math.abs(y-cap));
+    y=Math.min(y,cap)-.25*join*join;
   }
   if(box!=null){
     // Roll the last 2.6 metres straight along the marks. Both slope and
@@ -128,6 +134,14 @@ function insideLimit(track,x,side){
     });
     for(let i=1;i<caps.length;i++)caps[i]=Math.min(caps[i],caps[i-1]+.12);
     for(let i=caps.length-2;i>=0;i--)caps[i]=Math.min(caps[i],caps[i+1]+.12);
+    // Filtering the 1 m caps prevents a sharp change of direction at
+    // the bottom of a taper. The 12% slope bound limits the maximum
+    // possible increase from this triangular kernel to 0.2334 m.
+    caps=caps.map((_,i)=>{
+      let sum=0;
+      for(let j=-5;j<=5;j++)sum+=(6-Math.abs(j))*caps[clamp(i+j,0,caps.length-1)];
+      return sum/36-.234;
+    });
     limits.set(track,caps);
   }
   const u=clamp(x-entry+1,0,caps.length-1.001),j=Math.floor(u);

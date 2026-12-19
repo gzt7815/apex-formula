@@ -21,7 +21,9 @@ function speedMap(track,box,offset) {
     const previous=rows.at(-1);
     const ds=previous?Math.hypot(q.x-previous.x,q.y-previous.y,q.z-previous.z):1;
     const k=previous?angle(q.heading-previous.heading)/Math.max(.1,ds):q.k;
-    const cap=x<limit?88:x<=release?speedLimit/3.6:46;
+    // Finish braking ahead of the painted line. This leaves distance for
+    // the acceleration ramp instead of losing speed abruptly at the limiter.
+    const cap=x<limit-6?88:x<=release?speedLimit/3.6:46;
     rows.push({x:q.x,y:q.y,z:q.z,heading:q.heading,offset:q.offset,ds,k,v:Math.min(cap,Math.sqrt(8.2/Math.max(.0001,Math.abs(k))))});
   }
   // Never release at straight-line speed when the end of the pit exit
@@ -92,7 +94,12 @@ export class PitStop {
     const f=clamp(this.x-entry,0,this.map.length-1.000001),i=Math.floor(f);
     const a=this.map[i],b=this.map[i+1];
     let target=Math.min(ceiling,a.v+(b.v-a.v)*(f-i));
-    if(!this.departed)target=Math.min(target,Math.sqrt(16*Math.max(0,this.box-this.x)));
+    if(!this.departed){
+      // At 8 m/s² the remaining distance gives the current speed. Command
+      // the speed at the end of this tick, so the car stops on the marks.
+      const left=Math.max(0,this.box-this.x);
+      target=Math.min(target,Math.max(0,Math.sqrt(16*left)-8*dt));
+    }
     // Avoid a step in longitudinal acceleration when taking control or
     // leaving the speed limiter. Retain a hard safety envelope for traffic.
     const desired=clamp((target-prior)/dt,-24,6.9);
@@ -105,7 +112,7 @@ export class PitStop {
     if(this.x>=limit && this.x<=release)this.speed=Math.min(this.speed,this.cfg.speedLimit/3.6);
     this.phase=this.x<limit?'entry':this.x>wallEnd?'merge':this.x>release?'exit':
       this.departed?'out':'lane';
-    if(!this.departed&&this.x>=this.box-.002) {
+    if(!this.departed&&this.x>=this.box-4.5*dt*dt) {
       this.x=this.box;
       this.speed=this.accel=0;
       this.phase='service';

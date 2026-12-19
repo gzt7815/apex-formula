@@ -43,10 +43,18 @@ for(const id of [...rounds.map(r=>r.id),'yunling']){
       if(game.guided.inBox)stopTime+=DT;
       if(phase!==game.guided.phase)(report.phases??=[]).push(phase=game.guided.phase);
       depth=Math.max(depth,game.guided.pose.depth);
-      worstSpeedChange=Math.max(worstSpeedChange,Math.abs(s.speed-v));
-      yaw=Math.max(yaw,Math.abs(angle(s.heading-a)));
+      if(Math.abs(s.speed-v)>worstSpeedChange){
+        worstSpeedChange=Math.abs(s.speed-v);
+        report.dvAt=+game.guided.x.toFixed(2);
+      }
+      if(Math.abs(angle(s.heading-a))>yaw){
+        yaw=Math.abs(angle(s.heading-a));
+        report.yawAt=+game.guided.x.toFixed(2);
+      }
     }
     assert.ok(arrival&&departure&&game.distance>=finish);
+    assert.ok(worstSpeedChange<=.101,'braking impulse '+worstSpeedChange+' m/s');
+    assert.ok(yaw<.021,'pit rotation '+yaw+' rad');
     assert.equal(game.lesson,'follow');
     assert.ok(game.lastData?.invalid&&!game.lastData.valid,'no pit credit');
     assert.equal(game.hits,0);

@@ -25,11 +25,17 @@ export function motorLevels(s,gain){
 // attack window so a USB motor can spin up, without retriggering on tarmac.
 export class SurfacePulse {
   constructor(){this.clear();}
-  clear(){this.weak=this.strong=0;this.until=-Infinity;this.dirty=this.touched=false;}
+  clear(){
+    this.weak=this.strong=0;
+    this.until=-Infinity;this.lastPoll=null;
+    this.dirty=this.touched=this.live=false;
+    this.duration=96;
+  }
   capture(s){
     if(!s.speed)return;
     const {weak,strong}=motorLevels(s,1);
-    if(weak||strong){
+    this.live=!!(weak||strong);
+    if(this.live){
       if(!this.dirty)this.weak=this.strong=0;
       this.weak=Math.max(this.weak,weak);
       this.strong=Math.max(this.strong,strong);
@@ -38,6 +44,10 @@ export class SurfacePulse {
   }
   sample(now){
     const first=this.dirty&&!this.touched;
+    const interval=this.lastPoll==null?0:now-this.lastPoll;
+    // Cover the next expected poll only while at least one wheel remains
+    // grounded on the verge. A passed-over rib gets just one short pulse.
+    this.duration=this.dirty&&this.live?Math.max(96,Math.min(420,Math.ceil(1.25*interval+15))):96;
     this.touched=this.dirty;
     if(this.dirty){
       // Keep one short dropout (a rib lifting a wheel) from stopping
@@ -45,6 +55,7 @@ export class SurfacePulse {
       this.until=Math.max(this.until,now+(first?64:28));
       this.dirty=false;
     }else if(now>=this.until)this.clear();
+    this.lastPoll=now;
     return this;
   }
 }
@@ -103,7 +114,7 @@ export class Rumble {
     }
     if(now<this.#retryAt||now-this.#last<55||pulse&&!pulse.touched&&this.#motor)return false;
     this.#last=now;
-    return this.#send(weak,strong,96,now,false);
+    return this.#send(weak,strong,pulse?.duration??96,now,false);
   }
 
   test(gain){
