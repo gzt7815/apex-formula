@@ -69,14 +69,19 @@ async function checkPicker(width,height,touch){
         return {from:row.dataset.track,id,name:target.querySelector('b').textContent,
           inside:r.top>=Math.max(0,area.top)-1&&r.bottom<=Math.min(innerHeight,area.bottom)+1,
           top:Math.round(r.y-area.y),height:list.clientHeight,
+          below:list.lastElementChild.getBoundingClientRect().bottom-r.top,
+          fixed:getComputedStyle(list).opacity==='1'&&!list.getAnimations().length,
           centre:target.contains(document.elementFromPoint(x,y)),x,y};
       },id);
       assert.equal(pick.from,current);
+      assert.ok(pick.fixed,'The list must be stationary while the briefing animates');
       assert.ok(pick.inside,JSON.stringify({width,height,pick}));
       if(!touch&&id==='vegas'){
         // No automatic scroll to reveal the target. Use its on-screen
         // hit box while the transition is still running.
-        assert.ok(Math.abs(pick.top-pick.height*.38)<4,JSON.stringify(pick));
+        // Scrolling stops at the last row if less than 62% of a page remains.
+        const targetTop=Math.max(pick.height*.38,pick.height-pick.below);
+        assert.ok(Math.abs(pick.top-targetTop)<4,JSON.stringify(pick));
         assert.ok(pick.centre,JSON.stringify(pick));
         await p.mouse.click(pick.x,pick.y);
       }else await click('#tracks [data-track='+id+']');

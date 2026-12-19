@@ -131,7 +131,8 @@ export function pageMotion(home){
     hub:['.collection','#events button','#edition'],
     drive:['.practice-event','.practice-options'],
     garage:['.bay-head','#calibration','.bay-controls','#cars button'],
-    tracks:['.pit-title','#circuit-brief','#tracks'],
+    // Put buttons at their final hit positions as soon as the list opens.
+    tracks:['.pit-title','#circuit-brief'],
     tuning:['.pit-title','#tune-side','#tune-main'],
     rank:['.rank-setup','.rank-board'],race:['.race-left','.race-right'],
     lessons:['.pit-title','#lessons button'],school:['.pit-title','#academy-groups','.academy-body'],

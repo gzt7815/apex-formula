@@ -180,6 +180,8 @@ async function onboard(id){
     await capture('lap',finish);
     if(views.length){
       const photos=await page.evaluate(()=>window.cornerShots);
+      const comparison={portimao:6,istanbul:9,lusail:13,abudhabi:16,singapore:9,
+        mexico:10,interlagos:3,monza:12,hungary:7,spielberg:9,spa:4,montreal:10,miami:7,jeddah:2};
       for(const [j,{jpeg,d,speed,clock}] of photos.entries()){
         const file=id+'-'+views[j].name+'.jpg';
         const bytes=Buffer.from(jpeg,'base64');
@@ -189,7 +191,7 @@ async function onboard(id){
         console.log('CORNER',file,Math.round(d),speed,clock);
         // Keep the full series as workflow artifacts without duplicating
         // every single frame into the textual job log.
-        if(views[j].name.startsWith('marker-')||
+        if(views[j].name==='ref-'+comparison[id]||views[j].name.startsWith('marker-')||
            ['baku','melbourne','monaco','madrid'].includes(id)&&!views[j].name.startsWith('T')||
            ['silverstone','suzuka','bahrain','austin','vegas','shanghai'].includes(id)&&views[j].name.startsWith('ref-'))console.log('COCKPIT_JPEG '+file+' '+jpeg);
       }
