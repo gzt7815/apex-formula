@@ -328,7 +328,7 @@ test('红牛环一号弯入门键盘提前约半秒松方向，出弯仍在白�
 
 test('蒙扎连续减速弯 · 读屏后延迟换向，跟上第二弯并保持有效圈',()=>{
   const track=venue('monza');
-  for(const lag of [0,.21,.43,.61]){
+  for(const lag of [0,.21,.43,.61,.88,1.14]){
     const game=new DrivingSession('beginner',track);
     const previous=[];
     let changed=null;
@@ -341,7 +341,7 @@ test('蒙扎连续减速弯 · 读屏后延迟换向，跟上第二弯并保持�
       const axis=previous.length>lag*60?previous.shift():0;
       for(let j=0;j<4;j++)game.step({throttle:1,axis});
     }
-    assert.ok(changed>4&&game.pose.d>=1010&&!game.invalid&&!game.hits,
+    assert.ok(changed>9&&game.pose.d>=1010&&!game.invalid&&!game.hits,
       JSON.stringify({lag,changed,d:game.pose.d,hits:game.hits}));
   }
 });

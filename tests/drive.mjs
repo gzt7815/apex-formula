@@ -252,6 +252,17 @@ try {
   // A real-time pass through T1. Read only the same timing cues as the
   // player and send ordinary key presses, including overlapping inputs.
   const run=Date.now();
+  await page.evaluate(()=>{
+    window.turnTrace=[];
+    const add=event=>{
+      if(window.turnTrace.length>18)return;
+      window.turnTrace.push([event,...['time','meters','speed','cue'].map(k=>document.getElementById(k).textContent)]);
+    };
+    new MutationObserver(()=>add('cue')).observe(document.querySelector('#cue'),{childList:true,attributes:true,attributeFilter:['hidden']});
+    for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
+      if(!e.repeat&&['KeyD','KeyA'].includes(e.code))add(type+' '+e.code);
+    });
+  });
   await page.keyboard.down('w');
   try {
     const cue=label=>document.getElementById('cue').textContent===label && !!document.getElementById('cue').offsetWidth;
@@ -273,7 +284,7 @@ try {
     await page.waitForFunction(()=>['松开方向','按住右转'].includes(document.getElementById('cue').textContent)
       && parseFloat(document.getElementById('meters').textContent)>.97,null,{polling:20,timeout:16000});
   } catch (error) {
-    console.log('T1 cue timeout',JSON.stringify(await readInstruments()));
+    console.log('T1 cue timeout',JSON.stringify(await readInstruments()),JSON.stringify(await page.evaluate(()=>window.turnTrace)));
     throw error;
   }
   await page.keyboard.up('a');
