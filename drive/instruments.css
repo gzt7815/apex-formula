@@ -1,6 +1,6 @@
 /* The timing card, notification and optional telemetry form one stack.
    A second status line or a wrapped message can only push the next row down. */
-#hud>header{align-items:flex-start}
+#hud>header,#hud[data-touch]>header{align-items:flex-start}
 #session-stack{width:clamp(198px,15.3vw,246px);flex:none;display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
 #hud:not([data-focus]) #session-stack{width:clamp(228px,17vw,260px)}
 #hud #session-stack #timing{
@@ -132,4 +132,21 @@
   #hud #session-stack .time{padding:3px;min-height:30px}
   #reference{flex-wrap:wrap}
   #car-status .health-systems{flex-wrap:wrap}
+  #hud[data-touch][data-race] #timing #lap{display:block;font-size:12px;padding-inline:2px}
+  #hud[data-touch][data-race] #timing #time{font-size:19px}
+}
+/* Leave the bottom half of a phone clear for steering and braking. */
+@media(orientation:landscape) and (max-height:500px){
+  #hud[data-touch][data-status] #session-stack{width:min(157px,30vw);gap:3px}
+  #hud[data-touch][data-status] #car-status{padding:4px;gap:1px}
+  #hud[data-touch][data-status] #wheel-status{grid-template-columns:1fr 12% 1fr;row-gap:2px;padding:0}
+  #hud[data-touch][data-status] #wheel-status svg{height:30px}
+  #hud[data-touch][data-status] .tyre-reading{display:flex;align-items:baseline;justify-content:flex-end;gap:3px;padding-right:10px}
+  #hud[data-touch][data-status] .tyre-reading:nth-of-type(even){justify-content:flex-start;padding:0 0 0 10px}
+  #hud[data-touch][data-status] .tyre-reading b{font-size:14px}
+  #hud[data-touch][data-status] #wheel-status+.health-systems{padding-top:1px}
+  #hud[data-touch][data-status] #session-stack #message:not(:empty){
+    position:fixed;top:calc(var(--safe-top) + 50px);bottom:auto;left:auto;right:var(--right);
+    width:fit-content;max-width:min(180px,26vw);height:fit-content
+  }
 }

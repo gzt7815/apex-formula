@@ -47,7 +47,8 @@ async function onboard(id){
     const shot=await page.screenshot({path:folder+'/'+file,type:'jpeg',quality:82});
     frames.push({file,d:read.d,speed:read.speed,clock:read.time});
     if(name==='lap'&&['monaco','miami','montreal'].includes(id)||
-       name==='05'&&['baku','madrid','spa','suzuka','austin'].includes(id)){
+       name==='05'&&['baku','madrid','spa','suzuka','austin'].includes(id)||
+       name==='00'&&['bahrain','suzuka','melbourne','hungary','monza','vegas','miami','singapore'].includes(id)){
       console.log('::group::Visual review '+file);
       console.log('COCKPIT_JPEG '+file+' '+shot.toString('base64'));
       console.log('::endgroup::');

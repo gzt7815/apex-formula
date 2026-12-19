@@ -20,11 +20,46 @@ const sites={
   interlagos:{name:'INTERLAGOS',accent:'#3aa65e',flag:['#249550','#efc542','#305caf']},
 };
 export const livery=id=>sites[id]?.accent??'#ff641b';
+export const venueName=id=>sites[id]?.name??'YUNLING';
 export function gantry(id){
   const site=sites[id]??{name:(id||'APEX').toUpperCase(),accent:livery(id),flag:[navy,white,navy]};
   return texture(2048,256,(g,w,h)=>{
-    g.fillStyle='#101e31';g.fillRect(0,0,w,h);
-    title(g,site.name,w/2,127,id==='monza'?790:1160,134,white,false);
+    const paint=c=>{g.fillStyle=c;g.fillRect(0,0,w,h);};
+    const lettering=(color=white)=>title(g,site.name,w/2,127,Math.min(1200,500+site.name.length*76),134,color,false);
+    if(['vegas','singapore','jeddah','miami'].includes(id)){
+      const cyan='#32f0f4',pink='#ff619b',night=id!=='miami';
+      const grad=g.createLinearGradient(0,0,w,h);
+      grad.addColorStop(0,night?'#24144a':'#037b8d');grad.addColorStop(.5,night?'#0e1636':'#0a405e');
+      grad.addColorStop(1,night?'#081c3d':'#007284');paint(grad);
+      for(const side of [-1,1]){
+        g.save();g.translate(side<0?w:0,0);g.scale(-side,1);
+        for(let j=0;j<5;j++){
+          g.strokeStyle=j%2||id==='jeddah'?cyan:pink;g.lineWidth=j===1?18:6;
+          g.beginPath();g.moveTo(-10,108-j*31);
+          g.bezierCurveTo(115,110-j*31,153,346-j*34,480,270-j*29);g.stroke();
+        }
+        g.restore();
+      }
+      lettering();return;
+    }
+    if(['bahrain','lusail','abudhabi'].includes(id)){
+      paint('#f6f2e9');
+      for(const side of [-1,1])for(let j=0;j<5;j++){
+        const x=side>0?320-69*j:w-320+69*j;
+        g.strokeStyle=j%2?site.accent:'#bf9154';g.lineWidth=28;
+        g.beginPath();g.moveTo(x-side*122,-5);g.lineTo(x,128);g.lineTo(x-side*122,261);g.stroke();
+      }
+      lettering('#132942');return;
+    }
+    if(id==='suzuka'){
+      paint('#faf8f4');lettering('#151d29');
+      for(const x of [220,w-220]){
+        g.fillStyle='#d51c38';g.beginPath();g.arc(x,128,106,0,tau);g.fill();
+      }
+      return;
+    }
+    paint(['monza','melbourne','montreal'].includes(id)?'#0b3632':'#101e31');
+    lettering();
     for(const mirror of [1,-1]){
       g.save();if(mirror<0){g.translate(w,0);g.scale(-1,1);}
       g.transform(1,0,-.37,1,0,0);

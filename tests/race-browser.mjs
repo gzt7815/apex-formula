@@ -167,6 +167,9 @@ try{
   await m.tap('#race-rehearse');
   await m.tap('#race-launch');await m.waitForSelector('#hud[data-touch] #race-overlay[data-phase=grid]');
   assert.equal(await m.getAttribute('#road','data-renderer'),'plan');
+  await m.tap('#pause');await m.waitForSelector('#race-board');
+  await m.tap('#status-toggle');
+  await m.tap('#resume');await m.waitForSelector('#hud[data-status] #car-status');
   await m.tap('#pit-call');await m.tap('#pit-cycle');
   assert.equal(await m.getAttribute('#pit-call','aria-pressed'),'true');
   for(const [width,height] of [[844,390],[740,360],[667,375],[568,320],[511,310],[390,844],[320,664]]){
@@ -176,6 +179,14 @@ try{
       assert.ok(pit.y>=height*.58,'small landscape pit group below sightline');
     }
     await separate(m,['#timing','.tools','#race-lights','#race-pits','#dash','#touch-systems','#touch-steer','.pedal[data-input=KeyW]','.pedal[data-input=KeyS]']);
+    const hud=['#timing','#car-status','#race-pits','.pedal[data-input=KeyW]','.pedal[data-input=KeyS]','#touch-steer'];
+    await separate(m,hud);
+    assert.ok(await m.isVisible('#time'),'visible time '+width);
+    if(width===568||width===390){
+      console.log('::group::Phone pit controls '+width);
+      console.log('PHONE_JPEG '+width+' '+(await m.screenshot({type:'jpeg',quality:82})).toString('base64'));
+      console.log('::endgroup::');
+    }
   }
   await m.tap('#pause');await m.waitForSelector('#race-board');
   assert.equal(await m.locator('#race-list tr').count(),4);

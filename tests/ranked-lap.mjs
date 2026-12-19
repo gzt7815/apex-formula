@@ -114,18 +114,37 @@ export async function rankedLap(browser,origin){
     // plan-view lap from disk. A short lift lets its car pull visibly ahead.
     const repeat=await context.newPage();
     try{
-      await repeat.setViewportSize({width:840,height:480});
+      await repeat.setViewportSize({width:710,height:440});
+      await repeat.addInitScript(()=>{
+        const current=JSON.parse(localStorage.getItem('apex.driver')||'{}');
+        localStorage.setItem('apex.driver',JSON.stringify({...current,quality:'fast',camera:2,carStatus:true}));
+      });
       await isolate(repeat,false);
       await repeat.fill('#rank-driver','街道圈速');
       await repeat.click('#rank-launch');
       await repeat.waitForSelector('#hud:not([hidden]) #reference');
       await repeat.waitForFunction(time=>document.getElementById('reference-time').textContent.includes(time),formatLap(ms));
-      await repeat.keyboard.down('w');await repeat.waitForFunction(()=>+document.querySelector('#speed').textContent>=12);
+      await repeat.waitForSelector('#hud[data-camera=cockpit] #car-status');
+      await repeat.evaluate(()=>{
+        // Read the displayed WebGL buffer directly after the game paints
+        // the first nearby ghost. No clock or playback changes.
+        const el=document.getElementById('road');
+        const observe=new MutationObserver(()=>{
+          if(!el.hasAttribute('data-ghost'))return;
+          observe.disconnect();
+          window.firstGhost=el.querySelector('canvas').toDataURL('image/jpeg',.82).split(',')[1];
+        });
+        observe.observe(el,{attributes:true,attributeFilter:['data-ghost']});
+      });
+      await repeat.keyboard.down('w');
+      await repeat.waitForFunction(()=>+document.querySelector('#speed').textContent>=12,null,{polling:25});
       await repeat.keyboard.up('w');
-      await repeat.waitForSelector('#road[data-renderer="3d"][data-ghost]');
+      await repeat.waitForFunction(()=>!!document.querySelector('#road[data-renderer="3d"][data-ghost]'),null,{polling:25});
+      const frame=await repeat.screenshot({type:'jpeg',quality:84});
       assert.ok(parseFloat(await repeat.textContent('#reference-gap'))>0);
       console.log('::group::View from the second qualifying run');
-      console.log('GHOST_JPEG '+(await repeat.screenshot({type:'jpeg',quality:84})).toString('base64'));
+      console.log('FIRST_GHOST '+await repeat.evaluate(()=>window.firstGhost));
+      console.log('GHOST_JPEG '+frame.toString('base64'));
       console.log('::endgroup::');
       await repeat.keyboard.press('j');
       await repeat.waitForSelector('#road:not([data-ghost])');

@@ -1,12 +1,12 @@
 import * as T from 'three';
 import {texture,title,apex} from '../model/parts/studio.js';
-import {gantry,livery} from './landmarks.js';
+import {gantry,livery,venueName} from './landmarks.js';
 import {seated} from './landscape.js';
 import {starterPosition,gridSlot,activeLane} from '../src/pit-lane.js';
 
 const ink='#182332',white='#f4f5ef',metal='#afbcc7';
 
-function facade(accent,rng){
+function facade(accent,rng,id){
   // The glazing, the shutters, the bay numbers and the starter lenses
   // share an atlas. Panels use inset texture coordinates at the edges.
   return texture(2048,1024,(g,w,h)=>{
@@ -78,7 +78,7 @@ function facade(accent,rng){
     }
     rect(260,745,1750,248,ink);
     apex(g,691,863,718,166,white);
-    title(g,'PIT  LANE',1531,868,680,94,'#9eabbc',false);
+    title(g,venueName(id),1531,868,680,94,'#d7e3ef',false);
     rect(1150,775,12,190,accent);
   });
 }
@@ -94,7 +94,12 @@ function block(batch,grid,x,y,z,l,w,h,color) {
 
 export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc,flags) {
   const b=new Batch(),ad=new Batch(),tiles=new Batch();
-  const accent=livery(track.id),flip=-activeLane(track).side;
+  const {id}=track,accent=livery(id),flip=-activeLane(track).side;
+  const shade=['bahrain','lusail','abudhabi'].includes(id);
+  const park=['montreal','melbourne'].includes(id);
+  const ribbon=['singapore','vegas','jeddah','miami'].includes(id);
+  const trim=({miami:'#ff917b',vegas:'#ff56b6',singapore:'#66edfa',jeddah:'#39dfc0'})[id]??accent;
+  const pitched=['monza','suzuka','hungary','portimao','mexico'].includes(id);
   const stations=new Map();
   const road=x=>{
     let q=stations.get(x);
@@ -105,6 +110,22 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
   let setback=0;
   const grid=(x,y,z)=>loc(road(x),flip*(y-setback),z);
   const box=(...args)=>block(b,grid,...args);
+  const face=(a,c,d,e,color)=>b.quad(grid(...a),grid(...c),grid(...d),grid(...e),color);
+  // Fabric roof with a high mast, four low corners and a visibly drooping
+  // edge. The seam between adjacent panels follows the grade of the track.
+  function canopy(x,y,z,w,lift){
+    const peak=[x,y,z+lift];
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+w*u,y+8*v,z+.42]);
+    for(let i=0;i<4;i++){
+      const a=corners[i],c=corners[(i+1)%4];
+      const mid=[(a[0]+c[0])/2,(a[1]+c[1])/2,z-.38];
+      face(a,mid,peak,peak,i%2?'#f6f4ea':'#c5d1dd');
+      face(mid,c,peak,peak,i%2?'#e0e4e7':'#bbc7d3');
+      face(a,mid,[mid[0],mid[1],mid[2]-.18],[a[0],a[1],a[2]-.18],trim);
+      face(mid,c,[c[0],c[1],c[2]-.18],[mid[0],mid[1],mid[2]-.18],trim);
+    }
+    box(x,y,z-.8,.19,.19,lift+1.7,metal);
+  }
   const sheet=(a,c,d,e,u,v,w,h)=>tiles.quad(a,c,d,e,white,
     (u+w-2)/2048,1-(v+2)/1024,(u+2)/2048,1-(v+h-2)/1024);
   const panel=(x,y,z,l,h,...coords)=>{
@@ -131,6 +152,21 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
         box(x,y+.52,z+2.91,8.04,15.1,.29,'#cbd7d9');
         for(const dx of [-3,-1,1,3])box(x+dx,y+6.96,z,.16,.61,3.05,white);
       }
+    }
+    if(shade&&i%2)canopy(x-4,-22.6,10.98,8,id==='bahrain'?5.8:3.9);
+    if(ribbon){
+      // Staggered glass lounges with deep bands on the night streets.
+      const z=10.56+(id==='vegas'&&i%8<4?1.2:0);
+      box(x,-22.5,10.52,8,12,z-7,'#203246');
+      panel(x,-16.45,z+.22,8,3.05,i%4*512,0,512,252);
+      box(x,-21.7,z+3.46,8,14.8,.48,ink);
+      box(x,-14.21,z+3.46,8,.16,.23,trim);
+      box(x,-14.21,z+3.82,8,.16,.095,'#abedff');
+      if(i%4===0)box(x-3.71,-15.77,4.95,.35,.66,z-1.46,white);
+    }
+    if(park&&i%3!==0){
+      box(x,-15.8,10.56,8,6,.18,'#27554c');
+      for(const dx of [-3.74,3.74])box(x+dx,-13.3,8.66,.12,.14,1.96,white);
     }
     // Steel downstand, shaded soffit, external gallery and window frames.
     box(x,-15.1,8.9,8,.5,1.12,'#24394a');
@@ -182,11 +218,25 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
       }
     }
     const x=mid-6.87;
+    if(park&&(i<4||i>=11)){
+      box(mid,27,8.66,14,.32,.56,'#2a5042');
+      box(mid,27,9.22,14,.45,.15,metal);
+      continue;
+    }
     box(x,26,0,.52,.6,14,'#cad3da');
     box(x,21,13,.28,16,.5,'#d6d7d8');
-    box(mid,21,13.5,14,16,.26,'#e3e7ed');
+    if(shade)canopy(mid,21,14.05,7,id==='bahrain'?6:id==='lusail'?3.4:4.7);
+    else if(pitched||ribbon){
+      const roof=x=>pitched?15.2+1.9*Math.sin((x+75)*Math.PI/210):
+        15.15+1.24*Math.cos((x+75)*Math.PI/49);
+      const a=mid-7,c=mid+7,h=roof(a),k=roof(c);
+      face([a,29,13.56],[c,29,13.56],[c,13,k],[a,13,h],ribbon?'#344458':'#d2d7dc');
+      face([a,13,h],[c,13,k],[c,13,k-.55],[a,13,h-.55],ribbon?trim:ink);
+      face([a,13,h],[a,29,13.56],[a,29,13.28],[a,13,13.28],metal);
+      for(const y of [14,20])box(a,y,13.45,.16,.16,(h-13.46)*(29-y)/16,white);
+    }else box(mid,21,13.5,14,16,.26,park?'#c7d7cd':'#e3e7ed');
     box(mid,13,13.36,14,.15,.54,ink);
-    box(mid,12.9,13.82,14,.08,.18,accent);
+    box(mid,12.9,13.82,14,.08,.18,trim);
     const brace=(a,c,u,v,z,h,t,color)=>b.quad(grid(a,u,z),grid(c,v,h),grid(c,v,h+t),grid(a,u,z+t),color);
     brace(x,x,26,14,10,13,.32,'#535e70');
     for(let j=1;j<4;j++)box(x,26-j*3,10+j*.75,.12,.12,3-j*.75,metal);
@@ -237,6 +287,6 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
     stripe(tileWidth*j,(i-19.5)*tileWidth,tileWidth,tileWidth,(i+j)%2?ink:white);
   gridPaint.mesh(scene,marking);
   b.mesh(scene,solid);ad.mesh(scene,ads);
-  tiles.mesh(scene,mat(facade(accent,rng)));
+  tiles.mesh(scene,mat(facade(accent,rng,track.id)));
   sign.mesh(scene,track.line?mat(gantry(track.id)):ads);
 }
