@@ -43,10 +43,9 @@ test('键盘直道小幅修正与制动，换帧率不改变结果',()=>{
     for(let i=0;i<fps;i++) clock.advance(1/fps,{throttle:1,axis:0});
     const {offset}=session.pose;
     console.log('Tap 100 ms',{fps,kmh:speed*3.6,offset,heading:session.state.heading});
-    // Measure the steering correction in the straight's own tangent frame.
-    // The track centre itself wanders relative to the starting tangent.
+    // Compare the tap with the launch tangent before braking.
     const dy=session.state.y-y0;
-    assert.ok(dy<-.02 && dy>-4 && Math.abs(offset)<session.pose.edge,!dy?'No steering':String(dy));
+    assert.ok(dy<-.02 && dy>-4 && Math.abs(offset)<session.pose.edge,'lateral movement '+dy);
     for(let i=0;i<fps;i++) clock.advance(1/fps,{brake:1,axis:0});
     assert.ok(session.state.speed<speed-10 && !session.state.drs);
     return session.state.x;
@@ -141,6 +140,7 @@ test('入门模式仍需玩家转向，标准模式不在弯前自动刹车',()=
     else assert.ok(drift<.2,'unassisted drift '+drift+' m');
     assert.equal(braking,mode==='beginner');
     if(mode==='standard')assert.ok(Math.abs(game.state.heading)<.02);
+    assert.ok(!game.invalid && !game.hits,'Off the racing surface before the braking zone');
     // Give the car time to reach the actual apex after assisted braking.
     for(let i=0;i<10/DT && !game.invalid;i++)game.step({throttle:1,axis:0});
     assert.ok(game.invalid);
@@ -152,8 +152,10 @@ test('主直道接地分区对称，第三段粗糙路面保留独立起伏',()=
   const {surface,track}=session;
   assert.notEqual(surface.index(0,.795),surface.index(0,-.795));
   const straight=session.sample();
-  // The two wheel paths have slightly different radii even on Monza's
-  // mapped start tangent. Allow < 0.5 micrometre of ripple phase difference.
+  for(let d=0;d<=840;d+=6){
+    const q=track.at(d);
+    assert.ok(Math.abs(q.y)<.025 && Math.abs(q.heading)<.0003,'Rettifilo at '+d);
+  }
   for(const i of [0,2])assert.ok(Math.abs(straight.height[i]-straight.height[i+1])<.0000005);
   session.pose=track.at(track.sectors[2]+160);
   assert.ok(session.sample().roughness>.7);

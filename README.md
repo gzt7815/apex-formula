@@ -117,6 +117,8 @@
 
 标准映射手柄产生有效输入后，主页、驾驶提示和暂停菜单会切换按钮图例。以 Xbox 为例，左摇杆转向，RT / LT 加速和制动，LB / RB 降升挡，View 切换换挡模式，A 开翼，B 超车，X 切视角，Y 复位，十字键左右分别控制声音和赛车线。Menu 开始驾驶或暂停，菜单用左摇杆或十字键选择、A 确定、B 返回，LB / RB 切页。能识别的 PlayStation 手柄使用对应图标。按键盘或触屏可切回来。
 
+蒙扎按[赛道方的弯道说明](https://www.monzanet.it/tracciato-pista-monza/)和 [FIA 赛道图](https://www.fia.com/system/files/documents/doc_3_-_2026_monza_event_-_circuit_map_-_monza_2026.pdf#page=2)将 Alboreto 出口到第一组右左减速弯之前的中心线拟合为连续直道，避免简化 GPS 路线的折点把静止起步的赛车引向草地。全程仍由相同物理模型控制。
+
 地形横坡影响重力分量和轮胎法向载荷。仪表显示低侧方向与角度，弯外侧较低时标为反倾。镜头部分跟随地形，车载视角的倾斜感更明显，方向盘输入不会直接让画面侧倾。
 
 发动机声由车辆状态实时合成。V6 每两转点火六次，左右气缸组交替产生排气脉冲。实际燃油发动机功率影响排气强弱，升挡会短暂断火，降挡有补油声，收油时能听见泄压和不均匀的回响。调音参考了[雷诺对涡轮 V6 的说明](https://motorsport.nextgen-auto.com/en/formula-1/Renault-also-releases-2014-F1-engine-audio-mp3-file,62464.html)、Geoff Bremner 的[单车驶过](https://freesound.org/people/Geoff-Bremner-Audio/sounds/751867/)和[两段](https://freesound.org/people/Geoff-Bremner-Audio/sounds/752118/)[赛道录音](https://freesound.org/people/Geoff-Bremner-Audio/sounds/752264/)的频谱，以及 [OpenF1](https://openf1.org/docs/#car-data) 的 2025 年蒙扎排位赛转速和挡位数据。录音来自赛道旁，仅用于对比，游戏没有嵌入这些音频。

@@ -76,8 +76,18 @@ function relocate(track,geo){
 
 function sourcePoints(config){
   const raw=config.reverse?routes[config.source].slice().reverse():routes[config.source];
-  const [lon,lat]=raw[0], mx=111319*Math.cos(lat*Math.PI/180);
-  const pts=raw.map(([x,y])=>({x:(x-lon)*mx,y:(y-lat)*111319,d:0}));
+  // Two kinks in the simplified GPS polyline made a car launched on its
+  // tangent run off the Rettifilo before T1. Fit one straight between the
+  // Alboreto exit and the first chicane, retaining the survey's zero point
+  // in latitude. Do this before filtering and WGS84 registration, for the
+  // map, physics, pit wall, scenery and racing line alike.
+  const survey=config.id==='monza'?raw.map(([x,y])=>{
+    if(y<45.615573||y>45.624449||x>9.281905)return [x,y];
+    const t=(y-45.615573)/(45.624449-45.615573);
+    return [9.280709+(9.281905-9.280709)*t,y];
+  }):raw;
+  const [lon,lat]=survey[0], mx=111319*Math.cos(lat*Math.PI/180);
+  const pts=survey.map(([x,y])=>({x:(x-lon)*mx,y:(y-lat)*111319,d:0}));
   for(let i=1;i<pts.length;i++) {
     const a=pts[i-1],b=pts[i];
     b.d=a.d+Math.hypot(b.x-a.x,b.y-a.y);
