@@ -43,7 +43,7 @@ function banks(plan,field,a,b,nx,ny,step){
 
 // Fill the terrain between stretches of track using the same sampled grades.
 // Roadside geometry takes precedence within the paved and braking areas.
-export function ground(scene,track,Batch,material,plan) {
+export async function ground(scene,track,Batch,material,plan,rest) {
   if(!track.line) return;
   const mountain=track.id==='spielberg',park=track.id==='monza',step=14,site=relief(track);
   const turf=new Color();
@@ -58,7 +58,8 @@ export function ground(scene,track,Batch,material,plan) {
   const field=Array.from({length:nx*ny},(_,i)=>({
     x:a+(i%nx)*step,y:b+Math.floor(i/nx)*step,top:Infinity,near:Infinity,z:0,weight:0
   }));
-  for(const p of path){
+  for(const [n,p] of path.entries()){
+    if(rest&&n%128===0)await rest();
     const ceiling=roadCeiling(p);
     const i=Math.floor((p.x-a)/step),j=Math.floor((p.y-b)/step);
     for(let x=i-12;x<=i+12;x++) for(let y=j-12;y<=j+12;y++){
@@ -72,12 +73,17 @@ export function ground(scene,track,Batch,material,plan) {
         point.top=Math.min(point.top,p.z-9);
     }
   }
-  for(const f of field)f.pt=[f.x,sceneryHeight(site,f),-f.y];
+  for(let n=0;n<field.length;n++){
+    if(rest&&n%1024===0)await rest();
+    const f=field[n];
+    f.pt=[f.x,sceneryHeight(site,f),-f.y];
+  }
   banks(plan,field,a,b,nx,ny,step);
   // Shared edge vertices keep the same elevation and UV phase. A single
   // circuit-wide mesh would submit the entire terrain even to a small mirror.
   const size=20;
   for(let y=0;y<ny-1;y+=size)for(let x=0;x<nx-1;x+=size){
+    if(rest)await rest();
     const batch=new Batch(),endX=Math.min(x+size,nx-1),endY=Math.min(y+size,ny-1);
     for(let j=y;j<endY;j++)for(let i=x;i<endX;i++){
       const k=i+j*nx,pt=l=>field[k+l].pt;

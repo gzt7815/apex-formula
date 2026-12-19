@@ -2,7 +2,7 @@ import * as T from 'three';
 import { pitMotion } from '../src/pit-motion.js';
 import { pitEquipment } from './pit-crew.js';
 import { sun,raceLight } from '../src/lighting.js';
-import { buildScenery } from './scenery.js';
+import { mountCourse } from './course-loading.js';
 import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
@@ -15,12 +15,13 @@ import { clamp } from '../src/spec.js';
 import { mountGhost,mountRivals } from '../model/opponents.js';
 import {mountCar,lacquer} from './vehicle-view.js';
 
-export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard') {
+export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard',planned) {
   const canvas=document.createElement('canvas');
   const attributes={antialias:true,stencil:motion!=='off',powerPreference:'high-performance'};
   let context;
   try {context=canvas.getContext('webgl2',{...attributes,alpha:true});} catch {}
   if(!context || context.isContextLost()){
+    planned?.cancel();
     cancelMaps(true);
     return createPlanView(container,track);
   }
@@ -44,13 +45,14 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   // Submit the vehicle programs and maps to the same GL context that
   // will draw the grid. The CPU can construct the circuit while the GPU
   // processes this work. Keep the rig outside the static survey batches.
+  const pending=planned&&mountCourse(scene,track,route,renderer,planned);
   const car=new T.Group(),pose=mountCar(car,vehicle,lighting,renderer);
   const materials=renderer.compile(car,camera,scene);
   const maps=new Set();
   for(const material of materials)if(material.map)maps.add(material.map);
   for(const map of maps)renderer.initTexture(map);
   context.flush();
-  const {sky,updateWalls,sunlight,brakeBoards,fence}=await buildScenery(scene,track,route,renderer);
+  const {sky,updateWalls,sunlight,brakeBoards,fence}=await (pending??mountCourse(scene,track,route,renderer));
   // A device can lose the context while the worker hands over a map,
   // before the live-session recovery listener has been installed.
   if(context.isContextLost()){

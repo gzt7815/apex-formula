@@ -22,22 +22,47 @@ function showTimes(){
 document.addEventListener('garage-open',()=>{menuTime=performance.now();showTimes();},{once:true});
 
 // Choosing an event can start the download without creating a WebGL context.
-let driving;
+let driving,preview;
 const driver=()=>driving??=import('./main.js');
-function warmGrid(track){
-  if(navigator.connection?.saveData)return;
-  driver().catch(()=>{driving=null;});
-  if(track){
-    prepareSurvey(track).catch(()=>{});
-    beginMaps(track);
-  }
+function leaveEvent(keep){
+  const old=preview;
+  preview=null;
+  if(!old)return;
+  clearTimeout(old.timer);
+  if(keep===old.track)return old.planned;
+  old.planned?.cancel();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveEvent();});
+function warmGrid(track,desktop){
+  if(track&&preview?.track===track)return;
+  leaveEvent();
+  if(track===undefined||navigator.connection?.saveData)return;
+  const module=driver();
+  module.catch(()=>{driving=null;});
+  if(!track)return;
+  const survey=prepareSurvey(track);
+  survey.catch(()=>{});
+  beginMaps(track);
+  // Avoid competing with initial navigation, a quick track change, mobile
+  // controls or a metered connection. Only one settled event gets a build.
+  if(!desktop||!window.requestIdleCallback||!window.WebGL2RenderingContext||
+     (navigator.hardwareConcurrency??0)<4||(navigator.deviceMemory??4)<4||
+     /2g/.test(navigator.connection?.effectiveType))return;
+  const ticket=preview={track};
+  ticket.timer=setTimeout(async()=>{
+    let game;
+    try{[game]=await Promise.all([module,survey]);}catch{return;}
+    if(preview!==ticket||document.hidden||document.getElementById('home')?.inert)return;
+    ticket.planned=game.planCourse(track);
+  },780);
 }
 async function drive(input,config,returnToMenu){
   const start=performance.now();
   document.title='APEX Formula · '+config.track.name;
   // Resume audio in the original user gesture even on a slow first import.
   if(!config.check&&config.profile.sound&&!muted&&navigator.userActivation?.isActive)unlockContext();
-  beginMaps(config.track);
+  config.planned=leaveEvent(config.challenge||config.check?null:config.track);
+  if(!config.planned)beginMaps(config.track);
   const [game]=await Promise.all([
     driver(),prepareSurvey(config.track),
     config.check?null:loadGrid(config,mapPath(config.track))

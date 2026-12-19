@@ -7,7 +7,7 @@ import {checkPitMeshes} from './pit-mesh.mjs';
 
 // Use only the modules verified against the deployed commit by live.mjs.
 const {rounds,venue}=await import('../src/venues.js');
-const {fitCourse,prepareLine,racingLine}=await import('../src/racing-line.js');
+const {fitCourse,prepareLine,racingLine,rubberLine}=await import('../src/racing-line.js');
 const {heights}=await import('../src/earth-heights.js');
 const {ridges}=await import('../src/earth-ridges.js');
 const {places}=await import('../src/place-data.js');
@@ -98,9 +98,12 @@ try{
       assert.ok(!prepareLine(track,{...sheet.line,knots:[]}));
       assert.ok(!prepareLine(track,{...sheet.line,id:'other'}));
       assert.ok(prepareLine(track,sheet.line));
-      const prefit=racingLine(track);
+      const rubber=rubberLine(track),prefit=racingLine(track);
+      for(const d of [-100,-.1,0,track.length,track.length+1])
+        assert.equal(rubber.at(d).offset,dynamic.at(d).offset,id+' rubber at '+d);
       for(const [i,p] of dynamic.points.entries()){
         const q=prefit.points[i];
+        assert.equal(rubber.at((i+.5)*dynamic.step).offset,p.offset,id+' rubber sample '+i);
         assert.ok(p.x===q.x&&p.y===q.y&&p.z===q.z&&p.target===q.target&&p.braking===q.braking,
           id+' compiled line at '+i);
       }

@@ -197,7 +197,7 @@ function stream(groups,shape,elevation,plan){
 
 // One set of materials for the site. Split scenery into cullable districts,
 // independent of the near-road lightmap and the moving car.
-export function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,rng,crowd,spectators){
+export async function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,rng,crowd,spectators,rest){
   if(!plan)return;
   const districts=new Map(),glass=mat(frontage(track));
   const group=(x,y)=>{
@@ -205,9 +205,11 @@ export function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leav
     if(!districts.has(key))districts.set(key,{solid:new Batch(),walls:new Batch(),trees:new Batch(),people:new Batch()});
     return districts.get(key);
   };
-  for(const shape of plan.built){
+  for(const [i,shape] of plan.built.entries()){
+    if(rest&&i%48===0)await rest();
     if(!reservedShapes.has(shape.id))shell(group(shape.west,shape.south),shape,elevation,track,spectators);
   }
+  if(rest)await rest();
   if(plan.water.length){
     const surface=new Batch();
     const tint=({monaco:'#166384',jeddah:'#093954',melbourne:'#396569',montreal:'#355c62',
@@ -219,6 +221,7 @@ export function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leav
   for(const [i,boat] of plan.boats.entries())yacht(group(boat.x,boat.y).solid,boat,i);
   for(const shape of plan.lines)if(shape.kind==='s')stream(group,shape,elevation,plan);
   const tall=['monza','spa'].includes(track.id);
+  if(rest)await rest();
   plant(plan,rng,(x,y)=>{
     const batch=group(x,y).trees,h=(tall?16:10)+rng()*11;
     const z=elevation(x,y)-1.45,t=Math.floor(rng()*4),angle=rng()*Math.PI;
@@ -230,6 +233,7 @@ export function drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leav
       batch.quad(v(-1,0),v(1,0),v(1,h),v(-1,h),shade,(t+1)/4,1,t/4,0);
     }
   });
+  if(rest)await rest();
   for(const b of districts.values()){
     b.solid.mesh(scene,solid);b.walls.mesh(scene,glass);b.trees.mesh(scene,leaves);b.people.mesh(scene,crowd);
   }

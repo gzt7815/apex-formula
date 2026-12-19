@@ -337,7 +337,7 @@ function grove(b,q,side,rng,track,w,light,plan,depth=0) {
   }
 }
 
-export async function buildScenery(scene,track,route,renderer) {
+export async function buildScenery(scene,track,route,prime,rest) {
   const lighting=raceLight(track.id),night=lighting==='night',dusk=lighting==='dusk';
   const vegasCrossings=track.id==='vegas'?
     [885,923,1203,2418,2447,2812,3488,3765,4033,4055,4756,5319,5531,5856,5883]
@@ -366,8 +366,8 @@ export async function buildScenery(scene,track,route,renderer) {
   const road=mat(null,{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
   const grass=mat(null,light.options);
   const stone=track.id==='monaco'?mat(harbourStone()):null;
-  renderer.initTexture(walls.map);
-  renderer.getContext().flush();
+  prime(walls.map);
+  if(rest)await rest();
   const plan=surroundings(track);
   const shoulder=(q,side,w)=>{
     const far=shoulderLimit(track,q.d,side,w);
@@ -380,10 +380,13 @@ export async function buildScenery(scene,track,route,renderer) {
     return far;
   };
   const distanceTurf=mat(null);
-  const elevation=ground(scene,track,Batch,distanceTurf,plan);
+  if(rest)await rest();
+  const elevation=await ground(scene,track,Batch,distanceTurf,plan,rest);
   const leaves=mat(null,{alphaTest:.48,alphaToCoverage:true});
   const crowd=mat(null,{alphaTest:.46,alphaToCoverage:true});
-  drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,randomSource(5601),crowd,randomSource(6517));
+  if(rest)await rest();
+  await drawSurroundings(scene,track,plan,elevation,Batch,mat,solid,leaves,randomSource(5601),crowd,randomSource(6517),rest);
+  if(rest)await rest();
   const floor=landscapeFloor(track);
   if(track.line) {
     // Fill distant gaps from below the entire survey, including banked edges.
@@ -392,6 +395,7 @@ export async function buildScenery(scene,track,route,renderer) {
     scene.add(new T.Mesh(base,new T.MeshBasicMaterial({color:night?'#1c2837':'#688743'})));
   }
   const ads=mat(billboard(track)),stones=mat(gravelBed(randomSource(718)),light.options);
+  if(rest)await rest();
   const fence=mat(meshFence(),{transparent:true,depthWrite:false,forceSinglePass:true});
   if(track.castle)drawOldCity(scene,track,Batch,loc,solid,mat(harbourStone()));
   if(track.quay)drawQuay({scene,track,light,Batch,solid,road,marking,fence,walls,crowd});
@@ -403,6 +407,7 @@ export async function buildScenery(scene,track,route,renderer) {
     road.color.set(night?'#d2dff9':'#f8e7e1');
     floodlights(scene,track,lamps,Batch,mat,loc);
   }
+  if(rest)await rest();
   const numbers=[200,150,100,50].map(n=>[n,mat(texture(256,144,(g,w,h)=>{
     g.fillStyle=ink;g.fillRect(0,0,w,h);
     const dark=track.id==='suzuka'?'#12439a':track.id==='bahrain'?'#10141b':null;
@@ -451,13 +456,15 @@ export async function buildScenery(scene,track,route,renderer) {
     }
     batch.mesh(scene,material);
   }
+  if(rest)await rest();
   ready=await collectMaps(track,true);
+  if(rest)await rest();
   road.map=atlas('asphalt',true);
   grass.map=distanceTurf.map=atlas('grass',true);
-  renderer.initTexture(road.map);renderer.initTexture(grass.map);
-  renderer.getContext().flush();
+  prime(road.map,grass.map);
   const steps=Math.ceil(track.length/2), scale=track.length/steps;
   for(let k=0;k<steps;k+=110) {
+    if(rest)await rest();
     const barrier=new Batch(),panels=[];
     const surface=new Batch(light),terrain=new Batch(light),bed=new Batch(light),paintwork=new Batch(light);
     const trees=new Batch(),wire=new Batch(),ad=new Batch();
@@ -747,24 +754,28 @@ export async function buildScenery(scene,track,route,renderer) {
     const pos=barrier.mesh(scene,walls);
     if(pos) chunks.push({pos,base:pos.array.slice(),panels,from:k*scale,to:(k+110)*scale});
   }
+  if(rest)await rest();
   brackets.mesh(scene,solid);
   const fans=new Batch();
   drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,road);
+  if(rest)await rest();
   const flags=flagCloth(track,Batch);
   paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc,flags);
   fans.mesh(scene,crowd);
+  if(rest)await rest();
   landmarks(scene,track,Batch,solid,loc,randomSource(3737),crowd,flags,walls);
   flags?.attach(scene);
+  if(rest)await rest();
   const sunlight=light.finish();
-  renderer.initTexture(light.options.lightMap);
-  renderer.getContext().flush();
+  prime(light.options.lightMap);
   // The rest of the maps need only be ready before the first draw. Attach
   // them after generating the road so a fast launch can use late arrivals.
+  if(rest)await rest();
   Object.assign(ready,await collectMaps(track));
-  renderer.domElement.dataset.atlases=Object.keys(ready).join(' ');
+  if(rest)await rest();
   const sky=panorama(scene,atlas('sky'));
   leaves.map=atlas('leaves');crowd.map=atlas('crowd');
-  for(const map of [sky.material.map,leaves.map,crowd.map])renderer.initTexture(map);
-  return {sky,fence,updateWalls:deflect(chunks,track),sunlight,
+  prime(sky.material.map,leaves.map,crowd.map);
+  return {sky,fence,updateWalls:deflect(chunks,track),sunlight,atlases:Object.keys(ready).join(' '),
     brakeBoards};
 }

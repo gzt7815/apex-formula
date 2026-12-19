@@ -84,6 +84,7 @@ async function sample(page,mode,dwell=0){
       html,total:Math.round((n.transferSize+initial.reduce((v,r)=>v+r.transferSize,0))/1024),
       toHud:Math.round((n.transferSize+entries.reduce((v,r)=>v+r.transferSize,0))/1024),
       decoded:Math.round(n.decodedBodySize/1024),responseEnd:Math.round(n.responseEnd),
+      course:document.querySelector('#road canvas').dataset.courseBuild,
       atlases:document.querySelector('#road canvas').dataset.atlases,
       readyToDrive:s.hud-s.launch,assets};
   });
@@ -237,6 +238,63 @@ async function blockedPhotos(){
     await page.close();
   }
 }
+// Exercise a capable desktop separately, even on a two-core Actions host.
+// Never override device capabilities in the normal cold / warm samples.
+async function settledEvent(){
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(/赛道预载中断/.test(m.text()))console.log('PREPARE',m.text());});
+  try{
+    await page.addInitScript(observe);
+    await page.addInitScript(()=>{
+      Object.defineProperties(navigator,{hardwareConcurrency:{value:8},deviceMemory:{value:8}});
+      window.menuTasks=[];
+      new PerformanceObserver(list=>{
+        for(const t of list.getEntries())window.menuTasks.push([t.startTime,t.duration]);
+      }).observe({type:'longtask'});
+      document.addEventListener('click',e=>{
+        if(e.target.closest('#track-open')){
+          const time=performance.now();
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{window.switchMs=Math.round(performance.now()-time);}));
+        }
+      },true);
+    });
+    const waitMark=(name,id)=>page.waitForFunction(([name,id])=>
+      performance.getEntriesByName('apex-course-'+name).some(e=>e.detail===id),[name,id],{timeout:35000});
+    await openSite(page,'&mute=1');
+    await page.waitForSelector('#home[data-page=hub]:not([inert])');
+    await page.click('#events #drive-open');
+    await waitMark('start','monza');
+    await page.click('#track-open');
+    await waitMark('cancel','monza');
+    await page.click('#tracks [data-track=madrid]');
+    await waitMark('ready','madrid');
+    const reading=await page.evaluate(()=>{
+      const start=performance.getEntriesByName('apex-course-start')[0].startTime;
+      const ready=performance.getEntriesByName('apex-course-ready')[0].startTime;
+      const long=window.menuTasks.filter(([t])=>t>=start-3&&t<=ready).map(t=>t[1]);
+      return {build:Math.round(ready-start),long,switchMs:window.switchMs,
+        driving:!document.getElementById('hud').hidden,canvas:document.querySelectorAll('#road canvas').length};
+    });
+    assert.ok(!reading.driving&&!reading.canvas&&reading.switchMs>0);
+    await page.click('#launch');
+    await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
+    const canvas=page.locator('#road[data-renderer="3d"] canvas');
+    assert.equal(await canvas.getAttribute('data-course-build'),'ready');
+    assert.match(await canvas.getAttribute('aria-label'),/马德里/);
+    assert.equal(await page.textContent('#speed'),'0');
+    const t=await page.evaluate(()=>window.garageTimes);
+    console.log('IDLE madrid',JSON.stringify({...reading,scene:t.frame-t.scene,launch:t.hud-t.launch}));
+    assert.ok(t.texture>t.launch&&t.program>t.launch&&t.fence>t.launch);
+    await page.keyboard.down('w');
+    await page.waitForFunction(()=>+document.getElementById('speed').textContent>=8);
+    await page.keyboard.up('w');
+    assert.deepEqual(errors,[]);
+    report.push('', '桌面预备测试，取消蒙扎后改选马德里。选单中准备 '+reading.build+
+      ' ms，点击出发后搭建 '+(t.frame-t.scene)+' ms，到可驾驶 '+(t.hud-t.launch)+' ms。');
+  }finally{await page.close();}
+}
 const quick=[];
 try{
   for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','2M-cold','10M-serial','10M-retry','10M-compatibility']){
@@ -290,6 +348,7 @@ try{
   report.push('', '限速首次打开三次的中位数，进入车库 '+results.garage+' ms，出发到可驾驶 '+
     results.readyToDrive+' ms，全程 '+results.hud+' ms。');
   await blockedPhotos();
+  await settledEvent();
   await measureBay(browser,report);
 }finally{
   await browser.close();

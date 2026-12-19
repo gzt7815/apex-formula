@@ -131,6 +131,17 @@ export function prepareLine(track,profile){
   return true;
 }
 
+// Prepaint the same worn strips without sampling the car's speed profile,
+// braking targets or elevations twice while browsing a circuit.
+export function rubberLine(track){
+  const {offset}=fitted.get(track);
+  const n=Math.ceil(track.length/2),step=track.length/n,points=new Array(n);
+  return {at(d){
+    const i=Math.floor(wrap(d,track.length)/step)%n;
+    return points[i]??={offset:offset(i*step)};
+  }};
+}
+
 export function racingLine(track,vehicle,emphasis=penalty(track)) {
   const n=Math.ceil(track.length/2),step=track.length/n;
   const idx=i=>(i%n+n)%n;

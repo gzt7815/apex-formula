@@ -15,6 +15,7 @@ import { CAR } from '../src/spec.js';
 import { entrySpeed } from '../src/assists.js';
 import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
+export { planCourse } from './course-loading.js';
 import { checkGraphics } from './graphics-check.js';
 import { createPlanView } from './plan-view.js';
 import { soundEngine } from './sound.js';
@@ -289,7 +290,8 @@ export async function start(input,config,returnToMenu){
   }
   const road=$('road');
   await stage('scene','正在布置赛道');
-  let view=await createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality,profile.motion);
+  let view=await createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality,profile.motion,config.planned);
+  config.planned=null;
   road.dataset.response=profile.response;
   if(road.dataset.renderer==='plan') labelPlanView();
   function labelPlanView(){

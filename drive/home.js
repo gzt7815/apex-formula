@@ -464,10 +464,10 @@ export function lobby(input,start,warmGrid) {
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
-    if(['drive','race','rank'].includes(id))warmGrid(track);
+    if(['drive','race','rank'].includes(id))warmGrid(track,!input.touch);
     else{
       cancelMaps();
-      if(id==='school')warmGrid(null);
+      warmGrid(id==='school'?null:undefined);
     }
     document.title='APEX Formula · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
