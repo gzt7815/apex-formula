@@ -113,6 +113,46 @@ async function sample(page,mode,dwell=0){
   await page.keyboard.up('w');
   return data;
 }
+// A stalled photo request must not delay either the menu or a lap.
+// Only navigation completion changes here. The revision and modules are
+// still those of the live site, even when the cover never finishes.
+async function blockedPhotos(){
+  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
+  let release;
+  const paused=new Promise(resolve=>{release=resolve;});
+  const blocked=new Set(),errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  await page.route(/\/(?:apex-27|pavilion|events)\.webp\?/,async route=>{
+    blocked.add(new URL(route.request().url()).pathname.split('/').pop());
+    await paused;
+    await route.continue();
+  });
+  try{
+    await openSite(page,'&mute=1','domcontentloaded');
+    await page.waitForSelector('#home[data-page=hub]:not([inert])');
+    await page.waitForSelector('#loading',{state:'hidden'});
+    assert.ok(blocked.has('apex-27.webp')&&blocked.has('pavilion.webp'));
+    const preview=await page.evaluate(()=>({
+      cover:document.querySelector('#feature .placeholder').naturalWidth,
+      card:getComputedStyle(document.querySelector('#events .mode-image'),':before').backgroundImage.includes('data:image/webp;'),
+      fontSources:document.querySelectorAll('style#typefaces').length,
+      bundles:performance.getEntriesByType('resource').filter(e=>/\/(?:garage|common)-[^/]+\.js/.test(e.name)).length
+    }));
+    console.log('HOLD',JSON.stringify({blocked:[...blocked],preview}));
+    assert.equal(preview.cover,640);
+    assert.ok(preview.card&&preview.fontSources===1&&preview.bundles>0&&preview.bundles<=2);
+    await page.click('#events #drive-open');
+    await page.click('#launch');
+    await page.waitForSelector('#hud:not([hidden])',{timeout:60000});
+    assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
+    assert.deepEqual(errors,[]);
+    report.push('', '开场和车库高清图持续等待期间，成功选练习并进入 3D 驾驶舱。');
+  }finally{
+    release();
+    await page.unrouteAll({behavior:'wait'});
+    await page.close();
+  }
+}
 const quick=[];
 try{
   for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','2M-cold','10M-serial','10M-retry']){
@@ -166,6 +206,7 @@ try{
   console.log('START_MEDIAN',JSON.stringify(results));
   report.push('', '限速首次打开三次的中位数，进入车库 '+results.garage+' ms，出发到可驾驶 '+
     results.readyToDrive+' ms，全程 '+results.hud+' ms。');
+  await blockedPhotos();
   await measureBay(browser,report);
 }finally{
   await browser.close();

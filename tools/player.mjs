@@ -89,6 +89,7 @@ export async function player(define,atlasPattern){
     return [...files].map(c=>'./code/'+c.fileName);
   }
   const menuCode=graph(menu),studioCode=graph(studio);
+  if(menuCode.length>2)throw Error('Keep the initial garage within two script requests');
   const extra=entry=>graph(entry).filter(code=>!menuCode.includes(code));
   return {menuCode,studioCode,drivingCode:extra(drive),inspectionCode:extra(inspect)};
 }

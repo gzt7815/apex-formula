@@ -1,8 +1,10 @@
 # APEX Formula
 
-[练习模式](https://gzt7815.github.io/apex-formula/) · [排位赛](https://gzt7815.github.io/apex-formula/?rank=1) · [生涯模式](https://gzt7815.github.io/apex-formula/?race=1) · [发布和测试结果](https://github.com/gzt7815/apex-formula/actions/workflows/pages.yml)
+[车库](https://gzt7815.github.io/apex-formula/) · [练习模式](https://gzt7815.github.io/apex-formula/?track=monza) · [排位赛](https://gzt7815.github.io/apex-formula/?rank=1) · [生涯模式](https://gzt7815.github.io/apex-formula/?race=1) · [发布和测试结果](https://github.com/gzt7815/apex-formula/actions/workflows/pages.yml)
 
-首页有三种玩法。练习模式可自由驾驶或开教程。排位赛按赛道比较所有玩家的最快有效圈。生涯模式挑战电脑车手，按分站累计赛季积分。
+从车库首页的三张赛事卡片出发。练习模式可自由驾驶或跟车学习，排位赛按赛道比较最快有效圈，生涯模式与电脑车手同场竞技，按分站累计赛季积分。
+
+点「更换赛车」查看六辆车。整车、正侧、前翼、后桥和俯视都有固定机位。左右拖动查看细节，松手停在当前位置，双击复位。选车图出现后即可换车，无需等待 3D 模型。首页的封面轮播需要手动开启。
 
 手机和电脑各自显示适用的设置。手机可调体感转向，电脑可调键盘与手柄。两端都有驾驶辅助、画面与声音。在需要安静的场合可[静音进入](https://gzt7815.github.io/apex-formula/?mute=1)，主页和赛道都会保持静音，返回主页后也有效。静音链接不会改写已保存的声音偏好。
 
@@ -204,6 +206,8 @@
 
 ### 各站周边环境
 
+[24 站排位与正赛录像对照](ROUTES-LICENSE.md#onboard-references)记录了各站参考的弯位、年份和播放时间。实拍可用于判断转向顺序、路肩和地标位置，弯道半径、坡度和建筑尺寸仍有估算成分。
+
 24 站的地形参考 [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 Skadi 高程网格。游戏将约 1 角秒间隔的采样与赛道边缘衔接，再用分方向的远处高程画出山脊。网格适合表现山谷与坡地，无法量出路肩和路面横坡。参见[地形数据说明与许可](TERRAIN-LICENSE.md)。
 
 建筑轮廓、水域、林地、树列和河道参考 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 的公开地图，参见[地物数据与 ODbL 许可](PLACES-LICENSE.md)。道路、缓冲区、车库和分站地标优先保留，冲突的地物会被裁减。用地图中已有的高度或层数估算立面，缺失时按用途和占地补齐。林地内的单棵树、建筑外观、天际线和观众由游戏生成，地图年份与比赛日布置也可能不同。
@@ -326,7 +330,9 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 
 每次更新 main，GitHub Actions 将游戏和资源发布到同一个 GitHub Pages 地址。发布成功后，测试先核对页面提交号和线上模块，再检查驾驶、动力学、模拟手柄、桌面及手机视口、专项教程、排位赛、生涯模式与 GLB 模型。计时接口单独部署到 ChatGPT Sites，跨浏览器测试使用隔离榜单，测试成绩不会出现在公开排行。
 
-正式发布的提交说明带 `[onboard]` 或手动运行 Pages 工作流时，另做 24 条赛道实跑。Actions 在座舱视角用 W 油门与入门循线从静止跑到 LAP 02，核对分段、计时栏、过线提示和页面错误，逐站截图与数据由 Actions 临时保留。
+启动测试在 1440 × 900 的浏览器里从打开正式站计时。记录车库可以操作、点击出发、首帧渲染完成和仪表出现的时刻，再按 W 确认赛车能加速。10 Mbit/s、80 毫秒延迟下首次打开取三次中位数，另测 2 Mbit/s、320 毫秒延迟、重复打开和图片迟迟未返回的情况。Actions 使用软件渲染，结果随运行环境变化。
+
+正式发布的提交说明带 `[onboard]` 或手动运行 Pages 工作流时，另做 24 条赛道实跑。Actions 在座舱视角用 W 油门与入门循线从静止跑到 LAP 02，核对分段、计时栏、过线提示和页面错误，同时从实际上传的场景网格抽查路肩是否被覆盖、行车空间有无遮挡。逐站截图与数据由 Actions 临时保留。
 
 赛季检查逐站载入 24 条赛历赛道，从实际渲染网格检查维修区是否被地形或建筑物遮挡。竞赛检查还覆盖三圈进站、红牛环 71 圈两停和斯帕 11 圈中游发车一停。测试驾驶员提供方向、油门和刹车，圈数、油耗、磨耗与碰撞由游戏计算。测试失败时已发布的页面继续在线，修复后重新发布并全量复测。
 

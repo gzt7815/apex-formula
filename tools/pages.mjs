@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { build,transform } from 'esbuild';
 import {player} from './player.mjs';
 import sharp from 'sharp';
 import {catalogue} from './car-art.mjs';
@@ -90,7 +90,8 @@ const boot=`(()=>{
   const studio=location.hash==='#showroom';
   if(studio){
     document.title='APEX × SF-25 · 27 号赛车展厅';
-    document.querySelector('style').textContent=${JSON.stringify(fonts+css.slice(css.indexOf(':root')))};
+    document.head.append(document.getElementById('typefaces'));
+    document.querySelector('style').textContent=${JSON.stringify(css.slice(css.indexOf(':root')))};
     document.body.innerHTML=${JSON.stringify(studio)};
   }
   import(studio?${JSON.stringify(studioCode[0])}:${JSON.stringify(menuCode[0])}).catch(error=>{
@@ -115,9 +116,11 @@ const arrival=(await read('drive/arrival.html')).replace('APEX_PATH',outline);
 // returned any other requests. Let the browser reuse full photos across builds.
 const fingerprint=createHash('sha256');
 const arrivalCar=await sharp('drive/apex-27.jpg').webp({quality:89,effort:5}).toBuffer();
-fingerprint.update(arrivalCar);
+const lightCar=await sharp('drive/apex-27.jpg').resize(896).webp({quality:78,effort:5}).toBuffer();
+fingerprint.update(arrivalCar).update(lightCar);
+await writeFile('dist/art/apex-27.webp',lightCar);
 await writeFile('dist/apex-27.webp',arrivalCar);
-console.log('Intro car',arrivalCar.length,'bytes');
+console.log('Intro car',arrivalCar.length,'bytes,',lightCar.length,'bytes on a slow connection');
 const previews={};
 for(const shot of ['pavilion','cockpit','rear','events']){
   const source=await readFile('drive/art/'+shot+'.jpg');
@@ -130,11 +133,18 @@ for(const shot of ['pavilion','cockpit','rear','events']){
     console.log(shot,thumbnail.length,'inline bytes,',photo.length,'full bytes');
   }
 }
+const styles=['style','home','controller','review','tuning','graphics-check','projection','mobile','race','instruments','pavilion','workshop'];
+async function stylesheet(names){
+  const source=(await Promise.all(names.map(name=>read('drive/'+name+'.css')))).join('\n');
+  const result=await transform(source,{loader:'css',legalComments:'none',minifyWhitespace:true});
+  return result.code;
+}
+const mainCss=await stylesheet(styles);
 const html=(await read('drive/index.html')).replace('REVISION',sha)
-  .replace('/*ARRIVAL_CSS*/',await read('drive/arrival.css'))
+  .replace('/*ARRIVAL_CSS*/',await stylesheet(['arrival']))
   .replace('<!--ARRIVAL-->',()=>arrival)
   .replace('/*ARRIVAL_JS*/',before+await read('drive/arrival.js'))
-  .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',(await Promise.all(['style','home','controller','review','tuning','graphics-check','projection','mobile','race','instruments','pavilion','workshop'].map(name=>read('drive/'+name+'.css')))).join('\n'))
+  .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',()=>mainCss)
   .replaceAll('ART_HASH',fingerprint.digest('hex').slice(0,14))
   .replace('PAVILION_PREVIEW',previews.pavilion)
   .replace('EVENTS_PREVIEW',previews.events)
