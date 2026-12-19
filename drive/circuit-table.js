@@ -3,6 +3,7 @@ import {activeLane,pitPose} from '../src/pit-lane.js';
 import {relief} from '../src/relief.js';
 import {surroundings} from '../src/surroundings.js';
 import {FrameQueue} from '../src/frame-times.js';
+import {outlinePoints} from './map-outline.js';
 
 const colours=['#ff8946','#9ddaf0','#efe5b1'];
 const clamp=T.MathUtils.clamp;
@@ -48,7 +49,13 @@ function survey(track){
     const score=Math.min((w+e)/(b+n),2.2)*.28+(w+e)/span;
     if(score>best){origin=yaw;best=score;}
   }
-  return {track,cx,cy,cz,span,lift,rows,path,pit,low,high,origin,sector};
+  const tolerance=span/9200;
+  const strokes=track.sectors.map((d,i)=>{
+    const first=Math.round(n*d/track.length);
+    const end=i<2?Math.round(n*track.sectors[i+1]/track.length):n;
+    return outlinePoints(path.slice(first,end+1),tolerance);
+  });
+  return {track,cx,cy,cz,span,lift,rows,path,strokes,pit:outlinePoints(pit,tolerance),low,high,origin,sector};
 }
 
 // Bake the surveyed water, woods and building footprints into one map.
@@ -192,7 +199,8 @@ function ink(top,project,data,phase,w,h,normal){
   const small=w<480||h<166;
   const hud=normal&&!small,margin=hud?37:0;
   const width=clamp(Math.min(w*.0055,h*.014),1.65,4.3);
-  const points=path.map(project);
+  const sectors=data.strokes.map(line=>line.map(project));
+  const points=sectors.flat();
   const fill=(points,dz=0)=>{
     const route=new Path2D();
     for(const [x,y] of points)route.lineTo(x,y+dz);
@@ -206,18 +214,13 @@ function ink(top,project,data,phase,w,h,normal){
   const start=points[0];
   // A shallow raised edge casts a falloff onto the plan. Keep the pit
   // route and timing marks legible at tiny scales without widening streets.
-  g.shadowColor='#000c';g.shadowBlur=8;g.shadowOffsetY=3;
-  stroke(fill(points,width*.82),width*3.3,'#090e13');
-  g.shadowBlur=0;g.shadowOffsetY=0;
+  const edge=fill(points,width*.82);
+  stroke(edge,width*4.1,'#05090d60');
+  stroke(edge,width*3.3,'#090e13');
   stroke(whole,width*3.25,'#6c7378');
   stroke(whole,width*2.55,'#101419');
   stroke(fill(pit.map(project)),Math.max(width*.5,1.3),'#c6dbdf');
-  let prev=0;
-  for(let i=0;i<3;i++){
-    const next=i<2?Math.round((points.length-1)*track.sectors[i+1]/track.length):points.length-1;
-    stroke(fill(points.slice(prev,next+1)),width*1.06,colours[i]);
-    prev=next;
-  }
+  for(let i=0;i<3;i++)stroke(fill(sectors[i]),width*1.06,colours[i]);
   // Checkered control-line flag and a narrow live marker. The direction
   // is sampled continuously, also through the lap seam.
   g.save();g.translate(...start);
@@ -237,7 +240,9 @@ function ink(top,project,data,phase,w,h,normal){
   const frac=(t-rows[hi-1].t)/(rows[hi].t-rows[hi-1].t);
   const dist=lerp(rows[hi-1].d,rows[hi].d,frac);
   const seg=sector(dist);
-  const x=lerp(points[hi-1][0],points[hi][0],frac),y=lerp(points[hi-1][1],points[hi][1],frac);
+  // Interpolate the moving marker on the original 5 m timing samples.
+  const a=project(path[hi-1]),b=project(path[hi]);
+  const x=lerp(a[0],b[0],frac),y=lerp(a[1],b[1],frac);
   const radius=small?3.1:5;
   for(const [size,colour] of [[2.55,'#ffffff25'],[1.3,'#0c0e12'],[1,'#fff']]){
     g.fillStyle=colour;g.beginPath();g.arc(x,y,radius*size,0,Math.PI*2);g.fill();
@@ -308,7 +313,7 @@ export function circuitTable(){
     renderer.render(scene,camera);
     queue.submit();
     ink(top,project,data,time*7.5,w,h,host.id!=='rank-map');
-    host.dataset.survey='ready';
+    if(host.dataset.survey!=='ready')host.dataset.survey='ready';
     if(!reduce.matches)next();
   }
   function release(){

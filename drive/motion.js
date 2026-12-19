@@ -87,6 +87,8 @@ function filterWire(fence){
       diffuseColor*=textureGrad(map,vMapUv,dFdx(vMapUv)*span,dFdy(vMapUv));
     `);
   };
+  // A settled event may already have linked the plain fence shader.
+  fence.needsUpdate=true;
   return sweep;
 }
 

@@ -23,7 +23,7 @@ function showTimes(){
 }
 document.addEventListener('garage-open',()=>{menuTime=performance.now();showTimes();},{once:true});
 
-// Choosing an event can start the download without creating a WebGL context.
+// Downloads start on selection. Only a settled event can prepare the 3D grid.
 let driving,preview;
 const driver=()=>driving??=loadDriver();
 function leaveEvent(keep){
@@ -35,7 +35,7 @@ function leaveEvent(keep){
   old.planned?.cancel();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveEvent();});
-function warmGrid(track,desktop){
+function warmGrid(track,desktop,motion){
   if(track&&preview?.track===track)return;
   leaveEvent();
   if(track===undefined||navigator.connection?.saveData)return;
@@ -55,7 +55,7 @@ function warmGrid(track,desktop){
     let game;
     try{[game]=await Promise.all([module,survey]);}catch{return;}
     if(preview!==ticket||document.hidden||document.getElementById('home')?.inert)return;
-    ticket.planned=game.planCourse(track);
+    ticket.planned=game.planCourse(track,motion);
   },780);
 }
 async function drive(input,config,returnToMenu){

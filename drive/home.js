@@ -2,6 +2,7 @@ import {cancelMaps} from './atlas-loader.js';
 import {prepareSurvey} from './survey-store.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {flag} from './grid-loading.js';
+import {outlinePoints} from './map-outline.js';
 import {activeLane} from '../src/pit-lane.js';
 import {raceLight} from '../src/event-light.js';
 import {apex} from '../model/parts/wordmark.js';
@@ -28,10 +29,12 @@ export function mapPath(track) {
   for(let d=0;d<track.length;d+=6){
     const p=track.at(d),a=p.x,b=-p.y;
     x=Math.min(a,x);y=Math.min(b,y);right=Math.max(a,right);bottom=Math.max(b,bottom);
-    pts.push(a.toFixed(1)+' '+b.toFixed(1));
+    pts.push({x:a,y:b,z:0});
   }
   const pad=Math.max(right-x,bottom-y)*.07;
-  return {d:'M'+pts.join('L')+'Z',viewBox:[x-pad,y-pad,right-x+pad*2,bottom-y+pad*2].join(' ')};
+  const points=outlinePoints(pts,Math.max(right-x,bottom-y)/9200);
+  const d='M'+points.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')+'Z';
+  return {d,viewBox:[x-pad,y-pad,right-x+pad*2,bottom-y+pad*2].join(' ')};
 }
 
 function flat(canvas){
@@ -481,7 +484,7 @@ export function lobby(input,start,warmGrid) {
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
-    if(['drive','race','rank'].includes(id))warmGrid(track,!input.touch);
+    if(['drive','race','rank'].includes(id))warmGrid(track,!input.touch,profile.motion);
     else{
       cancelMaps();
       warmGrid(id==='school'?null:undefined);

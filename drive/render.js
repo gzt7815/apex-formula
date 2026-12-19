@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { pitMotion } from '../src/pit-motion.js';
 import { pitEquipment } from './pit-crew.js';
-import { sun,raceLight } from '../src/lighting.js';
+import { raceSurface } from './race-surface.js';
 import { mountCourse } from './course-loading.js';
 import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
@@ -16,32 +16,17 @@ import { mountGhost,mountRivals } from '../model/opponents.js';
 import {mountCar,lacquer} from './vehicle-view.js';
 
 export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard',planned) {
-  const canvas=document.createElement('canvas');
-  const attributes={antialias:true,stencil:motion!=='off',powerPreference:'high-performance'};
-  let context;
-  try {context=canvas.getContext('webgl2',{...attributes,alpha:true});} catch {}
-  if(!context || context.isContextLost()){
+  const surface=planned?.surface(motion)??raceSurface(track,motion);
+  if(!surface){
     planned?.cancel();
     cancelMaps(true);
     return createPlanView(container,track);
   }
-  const renderer=new T.WebGLRenderer({canvas,context,...attributes});
+  const {renderer,canvas,context,scene,camera,lighting,key,power}=surface;
   container.dataset.renderer='3d';
   container.dataset.chase=chase;
   renderer.domElement.setAttribute('aria-label',vehicle.name+' · '+track.name);
   container.append(renderer.domElement);
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.07,455);
-  const lighting=raceLight(track.id),night=lighting==='night',dusk=lighting==='dusk';
-  const power=night?2.48:dusk?2.53:2.82;
-  const key=new T.DirectionalLight(night?0xecf5ff:dusk?0xffc09b:0xfff1df,power);
-  key.position.set(...(night?[3,12,4]:dusk?[5.4,3.2,8.8]:sun));
-  scene.add(key,new T.HemisphereLight(night?0xcee0ff:0xe3efff,
-    night?0x777ca3:dusk?0xab7a78:0x998b83,night?1.77:1.37));
-  if(night||dusk){
-    const rim=new T.DirectionalLight(0xb9d8ff,night?.87:.58);
-    rim.position.set(-4,3,-6);scene.add(rim);
-  }
-  scene.fog=new T.FogExp2(night?'#26334b':dusk?'#da9e91':'#bdd4e4',track.id==='shanghai'?.0035:night?.0036:.00295);
   // Submit the vehicle programs and maps to the same GL context that
   // will draw the grid. The CPU can construct the circuit while the GPU
   // processes this work. Keep the rig outside the static survey batches.

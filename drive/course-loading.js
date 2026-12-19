@@ -2,13 +2,13 @@ import {Scene} from 'three';
 import {prepareLine,rubberLine} from '../src/racing-line.js';
 import {courseLines} from './survey-store.js';
 import {buildScenery} from './scenery.js';
+import {raceSurface} from './race-surface.js';
 
-// While the driver looks at an event, use spare CPU time for the fixed
-// geometry. No renderer, physics clock, opponents or sound until launch.
-// Changing event cancels the only pending build, including a queued idle turn.
-export function planCourse(track){
+// One settled event at a time. No driving frame, input, physics or sound
+// until launch. Leaving the event also releases an unused graphics context.
+export function planCourse(track,motion){
   const scenery=new Scene(),textures=[];
-  let cancelled=false,claimed=false,complete=false,release,until=0,upload;
+  let cancelled=false,claimed=false,complete=false,release,until=0,upload,spare;
   function mark(step){
     const name='apex-course-'+step;
     performance.clearMarks(name);
@@ -31,6 +31,48 @@ export function planCourse(track){
     });
     if(cancelled)throw new DOMException('Event changed','AbortError');
   }
+  function discard(){
+    if(!spare)return;
+    spare.renderer.dispose();
+    spare.renderer.forceContextLoss();
+    spare=null;
+  }
+  async function prepareGraphics(){
+    if((navigator.deviceMemory??0)<8||navigator.hardwareConcurrency<6)return;
+    // A quick launch takes over at the next yield. Never wait on the GPU
+    // or grow a full-size multisample buffer behind the menu.
+    until=0;
+    await rest();
+    if(claimed)return;
+    spare=raceSurface(track,motion);
+    if(!spare)return;
+    const {renderer,canvas,scene,camera,context}=spare;
+    canvas.dataset.courseWarm=track.id;
+    mark('graphics');
+    await rest();
+    if(claimed)return;
+    // Queue shader linking and the actual atlas sources on the final GL
+    // context. The visible grid is still drawn by the normal render path.
+    const materials=renderer.compile(scenery,camera,scene);
+    const maps=new Set(textures);
+    for(const material of materials)if(material.map)maps.add(material.map);
+    context.flush();
+    for(const map of maps){
+      await rest();
+      if(claimed)return;
+      renderer.initTexture(map);
+    }
+    context.flush();
+    for(const part of scenery.children){
+      if(part.geometry&&!part.geometry.boundingSphere)part.geometry.computeBoundingSphere();
+      if(performance.now()>=until){
+        await rest();
+        if(claimed)return;
+      }
+    }
+    if(context.isContextLost())discard();
+    else mark('uploaded');
+  }
   async function assemble(){
     await rest();
     // Full events use the open pit configuration, even in solo practice.
@@ -44,6 +86,13 @@ export function planCourse(track){
     await rest();
     const built=await buildScenery(scenery,layout,path,prime,rest);
     complete=true;
+    if(!claimed&&!cancelled){
+      try{await prepareGraphics();}
+      catch(error){
+        discard();
+        if(!cancelled)console.warn('提前上传中断，出发时重试',error);
+      }
+    }
     if(!claimed&&!cancelled)mark('ready');
     return built;
   }
@@ -53,8 +102,18 @@ export function planCourse(track){
   });
   return {
     cancel(){
-      cancelled=true;release?.();textures.length=0;
+      cancelled=true;release?.();textures.length=0;discard();
       mark('cancel');
+    },
+    surface(requested){
+      if(!spare)return null;
+      if(spare.motion!==requested||spare.context.isContextLost()){
+        discard();
+        return null;
+      }
+      const surface=spare;
+      spare=null;
+      return surface;
     },
     async take(scene,send){
       if(cancelled||claimed)return;

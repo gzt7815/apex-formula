@@ -23,8 +23,14 @@ function observe(){
   for(const [method,tag] of [['compileShader','program'],['texSubImage2D','texture'],['drawElements','draw'],['fenceSync','fence']]){
     const fn=gl[method];
     gl[method]=function(...args){
-      if(!stamps[tag]&&this.canvas.parentNode?.id==='road')mark(tag);
-      if(method==='texSubImage2D'&&this.canvas.parentNode?.id==='road'&&args.at(-1) instanceof HTMLCanvasElement)
+      const racing=this.canvas.parentNode?.id==='road';
+      const staged=this.canvas.dataset?.courseWarm;
+      if(!stamps[tag]&&racing)mark(tag);
+      if(!racing&&staged&&window.seenCourses){
+        if(!window.seenCourses.has(staged))window.seenCourses.set(staged,{gl:this,program:0,texture:0,draw:0,fence:0});
+        window.seenCourses.get(staged)[tag]++;
+      }
+      if(method==='texSubImage2D'&&(racing||staged)&&args.at(-1) instanceof HTMLCanvasElement)
         textures.add(args.at(-1));
       return fn.apply(this,args);
     };
@@ -244,12 +250,20 @@ async function settledEvent(){
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',m=>{if(/赛道预载中断/.test(m.text()))console.log('PREPARE',m.text());});
+  page.on('console',m=>{if(/赛道预载中断|提前上传中断/.test(m.text()))console.log('PREPARE',m.text());});
   try{
     await page.addInitScript(observe);
     await page.addInitScript(()=>{
       Object.defineProperties(navigator,{hardwareConcurrency:{value:8},deviceMemory:{value:8}});
+      window.seenCourses=new Map();
       window.menuTasks=[];
+      window.heavyFrames=[];
+      if(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame'))
+        new PerformanceObserver(list=>{
+          for(const f of list.getEntries())window.heavyFrames.push([Math.round(f.startTime),Math.round(f.duration),
+            Math.round(f.renderStart?f.startTime+f.duration-f.renderStart:0),
+            f.scripts.map(s=>[s.invoker,s.sourceFunctionName,Math.round(s.duration)]).sort((a,b)=>b[2]-a[2]).slice(0,2)]);
+        }).observe({type:'long-animation-frame'});
       new PerformanceObserver(list=>{
         for(const t of list.getEntries())window.menuTasks.push([t.startTime,t.duration]);
       }).observe({type:'longtask'});
@@ -271,31 +285,44 @@ async function settledEvent(){
     const flags=await page.locator('#tracks small img').evaluateAll(els=>els.map(img=>img.src));
     assert.equal(flags.length,24);
     assert.ok(flags.every(src=>src.startsWith('data:image/webp;')));
+    await page.click('#tracks [data-track=spa]');
+    await waitMark('uploaded','spa');
+    await page.click('#track-open');
+    await waitMark('cancel','spa');
+    const dropped=await page.evaluate(()=>window.seenCourses.get('spa')?.gl.isContextLost());
+    assert.equal(dropped,true,'Switching events releases the detached GL surface');
     await page.click('#tracks [data-track=madrid]');
     await waitMark('ready','madrid');
     const reading=await page.evaluate(()=>{
       const start=performance.getEntriesByName('apex-course-start')[0].startTime;
       const ready=performance.getEntriesByName('apex-course-ready')[0].startTime;
       const long=window.menuTasks.filter(([t])=>t>=start-3&&t<=ready).map(t=>t[1]);
+      const {program,texture,draw,fence}=window.seenCourses.get('madrid')??{};
+      const staged=performance.getEntriesByName('apex-course-graphics')[0]?.startTime;
+      const slow=window.heavyFrames.filter(([t])=>t>=start-3&&t<=ready);
       return {build:Math.round(ready-start),long:long.length,longMs:long.reduce((a,b)=>a+b,0),
+        upload:Math.round(ready-staged),program,texture,draw,fence,slow:slow.sort((a,b)=>b[1]-a[1]).slice(0,3),
         longest:Math.max(...long,0),switchMs:window.switchMs,
         driving:!document.getElementById('hud').hidden,canvas:document.querySelectorAll('#road canvas').length};
     });
+    console.log('STAGING',JSON.stringify({dropped,...reading}));
     assert.ok(!reading.driving&&!reading.canvas&&reading.switchMs>0);
+    assert.ok(reading.texture>=5&&reading.program>0&&!reading.draw&&!reading.fence);
     await page.click('#launch');
     await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
     const canvas=page.locator('#road[data-renderer="3d"] canvas');
     assert.equal(await canvas.getAttribute('data-course-build'),'ready');
+    assert.equal(await canvas.evaluate(c=>c.getContext('webgl2')===window.seenCourses.get('madrid').gl),true);
     assert.match(await canvas.getAttribute('aria-label'),/马德里/);
     assert.equal(await page.textContent('#speed'),'0');
     const t=await page.evaluate(()=>window.garageTimes);
-    console.log('IDLE madrid',JSON.stringify({...reading,scene:t.frame-t.scene,launch:t.hud-t.launch}));
+    console.log('IDLE madrid',JSON.stringify({scene:t.frame-t.scene,launch:t.hud-t.launch,gpu:t.ready-t.fence,draw:t.fence-t.frame,...reading}));
     assert.ok(t.texture>t.launch&&t.program>t.launch&&t.fence>t.launch);
     await page.keyboard.down('w');
     await page.waitForFunction(()=>+document.getElementById('speed').textContent>=8);
     await page.keyboard.up('w');
     assert.deepEqual(errors,[]);
-    report.push('', '桌面预备测试，取消蒙扎后改选马德里。选单中准备 '+reading.build+
+    report.push('', '桌面预备测试，取消蒙扎和已上传的斯帕，改选马德里并复用同一个图形上下文。选单中准备 '+reading.build+
       ' ms，点击出发后搭建 '+(t.frame-t.scene)+' ms，到可驾驶 '+(t.hud-t.launch)+' ms。');
   }finally{await page.close();}
 }
