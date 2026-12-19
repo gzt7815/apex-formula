@@ -1,8 +1,11 @@
 import {prepareSurvey,ridges} from './survey-store.js';
 
-// The road pair is the same for every circuit. Keep just that pair while
-// browsing. The skyline, crowd and trees belong to the selected venue.
-let road,active;
+// Retain only the common pair and one venue on desktops with headroom.
+// The read-only source canvases survive a return to the event, but every
+// session owns fresh Three.js textures, sampler state and a new context.
+let road,active,common,last;
+const cacheable=()=>navigator.deviceMemory>=8&&navigator.hardwareConcurrency>=6&&
+  !matchMedia('(pointer: coarse)').matches&&!navigator.connection?.saveData;
 function stop(job){
   if(!job)return;
   job.worker.terminate();job.finish();
@@ -11,7 +14,7 @@ function stop(job){
 }
 export function cancelMaps(all=false){
   stop(active);active=null;
-  if(all){stop(road);road=null;}
+  if(all){stop(road);road=null;common=last=null;}
 }
 
 function painter(id){
@@ -39,7 +42,7 @@ function painter(id){
 }
 
 export function beginRoad(){
-  if(road)return;
+  if(road||common)return;
   road=painter(null);
   road?.worker.postMessage({});
 }
@@ -49,6 +52,8 @@ export function beginMaps(track){
   cancelMaps();
   if(!track.geo)return;
   beginRoad();
+  if(last?.id===track.id)return;
+  last=null;
   const job=active=painter(track.id);
   if(!job)return;
   const {source,id,desert,street,geo:{s,c}}=track;
@@ -59,6 +64,9 @@ export function beginMaps(track){
 }
 
 export async function collectMaps(track,roadOnly=false){
+  // The caller merges the layers. Never add venue maps to the common pair.
+  if(roadOnly&&common)return {...common};
+  if(!roadOnly&&last?.id===track.id)return {...last.items};
   const job=roadOnly?road:active;
   if(!job)return {};
   if(!roadOnly&&job.id!==track.id){cancelMaps();return {};}
@@ -84,6 +92,10 @@ export async function collectMaps(track,roadOnly=false){
       ready[name]={image:canvas,seed};
     }catch{/* Paint just this layer synchronously on older browsers. */}
     finally{image.close();}
+  }
+  if(cacheable()){
+    if(roadOnly&&ready.asphalt&&ready.grass)common={...ready};
+    if(!roadOnly&&ready.leaves&&ready.crowd&&ready.sky)last={id:track.id,items:{...ready}};
   }
   return ready;
 }

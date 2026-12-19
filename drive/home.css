@@ -101,6 +101,12 @@ body[data-controller=pad] :is(#home,#menu,#academy-result,#academy-demo) :is(but
 .fields b:after{content:"  ›";font-size:1.15em;color:#ff945e}
 .fields [data-custom=true] b{color:#ffb085}
 .pref-note{margin-top:7px}
+#grid-times{font-variant-numeric:tabular-nums}
+#grid-times summary{color:#e6d7bf;cursor:pointer;width:fit-content;padding:.34em 0}
+#grid-times p{margin:0 0 .45em}
+#grid-times dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.28em 1em;margin:0 0 .8em}
+#grid-times dt{background:linear-gradient(to right,#e6d7bf20 var(--part),transparent var(--part));padding:2px .5em}
+#grid-times dd{align-self:center;color:#f6f4ef;text-align:right;margin:0;white-space:nowrap}
 #control-map{column-gap:35px}
 #control-map div{min-height:40px;border-bottom:1px solid var(--hair);padding-inline:2px}
 #control-map kbd{color:#ffbd93;font:600 14px Raj,system-ui}

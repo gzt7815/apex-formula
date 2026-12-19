@@ -3,12 +3,36 @@ import {devices} from './input.js';
 import {loadDriver} from './driver-load.js';
 import {prepareSurvey} from './survey-store.js';
 import {lobby,mapPath} from './home.js';
-import {loadGrid,failed} from './grid-loading.js';
+import {loadGrid,failed,eventURL} from './grid-loading.js';
 import {muted,unlockContext} from './audio-session.js';
 
 // Timings stay in this document. Include network latency and the welcome
 // in the time to a working menu, and the GPU fence in the time to drive.
-let menuTime,driveTime,waitTime,waitName;
+let menuTime,driveTime,waitTime,waitName,lastStart;
+function showBreakdown(t){
+  const details=document.getElementById('grid-times');
+  if(!details||!t)return;
+  // Consecutive wall-clock intervals. Overlapping downloads are counted
+  // once and preparation before clicking the button is never added here.
+  const dl=details.querySelector('dl');
+  dl.replaceChildren();
+  const info=t.size?t.size.width+' × '+t.size.height:'轻量俯视';
+  details.querySelector('p').textContent=[t.track,info,t.prepared].filter(Boolean).join('　·　');
+  let previous=t.start;
+  for(const [label,end] of [
+    ['载入文件与切页',t.loaded],['设置车辆与计时',t.scene],['搭建赛道与赛车',t.built],
+    ['提交起跑画面',t.submitted],['等待画面完成',t.rendered],['显示仪表',t.end]
+  ]){
+    const cost=Math.round(end-t.start)-Math.round(previous-t.start);
+    previous=end;
+    const name=document.createElement('dt'),value=document.createElement('dd');
+    name.textContent=label;
+    name.style.setProperty('--part',100*cost/Math.max(1,Math.round(t.end-t.start))+'%');
+    value.textContent=cost+' ms';
+    dl.append(name,value);
+  }
+  details.hidden=false;
+}
 function showTimes(){
   const label=document.getElementById('load-times');
   if(!label)return;
@@ -20,6 +44,7 @@ function showTimes(){
     waitTime>=400&&'其中等待'+waitName+' '+seconds(waitTime)
   ].filter(Boolean).join('　·　');
   label.hidden=!label.textContent;
+  showBreakdown(lastStart);
 }
 document.addEventListener('garage-open',()=>{menuTime=performance.now();showTimes();},{once:true});
 
@@ -74,6 +99,17 @@ async function drive(input,config,returnToMenu){
         !engine&&!course?'正在载入赛车与赛道':course?'正在载入驾驶程序':'正在载入赛道数据';
     }
   },950);
+  // If even the rescue file does not arrive, leave a way out without
+  // interrupting a late but successful download. Only the driver can reload.
+  const retry=document.getElementById('arrival-retry');
+  if(!config.check)retry.onclick=()=>{
+    const next=eventURL(config);
+    next.searchParams.set('fromTrack','1');
+    location.replace(next);
+  };
+  const slow=config.check?null:setTimeout(()=>{
+    if(!engine||!course)retry.hidden=false;
+  },8500);
   const arrived=(name,value)=>{
     waitTime=performance.now()-start;
     waitName=name;
@@ -83,9 +119,17 @@ async function drive(input,config,returnToMenu){
     driver().then(result=>{engine=true;return arrived('驾驶程序',result);}),
     prepareSurvey(config.track).then(()=>{course=true;arrived('赛道数据');}),
     config.check?null:loadGrid(config,mapPath(config.track))
-  ]).finally(()=>clearTimeout(progress));
+  ]).finally(()=>{
+    clearTimeout(progress);clearTimeout(slow);
+    retry.hidden=true;
+  });
+  const times=config.startTimes={track:config.track.name,start,loaded:performance.now()};
   await game.start(input,config,returnToMenu);
-  if(!config.check)driveTime=performance.now()-start;
+  if(!config.check){
+    times.end=performance.now();
+    driveTime=times.end-start;
+    lastStart=times;
+  }
 }
 
 try{

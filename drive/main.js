@@ -20,7 +20,7 @@ import { checkGraphics } from './graphics-check.js';
 import { createPlanView } from './plan-view.js';
 import { soundEngine } from './sound.js';
 import { muted } from './audio-session.js';
-import { stage,enterGrid } from './grid-loading.js';
+import { stage,enterGrid,eventURL } from './grid-loading.js';
 import { nextChallenge } from '../src/academy.js';
 import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { mountLessonUI } from './coach.js';
@@ -289,8 +289,14 @@ export async function start(input,config,returnToMenu){
     };
   }
   const road=$('road');
+  const times=config.startTimes;
   await stage('scene','正在布置赛道');
+  times.scene=performance.now();
   let view=await createView(road,session.track,recoverGraphics,session.vehicle,profile.chase,session.line,profile.quality,profile.motion,config.planned);
+  times.built=performance.now();
+  const staging=road.querySelector('canvas')?.dataset;
+  if(staging?.courseBuild)times.prepared=staging.courseWarm?'复用预载贴图':
+    staging.courseBuild==='ready'?'赛道已预载':staging.courseBuild==='partial'?'接续预载':'直接出发';
   config.planned=null;
   road.dataset.response=profile.response;
   if(road.dataset.renderer==='plan') labelPlanView();
@@ -400,23 +406,7 @@ export async function start(input,config,returnToMenu){
   $('resume').onclick=()=>pause(false);
   function home(challenge,drive=false,trackId=config.freeTrack??config.track.id){
     if(signal.aborted)return;
-    const next=new URL(location.href);
-    next.searchParams.delete('fromTrack');
-    next.searchParams.delete('lesson');
-    next.searchParams.delete('academy');
-    next.searchParams.delete('drive');
-    for(const name of ['distance','size','level','grid','compound','settings'])next.searchParams.delete(name);
-    if(config.race)next.searchParams.set('race','1');
-    else next.searchParams.delete('race');
-    if(config.ranked)next.searchParams.set('rank','1');
-    else next.searchParams.delete('rank');
-    next.searchParams.set('car',config.car.id);
-    next.searchParams.set('track',trackId);
-    next.searchParams.set('activity',config.activity??'free');
-    if(challenge){
-      next.searchParams.set('lesson',challenge);
-      if(drive)next.searchParams.set('drive','1');
-    }
+    const next=eventURL(config,challenge,drive,trackId);
     // A gamepad confirmation can arrive inside advance(). Cancel both
     // clocks first and prevent that tick from painting the next session.
     lifetime.abort();
@@ -898,9 +888,12 @@ export async function start(input,config,returnToMenu){
     await new Promise(resolve=>requestAnimationFrame(resolve));
     if(view.lost?.())continue;
     view.draw(session,mode,0,true,session.rivals,clock.remainder,tilt.wheel.roll);
+    times.submitted=performance.now();
     dirty=gridRedraw=false;
     while(!dirty&&!view.ready())await new Promise(resolve=>requestAnimationFrame(resolve));
   } while(dirty);
+  times.rendered=performance.now();
+  times.size=view.frameInfo?.();
   await enterGrid();
   entering=false;
   $('hud').hidden=false;

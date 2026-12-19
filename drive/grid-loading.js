@@ -15,6 +15,29 @@ export async function stage(step,status){
   await new Promise(resolve=>setTimeout(resolve,0));
 }
 
+// The same destination for a normal return and a manual retry after
+// stalled requests. Never restart the race or overwrite saved options.
+export function eventURL(config,challenge=config.challenge?.id,drive=false,trackId=config.freeTrack??config.track.id){
+  const next=new URL(location.href);
+  next.searchParams.delete('fromTrack');
+  next.searchParams.delete('lesson');
+  next.searchParams.delete('academy');
+  next.searchParams.delete('drive');
+  for(const name of ['distance','size','level','grid','compound','settings'])next.searchParams.delete(name);
+  if(config.race)next.searchParams.set('race','1');
+  else next.searchParams.delete('race');
+  if(config.ranked)next.searchParams.set('rank','1');
+  else next.searchParams.delete('rank');
+  next.searchParams.set('car',config.car.id);
+  next.searchParams.set('track',trackId);
+  next.searchParams.set('activity',config.activity??'free');
+  if(challenge){
+    next.searchParams.set('lesson',challenge);
+    if(drive)next.searchParams.set('drive','1');
+  }
+  return next;
+}
+
 export function loadGrid(config,route){
   const {track,race,ranked,challenge}=config;
   const screen=$('loading');

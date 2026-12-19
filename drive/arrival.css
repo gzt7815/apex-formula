@@ -157,6 +157,11 @@ body{margin:0;background:#030406}
 #loading[data-scene=track] #arrival-status{
   left:var(--sides);transform:none;bottom:calc(var(--base) + 13px);font-weight:500;letter-spacing:.08em;color:#d8e1e9;opacity:1
 }
+#loading[data-scene=track] #arrival-retry{
+  left:auto;right:var(--sides);bottom:calc(var(--base) + 5px);transform:none;
+  color:#e8d9bf;text-decoration:underline;text-underline-offset:4px
+}
+#loading[data-scene=track]:has(#arrival-retry:not([hidden])) .arrival-flags{display:none}
 .arrival-meter{
   position:absolute;left:var(--sides);right:var(--sides);bottom:var(--base);
   overflow:hidden;background:#ffffff22;height:3px;transform:skewX(-23deg)

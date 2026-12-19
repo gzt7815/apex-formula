@@ -179,6 +179,16 @@ async function roundTrips(page){
     assert.equal(result.epoch,epoch);
     assert.ok(result.elapsed>=0&&result.lost&&result.road===0&&result.hidden&&result.timers===1);
     assert.match(await page.textContent('#load-times'),/上次出发到可驾驶 [\d.]+ 秒/);
+    const breakdown=await page.evaluate(()=>({
+      total:parseFloat(document.getElementById('load-times').textContent.split('上次出发到可驾驶 ')[1]),
+      rows:[...document.querySelectorAll('#grid-times dd')].map(e=>parseInt(e.textContent)),
+      display:document.querySelector('#grid-times p').textContent
+    }));
+    console.log('BREAKDOWN',course,JSON.stringify(breakdown));
+    assert.equal(breakdown.rows.length,6);
+    assert.ok(breakdown.rows.every(ms=>Number.isInteger(ms)&&ms>=0));
+    assert.ok(Math.abs(breakdown.rows.reduce((s,v)=>s+v,0)-breakdown.total*1000)<=6);
+    assert.match(breakdown.display,course==='madrid'?/马德里/:/蒙扎/);
     assert.equal(new URL(page.url()).searchParams.get('track'),course);
     assert.match(result.venue,course==='madrid'?/马德里/:/蒙扎/);
     assert.equal(await page.locator('meta[name=revision]').getAttribute('content'),process.env.GITHUB_SHA);
@@ -248,7 +258,8 @@ async function blockedPhotos(){
 // Never override device capabilities in the normal cold / warm samples.
 async function settledEvent(){
   const page=await browser.newPage({viewport:{width:1440,height:900}});
-  const errors=[];
+  const errors=[],workers=[];
+  page.on('worker',w=>{if(w.url().includes('/code/atlas-'))workers.push(w.url());});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(/赛道预载中断|提前上传中断/.test(m.text()))console.log('PREPARE',m.text());});
   try{
@@ -316,8 +327,25 @@ async function settledEvent(){
     assert.match(await canvas.getAttribute('aria-label'),/马德里/);
     assert.equal(await page.textContent('#speed'),'0');
     const t=await page.evaluate(()=>window.garageTimes);
-    console.log('IDLE madrid',JSON.stringify({scene:t.frame-t.scene,launch:t.hud-t.launch,gpu:t.ready-t.fence,draw:t.fence-t.frame,...reading}));
+    console.log('IDLE madrid',JSON.stringify({scene:t.frame-t.scene,launch:t.hud-t.launch,gpu:t.ready-t.fence,submit:t.fence-t.frame,...reading}));
     assert.ok(t.texture>t.launch&&t.program>t.launch&&t.fence>t.launch);
+    await page.keyboard.down('w');
+    await page.waitForFunction(()=>+document.getElementById('speed').textContent>=8);
+    await page.keyboard.up('w');
+    const previous=workers.length;
+    assert.ok(previous>=2);
+    await page.keyboard.press('Escape');
+    await page.click('#backHome');
+    await page.waitForSelector('#home[data-page=drive]:not([inert])');
+    const again=await page.locator('#grid-times p').textContent();
+    assert.match(again,/马德里.*复用预载贴图/);
+    await page.click('#launch');
+    await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
+    const maps=await page.getAttribute('#road canvas','data-atlases');
+    assert.deepEqual(maps.split(' ').sort(),['asphalt','crowd','grass','leaves','sky']);
+    console.log('REUSE madrid',JSON.stringify({again,previous,newWorkers:workers.length-previous,maps}));
+    assert.equal(workers.length,previous);
+    assert.equal(await page.textContent('#speed'),'0');
     await page.keyboard.down('w');
     await page.waitForFunction(()=>+document.getElementById('speed').textContent>=8);
     await page.keyboard.up('w');
@@ -368,6 +396,43 @@ async function hangingStart(asset){
     assert.deepEqual(errors,[]);
     report.push('', '模拟 '+held.length+' 个请求无响应，自动恢复。点击出发至文件就绪 '+(t.scene-t.launch)+
       ' ms，至可驾驶 '+(t.hud-t.launch)+' ms。');
+  }finally{
+    release();
+    await page.unrouteAll({behavior:'wait'});
+    await page.close();
+  }
+}
+// When both responses stall the player can still retry the chosen event.
+async function stalledPair(){
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const held=[];
+  let release,loading=true;
+  const blocked=new Promise(resolve=>{release=resolve;});
+  await page.route(/\/survey\/madrid-[\w-]+\.json(?:\?retry=1)?$/,async route=>{
+    if(loading){held.push(route.request().url());await blocked;}
+    await route.continue().catch(()=>{});
+  });
+  try{
+    await openSite(page,'&mute=1&track=madrid&car=strada','domcontentloaded');
+    await page.tap('#launch');
+    await page.waitForSelector('#loading[data-step=grid] #arrival-retry:not([hidden])',{timeout:24000});
+    assert.equal(held.length,2);
+    const apart=await page.evaluate(()=>{
+      const box=id=>document.getElementById(id).getBoundingClientRect();
+      return box('arrival-status').right<box('arrival-retry').left&&box('arrival-retry').right<=innerWidth;
+    });
+    assert.ok(apart);
+    loading=false;
+    await Promise.all([page.waitForEvent('domcontentloaded'),page.tap('#arrival-retry')]);
+    release();
+    await page.waitForSelector('#home[data-page=drive]:not([inert])');
+    assert.match(await page.textContent('#track-name'),/马德里/);
+    assert.equal(new URL(page.url()).searchParams.get('car'),'strada');
+    assert.equal(await page.getAttribute('meta[name=revision]','content'),process.env.GITHUB_SHA);
+    await page.tap('#launch');
+    await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
+    assert.match(await page.getAttribute('#road canvas','aria-label'),/STRADA.*马德里/);
+    console.log('RETRY manual',held.length,await page.getAttribute('#road canvas','aria-label'));
   }finally{
     release();
     await page.unrouteAll({behavior:'wait'});
@@ -430,6 +495,7 @@ try{
   await settledEvent();
   await hangingStart('main');
   await hangingStart('vehicle');
+  await stalledPair();
   await measureBay(browser,report);
 }finally{
   await browser.close();
