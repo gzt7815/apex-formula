@@ -436,6 +436,14 @@ export function buildScenery(scene,track,route) {
       if(track.id==='suzuka'&&d>4160&&d<4900&&i%3===0)
         paintwork.quad(loc(q,-edge+1.16,.008),loc(q,-edge+1.32,.008),
           loc(r,-next+1.32,.008),loc(r,-next+1.16,.008),white);
+      if(track.id==='singapore'&&d>895&&d<4200&&Math.abs(q.k)<.006){
+        const stripe=(y,w=.104)=>paintwork.quad(loc(q,y,.008),loc(q,y+w,.008),
+          loc(r,y+w,.008),loc(r,y,.008),'#bfc4c7');
+        if(d>=track.anderson[0]&&d<=track.anderson[1]){
+          if(i%4<2)stripe(-.34);
+        }else if(i%6<2)for(const y of [-1.64,1.73])stripe(y);
+        if(d>3210&&d<3410){stripe(-edge+.8);stripe(-edge+1);}
+      }
       if(track.id==='baku'){
         // Road paint survives the temporary conversion of the boulevard,
         // including the hatching before the old city and T17.
@@ -480,6 +488,7 @@ export function buildScenery(scene,track,route) {
           band(paintwork,width/6,width*.62,top,col);
           band(paintwork,width*.62,width*.84,top,kerb.paint??style?.outer??(kerb.second?'#f2bf35':col),1,top+(kerb.second||0));
           band(paintwork,width*.84,width,top+(kerb.second||0),kerb.paint??style?.outer??col,1,.009);
+          if(style?.lip)band(paintwork,width,width+.092,.013,style.lip);
           const gravel=track.gravelStrip(midpoint,side);
           if(gravel) band(bed,width,width+gravel,.006,'#f4dcb6',2);
           else if(style?.full){
@@ -549,6 +558,12 @@ export function buildScenery(scene,track,route) {
               for(const [j,ink] of ['#ce2931',white,'#ce2931'].entries())
                 paintwork.quad(mark(q,left,w,j/3),mark(q,left,w,(j+1)/3),
                   mark(r,right,v,(j+1)/3),mark(r,right,v,j/3),ink);
+            }
+            if(Array.isArray(style?.bands)&&paved&&Math.min(endA-left,endB-right)>3.4){
+              const at=(p,a,b,j)=>loc(p,side*(a+(b-a)*j/style.bands.length),.003);
+              for(const [j,col] of style.bands.entries())
+                paintwork.quad(at(q,left,endA,j),at(q,left,endA,j+1),
+                  at(r,right,endB,j+1),at(r,right,endB,j),col);
             }
             if(style?.border&&paved&&Math.min(w-left,v-right)>2.8){
               const stripe=(q,s,a,b,u)=>loc(q,side*(a+(b-a)*u),.004,s);

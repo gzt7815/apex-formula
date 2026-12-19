@@ -4,6 +4,11 @@ import {protection} from '../src/barriers.js';
 // Approximate reference points in metres from the control line. Independent
 // of the working starter, motorway decks and the pedestrian links at grid.
 const spans={
+  singapore:[[617,'gold'],[1536,'gold'],[2404,'navy'],[3231,'navy'],[3754,'green'],[4092,'cobalt']],
+  austin:[[451,'navy'],[1040,'green'],[1710,'mint'],[2374,'navy'],[2920,'teal'],
+    [3632,'gold'],[4397,'claret'],[5182,'cobalt']],
+  mexico:[[465,'green'],[872,'green'],[1478,'navy'],[1793,'grape'],[2460,'gold'],[3345,'cobalt']],
+  interlagos:[[236,'navy'],[997,'mint'],[1800,'grape'],[2604,'grape'],[3587,'green'],[3900,'navy']],
   baku:[[1280,'gold'],[2360,'navy'],[3620,'green'],[3900,'cobalt'],[4425,'cobalt'],
     [5135,'graphite'],[5515,'graphite']],
   hungary:[[961,'navy'],[1450,'green'],[2507,'gold'],[3365,'mint'],[3680,'gold']],

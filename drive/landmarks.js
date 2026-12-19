@@ -1,14 +1,14 @@
 import {Color,Vector3} from 'three';
 import {protection} from '../src/barriers.js';
 import {drawEventBridges} from './event-bridges.js';
-import {drawOverpass} from './overpass.js';
+import {drawAnderson,drawOverpass} from './overpass.js';
 import {standBase,terraceGroups} from '../src/trackside.js';
 import {title,texture} from '../model/parts/studio.js';
 import {bowl,motorway} from './madring.js';
 import {seated} from './landscape.js';
 import {additions} from '../src/calendar.js';
 import {siteFrame} from '../src/venue-sites.js';
-import {venueStructures} from './venue-structures.js';
+import {cotaPark,saoPaulo,venueStructures} from './venue-structures.js';
 
 const tau=Math.PI*2,white='#f6f5ec',red='#ed353a',steel='#a6b4bf',navy='#182945';
 const sites={
@@ -383,6 +383,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
   }
 
   if(track.id==='interlagos'){
+    saoPaulo(track,frame);
     // Flags high on the outside of the uphill approach.
     const {tube,face}=frame(182);
     tube([0,-31,-6],[0,-31,23.2],.25,.083,steel,9);
@@ -531,6 +532,8 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
     }
   }
   if(track.id==='madrid')motorway(track,b,frame,loc);
+  if(track.id==='austin')cotaPark(track,frame);
+  if(track.anderson)drawAnderson(track,frame);
   for(const deck of track.decks??[])drawOverpass(track,deck,frame);
   b.mesh(scene,solid);
 }

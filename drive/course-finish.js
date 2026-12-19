@@ -68,6 +68,22 @@ function madrid(track){
 // Short alternate groups keep complementary colours in a single draw.
 const emerald='#029563',grass='#218950',cornflower='#1484d4';
 const sectors={
+  singapore:[[322,'gold'],[593,'navy'],[826,'gold'],[1075,'mint/cobalt'],[1504,'navy'],
+    [1840,'gold'],[2100,'graphite'],[2295,'claret'],[2600,'navy'],[2742,'ice'],
+    [2994,'red'],[3090,'cobalt','sky'],[3380,'navy'],[3680,'cobalt'],[3820,'green'],
+    [4130,'navy'],[4340,'cobalt'],[4465,'gold'],[4645,'mint/cobalt'],[4927,'gold']],
+  austin:[[529,'navy'],[725,'gold'],[1070,null],[1520,'mint/cobalt'],[1840,null],
+    [2100,'green'],[2390,'navy'],[2645,'cobalt'],[2810,'teal'],[3450,null],
+    [3880,'gold'],[4122,'graphite'],[4390,'claret'],[4690,'navy'],[4890,null],
+    [5164,'cobalt'],[5398,'graphite'],[5513,'navy']],
+  mexico:[[623,'green/cobalt'],[962,'ice','green'],[1450,'graphite'],[1770,'grape'],
+    [2100,'cobalt'],[2190,'sky'],[2600,'gold'],[2815,'green','cobalt'],[3000,'red',null],
+    [3118,'red','cobalt'],[3640,'cobalt'],[3770,'graphite','green'],[3880,'graphite'],
+    [3940,'red','navy'],[4080,'claret'],[4304,'green/cobalt']],
+  interlagos:[[478,'navy'],[628,'red','mint'],[1055,'mint/cobalt'],[1280,null,'green'],
+    [1540,null,'claret'],[1760,'grape','red'],[2000,'grape',null],[2250,'grape','red'],
+    [2435,'graphite'],[2540,'grape'],[2895,'gold'],[3090,'violet'],[3390,'graphite'],
+    [3815,'green'],[4098,'navy'],[4309,'navy']],
   baku:[[620,'claret'],[706,'claret','gold'],[1540,'gold'],[1735,'navy'],[2054,'graphite'],
     [2538,'navy'],[2760,'red'],[2815,'wine','red'],[3350,'navy'],[3540,'green'],[3762,'graphite'],
     [4460,'cobalt'],[4920,'graphite'],[5240,'red/ice','graphite'],[5680,'grey'],[6003,'claret']],
@@ -114,6 +130,36 @@ const sectors={
 };
 function tint(id,d,side,i,wall){
   const left=side>0,kerb=i%2?red:white;
+  if(id==='singapore'){
+    const y=(!left&&d<350)||d>4318&&d<4430;
+    const blueZone=d>340&&d<600||d>4250&&d<=4318;
+    const pit=!left&&(d<325||d>4780);
+    return {wall,kerb,full:true,apron:y?yellow:blueZone?blue:'#42464d',
+      ribbon:blueZone&&left||y?yellow:d>926&&d<1075?emerald:null,
+      edgeBand:pit?yellow:d>4320&&d<4724?blue:null};
+  }
+  if(id==='austin'){
+    const flag=d>700&&d<1110&&left||d>4340&&d<4920&&left;
+    const lake=d>2465&&d<2720&&!left;
+    return {wall,kerb,apron:flag?red:d>1890&&d<2200?'#008a93':emerald,
+      turf:i%25<12?'#b9a570':'#bcad70',runoff:flag?blue:lake?'#0496b7':red,
+      bands:flag?[red,white,red,white,blue,white,red]:null,
+      border:lake?'#175cb0':d>1460&&d<2100?'#d9cdbc':null};
+  }
+  if(id==='mexico'){
+    const stadium=d>3620&&d<4095,exit=stadium&&d>3875&&d<3960;
+    return {wall,kerb,apron:exit?blue:emerald,
+      runoff:exit?blue:stadium?(d<3765?'#46484c':'#198651'):
+        d>2060&&d<2155?blue:'#46484c',turf:i%24<12?'#73a347':'#67913a',
+      lip:'#264c9b',border:d>2700&&d<3040?white:null};
+  }
+  if(id==='interlagos'){
+    const senna=d>422&&d<530&&!left,inner=d>2310&&d<2431&&!left;
+    const blueZone=senna||inner||d>=3880&&d<4050;
+    return {wall,kerb:[yellow,'#039c48','#2244a4'][i%3],
+      apron:blueZone?blue:d<314||d>4140?'#008741':grass,runoff:blueZone?'#23478b':
+        d>3060&&d<3420?'#445156':'#079648',turf:i%20<10?'#7f9645':'#889c4d'};
+  }
   if(id==='baku'){
     const oldTown=d>2580&&d<2950;
     return {wall,kerb,apron:oldTown&&left?d<2810?'#187466':'#18264a':'#45484f',

@@ -47,6 +47,7 @@ export class Circuit {
     if(this.tunnel&&d>=this.tunnel[0]&&d<=this.tunnel[1])return null;
     // Baku's narrow climb is a public street between the rails.
     // Keep its edge lines flush. There is no room here for an apron.
+    if(this.anderson&&d>=this.anderson[0]-28&&d<=this.anderson[1]+36)return null;
     if(this.castle&&d>=this.castle[0]&&d<this.castle[1])return null;
     if(this.quay&&d>=this.quay.start&&d<=this.quay.end)
       return quayKerb(this.quay,d,side);
@@ -62,6 +63,15 @@ export class Circuit {
         // Its two painted zones share the same physical contact strip.
         if(t.id===12)return {width:inside?1.3:.64,rise:inside?.016:.012,rib:.08};
         return {width:inside?1.2:1.16,rise:inside?.032:.018,rib:.19};
+      }
+      if(['austin','mexico','interlagos'].includes(this.id)){
+        const next=this.turns[t.id];
+        if(!inside&&next?.side===side&&d>=next.start-6&&d<=next.end+5)continue;
+        const us=this.id==='austin',br=this.id==='interlagos';
+        const raised=inside&&Math.abs(d-t.apex)<(us?29:21)&&
+          (us?[1,3,4,5,6,7,8,9,11,12,13,15,19,20]:br?[2,8,10]:[1,2,5,6,13,14,16]).includes(t.id);
+        return {width:raised?1.5:inside?1.17:1.33,rise:inside?.032:.018,rib:.21,
+          second:raised?.03:0,paint:raised?us||br?'#f4ca26':'#eb4923':null};
       }
       if(this.id==='silverstone'){
         const raised=inside&&[3,4,7,16,17].includes(t.id)&&Math.abs(d-t.apex)<38;
@@ -166,6 +176,9 @@ export class Circuit {
         d>this.turns[10].apex-30&&d<this.turns[10].end&&side===1)
         return {start:this.apron(d,side),material:'asphalt'};
     }
+    if(this.id==='mexico'&&(d>3540&&d<4135||d>2020&&d<2160&&side<0)||
+       this.id==='interlagos'&&(d>429&&d<532&&side<0||d>2310&&d<2435&&side<0||d>3870&&d<4050&&side<0))
+      return {start:this.apron(d,side),material:'asphalt'};
     if(this.id==='hungary'){
       const t=this.turns;
       if(side===1&&(d>t[0].start-20&&d<t[0].end+45||d>t[10].apex&&d<t[10].end+48)||
@@ -194,6 +207,8 @@ export class Circuit {
         if(['06','11','12–13','14–15'].includes(t.label))
           return {start:this.apron(d,side),material:'asphalt'};
       }
+      if(this.id==='austin'||this.id==='mexico'||this.id==='interlagos')
+        return {start:this.apron(d,side),material:'asphalt'};
       if(this.id==='bahrain'&&[1,4,8,10,11,13,14,15].includes(t.id))
         return {start:this.apron(d,side),material:'asphalt'};
       if(this.id==='spielberg' && (t.id===9 || t.id===10)) continue;

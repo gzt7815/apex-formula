@@ -26,7 +26,7 @@ export const hotelWings=[
 ];
 export const hotelLink=[[-18,11],[11,16],[17,21],[20,-13],[14,-9],[-18,-21]];
 export const reservedShapes=new Set([
-  ...Object.values(sites).map(a=>a[0]),520940413,1228229328,377679562,1315400018
+  ...Object.values(sites).map(a=>a[0]),520940413,1228229328,377679562,1315400018,1315400019
 ]);
 
 export function siteFrame(track){

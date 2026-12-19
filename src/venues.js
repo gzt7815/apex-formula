@@ -277,6 +277,7 @@ class GrandPrix extends Circuit {
     if(config.crossings)this.crossings=config.crossings.map(pair=>pair.map(this.fromSurvey));
     if(config.bridge)this.bridge=config.bridge.map(shift);
     if(config.tunnel)this.tunnel=config.tunnel.map(shift);
+    if(config.anderson)this.anderson=config.anderson.map(this.fromSurvey);
     if(config.castle)this.castle=config.castle.map(this.fromSurvey);
     if(config.urban)this.urban=config.urban.map(this.fromSurvey);
     this.bends=this.turns=config.turns.map(([a,b,side,label,name],i)=>{

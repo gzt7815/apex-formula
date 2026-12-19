@@ -1,5 +1,7 @@
 import {Color,IcosahedronGeometry} from 'three';
 import {outerStadium,stadiumSeating,hotelWings,hotelLink} from '../src/venue-sites.js';
+import {fromWGS84} from '../src/relief.js';
+import {protection} from '../src/barriers.js';
 import {seated} from './landscape.js';
 
 const white='#f6f7f3',navy='#192a47',metal='#b7c6d3',red='#e52c39',tau=Math.PI*2;
@@ -150,12 +152,27 @@ function estadio({face,point:world,tube},fans,rng){
       face(a,b,at(1,v+1/rows,high+.65),at(0,v+1/rows,high+.65),
         j===12||j===24?'#8c9aa3':j<12?'#196661':'#3b546e');
       if(j===12||j===24)continue;
-      for(let n=1;n<distance-.62;n+=.93){
-        if(n%18<1.1||rng()<.22)continue;
+      const sections=Math.max(1,Math.round(distance/15));
+      // Break up the two tiers with shared stairs and dark entrance tunnels.
+      for(let k=1;k<sections;k++){
+        const u=k/sections,t=(j>=10&&j<12?2.03:.73)/distance;
+        face(at(u-t,v,high+.04),at(u+t,v,high+.04),at(u+t,v+1/rows,high+.69),
+          at(u-t,v+1/rows,high+.69),j>=10&&j<12?'#172a3c':'#c8cbd0');
+      }
+      for(let n=1;n<distance-.62;n+=.81){
+        const t=n/distance*sections;
+        if(Math.abs(t-Math.round(t))*distance/sections<(j>=10&&j<12?2.2:.81)||rng()<.087)continue;
         seated(fans,(x,z)=>world(...at((n+x)/distance,v,high+.1+z)),rng);
       }
     }
     tube(at(0,.99,21),at(1,.99,21),.19,.2,white,5);
+    const span=Math.hypot(...at(0,1,0).map((v,i)=>at(1,1,0)[i]-v));
+    for(let k=7;k<span-4;k+=16){
+      const f=(u,h)=>at((k+u)/span,1,h+.21*Math.sin(2*u));
+      tube(f(0,20.9),f(0,25.1),.075,.05,metal,5);
+      for(const [i,c] of ['#057951',white,'#dc2838'].entries())
+        face(f(i,23.2),f(i+1,23.2),f(i+1,25),f(i,25),c);
+    }
     if(i===0||i===3){
       const a=at(.77,1,20);
       tube(a,[a[0],a[1],35],.43,.32,metal,6);
@@ -242,3 +259,62 @@ export function venueStructures(id,frame,fans,rng){
   if(id==='abudhabi')yasHotel(frame);
 }
 
+
+// The lift and footprint are tied to mapped park structures. The skyline
+// is a distant silhouette, with no moving trains or ride simulation.
+export function cotaPark(track,frame){
+  const {x,y}=fromWGS84(track,-97.644982,30.133116);
+  const {c,s,scale}=track.geo;
+  const {tube,box}=frame({x,y,c,s:-s,z:track.at(track.turns[19].apex).z,scale});
+  const rails=[[-52,10,6],[-26,10,6],[15,-22,37],[20,-25,39],[26,-26,39],[31,-23,39],
+    [32,-21,39],[31,-15,39],[30,-12,36],[29,-10,9],[26,-6,3],[24,-2,1],
+    [22,7,1],[20,22,6],[16,32,14],[12,34,16],[5,35,15],[-7,30,6],[-23,28,6],
+    [-35,27,17],[-41,26,20],[-49,24,18],[-55,20,12],[-57,14,8],[-52,10,6]];
+  const dark='#4d5058';
+  box(-38,10,-4,31,9,10,'#a4adb4');box(-38,10,10,32,10,.57,red);
+  for(let i=1;i<rails.length;i++){
+    const a=rails[i-1],b=rails[i],n=Math.ceil(Math.hypot(...b.map((v,j)=>v-a[j]))/8);
+    for(let j=1;j<=n;j++){
+      const p=lerp(a,b,(j-1)/n),q=lerp(a,b,j/n);
+      const [x,y,z]=q;
+      if(z>3&&j%2===n%2){
+        const w=z>21?4:2.4;
+        for(const sign of [-1,1])tube(q,[x+sign*w,y+sign*w,-7],.42,.65,dark,5);
+        if(z>21)tube([x-w*.5,y-w*.5,z*.5],[x+w*.5,y+w*.5,z*.5],.23,.23,metal,4);
+      }
+      tube(p,q,.71,.71,'#962827',6);
+      tube([p[0],p[1],p[2]+.73],[x,y,z+.73],.38,.38,'#f54724',5);
+    }
+  }
+}
+
+export function saoPaulo(track,frame){
+  // Elevated suites on the inside of Curva do Sol. The exit of the pit
+  // lane follows the opposite bank at this point.
+  const d=track.fromSurvey(604),y=protection(track,d,1).width+11.3;
+  const {box}=frame({...track.at(d),cross:0});
+  box(0,y,-6,41,14,9,'#8f9297');
+  for(const h of [3,6.72]){
+    box(0,y,h,43,15,.96,'#cc2027');
+    box(0,y,h+.95,41,14,2.8,'#375061');
+    for(let x=-20;x<=20;x+=4)box(x,y-7.04,h+.95,.19,.22,2.8,white);
+    box(0,y-7.74,h+.94,43,.1,.65,'#91a4b3');
+    box(0,y-7.74,h+1.6,43,.1,.12,white);
+  }
+  box(0,y,10.46,44,16,.51,white);
+  box(0,y,10.93,44,16,1.25,'#bc2122');
+  // Pavilion above the left bank, seen on the approach to Bico do Pato.
+  const t=track.fromSurvey(2770),p=frame({...track.at(t),cross:0});
+  const side=protection(track,t,1).width+26;
+  p.tube([0,side,-8],[0,side,3],16.1,16.1,'#266756',18);
+  const vertex=(i,j)=>{
+    const h=j*Math.PI/12,a=(i+j*.5)*tau/18;
+    return [Math.cos(a)*16.1*Math.cos(h),side+Math.sin(a)*16.1*Math.cos(h),3+16*Math.sin(h)];
+  };
+  for(let i=0;i<18;i++)for(let j=0;j<6;j++){
+    const a=vertex(i,j),b=vertex(i+1,j),c=vertex(i+1,j+1),d=vertex(i,j+1);
+    p.face(a,b,c,d,['#13815e','#188d60','#399a6c','#3aa676','#54b87d','#75bf88'][j]);
+    p.tube(a,d,.063,.063,'#ccdcc6',4);p.tube(b,d,.052,.052,'#a1b68b',4);
+    p.tube(a,b,.052,.052,'#9fc9ae',4);
+  }
+}

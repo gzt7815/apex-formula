@@ -109,3 +109,17 @@ based on the [2025 onboard at 00:41–00:50](https://www.bilibili.com/video/BV1u
 and [FIA race director notes](https://www.fia.com/system/files/decision-document/2025_monaco_grand_prix_-_race_directors_event_notes_.pdf#page=6).
 The game checks white-line limits. It does not simulate a marshal authorising
 re-entry. The lane has a physical impact barrier at its far end.
+
+## Marina Bay, Austin and Mexico City
+
+The truss placement uses [Anderson Bridge](https://www.openstreetmap.org/way/29377119)
+and its [adjacent](https://www.openstreetmap.org/way/395859738)
+[paths](https://www.openstreetmap.org/way/448084959). The separate East Coast
+Parkway decks use crossings mapped by OpenStreetMap contributors. The
+bridge length is based on the [published dimensions](https://en.wikipedia.org/wiki/Anderson_Bridge_(Singapore)).
+The scenery in Austin uses the [park footprint](https://www.openstreetmap.org/way/1528624091)
+and [lift](https://www.openstreetmap.org/way/1528624097). The base of the
+[stadium](https://www.openstreetmap.org/way/1315412542) remains open for the
+race-weekend track. Derived locations follow the ODbL terms above.
+The vertical profiles of structures and individual supports, spectator
+placement and temporary suites are visual estimates.

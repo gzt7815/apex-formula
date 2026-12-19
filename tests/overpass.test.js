@@ -4,10 +4,10 @@ import {venue} from '../src/venues.js';
 import {deckFrame,deckPiers} from '../src/overpass.js';
 import {protection} from '../src/barriers.js';
 
-for(const id of ['miami','montreal'])test('跨线桥与护墙净距 · '+id,()=>{
+for(const id of ['miami','montreal','singapore'])test('跨线桥与护墙净距 · '+id,()=>{
   const track=venue(id);
   track.pitLane=true;
-  assert.equal(track.decks.length,id==='miami'?3:5);
+  assert.equal(track.decks.length,({miami:3,montreal:5,singapore:12})[id]);
   for(const deck of track.decks){
     const {x,y,z,c,s}=deckFrame(track,deck),piers=deckPiers(track,deck);
     let clearance=Infinity;
@@ -27,6 +27,17 @@ for(const id of ['miami','montreal'])test('跨线桥与护墙净距 · '+id,()=>
     assert.ok(a.d>track.turns[13].apex&&b.d<track.turns[15].apex&&c.d>track.turns[15].apex);
     assert.ok(track.at(a.d).z>track.at(c.d).z+1.9);
     assert.ok(track.at(track.turns[13].apex-25).slope>.028);
+  }else if(id==='singapore'){
+    const [a,b]=track.anderson;
+    assert.ok(b-a>66&&b-a<74);
+    assert.ok(a>track.turns[11].apex&&b<track.turns[12].apex);
+    for(let d=a+3;d<b-3;d+=.5){
+      for(const side of [-1,1]){
+        const clear=protection(track,d,side).width;
+        assert.ok(clear>4.7&&clear<4.9,'bridge at '+d+' wall '+clear);
+        assert.equal(track.kerbSpec(d,side),null);
+      }
+    }
   }else{
     const exit=track.fromSurvey(4181),wall=protection(track,exit,-1);
     assert.ok(wall.width-track.halfWidth(exit)<2.1);

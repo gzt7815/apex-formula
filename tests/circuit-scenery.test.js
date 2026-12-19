@@ -86,3 +86,32 @@ test('亨格罗林 · 谷底在三号弯之后，六号弯右内侧为铺装',()
   assert.ok(t.at(t.fromSurvey(1185)).z< -34);
   assert.ok(t.at(t.turns[3].apex).z>t.at(t.fromSurvey(1185)).z+10);
 });
+
+test('奥斯汀 · 一号弯宽顶和反坡，连续弯内黄色凸条',()=>{
+  const t=venue('austin'),at=d=>t.at(t.fromSurvey(d));
+  assert.ok(at(215).slope>.10&&at(430).slope<-.08);
+  assert.ok(t.halfWidth(t.fromSurvey(330))>9.3&&at(349).z-at(50).z>24);
+  for(const i of [0,2,3,4,5,11,19]){
+    const {apex,side}=t.turns[i];
+    assert.equal(t.kerbSpec(apex,side).paint,'#f4ca26');
+  }
+});
+
+test('墨西哥城 · 球场入口变窄，进出弯保留硬地',()=>{
+  const t=venue('mexico');
+  assert.ok(t.halfWidth(t.fromSurvey(1100))>t.halfWidth(t.fromSurvey(3770))+1.4);
+  for(const s of [3670,3782,3840,3950,4050]){
+    const d=t.fromSurvey(s);
+    for(const side of [-1,1]){
+      assert.equal(t.material(d,side*(t.halfWidth(d)+1.83)),'asphalt');
+      assert.ok(protection(t,d,side).width>t.halfWidth(d)+1.86);
+    }
+  }
+});
+
+test('英特拉格斯 · 塞纳 S 下坡，Junção 起持续爬升',()=>{
+  const t=venue('interlagos'),at=d=>t.at(t.fromSurvey(d));
+  assert.ok(at(420).slope<-.11&&at(350).z-at(621).z>16);
+  assert.ok(at(3660).z-at(3267).z>26);
+  for(let d=3360;d<3580;d+=10)assert.ok(at(d).slope>.046);
+});
