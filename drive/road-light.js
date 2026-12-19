@@ -164,6 +164,16 @@ export function roadLight(track,line,lamps=[]){
             shade.addColorStop(u,tint);
           g.fillStyle=shade;g.fillRect(hotel.d-26,-14,52,28);
         }
+        for(const {d,angle,width,height} of track.decks??[]){
+          const half=width/(2*Math.abs(Math.sin(angle))),skew=1/Math.tan(angle);
+          // The angular offset survives texture wrapping on the straight.
+          const [x,y]=cast(track.at(d),0,height+1);
+          g.save();g.transform(1,0,skew,1,x,y);
+          g.fillStyle='#627387';g.fillRect(-half,-27,half*2,54);
+          g.fillStyle='#8796b28a';g.fillRect(-half-1.08,-27,1.08,54);
+          g.fillRect(half,-27,1.08,54);
+          g.restore();
+        }
         if(track.bridge){
           g.fillStyle='#757f8a';g.fillRect(track.bridge[0]-14,-16,28,32);
         }

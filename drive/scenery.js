@@ -302,7 +302,8 @@ function deflect(chunks,track) {
   };
 }
 function grove(b,q,side,rng,track,w,light,plan,depth=0) {
-  const park=track.id==='monza'||track.id==='melbourne'&&q.d>480&&q.d<2060;
+  const park=track.id==='monza'||track.id==='melbourne'&&q.d>480&&q.d<2060||
+    track.id==='montreal'&&q.d>460&&q.d<2110;
   const height=(park?14:track.id==='spa'?15:9)+(park?14:11)*rng(),width=height*(.4+.26*rng());
   const y=side*(w+8+depth+13*rng());
   if(track.line) {
@@ -486,6 +487,7 @@ export function buildScenery(scene,track,route) {
           if(w>edge+near||v>next+far)surface.quad(loc(q,side*(edge+near),-.016),loc(q,side*w,-.016),
             loc(r,side*v,-.016),loc(r,side*(next+far),-.016),'#d6d9dd',
             Math.max(.1,(w-edge-near)/8),(i+1)/4,0,i/4);
+          if(!kerb&&style?.edgeBand)band(paintwork,0,Math.min(1.1,near),.009,style.edgeBand);
           if(covered){
             // Concrete service walk between the Armco and hotel columns.
             paintwork.quad(loc(q,side*w,-.03),loc(q,side*12.75,-.03),
@@ -560,6 +562,10 @@ export function buildScenery(scene,track,route) {
           const backA=w+(type==='rail'?railDepth(track,d,side):depth);
           const backB=v+(type==='rail'?railDepth(track,d+scale,side):depth);
           const h=fencePanel(barrier,q,r,side,w,v,type,i,backA,backB,style?.wall);
+          if(style?.tall){
+            const u=side*(w+.08),z=side*(v+.08);
+            barrier.quad(loc(q,u,h),loc(r,z,h),loc(r,z,h+1.08),loc(q,u,h+1.08),white,...coverUV(style.wall,side,i));
+          }
           panels.push({start,end:barrier.xyz.length,side,d:midpoint});
           if(style?.wall&&i%2===0){
             const a=side*(w+.18),z=3.78;

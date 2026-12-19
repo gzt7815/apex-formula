@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {appendFile,mkdir,writeFile} from 'node:fs/promises';
 
 const {rounds,venues,venue}=await import('../src/venues.js');
+const {flyingLap}=await import('./flying-lap.mjs');
 const selection=rounds.map(r=>r.id);
 assert.deepEqual([...selection].sort(),venues.map(t=>t.id).sort());
 const group=Number(process.argv[2]);
@@ -55,6 +56,8 @@ async function onboard(id){
     for(const [j,d] of [a-39,(a+b)*.5,b+24].entries())views.push({d,name:'M11-'+n+'-'+j});
   }
   const sections={
+    montreal:[791,830,1860,1908,2663,3860,3885,3910,3935,3960,3985],
+    miami:[1560,1650,3320,3410,3443,3461,3485,3510,3540,3580,3620],
     suzuka:[track.bridge?.[0]-55,track.bridge?.[0]-14,track.bridge?.[1]-38,track.bridge?.[1]+16],
     bahrain:[795,2245,2687,2770,4910],jeddah:[2390,2440,4277,4340,5574],
     melbourne:[730,2750,3486,4680,4740],shanghai:[875,1564,3490,4780]
@@ -177,6 +180,8 @@ async function onboard(id){
     assert.deepEqual(errors,[]);
     assert.deepEqual([...issues],[]);
     assert.match(finish.message,/上一圈/);
+    const flying=flyingLap(venue(id));
+    await writeFile(folder+'/'+id+'-qualifying.json',JSON.stringify({sha:process.env.GITHUB_SHA,...flying}));
   }catch(e){
     await page.screenshot({path:folder+'/'+id+'-failure.jpg',type:'jpeg'}).catch(()=>{});
     console.error('ONBOARD FAILURE',id,e,errors);

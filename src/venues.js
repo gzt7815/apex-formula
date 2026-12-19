@@ -269,6 +269,9 @@ class GrandPrix extends Circuit {
       return list;
     },[]);
     this.fromSurvey=d=>shift(d*L/(config.scaleFrom??L));
+    if(config.decks)this.decks=config.decks.map(([d,angle,width,height,span])=>
+      ({d:this.fromSurvey(d),angle:angle*Math.PI/180,width,height,span}));
+    if(config.guidance)this.guidance=config.guidance.map(([d,reach,inset])=>[this.fromSurvey(d),reach,inset]);
     if(config.crossings)this.crossings=config.crossings.map(pair=>pair.map(this.fromSurvey));
     if(config.bridge)this.bridge=config.bridge.map(shift);
     if(config.tunnel)this.tunnel=config.tunnel.map(shift);

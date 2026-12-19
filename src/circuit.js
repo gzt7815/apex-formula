@@ -34,7 +34,10 @@ export class Circuit {
     return t*t*(3-2*t);
   }
   streetAt(d){return this.urbanWeight(d)>=.5;}
-  pavedToWall(d){return this.id==='madrid'||this.streetAt(d);}
+  pavedToWall(d){
+    if(this.id==='montreal'&&(d>3840&&d<4055||d>781&&d<850))return true;
+    return this.id==='miami'||this.id==='madrid'||this.streetAt(d);
+  }
   kerb(distance,side=0) { return !!this.kerbSpec(distance,side); }
   kerbSpec(distance,side) {
     // Use the same two-metre panels for the mesh and all wheel samples.

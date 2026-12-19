@@ -68,6 +68,13 @@ function madrid(track){
 // Short alternate groups keep complementary colours in a single draw.
 const emerald='#029563',grass='#218950',cornflower='#1484d4';
 const sectors={
+  miami:[[520,'navy'],[940,'graphite'],[1550,'mint/cobalt'],[1925,'gold'],
+    [2310,'navy'],[2750,'graphite'],[3220,'green'],[3410,'graphite'],[3565,'gold'],
+    [4050,'claret'],[4640,'graphite'],[4960,'gold'],[5130,'red'],[5412,'navy']],
+  montreal:[[355,'gold'],[605,'graphite'],[775,'navy'],[990,null,'red'],
+    [1180,'cobalt'],[1560,'graphite'],[2030,'green/cobalt'],[2340,'teal'],
+    [2580,'graphite'],[2830,'violet'],[3470,'graphite'],[3850,'mint/cobalt'],
+    [3920,'graphite'],[4016,'graphite','cobalt'],[4361,'gold']],
   bahrain:[[510,null],[810,'red'],[1090,'navy'],[1530,'gold'],[1830,null],[2110,'cobalt'],
     [2350,'gold'],[2550,null],[2800,'navy'],[3140,'red'],[3480,'green'],[3720,null],
     [4200,'grape'],[4770,null],[5060,'gold'],[5412,'graphite']],
@@ -87,6 +94,19 @@ const sectors={
 };
 function tint(id,d,side,i,wall){
   const left=side>0,kerb=i%2?red:white;
+  if(id==='miami'){
+    const cyan='#00b7c7';
+    const wide=d>=1160&&d<1710&&!left;
+    const black=wall==='graphite'||wall==='navy';
+    return {wall,kerb:i%2?'#e05327':white,apron:wide&&d<1520?'#21a583':
+      d>=3440&&d<3467&&left?'#cdc5aa':black?'#303337':cyan,
+      full:true,ribbon:black||wide?cyan:null,edgeBand:wall==='green'||d>3100&&d<3420?cyan:null};
+  }
+  if(id==='montreal'){
+    const champions=!left&&d>=3920&&d<4016;
+    return {wall,kerb,apron:champions?'#225b4b':d>3840&&left?'#dc792b':red,
+      full:d>3840&&d<4055||d>781&&d<850,tall:champions||!left&&d>780&&d<850};
+  }
   if(id==='jeddah'){
     const wide=d>=360&&d<592||d>=2220&&d<2630||d>=4230&&d<4510||d>=5420&&d<5760;
     const apron=wide&&!left?(d<600?'#434ca7':cornflower):'#44464a';

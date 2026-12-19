@@ -14,10 +14,14 @@ function solveOffsets(track,emphasis) {
     const q=track.quay;
     const junction=q&&p.d>q.start-18&&p.d<q.end;
     const blend=junction?clamp(Math.min(p.d-q.entry+36,q.last+27-p.d)/24,0,1):0;
-    const chicane=track.id==='madrid'?
-      clamp((77-Math.abs(p.d-track.turns[4].apex-22))/36,0,1):0;
-    const room=track.halfWidth(p.d)-1.38-1.12*blend*blend*(3-2*blend)
-      -1.7*chicane*chicane*(3-2*chicane);
+    // Keep a wheel-clearance allowance at very short double kerbs.
+    // This only constrains the line, never a human driver's controls.
+    let clearance=1.12*blend*blend*(3-2*blend);
+    for(const [d,reach,inset] of track.guidance??[]){
+      const u=clamp((reach-Math.abs(p.d-d))/32,0,1);
+      clearance=Math.max(clearance,inset*u*u*(3-2*u));
+    }
+    const room=track.halfWidth(p.d)-1.38-clearance;
     return {...p,room,weight:0,goal:0,value:0,trial:0};
   });
   // Soft targets establish a late apex. A very short link is shared by

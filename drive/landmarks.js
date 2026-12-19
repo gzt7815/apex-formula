@@ -1,5 +1,6 @@
 import {Color,Vector3} from 'three';
 import {protection} from '../src/barriers.js';
+import {drawOverpass} from './overpass.js';
 import {standBase,terraceGroups} from '../src/trackside.js';
 import {title,texture} from '../model/parts/studio.js';
 import {bowl,motorway} from './madring.js';
@@ -502,11 +503,6 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
     }
   }
   if(track.id==='madrid')motorway(track,b,frame,loc);
-  if(track.id==='miami'){
-    const station=3320+track.surveyShift;
-    const {box}=frame(station);
-    box(0,0,7.3,15,105,1.4,steel);
-    for(const side of [-1,1])box(0,side*30,-3,9,5,11,navy);
-  }
+  for(const deck of track.decks??[])drawOverpass(track,deck,frame);
   b.mesh(scene,solid);
 }
