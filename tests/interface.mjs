@@ -1,0 +1,90 @@
+import {openSite} from './live.mjs';
+import {chromium} from 'playwright';
+import {mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+
+// Every view, including touch layouts, uses the actual production renderer.
+// Keep screenshots in short-lived build artifacts, never in the game bundle.
+const folder=join(process.env.RUNNER_TEMP,'interface');
+await mkdir(folder,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',headless:true,
+  args:['--enable-unsafe-swiftshader','--mute-audio']});
+const errors=[];
+async function open(width,height,hasTouch=false){
+  const p=await browser.newPage({viewport:{width,height},hasTouch,reducedMotion:'reduce'});
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',e=>{if(e.type()==='error'&&/THREE|WebGL|Shader Error/.test(e.text()))errors.push(e.text().slice(0,400));});
+  await openSite(p,'&mute=1&size=12&grid=last');
+  await p.waitForSelector('#home:not([inert])');
+  return p;
+}
+async function photograph(p,name,required=[]){
+  await p.mouse.move(1,1);
+  const metrics=await p.evaluate(async selectors=>{
+    await document.fonts.ready;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const edges=selectors.map(key=>{
+      const {left,top,width,height,bottom,right}=document.querySelector(key).getBoundingClientRect();
+      return [key,...[left,top,width,height].map(Math.round),width>1&&height>1&&left>=-1&&right<=innerWidth+1&&top>=-1&&bottom<=innerHeight+1];
+    });
+    const root=document.querySelector('#home');
+    return {edges,scroll:root?[root.scrollWidth-innerWidth,root.scrollHeight-innerHeight]:[]};
+  },required);
+  console.log('VIEW',name,JSON.stringify(metrics));
+  const data=await p.screenshot({type:'jpeg',quality:85,path:join(folder,name+'.jpg'),
+    mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)')]:[]});
+  if(['home','service','grid','phone','landscape'].includes(name))
+    console.log('INTERFACE_JPEG',name,data.toString('base64'));
+  return metrics;
+}
+try {
+  const p=await open(1440,900);
+  const paths=['#launch','#choose-car','#lesson-open','#track-open'];
+  const main=await photograph(p,'home',paths);
+  assert.ok(main.edges.every(e=>e.at(-1)));
+  await p.click('#choose-car');await photograph(p,'garage',['#tune-open','#car-apply']);
+  await p.click('#tune-open');await photograph(p,'tuning',['#tune-save']);
+  await p.click('#drive-open');await p.click('#track-open');
+  assert.equal(await p.locator('#tracks button').count(),24);
+  await photograph(p,'circuits');
+  await p.click('#tracks [data-track=monaco]');await p.click('#lesson-open');
+  await photograph(p,'instruction');
+  await p.click('#drive-open');await p.click('#academy-open');await photograph(p,'academy');
+  await p.click('#settings-open');await photograph(p,'assistance');
+  await p.click('[data-pref=display]');await photograph(p,'display');
+  await p.click('#rank-open');await photograph(p,'qualifying');
+  await p.click('#race-open');await photograph(p,'career',['#race-launch','#race-rehearse']);
+  // Stop via the same button as a player, on an actual wheel handoff.
+  await p.evaluate(()=>{
+    const root=document.querySelector('#race-service');
+    const watch=new MutationObserver(()=>{
+      const now=parseFloat(document.querySelector('#service-clock').textContent);
+      if(root.dataset.step==='service'&&now>=1.08){
+        watch.disconnect();document.querySelector('#service-pause').click();
+      }
+    });
+    watch.observe(root,{attributes:true,attributeFilter:['data-step']});
+  });
+  await p.click('#race-rehearse');await p.waitForFunction(()=>document.querySelector('#service-pause').textContent==='继续');
+  await photograph(p,'service');
+  await p.locator('#race-stage canvas').screenshot({path:join(folder,'crew.jpg'),type:'jpeg',quality:96});
+  await p.click('#race-rehearse');await p.click('#race-launch');
+  await p.waitForSelector('#hud:not([hidden]) #race-overlay[data-phase=grid]');
+  await photograph(p,'grid',['#timing','#race-lights']);
+  await p.keyboard.press('Escape');await p.waitForSelector('#menu');await photograph(p,'pause');
+  await p.close();
+  const touch=await open(390,844,true);
+  for(const [name,width,height] of [['phone',390,844],['landscape',844,390],['compact',320,560],['tablet',1024,768]]){
+    await touch.setViewportSize({width,height});
+    await photograph(touch,name,paths);
+  }
+  await touch.setViewportSize({width:390,height:844});
+  for(const [key,name] of [['settings-open','phone-settings'],['race-open','phone-career'],['rank-open','phone-rank']]){
+    await touch.click('#'+key);
+    if(name!=='phone-rank')await photograph(touch,name);
+    else await photograph(touch,'qualifying-phone');
+  }
+  await touch.close();
+  assert.deepEqual(errors,[]);
+} finally { await browser.close(); }

@@ -41,7 +41,9 @@ test('学堂：弯中的练习车按道路坡度和横坡定位，压弯限速�
   const field=new AcademyRivals(track,{start:middle-14,cars:[{gap:14,pace:78,speed:78,offset:20}]});
   const car=field.cars[0], road=track.at(car.d,car.offset);
   near(car.d,middle);
-  assert.ok(car.speed<50 && car.speed>22);
+  // Spielberg T1 tightens to a measured 27 m radius on the centre line.
+  near(car.speed,field.paceAt(middle));
+  assert.ok(car.speed>=15 && car.speed<50,'T1 limit '+car.speed);
   assert.ok(car.offset>0 && car.offset+1.35<track.halfWidth(car.d));
   assert.ok(car.z>0 && car.cross!==0);
   near(car.z,road.z);near(car.slope,road.slope);near(car.cross,road.cross);

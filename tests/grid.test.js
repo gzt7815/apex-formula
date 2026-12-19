@@ -72,7 +72,7 @@ for(const config of venues) test(config.name+' · 入门辅助按弯向提示完
 test('白线、起步区涂装、路肩外铺装与草砂分界，轮胎都越界才取消计时',()=>{
   const game=new DrivingSession(), track=game.track;
   for(const sign of [1,-1]){
-    const d=track.turns[sign>0?6:5].apex,edge=track.halfWidth(d);
+    const d=track.turns[sign>0?6:7].apex,edge=track.halfWidth(d);
     assert.equal(track.material(3,(track.halfWidth(3)+.5)*sign),'asphalt');
     assert.equal(track.material(d,(edge+.6)*sign),'kerb');
     assert.equal(track.material(d,(edge+1.7)*sign),'asphalt');

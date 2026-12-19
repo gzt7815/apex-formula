@@ -38,11 +38,15 @@ test('键盘直道小幅修正与制动，换帧率不改变结果',()=>{
     for(let i=0;i<fps*7;i++) clock.advance(1/fps,{throttle:1,axis:0});
     const speed=session.state.speed;
     assert.ok(speed>49 && session.state.drs);
+    const y0=session.state.y;
     for(let i=0;i<fps/10;i++) clock.advance(1/fps,{throttle:1,axis:-1});
     for(let i=0;i<fps;i++) clock.advance(1/fps,{throttle:1,axis:0});
     const {offset}=session.pose;
     console.log('Tap 100 ms',{fps,kmh:speed*3.6,offset,heading:session.state.heading});
-    assert.ok(offset<-.02 && offset>-4);
+    // Measure the steering correction in the straight's own tangent frame.
+    // The track centre itself wanders relative to the starting tangent.
+    const dy=session.state.y-y0;
+    assert.ok(dy<-.02 && dy>-4 && Math.abs(offset)<session.pose.edge,!dy?'No steering':String(dy));
     for(let i=0;i<fps;i++) clock.advance(1/fps,{brake:1,axis:0});
     assert.ok(session.state.speed<speed-10 && !session.state.drs);
     return session.state.x;
@@ -124,7 +128,7 @@ test('入门模式仍需玩家转向，标准模式不在弯前自动刹车',()=
       game.step({throttle:1,axis:0});
       braking ||= game.state.aids.autoBrake>0;
       if(game.pose.d<=game.track.turns[0].start){
-        drift=Math.max(drift,Math.abs(game.pose.offset));
+        drift=Math.max(drift,Math.abs(game.state.y));
         if(game.pose.d>100 && game.pose.d<770){
           error=Math.max(error,Math.abs(game.pose.offset-game.line.at(game.pose.d).offset));
           aligned ||= Math.abs(game.pose.offset)>game.track.halfWidth(game.pose.d)*.42;
@@ -134,10 +138,11 @@ test('入门模式仍需玩家转向，标准模式不在弯前自动刹车',()=
     console.log('Straight reference',JSON.stringify({mode,drift,heading:game.state.heading,kmh:game.state.speed*3.6}));
     assert.ok(game.pose.d>=810);
     if(mode==='beginner')assert.ok(aligned&&error<1.2,'straight line deviation '+error);
-    else assert.ok(drift<game.track.halfWidth(game.pose.d)*.45,'unassisted drift '+drift+' m');
+    else assert.ok(drift<.2,'unassisted drift '+drift+' m');
     assert.equal(braking,mode==='beginner');
     if(mode==='standard')assert.ok(Math.abs(game.state.heading)<.02);
-    drive(game,{throttle:1,axis:0},3.5);
+    // Give the car time to reach the actual apex after assisted braking.
+    for(let i=0;i<10/DT && !game.invalid;i++)game.step({throttle:1,axis:0});
     assert.ok(game.invalid);
   }
 });
@@ -147,8 +152,9 @@ test('主直道接地分区对称，第三段粗糙路面保留独立起伏',()=
   const {surface,track}=session;
   assert.notEqual(surface.index(0,.795),surface.index(0,-.795));
   const straight=session.sample();
-  assert.equal(straight.height[0],straight.height[1]);
-  assert.equal(straight.height[2],straight.height[3]);
+  // The two wheel paths have slightly different radii even on Monza's
+  // mapped start tangent. Allow < 0.5 micrometre of ripple phase difference.
+  for(const i of [0,2])assert.ok(Math.abs(straight.height[i]-straight.height[i+1])<.0000005);
   session.pose=track.at(track.sectors[2]+160);
   assert.ok(session.sample().roughness>.7);
 });
