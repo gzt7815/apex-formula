@@ -20,18 +20,14 @@
 #garage{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-width:0;min-height:0;isolation:isolate}
 .bay-head,.bay-controls,.cal-header,.entry-head{display:flex;align-items:center;gap:clamp(10px,1.2vw,22px)}
 .bay-head{padding:0 0 clamp(12px,1.8vh,30px)}
-.bay-plate{display:grid;place-items:center;align-self:stretch;border:1px solid var(--line);border-left:4px solid var(--team);min-width:clamp(62px,5.2vw,109px);background:linear-gradient(148deg,#2b2d30,#16181a)}
-#carNumber{color:var(--team);font:italic 800 clamp(34px,3.3vw,72px)/1 Barlow}
 .bay-title .eyebrow{font-size:clamp(11px,.79vw,15px);letter-spacing:.15em;gap:0}
 #modelName{margin:2px 0 0;font:italic 800 clamp(38px,4.1vw,92px)/1 Barlow,sans-serif;letter-spacing:.002em}
 .hero-actions{margin-left:auto;gap:8px}
 #home .hero-actions button{display:flex;gap:clamp(10px,1.2vw,20px);min-height:42px;padding:8px clamp(10px,1vw,22px);font-size:.94em}
 #home .hero-actions button span{color:#c8ccce}
 #home #choose-car{border-color:#65696b}
-#hero{position:relative;isolation:isolate;overflow:hidden;min-height:0;background:#0b0c0e;border:1px solid #34373a;border-bottom:0}
-#hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#050506aa,transparent 21%,transparent 81%,#08090a59),linear-gradient(90deg,#0b0c0f7a,transparent 13% 87%,#0b0c0f7a)}
-#display{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
-#display:active{cursor:grabbing}
+#hero{position:relative;min-height:0}
+#display{width:100%;height:100%}
 #inspection-tags{position:absolute;inset:0;z-index:1;pointer-events:none}
 #inspection-tags span{position:absolute}
 #inspection-tags b{display:block;position:absolute;transform:translate(-50%,-50%);padding:4px 8px;background:#0c0e10e0;color:#e5e8eb;border-top:1px solid #939a9f;white-space:pre;font:550 clamp(11px,.88vw,16px)/1.2 system-ui;font-variant-numeric:tabular-nums;letter-spacing:.03em}
@@ -115,7 +111,6 @@
 }
 @media(min-width:741px) and (max-width:940px){
   #home:is([data-page=drive],[data-page=garage]) #pit-content{grid-template-columns:minmax(0,1fr) 304px;gap:14px}
-  .bay-plate{display:none}
   #modelName{font-size:34px}
   .bay-title .eyebrow{font-size:10px}
   #home .cal-list button{padding-inline:6px}
@@ -147,7 +142,7 @@
   #home #sections button{height:40px;letter-spacing:.02em;min-width:0}
   #home:is([data-page=drive],[data-page=garage]) #pit-content{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:15px;padding:14px 0;align-content:center;flex-shrink:0}
   .bay-head{gap:9px;padding-bottom:9px}
-  .bay-plate,.hero-actions button span,#carNote,#inspection-tags{display:none}
+  .hero-actions button span,#carNote,#inspection-tags{display:none}
   .bay-title .eyebrow{letter-spacing:.04em;font-size:10px}
   #modelName{font-size:clamp(26px,7.8vw,38px)}
   .hero-actions{gap:5px}
@@ -191,7 +186,7 @@
 }
 @media (max-width:740px) and (max-height:730px) and (min-height:501px), (max-width:640px) and (max-height:730px){
   #home:is([data-page=drive],[data-page=garage]) #pit-content{padding:8px 0;gap:8px}
-  #hero{height:clamp(92px,calc(100svh - 496px),42vw)}
+  #hero{height:clamp(87px,calc(100svh - 496px),42vw)}
   #home .bay-head{padding-bottom:5px}
   #modelName{font-size:27px;margin:0}
   #splits,.bay-title .eyebrow{display:none}
@@ -219,7 +214,7 @@
   #home #brand{width:66px}
   #home #device{font-size:11px}
   #home:is([data-page=drive],[data-page=garage]) #pit-content{grid-template-columns:minmax(0,1fr) minmax(244px,34%);grid-template-rows:max(253px,calc(100svh - 59px));gap:13px;padding-block:8px}
-  #home:is([data-page=drive],[data-page=garage]) .pit-footer,.entry-head,.bay-title .eyebrow,.bay-plate,.hero-actions button span,#inspection-tags,#carNote,.cal-header,#splits,#home #fleet .eyebrow{display:none}
+  #home:is([data-page=drive],[data-page=garage]) .pit-footer,.entry-head,.bay-title .eyebrow,.hero-actions button span,#inspection-tags,#carNote,.cal-header,#splits,#home #fleet .eyebrow{display:none}
   .bay-head{padding-bottom:5px}
   #modelName{font-size:28px;margin:0}
   .hero-actions{gap:4px}
@@ -257,25 +252,23 @@
 /* Full-bleed garage camera. The transparent inspection area is the optical
    frame and drag target, while the real room extends behind the controls. */
 #garage,#hero{isolation:auto}
+.bay-title{padding-left:clamp(9px,1vw,18px);border-left:3px solid var(--team)}
 #hero{border:0;overflow:visible;background:none;touch-action:pan-y;cursor:grab}
 #hero:active{cursor:grabbing}
 #display:not(.flat){position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;cursor:inherit}
 #display.flat{position:absolute;inset:0;pointer-events:none}
-#hero:after{position:fixed;z-index:-1;background:
+#hero:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:
   linear-gradient(90deg,#07090b31 0%,transparent 13% 51%,#0a0b0d38 63%,#0a0c0eef 75%,#0a0b0dfc),
   linear-gradient(0deg,#090b0efc 0%,#090b0ee8 10%,#090a0b4d 28%,transparent 34% 66%,#07080b91 80%,#07090bfc)}
 #inspection-tags b{background:#0a0c0ec7;color:#eff3f5}
 #home :is(.pit-nav,.pit-footer){border-color:#e5e8eb38}
 #home .pit-nav{position:relative;z-index:2}
 #home:is([data-page=drive],[data-page=garage]) .pit-nav:before{
-  content:"";position:absolute;z-index:-1;inset:0 calc(50% - 51vw);background:#090a0da8
+  content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:#090a0da8
 }
 #home:is([data-page=drive],[data-page=garage]) .pit-footer{color:#c1c6ca}
 #home .identity:before{height:1.03em;width:3px;transform:skewX(-12deg)}
 #home #sections button[aria-pressed=true]{background:none}
-.bay-plate{border:0;background:transparent;min-width:0;border-right:1px solid #ccc4;padding-right:clamp(16px,1.5vw,25px);align-self:center}
-#carNumber{font:500 clamp(39px,3.8vw,76px)/1 var(--read);letter-spacing:-.05em;color:#e5e9ec}
-#carNumber:before{content:"#";font-size:.49em;letter-spacing:.12em;color:var(--team)}
 .bay-head{padding-top:6px;position:relative}
 .bay-title .eyebrow{font-size:clamp(10px,.75vw,14px);color:#c3c9cc;letter-spacing:.16em}
 #modelName{font:600 clamp(48px,4.6vw,96px)/.95 var(--read);letter-spacing:.015em;text-shadow:0 3px 21px #060709ba}
@@ -317,7 +310,9 @@
 #home #tune-save:before,#menu button.ignite:before{display:none}
 #home button.ignite:is(:hover,:focus-visible){filter:brightness(1.09)}
 #home #fleet .eyebrow{font-weight:650}
-#home #cars button{background:#16191cba;border-color:#3e4247}
+#home #cars button{background:linear-gradient(90deg,#10131566,#15181920);border-color:transparent;border-bottom-color:#e1eeff37;border-left:3px solid var(--paint);padding-left:6%}
+#home #cars button[aria-pressed=true]{background:linear-gradient(96deg,color-mix(in srgb,var(--paint) 16%,#111416aa),#11141629);border-color:transparent;border-bottom-color:var(--paint);border-left-color:var(--paint)}
+#home #cars button[aria-pressed=true]:after{content:"";position:absolute;right:14px;width:8px;height:8px;background:var(--paint);transform:skewX(-12deg)}
 #home #cars strong{font-family:var(--read);font-style:normal}
 @media(min-width:741px){
   #home:is([data-page=drive],[data-page=garage]) #pit-content{grid-template-columns:minmax(0,1fr) clamp(295px,27.5vw,610px);gap:clamp(22px,4.3vw,88px)}
@@ -347,6 +342,7 @@
   #home #track-open{padding:10px 6px}
   #home :is(#aids-open,#lesson-open){padding-inline:6px;min-height:37px}
   #home .bay-controls{min-height:36px}
+  .bay-title{border-left-width:2px;padding-left:7px}
   #home #track-ink [class|=split]{stroke-width:2px}
   #home #track-ink .map-rail{stroke-width:6px}
 }
@@ -373,6 +369,13 @@
   #home #inspection-views [data-view=orbit][aria-pressed=true]:before{animation:orbit-pulse 2.4s infinite}
   #home #tracks button[aria-pressed=true] svg{animation:readout .52s ease both}
   #home .cal-list b{animation:readout .47s ease both}
+}
+@media(max-width:640px) and (max-height:600px){
+  #home:is([data-page=drive],[data-page=garage]) #pit-content{padding-block:4px;gap:4px}
+  #home #track-open{padding-block:6px}
+  #home .cal-header,#home .cal-header button{min-height:31px}
+  #home .cal-list button{padding-block:4px}
+  #home .bay-head{padding-bottom:2px}
 }
 @keyframes pit-reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes readout{from{opacity:.22}to{opacity:1}}

@@ -170,7 +170,6 @@ export function lobby(input,start) {
     previewCar=v;
     home.style.setProperty('--team',v.accent);
     $('modelName').textContent=v.name;
-    $('carNumber').textContent=v.number;
     $('team-name').textContent=v.role;
     $('carNote').textContent=v.note;
     for(const b of $('cars').children)press(b,b.dataset.car===v.id);

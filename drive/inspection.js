@@ -1,9 +1,9 @@
-import {equipment} from './workshop-room.js';
+import {equipment,lightRig} from './workshop-room.js';
 import {FrameQueue} from '../src/frame-times.js';
 import * as T from 'three';
 import {FormulaCar} from '../src/vehicle.js';
 import {mountCar} from './render.js';
-import {texture,apex} from '../model/parts/studio.js';
+import {texture} from '../model/parts/studio.js';
 
 const $=id=>document.getElementById(id);
 const tau=Math.PI*2;
@@ -92,7 +92,6 @@ function backWall(){
         g.fillStyle='#94b4c9';g.fillRect(l,232,3,197);g.shadowBlur=0;
       }
     }
-    apex(g,1333,278,170,36,'#7b8186');
     for(const x of [15,531,1162,1894]){
       g.fillStyle='#c95d21';g.fillRect(x,354,138,3);
     }
@@ -108,6 +107,7 @@ function workshop(scene,renderer){
     shader.fragmentShader='uniform sampler2D echoMap; uniform vec2 screenPx; uniform float gloss;\n'+shader.fragmentShader.replace(
       '#include <opaque_fragment>',`
         vec2 screen=gl_FragCoord.xy/screenPx;
+        screen.y=1.-screen.y;
         vec3 bounce=textureLod(echoMap,screen,2.5).rgb;
         float cone=1.-smoothstep(.16,.43,length((vMapUv-.5)*vec2(1.,1.34)));
         outgoingLight=outgoingLight*(.46+.53*cone)+bounce*gloss*cone;
@@ -119,7 +119,8 @@ function workshop(scene,renderer){
   const frameRoom=equipment(room,backWall());
   scene.background=new T.Color(0x0a0d10);
   room.add(floor);scene.add(room);
-  const paint=(camera,rig,mirror)=>{
+  const below=new T.PerspectiveCamera(),target=new T.Vector3();
+  const paint=(camera,mirror)=>{
     frameRoom(camera);
     renderer.getDrawingBufferSize(viewSize);
     const scale=Math.min(.55,768/viewSize.x);
@@ -127,11 +128,19 @@ function workshop(scene,renderer){
     gloss.value=mirror?.161:0;
     if(mirror){
       room.visible=false;
-      rig.scale.y=-1;
+      // Reflect the camera, not the shadow casters. Both passes now
+      // see the same body normals and the same cached overhead shadows.
+      below.copy(camera);
+      below.position.y*=-1;
+      camera.getWorldDirection(target);
+      target.y*=-1;
+      below.lookAt(target.add(below.position));
+      below.projectionMatrix.elements[9]*=-1;
+      below.projectionMatrixInverse.copy(below.projectionMatrix).invert();
       renderer.setRenderTarget(echo);
-      renderer.render(scene,camera);
+      renderer.render(scene,below);
       renderer.setRenderTarget(null);
-      rig.scale.y=1;room.visible=true;
+      room.visible=true;
     }
     renderer.render(scene,camera);
   };
@@ -182,14 +191,7 @@ export function inspection(canvas,flat){
   const render=workshop(scene,renderer);
   const rig=new T.Group();
   scene.add(rig);
-  function lamp(x,y,z,power,color){
-    const key=new T.DirectionalLight(color,power);
-    key.position.set(x,y,z);scene.add(key);
-  }
-  lamp(3,6,3,2.15,0xfff4e8);
-  lamp(-3,2,-4,3.8,0xddefff);
-  lamp(1,1,-5,1.1,0xffd3b7);
-  scene.add(new T.HemisphereLight(0xe2e5e7,0x3e4047,1.46));
+  const releaseLighting=lightRig(scene,renderer);
   const home=$('home'),host=$('hero'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const queue=new FrameQueue(context);
   const stop=new AbortController(),listen={signal:stop.signal};
@@ -264,7 +266,7 @@ export function inspection(canvas,flat){
       renderer.setSize(W,H,false);
     }
     tags.hidden=!!yaw||!!drag||selected==='orbit'||!!transition;
-    render(camera,rig,!drag&&selected!=='plan'&&budget>=1300);
+    render(camera,!drag&&selected!=='plan'&&budget>=1300);
     queue.submit();
     canvas.dataset.azimuth=azimuth.toFixed(4);
     canvas.toggleAttribute('data-moving',!!transition||selected==='orbit');
@@ -328,13 +330,22 @@ export function inspection(canvas,flat){
         appearance=key;
         release(rig);rig.clear();
         const pose=mountCar(rig,car,'workshop');
+        rig.traverse(child=>{
+          if(!child.isMesh)return;
+          const m=child.material;
+          child.castShadow=!m.transparent;
+          child.receiveShadow=!!m.isMeshStandardMaterial;
+          if(m.name==='carbon')m.roughness=.58;
+          if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+        });
+        renderer.shadowMap.needsUpdate=true;
         pose(new FormulaCar({compound:car.compound,setup:car.setup}).state,{z:0,slope:0,heading:0},false,0);
       }
       redraw();
     },
     dispose(){
       shown=false;stop.abort();queue.clear();
-      cancelAnimationFrame(pending);observer.disconnect();release(scene);render.dispose();
+      cancelAnimationFrame(pending);observer.disconnect();release(scene);render.dispose();releaseLighting();
       renderer.dispose();renderer.forceContextLoss();
     }
   };

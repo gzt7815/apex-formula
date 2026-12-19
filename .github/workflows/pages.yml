@@ -77,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [physics, model, driving, academy, graphics, race, strategy, handover, surface, timing, season, audio, arrival, interface]
+        suite: [physics, model, driving, academy, graphics, race, strategy, handover, surface, timing, season-1, season-2, season-3, season-4, audio, arrival, interface]
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -98,7 +98,22 @@ jobs:
             }
           fi
       - name: Check published ${{ matrix.suite }}
-        run: npm run test:${{ matrix.suite }}
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          if [[ "$SUITE" == season-* ]]; then
+            npm run test:season -- "${SUITE#season-}"
+          else
+            npm run "test:$SUITE"
+          fi
+      - name: Save all 24 views of the starting straight
+        if: always() && startsWith(matrix.suite, 'season-')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.suite }}-views-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/starting-straight/*.jpg
+          retention-days: 3
+          if-no-files-found: warn
       - name: Save showroom, garage, race and touch screens
         if: always() && matrix.suite == 'interface'
         uses: actions/upload-artifact@v4

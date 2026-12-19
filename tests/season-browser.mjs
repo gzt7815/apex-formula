@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
+import {mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
 import {checkPitMeshes} from './pit-mesh.mjs';
 
 // Use only the modules verified against the deployed commit by live.mjs.
@@ -9,8 +11,14 @@ const {activeLane,pitBox,pitPose,MAX_GRID}=await import('../src/pit-lane.js');
 assert.equal(rounds.length,24);
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--enable-unsafe-swiftshader']});
 const failures=[];
+const part=Number(process.argv[2]??0);
+assert.ok(Number.isInteger(part)&&part>=0&&part<=4);
+const courses=part?rounds.slice((part-1)*6,part*6):rounds;
+assert.equal(courses.length,part?6:24);
+const folder=join(process.env.RUNNER_TEMP,'starting-straight');
+await mkdir(folder,{recursive:true});
 try{
-  for(const {id,name,round} of rounds){
+  for(const {id,name,round} of courses){
     const page=await browser.newPage({viewport:{width:960,height:540}});
     const errors=[];
     let failure;
@@ -55,6 +63,8 @@ try{
       assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
       assert.equal(await page.getAttribute('#road','aria-label'),name);
       await page.waitForFunction(()=>window.framesDrawn.chase>20);
+      await page.waitForSelector('#hud');
+      await page.screenshot({type:'jpeg',quality:88,path:join(folder,id+'.jpg')});
       await page.click('#camera');await page.waitForSelector('#road[data-camera="roof"]');
       await page.click('#camera');await page.waitForSelector('#road[data-camera="cockpit"]');
       await page.waitForFunction(()=>window.framesDrawn.cockpit>20);

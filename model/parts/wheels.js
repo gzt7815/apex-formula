@@ -160,11 +160,19 @@ export function hubFace(m) {
     disc(257,'#16191e');
     for(const [r,c,w] of [[250,'#656873',2],[245,'#30343b',6],[237,'#0b0e12',5],
       [228,paint,3],[210,'#06080c',6],[206,'#525659',2]])ring(r,c,w);
-    disc(203,paint);
+    // Graphite aero cover. A team-colour pinstripe leaves the machined
+    // edge, valve, centre lock and air holes visible under floodlights.
+    disc(203,'#232630');
+    ring(197,paint,8);ring(187,'#0e1015',4);
+    for(let j=0;j<90;j++){
+      g.save();g.rotate(j*tau/90);
+      g.fillStyle=j%2?'#bccad311':'#01030531';g.fillRect(-1,113,1.45,71);g.restore();
+    }
+    ring(110,paint,5);
     const light=g.createRadialGradient(0,0,60,0,0,206);
     for(const [f,c] of [[0,'#000000be'],[.16,'#0000008d'],[.29,'#ffffff22'],[.83,'#ffffff00'],[1,'#17080055']])
       light.addColorStop(f,c);
-    disc(204,light);ring(101,'#f8f7ec',4);ring(94,'#0d1116',3);
+    disc(204,light);ring(101,'#737986',4);ring(94,'#0d1116',3);
     for(let i=0;i<9;i++){
       g.rotate(tau/9);
       disc(14,'#ffffff87',0,-175);
@@ -248,7 +256,8 @@ function cover(o,m,{bead:b}) {
   bore(0,-.163,.021);
   solid(o,new T.ExtrudeGeometry(disk,{
     depth:.004,bevelSize:.001,bevelThickness:.0009,bevelSegments:o.userData.driving?1:2,curveSegments:o.userData.driving?5:24
-  }),m.orange,[0,0,z-.006]);
+  }),m.satin,[0,0,z-.006]);
+  ring(o,m.orange,.192,.004,z-.001);
   revolved(o,m.orange,[[.095,z-.002],[.088,z-.004],[.082,z-.011],[.078,z-.021],
     [.073,z-.029],[.067,z-.034],[.054,z-.035]]);
   ring(o,m.pearl,.093,.005,z-.0012);

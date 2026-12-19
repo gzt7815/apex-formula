@@ -293,6 +293,7 @@ try {
   const result=await page.evaluate(()=>Object.fromEntries(['time','valid','meters','speed'].map(id=>
     [id,document.getElementById(id).textContent])));
   console.log('Monza T1–T2, overlapping W+D then W+A, wall ms',Date.now()-run,JSON.stringify(result));
+  console.log('T1 chronology',JSON.stringify(await page.evaluate(()=>window.turnTrace)));
   assert.equal(result.valid,'最佳圈速');
   assert.ok(parseFloat(result.meters)>=.95);
   assert.deepEqual(errors,[]);

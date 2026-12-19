@@ -43,9 +43,6 @@ export function equipment(room,panelling){
   });
   const lcd=new T.MeshBasicMaterial({map:worktop});
   const walls=[],m=new T.Matrix4(),q=new T.Quaternion(),p=new T.Vector3(),s=new T.Vector3();
-  const add=(group,g,mat,x,y,z,w,h,d)=>{
-    const mesh=new T.Mesh(g,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);group.add(mesh);return mesh;
-  };
   function wall(i){
     const root=new T.Group(),draws=new Map();
     const angle=i*Math.PI/2,range=i%2?6:4.78,nx=Math.sin(angle),nz=Math.cos(angle);
@@ -114,7 +111,7 @@ export function equipment(room,panelling){
       box(x+.422,1.413,.863,.012,.012,.01,'#83efbd',true);
       box(x,1.154,.982,.52,.035,.194,dark);
     }
-    piece(panel,badging,rack,2.525,.35,2.75,.603,1,'#b6bbc0');
+    if(i%2===0)piece(panel,badging,rack,2.525,.35,2.75,.603,1,'#a9aeb4');
     for(const x of [desk-1.9,rack+.84]){
       const path=new T.CatmullRomCurve3([new T.Vector3(x-.24,3.48,1.22),new T.Vector3(x-.19,2.7,1.23),
         new T.Vector3(x,2.48,1.27),new T.Vector3(x+.24,2.69,1.22),new T.Vector3(x+.25,3.47,1.2)]);
@@ -134,4 +131,50 @@ export function equipment(room,panelling){
       root.visible=nx*camera.position.x+nz*camera.position.z>1.2-range;
     }
   };
+}
+
+// Capture the broad light boxes and narrow inspection lamps once. Unlike
+// screen-space gradients these highlights slide over curved paint and fall
+// off differently on bare metal, lacquer, tyre rubber and the woven floor.
+export function lightRig(scene,renderer){
+  const studio=new T.Scene(),shape=new T.BoxGeometry(),lamps=[];
+  studio.background=new T.Color(.033,.04,.049);
+  function panel(x,y,z,w,h,d,colour,energy){
+    const paint=new T.MeshBasicMaterial({color:new T.Color(colour).multiplyScalar(energy)});
+    lamps.push(paint);
+    const block=new T.Mesh(shape,paint);
+    block.position.set(x,y,z);block.scale.set(w,h,d);
+    studio.add(block);
+  }
+  for(const sign of [-1,1]){
+    panel(0,3,sign*1.35,7,.1,.73,0xf1f6ff,2.9);
+    for(const z of [.86,1.92])panel(0,2.97,z*sign,7.4,.07,.11,0xf4f7fe,11);
+    panel(sign*4,1.1,0,.1,1.8,3,0xc5d8eb,1.27);
+    panel(sign*4,2.11,0,.1,.17,4,0xeff9ff,8.1);
+    panel(0,.36,sign*4.2,6,.57,.11,0xe7f3ff,.61);
+    for(const x of [-3.1,-.9,3.1])panel(x,1.6,sign*4,.13,2.65,.12,0xe1edff,7.5);
+    panel(-3,.22,sign*4,2.1,.07,.12,0xff722e,2.45);
+  }
+  const pmrem=new T.PMREMGenerator(renderer);
+  const reflection=pmrem.fromScene(studio,.012,.1,16,{size:128});
+  scene.environment=reflection.texture;
+  scene.environmentIntensity=.88;
+  pmrem.dispose();shape.dispose();
+  for(const paint of lamps)paint.dispose();
+  renderer.toneMapping=T.NeutralToneMapping;
+  renderer.toneMappingExposure=.99;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;
+  const key=new T.DirectionalLight(0xfff8f2,2.35);
+  key.position.set(2.4,6.2,2.2);
+  key.castShadow=true;
+  key.shadow.mapSize.set(1536,1536);
+  Object.assign(key.shadow.camera,{left:-3.75,right:3.75,top:3.75,bottom:-3.75,near:.5,far:14});
+  key.shadow.bias=-.0001;
+  key.shadow.normalBias=.004;
+  const rim=new T.DirectionalLight(0xd6eaff,1.85);
+  rim.position.set(-2.5,2.5,-4.2);
+  scene.add(key,rim,new T.HemisphereLight(0xf1f3fa,0x6a6968,.66));
+  return ()=>{key.shadow.dispose();reflection.dispose();};
 }

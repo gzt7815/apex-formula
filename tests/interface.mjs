@@ -68,6 +68,17 @@ try {
   assert.notEqual(now,route,'Tour moves between frames');
   console.log('CAMERA sweep',first,second,'map',route,now);
   await photograph(p,'orbit-running',paths);
+  const cameraStep=await p.evaluate(async()=>{
+    const view=document.querySelector('#display'),sensor=()=>+view.dataset.azimuth;
+    const start=performance.now();
+    let last=sensor(),changed=0,raf=0;
+    while(performance.now()-start<2300){
+      await new Promise(resolve=>requestAnimationFrame(resolve));raf++;
+      if(sensor()!==last){changed++;last=sensor();}
+    }
+    return {changed,raf,elapsed:Math.round(performance.now()-start),size:[view.width,view.height]};
+  });
+  console.log('CAMERA sample',JSON.stringify(cameraStep));
   await p.click('#inspection-views [data-view=front]');
   await p.waitForSelector('#display[data-view=front]:not([data-moving])');
   await p.emulateMedia({reducedMotion:'reduce'});
