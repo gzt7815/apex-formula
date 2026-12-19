@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {eventBridges} from './event-bridges.js';
 import {cast,lightRibbon,sun,raceLight} from '../src/lighting.js';
 import {starterPosition,activeLane} from '../src/pit-lane.js';
 import {clamp,unit} from '../src/spec.js';
@@ -173,6 +174,16 @@ export function roadLight(track,line,lamps=[]){
           g.fillStyle='#8796b28a';g.fillRect(-half-1.08,-27,1.08,54);
           g.fillRect(half,-27,1.08,54);
           g.restore();
+        }
+        for(const [d] of eventBridges(track)){
+          if(d+delta<a-16||d+delta>b+16)continue;
+          const q=track.at(d),[x,y]=cast(q,0,7.1);
+          const span=1.52+Math.abs(x-d)*.29;
+          g.fillStyle=night?'#8396b144':'#5f6b81bd';
+          g.fillRect(x-span/2,y-28,span,56);
+          g.fillStyle='#8895ab55';
+          g.fillRect(x-span/2-.29,y-28,.29,56);
+          g.fillRect(x+span/2,y-28,.29,56);
         }
         if(track.bridge){
           g.fillStyle='#757f8a';g.fillRect(track.bridge[0]-14,-16,28,32);

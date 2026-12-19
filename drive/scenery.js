@@ -425,6 +425,12 @@ export function buildScenery(scene,track,route) {
           if(i%5<2){stripe(-3.76);stripe(2.83);}
         }else if(i%6<2&&Math.abs(q.k)<.004)stripe(.63);
       }
+      if(track.id==='spa'&&d>1360&&d<1815){
+        const u=Math.min(1,(d-1360)/126),v=Math.min(1,(d+scale-1360)/126);
+        const a=-edge+u*2.74,b=-next+v*2.74;
+        if(d<1540||i%5<2)paintwork.quad(loc(q,a,.009),loc(q,a+.14,.009),
+          loc(r,b+.14,.009),loc(r,b,.009),'#e2e3d8');
+      }
       if(track.id==='suzuka'&&d>4160&&d<4900&&i%3===0)
         paintwork.quad(loc(q,-edge+1.16,.008),loc(q,-edge+1.32,.008),
           loc(r,-next+1.32,.008),loc(r,-next+1.16,.008),white);
@@ -450,8 +456,8 @@ export function buildScenery(scene,track,route) {
           const backing=style?.apron??apron;
           band(paintwork,0,width/6,.008,col,1,top);
           band(paintwork,width/6,width*.62,top,col);
-          band(paintwork,width*.62,width*.84,top,style?.outer??(kerb.second?'#f2bf35':col),1,top+(kerb.second||0));
-          band(paintwork,width*.84,width,top+(kerb.second||0),style?.outer??col,1,.009);
+          band(paintwork,width*.62,width*.84,top,kerb.paint??style?.outer??(kerb.second?'#f2bf35':col),1,top+(kerb.second||0));
+          band(paintwork,width*.84,width,top+(kerb.second||0),kerb.paint??style?.outer??col,1,.009);
           const gravel=track.gravelStrip(midpoint,side);
           if(gravel) band(bed,width,width+gravel,.006,'#f4dcb6',2);
           else if(style?.full){
@@ -512,6 +518,14 @@ export function buildScenery(scene,track,route) {
             target.quad(loc(q,side*left,-.011),loc(q,side*w,-.011),
               loc(r,side*v,-.011),loc(r,side*right,-.011),
               grit?'#f4dcb6':paved?style?.runoff??'#d9dce2':turf,Math.max(.1,(w+v-left-right)/8),(i+1)/4,0,i/4);
+            if(runoff.flag){
+              const mark=(p,a,b,f)=>loc(p,side*(a+f*(b-a)),.002);
+              // The white central third follows the widening escape
+              // surface, leaving the entire narrow gravel strip visible.
+              for(const [j,ink] of ['#ce2931',white,'#ce2931'].entries())
+                paintwork.quad(mark(q,left,w,j/3),mark(q,left,w,(j+1)/3),
+                  mark(r,right,v,(j+1)/3),mark(r,right,v,j/3),ink);
+            }
             if(style?.border&&paved&&Math.min(w-left,v-right)>2.8){
               const stripe=(q,s,a,b,u)=>loc(q,side*(a+(b-a)*u),.004,s);
               for(const t of [.12,.4,.68]){
@@ -527,7 +541,7 @@ export function buildScenery(scene,track,route) {
                 band(paintwork,l,Math.min(w-edge,a+(j+1)*1.8),.014,
                   ['#df3026','#edbe3a','#313640'][j],1,.014,Math.min(v-next,a+(j+1)*1.8));
               }
-            }else if(paved && left+.18<w && right+.18<v)
+            }else if(!runoff.flag && paved && left+.18<w && right+.18<v)
               paintwork.quad(loc(q,side*left),loc(q,side*(left+.18)),
                 loc(r,side*(right+.18)),loc(r,side*right),track.id==='monza'?'#f4c439':white);
           }
@@ -621,7 +635,7 @@ export function buildScenery(scene,track,route) {
   const flags=flagCloth(track,Batch);
   paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc,flags);
   fans.mesh(scene,crowd);
-  landmarks(scene,track,Batch,solid,loc,randomSource(3737),crowd,flags);
+  landmarks(scene,track,Batch,solid,loc,randomSource(3737),crowd,flags,walls);
   flags?.attach(scene);
   return {sky,fence,updateWalls:deflect(chunks,track),sunlight:light.finish(),
     brakeBoards:numbers.map(([,material])=>material)};

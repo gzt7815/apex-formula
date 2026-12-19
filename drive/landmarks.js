@@ -1,5 +1,6 @@
 import {Color,Vector3} from 'three';
 import {protection} from '../src/barriers.js';
+import {drawEventBridges} from './event-bridges.js';
 import {drawOverpass} from './overpass.js';
 import {standBase,terraceGroups} from '../src/trackside.js';
 import {title,texture} from '../model/parts/studio.js';
@@ -76,7 +77,7 @@ export function gantry(id){
 
 // Approximate placements in metres along the game route. Map into the
 // local road frame once so even inclined sections share a single draw call.
-export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flags) {
+export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flags,walls) {
   const site=sites[track.id];
   if(!site)return;
   let b=new Batch();
@@ -310,6 +311,19 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
   }
 
   if(track.id==='silverstone'){
+    // Low brick and glass bays of the old National pit straight, on
+    // the opposite side of the circuit from the Wing.
+    for(let d=2656;d<=2930;d+=16){
+      const setback=standBase(track,d,-1);
+      if(!setback)continue;
+      const {box}=frame(d),y=-setback;
+      box(0,y-4.9,-2,16,10,8.36,'#947f72');
+      box(0,y+.2,.04,15.4,.28,3.35,'#43494f');
+      box(0,y+.42,3.39,16,1.26,.42,white);
+      box(0,y+.17,3.95,15.86,.26,1.88,'#36475c');
+      for(let x=-7.8;x<8;x+=4)box(x,y+.41,0,.23,.2,5.94,steel);
+      box(0,y-4.8,6.34,16,12.66,.37,'#dadcdb');
+    }
     // Articulated roof of the Wing beside the Hamilton Straight.
     // Asymmetric folds and exposed steel ties share the garage station.
     const knots=[[-20,12.2],[15,15.6],[36,12.8],[87,17.8],[108,13.1],[153,19.5],
@@ -482,6 +496,9 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       }
     }
   }
+  const fascia=new Batch();
+  drawEventBridges(track,frame,fascia);
+  fascia.mesh(scene,walls);
   const anchor=siteFrame(track);
   if(anchor){
     const spectators=new Batch();

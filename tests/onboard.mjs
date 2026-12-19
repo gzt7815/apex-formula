@@ -56,6 +56,9 @@ async function onboard(id){
     for(const [j,d] of [a-39,(a+b)*.5,b+24].entries())views.push({d,name:'M11-'+n+'-'+j});
   }
   const sections={
+    silverstone:[892,1032,2155,2240,2818,3960,5520,5585],
+    spielberg:[407,1295,1380,1440,1970,2150,3805,3850,3955,3992],
+    spa:[372,762,931,1030,1110,1185,1260,1401,3510,6752,6808],
     montreal:[791,830,1860,1908,2663,3860,3885,3910,3935,3960,3985],
     miami:[1560,1650,3320,3410,3443,3461,3485,3510,3540,3580,3620],
     suzuka:[track.bridge?.[0]-55,track.bridge?.[0]-14,track.bridge?.[1]-38,track.bridge?.[1]+16],

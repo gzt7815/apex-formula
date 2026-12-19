@@ -60,6 +60,11 @@ export class Circuit {
         if(t.id===12)return {width:inside?1.3:.64,rise:inside?.016:.012,rib:.08};
         return {width:inside?1.2:1.16,rise:inside?.032:.018,rib:.19};
       }
+      if(this.id==='silverstone'){
+        const raised=inside&&[3,4,7,16,17].includes(t.id)&&Math.abs(d-t.apex)<38;
+        return {width:raised?1.58:inside?1.22:1.46,rise:inside?.031:.021,rib:.21,
+          second:raised?.029:0,paint:raised?'#d82f29':null};
+      }
       if(this.id==='lusail')return {width:inside?1.1:1.45,rise:inside?.031:.018,rib:.28};
       if(this.id==='monza') {
         const chicane=['01','02','04','05','08','09','10'].includes(t.label);
@@ -126,6 +131,27 @@ export class Circuit {
       const raidillon=this.turns[2];
       if(d>=raidillon.start-14 && d<=raidillon.end+31)
         return {start:this.halfWidth(d)+2.16,material:'asphalt',raidillon:true};
+    }
+    if(this.id==='spielberg'&&side===1){
+      for(const i of [3,9,10]){
+        const t=this.turns[i-1];
+        if(d<t.apex-28||d>t.end+45)continue;
+        const width=this.kerbSpec(d,side)?.width??0;
+        // The tricolour starts outboard of the exit gravel, with a
+        // narrow drainage verge. The gravel contact has priority.
+        const start=i===3?GRAVEL+.18:this.halfWidth(d)+width+2.68;
+        return {start,material:'asphalt',flag:true};
+      }
+    }
+    if(this.id==='silverstone'||this.id==='spa'){
+      const left=side>0;
+      const paved=this.id==='silverstone'?
+        (!left&&d>2088&&d<2328||left&&d>3080&&d<3300||d>5435&&d<5645):
+        (left&&d>337&&d<483||!left&&d>1040&&d<1205||left&&d>2950&&d<3210||d>6685&&d<6830);
+      if(paved){
+        const kerb=this.kerbSpec(d,side);
+        return {start:this.halfWidth(d)+(kerb?kerb.width+.77:0),material:'asphalt'};
+      }
     }
     for(const t of this.turns){
       if(side===t.side || d<t.start-34 || d>t.end+64)continue;

@@ -189,6 +189,14 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
     stripe(x,y,.12,2.7);stripe(x-.73,y+1.34,1.48,.10);stripe(x-.73,y-1.34,1.48,.10);
     stripe(x+.47,y,.12,.84,'#f2c939');
   }
+  // Old grids on the National and Endurance straights. Faded short
+  // boxes, separate from the checkered control line and race grid.
+  const historic={silverstone:[2885,19],spa:[869,17]}[track.id];
+  if(historic)for(let i=0;i<historic[1];i++){
+    const x=historic[0]-i*8,y=i%2?-3:3;
+    stripe(x,y,.109,2.6,'#b8b9b5');
+    for(const k of [-1,1])stripe(x-.51,y+k*1.25,1.04,.085,'#b4b7b2');
+  }
   const start=activeLane(track).start;
   if(start>1)stripe(start,0,.22,2*track.halfWidth(start));
   for(const d of track.sectors.slice(1,3)){

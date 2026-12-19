@@ -28,7 +28,7 @@ export const stands={
   spielberg:[[425,825,1],[1180,1276,1],[2010,2106,1],[3790,3918,1]],
   spa:[[262,390,1],[508,700,1,'terrace'],[700,940,1,'endurance'],
     [1145,1273,1,'raidillon'],[2326,2438,1],[3810,3970,-1,'terrace'],[6680,6760,-1]],
-  silverstone:[[230,374,1],[787,915,1],[1868,1980,-1],[2195,2355,1],
+  silverstone:[[230,374,1],[787,915,1],[1868,1980,-1],[2100,2388,1],
     [2900,3076,1],[3605,3749,-1],[3855,3983,-1],[4950,5094,1],[5506,5666,1]],
   interlagos:[[170,298,-1],[298,394,-1],[472,584,-1],[790,918,-1],
     [1110,1334,-1,'terrace'],[3870,4046,-1,'terrace'],[4080,4144,-1]]
@@ -41,6 +41,7 @@ for(const [id,delta] of Object.entries(origins)){
 export function occupied(id,d,side) {
   return stands[id]?.some(([a,b,s])=>s===side && d>a-10 && d<b+10)
     || (id==='spielberg' && side<0 && d<765+origins.spielberg)
+    || (id==='silverstone' && side<0 && d>2620 && d<2960)
     || (id==='spa' && side<0 && d>485 && d<1005)
     || (id==='monza' && Math.abs(d-3528)<26);
 }

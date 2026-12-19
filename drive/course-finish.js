@@ -68,6 +68,16 @@ function madrid(track){
 // Short alternate groups keep complementary colours in a single draw.
 const emerald='#029563',grass='#218950',cornflower='#1484d4';
 const sectors={
+  silverstone:[[375,'graphite'],[745,null],[1230,'navy'],[1600,null],[2040,'navy'],
+    [2390,'green'],[2540,null],[2910,'ice'],[3310,'graphite'],[3620,null],[4000,'navy',null],
+    [4345,null],[4810,'green'],[5130,'navy'],[5400,null],[5610,'violet'],[5891,'graphite']],
+  spielberg:[[380,'navy'],[594,'green'],[890,'cobalt',null],[1230,null],[1525,'navy'],
+    [1800,null],[2095,'gold'],[2340,'navy'],[2570,null],[2880,'navy'],
+    [3210,'green'],[3610,null],[3850,'red/ice'],[4050,'navy'],[4326,'graphite']],
+  spa:[[260,'graphite'],[456,'gold','red'],[795,null,'navy'],[1150,'navy'],[1375,'red/ice'],
+    [1710,null],[1940,'cobalt'],[2270,null],[2600,'gold'],[2880,null],[3300,'green'],
+    [3540,'navy'],[3940,null],[4230,'claret'],[4750,null],[5240,'teal'],[5650,'green'],
+    [6090,null],[6400,'gold'],[6705,'navy'],[6870,'red'],[7004,'graphite']],
   miami:[[520,'navy'],[940,'graphite'],[1550,'mint/cobalt'],[1925,'gold'],
     [2310,'navy'],[2750,'graphite'],[3220,'green'],[3410,'graphite'],[3565,'gold'],
     [4050,'claret'],[4640,'graphite'],[4960,'gold'],[5130,'red'],[5412,'navy']],
@@ -94,6 +104,21 @@ const sectors={
 };
 function tint(id,d,side,i,wall){
   const left=side>0,kerb=i%2?red:white;
+  if(id==='silverstone'){
+    const luffield=!left&&d>2088&&d<2328;
+    const vale=d>5435&&d<5645;
+    return {wall,kerb:i%2?'#171c23':white,apron:luffield?blue:vale?'#223465':grass,
+      runoff:luffield?'#1157b8':vale?'#202e58':'#445056',border:vale?'#374680':null,
+      turf:i%24<12?'#869949':'#90a051'};
+  }
+  if(id==='spielberg')return {wall,kerb,apron:d>360&&d<590?grass:blue,runoff:'#bf2027'};
+  if(id==='spa'){
+    const island=d>=6699&&d<6783&&!left;
+    const escape=d>=1040&&d<1205&&!left;
+    return {wall,kerb:i%2?red:yellow,apron:island?yellow:grass,
+      runoff:island?yellow:escape?'#70747a':d>6783&&left?'#bc2b28':'#59636b',
+      turf:i%25<13?'#749446':'#809e4b',border:d>=2950&&d<3210?'#258660':null};
+  }
   if(id==='miami'){
     const cyan='#00b7c7';
     const wide=d>=1160&&d<1710&&!left;

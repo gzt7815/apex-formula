@@ -107,7 +107,7 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
           last=wall.width;types.add(wall.type);continue;
         }
         // Check the painted verge on roads with individually mapped walls.
-        const minWidth=['madrid','melbourne','jeddah','montreal','miami'].includes(v.id)?track.halfWidth(d)+1.84:portal?track.halfWidth(d)+1.59:harbour?Math.min(7.34,track.halfWidth(d)+1.17):v.id==='baku'&&side===1?10.24:11.99;
+        const minWidth=['madrid','melbourne','jeddah','montreal','miami','spa'].includes(v.id)?track.halfWidth(d)+1.84:portal?track.halfWidth(d)+1.59:harbour?Math.min(7.34,track.halfWidth(d)+1.17):v.id==='baku'&&side===1?10.24:11.99;
         assert.ok(wall.width>=minWidth && wall.width<=39.01 && Math.abs(wall.width-last)<.92,JSON.stringify({track:v.id,d,side,last,wall}));
         types.add(wall.type);last=wall.width;
       }

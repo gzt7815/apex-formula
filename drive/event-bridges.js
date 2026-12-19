@@ -1,0 +1,53 @@
+import {coverUV} from './course-finish.js';
+import {protection} from '../src/barriers.js';
+
+// Approximate reference points in metres from the control line. Independent
+// of the working starter, motorway decks and the pedestrian links at grid.
+const spans={
+  spa:[[855,'navy'],[1580,'cobalt'],[2245,'gold'],[3620,'green'],[5570,'green'],[6510,'navy']],
+  spielberg:[[1120,'navy'],[2015,'gold'],[2470,'navy'],[3580,'navy']],
+  silverstone:[[1750,'navy'],[2952,'graphite'],[3450,'green'],[4700,'green'],[5365,'navy']],
+  suzuka:[[1460,'gold'],[2885,'green'],[4065,'gold'],[5015,'cobalt']],
+  bahrain:[[1230,'gold'],[2035,'cobalt'],[3635,'red'],[4620,'navy']],
+  shanghai:[[1324,'navy'],[2510,'red'],[3880,'green'],[4530,'gold']],
+  jeddah:[[810,'navy'],[2040,'teal'],[3010,'gold'],[4010,'navy'],[5450,'mint']],
+  melbourne:[[746,'gold'],[1325,'navy'],[2630,'green'],[3805,'navy']],
+  miami:[[807,'navy'],[2160,'navy'],[2890,'graphite'],[4125,'claret'],[4700,'gold']],
+  montreal:[[1535,'graphite'],[2420,'violet'],[3290,'graphite'],[3778,'mint']]
+};
+
+export const eventBridges=track=>spans[track.id]??[];
+
+export function drawEventBridges(track,frame,faces){
+  for(const [d,cover] of eventBridges(track)){
+    const road=track.at(d);
+    // A level span, even above a cambered approach. Feet stop behind
+    // the wall, including the flare of the wall in a braking zone.
+    const {point,box,tube}=frame({...road,cross:0});
+    const post=dir=>dir*(Math.max(...[-1,0,1].map(x=>protection(track,d+x,dir).width))+1.18);
+    const a=post(1),b=post(-1),w=a-b,mid=(a+b)/2;
+    const dark='#333b43',silver='#82949d';
+    for(const y of [a,b]){
+      box(0,y,-1,1.7,1.19,1.94,'#797e80');
+      for(const x of [-.54,.54])box(x,y,.94,.18,.45,7.3,dark);
+      for(let i=0;i<5;i++){
+        const x=i%2?.54:-.54;
+        tube([x,y,1+i],[-x,y,2+i],.065,.065,silver,4);
+      }
+    }
+    box(0,mid,6.14,1.27,w+.62,1.95,dark);
+    box(0,mid,6.04,1.52,w+.74,.12,silver);
+    box(0,mid,8.09,1.42,w+.7,.13,silver);
+    for(let y=b+.6;y<a;y+=2.4){
+      tube([-.67,y,6],[.67,y,6],.06,.06,dark,4);
+      tube([.7,y,6.2],[.7,Math.min(a,y+2.4),8],.07,.07,silver,4);
+    }
+    const tiles=Math.max(1,Math.round(w/12.5));
+    const [,top,,bottom]=coverUV(cover,1,0);
+    for(let j=0;j<tiles;j++){
+      const l=a+.29-(w+.58)*j/tiles,r=a+.29-(w+.58)*(j+1)/tiles;
+      faces.quad(point(-.65,l,6.16),point(-.65,r,6.16),
+        point(-.65,r,8.08),point(-.65,l,8.08),'#fff',1,top,0,bottom);
+    }
+  }
+}
