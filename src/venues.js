@@ -13,6 +13,8 @@ export const venues=[
     turns:[[78,445,-1,'01–02'],[462,685,1,'03–04'],[906,995,-1,'05'],[1167,1257,-1,'06'],[1510,1815,1,'07'],[1860,2065,-1,'08'],[2120,2300,1,'09–10'],[2730,2788,1,'11'],[2800,3205,-1,'12–13'],[4370,4506,-1,'14–15'],[4760,4810,1,'16']],
     zones:[[0,258],[3480,4410],[5145,5451]],sectors:[0,1430,2999]},
   {id:'monza',name:'蒙扎国家赛车场',place:'意大利 · 蒙扎',length:5793,turnCount:11,theme:'#fb6050',description:'极速直道与急减速',source:'it-1922',shift:0,
+    layoutId:'monza-rettifilo',smoothing:[[642,56,5.15],[1852,55,4.65]],
+    guidance:[[641,58,.62],[1857,59,1.24]],
     turns:[[596,640,-1,'01'],[640,698,1,'02'],[752,1410,-1,'03'],[1814,1857,1,'04'],[1857,1912,-1,'05'],[2175,2315,-1,'06'],[2528,2608,-1,'07'],[3620,3682,1,'08'],[3700,3810,-1,'09'],[3810,3880,1,'10'],[4790,5190,-1,'11']],
     zones:[[0,408],[2770,3440],[5320,5793]],sectors:[0,1909,3732]},
   {id:'spielberg',name:'红牛环',place:'奥地利 · 施皮尔贝格',length:4326,turnCount:10,theme:'#90aaff',description:'上坡重刹与下坡弯',source:'at-1969',shift:0,
@@ -275,6 +277,7 @@ class GrandPrix extends Circuit {
     if(config.crossings)this.crossings=config.crossings.map(pair=>pair.map(this.fromSurvey));
     if(config.bridge)this.bridge=config.bridge.map(shift);
     if(config.tunnel)this.tunnel=config.tunnel.map(shift);
+    if(config.castle)this.castle=config.castle.map(this.fromSurvey);
     if(config.urban)this.urban=config.urban.map(this.fromSurvey);
     this.bends=this.turns=config.turns.map(([a,b,side,label,name],i)=>{
       const start=shift(a),end=shift(b);

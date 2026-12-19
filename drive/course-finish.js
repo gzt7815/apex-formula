@@ -68,6 +68,16 @@ function madrid(track){
 // Short alternate groups keep complementary colours in a single draw.
 const emerald='#029563',grass='#218950',cornflower='#1484d4';
 const sectors={
+  baku:[[620,'claret'],[706,'claret','gold'],[1540,'gold'],[1735,'navy'],[2054,'graphite'],
+    [2538,'navy'],[2760,'red'],[2815,'wine','red'],[3350,'navy'],[3540,'green'],[3762,'graphite'],
+    [4460,'cobalt'],[4920,'graphite'],[5240,'red/ice','graphite'],[5680,'grey'],[6003,'claret']],
+  hungary:[[780,'red'],[1270,'navy'],[1440,'cobalt'],[1720,'green/cobalt',null],
+    [2010,null],[2260,'graphite'],[2570,'gold'],[2805,'navy'],[3145,'mint/cobalt'],
+    [3490,'mint/cobalt'],[3580,'cobalt'],[3880,'gold'],[4120,'claret'],[4245,'red'],[4381,'cobalt','red']],
+  monza:[[870,'gold'],[935,null,'violet'],[1170,'graphite'],[1695,'mint/cobalt','claret'],
+    [2020,'mint/cobalt'],[2240,'graphite'],[2530,'graphite','cobalt'],[2930,'cobalt'],
+    [3790,null],[4110,'navy'],[4340,'green'],[5010,null],[5400,'claret','cobalt'],
+    [5560,'claret'],[5793,'gold']],
   silverstone:[[375,'graphite'],[745,null],[1230,'navy'],[1600,null],[2040,'navy'],
     [2390,'green'],[2540,null],[2910,'ice'],[3310,'graphite'],[3620,null],[4000,'navy',null],
     [4345,null],[4810,'green'],[5130,'navy'],[5400,null],[5610,'violet'],[5891,'graphite']],
@@ -104,6 +114,21 @@ const sectors={
 };
 function tint(id,d,side,i,wall){
   const left=side>0,kerb=i%2?red:white;
+  if(id==='baku'){
+    const oldTown=d>2580&&d<2950;
+    return {wall,kerb,apron:oldTown&&left?d<2810?'#187466':'#18264a':'#45484f',
+      ribbon:d>2515&&d<2580&&left?'#04775f':null,full:true};
+  }
+  if(id==='hungary'){
+    const chicane=d>=2360&&d<2480,exit=d>3155&&d<3300&&left;
+    const last=!left&&d>=3790&&d<3940;
+    return {wall,kerb,apron:chicane&&left?'#a39b8e':d<1160?'#ccbc9f':
+      d>1970&&d<2330?'#ceb89b':last?yellow:exit?'#1fa8be':emerald,
+      turf:i%22<11?'#a19b55':'#a69f61',runoff:chicane?left?'#343641':'#18a474':
+      last?yellow:exit?'#149ed6':'#704a75',border:chicane&&left?yellow:null};
+  }
+  if(id==='monza')return {wall,kerb:[red,white,emerald,white][i%4],
+    apron:emerald,runoff:d>3930?'#656973':'#368962',turf:i%20<10?'#70963b':'#618c39'};
   if(id==='silverstone'){
     const luffield=!left&&d>2088&&d<2328;
     const vale=d>5435&&d<5645;

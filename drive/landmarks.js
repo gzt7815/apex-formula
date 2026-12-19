@@ -215,7 +215,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
   if(track.id==='monza'){
     // The Gran Premio course dips under the old north banking after Serraglio.
     const {box,face,tube}=frame(3240+track.surveyShift);
-    const deck=(x,y,z=0)=>[x+.23*y+.002*y*y,y,7.2+.36*x-.0011*y*y+z];
+    const deck=(x,y,z=0)=>[x+.23*y+.002*y*y,y,7.98+.36*x-.0011*y*y+z];
     for(let y=-64;y<64;y+=4){
       face(deck(-6,y),deck(-6,y+4),deck(7,y+4),deck(7,y),'#97968e');
       face(deck(-6,y,-1),deck(-6,y+4,-1),deck(7,y+4,-1),deck(7,y,-1),'#46484a');
@@ -229,7 +229,23 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
         tube([top[0],y,-6],top,.87,1.15,'#a19c90',8);
       }
     }
-    for(const side of [-1,1])box(1,side*22,-4,15,1.55,8.2,'#858681');
+    // Taper the spandrels to the opening below the North banking.
+    // Follow the deck's banking and skew at both mouths.
+    for(const side of [-1,1]){
+      const end=Math.max(9.5,protection(track,3240+track.surveyShift,side).width+1.44);
+      for(const x of [-6,7]){
+        const edge=(y,f)=>[deck(x,y)[0],y,deck(x,y,-1)[2]-f];
+        for(let i=0;i<9;i++){
+          const off=j=>side*(end-2.15*(1-Math.cos(Math.PI*j/18)));
+          const drop=j=>1.85*(1-Math.sin(Math.PI*j/18));
+          face(edge(off(i),0),edge(off(i+1),0),edge(off(i+1),drop(i+1)),edge(off(i),drop(i)),'#8b8b82');
+        }
+        const p=edge(end,0),u=edge(end+side*14,0);
+        face(p,u,[u[0],u[1],-5],[p[0],p[1],-5],'#89867c');
+      }
+      const a=deck(-6,side*end,-1),r=deck(7,side*end,-1);
+      face(a,r,[r[0],r[1],-5],[a[0],a[1],-5],'#46423e');
+    }
     const grid=frame(0);
     for(const y of [-13,16])grid.box(87,y,0,1.1,1.4,10,steel);
     grid.box(87,0,7.6,3.5,34,.6,'#9ba2a8');
@@ -512,11 +528,6 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       const {box}=frame(d+track.surveyShift);
       for(let j=0;j<5;j++)box(0,11.4+j*.78,-1,8,.8,3.8+j*.62,j%2?'#134168':'#72aac4');
       box(0,14.75,4.9,8,.22,.64,'#d3e5ed');
-    }
-    for(let d=2570;d<2800;d+=6){
-      const {box}=frame(d+track.surveyShift);
-      box(0,17,-2,6.5,3,13,'#cba684');
-      for(const x of [-2,0,2])box(x,17,10.5,1,3,1.5,'#dbbc94');
     }
   }
   if(track.id==='madrid')motorway(track,b,frame,loc);

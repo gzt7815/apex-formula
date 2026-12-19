@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {courseFinish,coverAtlas,coverUV} from './course-finish.js';
+import {drawOldCity} from './old-city.js';
 import {drawQuay} from './quay.js';
 import {roadLight} from './road-light.js';
 import { apex, texture, title } from '../model/parts/studio.js';
@@ -365,6 +366,7 @@ export function buildScenery(scene,track,route) {
   }
   const ads=mat(billboard(track)),stones=mat(gravelBed(randomSource(718)),light.options);
   const fence=mat(meshFence(),{transparent:true,depthWrite:false,forceSinglePass:true});
+  if(track.castle)drawOldCity(scene,track,Batch,loc,solid,mat(harbourStone()));
   if(track.quay)drawQuay({scene,track,light,Batch,solid,road,marking,fence,walls,crowd});
   if(night||dusk){
     for(const m of [grass,stones])m.color.set(night?'#8593b0':'#e0c0b4');
@@ -434,6 +436,26 @@ export function buildScenery(scene,track,route) {
       if(track.id==='suzuka'&&d>4160&&d<4900&&i%3===0)
         paintwork.quad(loc(q,-edge+1.16,.008),loc(q,-edge+1.32,.008),
           loc(r,-next+1.32,.008),loc(r,-next+1.16,.008),white);
+      if(track.id==='baku'){
+        // Road paint survives the temporary conversion of the boulevard,
+        // including the hatching before the old city and T17.
+        const strip=(y,w=.109)=>paintwork.quad(loc(q,y,.008),loc(q,y+w,.008),
+          loc(r,y+w,.008),loc(r,y,.008),'#c8c8c1');
+        if(d>2530&&d<2795){
+          strip(1.22);
+          if(i%3===0)strip(2.52,.092);
+          if(d>2734&&d<2790&&i%2===0)strip(-1.28,.096);
+        }else if(d>3740&&d<4000||d>4570&&d<5050){
+          strip(.35,.098);strip(.59,.098);
+        }else if(!gridZone&&Math.abs(q.k)<.009){
+          if(i%5<2)for(const y of d<850||d>3920?[-2.7,1.65]:[.4])strip(y);
+          if(d>1300&&d<1620||d>4072&&d<4280){
+            strip(edge-1.46,.08);strip(edge-2.48,.08);
+            if(i%2===0)paintwork.quad(loc(q,edge-2.47,.009),loc(q,edge-1.46,.009,.89),
+              loc(q,edge-1.46,.009,1.06),loc(q,edge-2.47,.009,.17),'#bcc0bf');
+          }
+        }
+      }
       const harbour=track.quay&&midpoint>=track.quay.start&&midpoint<track.quay.end;
       if(track.quay&&midpoint>track.tunnel[0]+24&&midpoint<track.quay.start){
         // White centre marking of the public street through the tunnel
@@ -515,9 +537,11 @@ export function buildScenery(scene,track,route) {
           if(w>start || v>start) {
             const grit=runoff.material==='gravel',paved=runoff.material==='asphalt';
             const target=grit?bed:paved?surface:terrain;
-            target.quad(loc(q,side*left,-.011),loc(q,side*w,-.011),
-              loc(r,side*v,-.011),loc(r,side*right,-.011),
-              grit?'#f4dcb6':paved?style?.runoff??'#d9dce2':turf,Math.max(.1,(w+v-left-right)/8),(i+1)/4,0,i/4);
+            const endA=Math.min(w,runoff.end??w),endB=Math.min(v,runoff.end??v);
+            if(w>endA||v>endB)soil(endA-edge,w-edge,endB-next,v-next);
+            target.quad(loc(q,side*left,-.011),loc(q,side*endA,-.011),
+              loc(r,side*endB,-.011),loc(r,side*right,-.011),
+              grit?'#f4dcb6':runoff.island?'#0c9c6c':paved?style?.runoff??'#d9dce2':turf,Math.max(.1,(w+v-left-right)/8),(i+1)/4,0,i/4);
             if(runoff.flag){
               const mark=(p,a,b,f)=>loc(p,side*(a+f*(b-a)),.002);
               // The white central third follows the widening escape
@@ -541,7 +565,7 @@ export function buildScenery(scene,track,route) {
                 band(paintwork,l,Math.min(w-edge,a+(j+1)*1.8),.014,
                   ['#df3026','#edbe3a','#313640'][j],1,.014,Math.min(v-next,a+(j+1)*1.8));
               }
-            }else if(!runoff.flag && paved && left+.18<w && right+.18<v)
+            }else if(!runoff.island&&!runoff.flag && paved && left+.18<w && right+.18<v)
               paintwork.quad(loc(q,side*left),loc(q,side*(left+.18)),
                 loc(r,side*(right+.18)),loc(r,side*right),track.id==='monza'?'#f4c439':white);
           }

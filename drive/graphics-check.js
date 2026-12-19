@@ -34,9 +34,10 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
   back.onclick=exit;retry.onclick=()=>location.reload();
   const results=[];
   let index=0,running=true,begin=null,report,refresh,submitted=false,timer,previous=0,drawTime=0,update=0;
-  let watch;
+  let watch,tick,waitingSince=0,retries=0;
   function stop(){
     running=false;
+    cancelAnimationFrame(tick);
     clearInterval(timer);
     inCar.hidden=true;
     $('loading').hidden=true;
@@ -127,6 +128,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     title.textContent=(index+1)+' / '+trials.length+'　'+qualityNames[quality]+' · '+cameraNames[camera];
     info.textContent=width+' × '+height+'　正在预热';
     progress.value=index/trials.length;
+    waitingSince=performance.now();
   }
   const advance=()=>{
     if(!running||document.hidden||watch.suspended||begin===null)return;
@@ -141,7 +143,7 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
   };
   const frame=now=>{
     if(!running)return;
-    requestAnimationFrame(frame);
+    tick=requestAnimationFrame(frame);
     if(document.hidden)return;
     // Windows can pace an occluded Chrome window at 1 Hz even when
     // visibilityState still says visible. Keep the already valid passes.
@@ -158,11 +160,12 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
     const ready=view.ready(true);
     if(elapsed>windowMs+warm+6000&&!view.completed){unavailable();return;}
     if(!ready)return;
+    if(view.completed)waitingSince=performance.now();
     if(submitted&&view.completed&&elapsed>=warm)report.complete(now);
     if(elapsed>=windowMs+warm&&submitted&&view.completed){
       const pass=road.dataset.quality+'-'+road.dataset.camera;
       results.push({...trials[index],pass,refresh:refresh.result().fps,...view.graphicsInfo(),...report.result()});
-      index++;stage();return;
+      index++;retries=0;stage();return;
     }
     if(submitted)view.complete(now);
     view.draw(session,trials[index].camera,drawTime?(now-drawTime)*.001:0,!drawTime,session.rivals,clock.remainder);
@@ -180,7 +183,20 @@ export function checkGraphics(session,clock,hud,input,profile,scope){
   // from the line. A new pixel count invalidates all the completed pairs.
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)stage();});
   addEventListener('resize',()=>{if(running){index=0;results.length=0;stage();}});
-  timer=setInterval(advance,12);
+  // A driver or compositor may stop sending animation callbacks on a
+  // buffer change. Discard only that incomplete trial and request a new
+  // frame. A timer may restart a trial but can never count as a frame.
+  timer=setInterval(()=>{
+    if(document.hidden||!running||watch.suspended)return;
+    if(performance.now()-waitingSince>11000){
+      if(retries++||view.lost?.())return unavailable();
+      cancelAnimationFrame(tick);
+      stage();
+      tick=requestAnimationFrame(frame);
+      return;
+    }
+    advance();
+  },12);
   stage();
-  requestAnimationFrame(frame);
+  tick=requestAnimationFrame(frame);
 }

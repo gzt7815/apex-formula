@@ -185,6 +185,19 @@ export function roadLight(track,line,lamps=[]){
           g.fillRect(x-span/2-.29,y-28,.29,56);
           g.fillRect(x+span/2,y-28,.29,56);
         }
+        if(track.id==='monza'){
+          const d=3240+track.surveyShift;
+          g.save();g.transform(1,0,.23,1,d,0);
+          g.fillStyle='#424d5c';g.fillRect(-6,-15,14,30);
+          g.fillStyle='#717e92';g.fillRect(-7,-15,1,30);g.fillRect(8,-15,1.1,30);
+          g.restore();
+        }
+        if(track.castle){
+          const [u,v]=track.castle;
+          g.fillStyle='#735d4d48';
+          g.beginPath();g.moveTo(u-26,10);g.lineTo(v+12,10);g.lineTo(v-12,-.8);
+          g.lineTo(u+23,-3.3);g.closePath();g.fill();
+        }
         if(track.bridge){
           g.fillStyle='#757f8a';g.fillRect(track.bridge[0]-14,-16,28,32);
         }

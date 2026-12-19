@@ -24,7 +24,7 @@ try {
   // when changing resolution. Retain every completed pass and diagnose
   // the exact stalled stage if the foreground benchmark stops progressing.
   await page.bringToFront();
-  let stage='',changed=Date.now(),seen=-1;
+  let stage='',changed=Date.now(),seen=-1,diagnosed=false;
   const start=changed;
   while(!await page.locator('#measure.done').isVisible()){
     const status=await page.evaluate(()=>[document.querySelector('#measure-title')?.textContent,document.querySelector('#measure-info')?.textContent,document.querySelector('#measure-progress')?.value]);
@@ -33,7 +33,14 @@ try {
       console.log('Graphics stage',stage,'after',Math.round((changed-start)/1000),'s');
     }
     // A slow pass still progresses even when a driver requeues its warmup.
-    if(status[2]!==seen){seen=status[2];changed=Date.now();}
+    if(status[2]!==seen){seen=status[2];changed=Date.now();diagnosed=false;}
+    if(!diagnosed&&Date.now()-changed>7500){
+      diagnosed=true;
+      const state=await page.evaluate(()=>[document.visibilityState,document.hasFocus(),
+        document.querySelector('#road canvas')?.width,document.querySelector('#measure-info')?.textContent]);
+      console.log('Graphics delayed',status,state,errors);
+      if(state[0]!=='visible'||!state[1])await page.bringToFront();
+    }
     assert.ok(Date.now()-changed<90000&&Date.now()-start<300000,'No graphics progress '+status.join(' '));
     await page.waitForTimeout(900);
   }

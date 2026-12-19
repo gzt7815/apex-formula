@@ -45,6 +45,9 @@ export class Circuit {
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
     // The Monaco tunnel is a continuous paved road between two rails.
     if(this.tunnel&&d>=this.tunnel[0]&&d<=this.tunnel[1])return null;
+    // Baku's narrow climb is a public street between the rails.
+    // Keep its edge lines flush. There is no room here for an apron.
+    if(this.castle&&d>=this.castle[0]&&d<this.castle[1])return null;
     if(this.quay&&d>=this.quay.start&&d<=this.quay.end)
       return quayKerb(this.quay,d,side);
     // Inner apex kerbs end earlier. Outside exit kerbs cover the path
@@ -67,9 +70,13 @@ export class Circuit {
       }
       if(this.id==='lusail')return {width:inside?1.1:1.45,rise:inside?.031:.018,rib:.28};
       if(this.id==='monza') {
+        // Where consecutive strips overlap, the next inside apex takes
+        // precedence over the previous outside extension.
+        const next=this.turns[t.id];
+        if(!inside&&next?.side===side&&d>=next.start-6&&d<=next.end+5)continue;
         const chicane=['01','02','04','05','08','09','10'].includes(t.label);
         return {width:inside && chicane?1.62:1.24,rise:inside?.034:.019,rib:.13,
-          second:inside && chicane?.033:0};
+          second:inside && chicane?.033:0,paint:inside&&t.id<=5&&chicane?'#ec7020':null};
       }
       if(this.id==='shanghai'){
         const combo=inside && ['01–02','06','09–10','11','16'].includes(t.label)
@@ -90,6 +97,12 @@ export class Circuit {
     return (top+(spec.second||0)*unit((u-.6)/.18))*unit(Math.min(u,1-u)*6);
   }
   gravelStrip(distance,side) {
+    if(this.id==='monza'&&side){
+      // The chicane exits meet the sand immediately after the last rib.
+      const exit=this.turns[side>0?4:1];
+      if(distance>exit.apex&&distance<exit.end+18)
+        return GRAVEL-this.halfWidth(distance)-1.24;
+    }
     if(this.id==='melbourne'&&side>0){
       const exit=this.turns[9];
       if(distance>=exit.apex&&distance<exit.end+17)return 2.5;
@@ -143,6 +156,22 @@ export class Circuit {
         return {start,material:'asphalt',flag:true};
       }
     }
+    if(this.id==='monza'){
+      for(const i of [0,1,3,4]){
+        const t=this.turns[i];
+        if(d<t.start-5||d>t.end+5||side!==t.side)continue;
+        return {start:this.apron(d,side),end:this.halfWidth(d)+5.2,material:'asphalt',island:true};
+      }
+      if(d>this.turns[9].apex&&d<this.turns[9].end+45&&side===-1||
+        d>this.turns[10].apex-30&&d<this.turns[10].end&&side===1)
+        return {start:this.apron(d,side),material:'asphalt'};
+    }
+    if(this.id==='hungary'){
+      const t=this.turns;
+      if(side===1&&(d>t[0].start-20&&d<t[0].end+45||d>t[10].apex&&d<t[10].end+48)||
+        d>t[5].start-10&&d<t[6].end+3||side===-1&&d>t[12].apex&&d<t[12].end+23)
+        return {start:this.apron(d,side),material:'asphalt'};
+    }
     if(this.id==='silverstone'||this.id==='spa'){
       const left=side>0;
       const paved=this.id==='silverstone'?
@@ -184,6 +213,6 @@ export class Circuit {
     if(kerb && a<edge+kerb.width+this.gravelStrip(distance,side)) return 'gravel';
     if(a<this.apron(distance,side)) return 'asphalt';
     const runoff=this.runoff(distance,side);
-    return a<runoff.start?'grass':runoff.material;
+    return a<runoff.start||a>(runoff.end??Infinity)?'grass':runoff.material;
   }
 }
