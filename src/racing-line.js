@@ -8,7 +8,14 @@ function solveOffsets(track,emphasis) {
   const n=Math.ceil(track.length/7),step=track.length/n;
   const nodes=Array.from({length:n},(_,i)=>{
     const p=track.at(i*step);
-    return {...p,room:track.halfWidth(p.d)-1.38,weight:0,goal:0,value:0,trial:0};
+    // At the harbour, aiming straight from one inner paint strip to
+    // the next would point the car across the raised island. Keep the
+    // instructor and the race field turning around both tips of it.
+    const q=track.quay;
+    const junction=q&&p.d>q.start-18&&p.d<q.end;
+    const blend=junction?clamp(Math.min(p.d-q.entry+36,q.last+27-p.d)/24,0,1):0;
+    const room=track.halfWidth(p.d)-1.38-1.78*blend*blend*(3-2*blend);
+    return {...p,room,weight:0,goal:0,value:0,trial:0};
   });
   // Soft targets establish a late apex. A very short link is shared by
   // both turns, so no outside target is forced between chicane apexes.

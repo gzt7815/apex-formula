@@ -1,4 +1,5 @@
 import { Circuit, wrap, angle } from './circuit.js';
+import {fitQuay,harbourPlan} from './quay.js';
 import { routes } from './routes.js';
 import { clamp } from './spec.js';
 import { ambientPressure } from './track.js';
@@ -158,16 +159,11 @@ function sampleRoute(config) {
     if(config.id==='monaco'&&pass>0){
       const d=i*step;
       w=clamp((Math.abs(d-1259)-26)/37,0,1);
-      // The opposing turns at the harbour are only 23 m apart. A 20 m
-      // smoothing radius erased the left and let the racing line cross
-      // both apexes flat out. Keep the short, tangent-continuous bends,
-      // including the last left back onto the quay, before resampling.
       const preserve=(centre,reach,passes,blend)=>{
         if(pass<passes-1)return;
         const t=clamp((Math.abs(d-centre)-reach)/blend,0,1);
         w=Math.min(w,Math.max(passes-pass,t*t*(3-2*t)));
       };
-      preserve(2122,54,1.35,46);
       // Piscine's fast left/right entry and slower right/left exit need
       // different radii. Preserve the final turn back onto the grid too.
       preserve(2550,43,5,34);
@@ -176,6 +172,7 @@ function sampleRoute(config) {
     }
     return {x:p.x+(x/9-p.x)*w,y:p.y+(y/9-p.y)*w};
   });
+  if(config.id==='monaco')fitQuay(path,step,{lon,lat,mx});
   const base=path[0],dx=path[1].x-path[n-1].x,dy=path[1].y-path[n-1].y;
   const c=dx/Math.hypot(dx,dy),s=dy/Math.hypot(dx,dy);
   const arc=[0];
@@ -246,6 +243,7 @@ class GrandPrix extends Circuit {
     this.sections=prepareSections(config,line,step,station);
     const bias=this.surveyShift=relocate(this,geo);
     this.clearance=clearances(this.line,step);
+    if(this.id==='monaco')this.quay=harbourPlan(this,measure);
     const shift=d=>measure(d)+bias;
     const L=this.length;
     this.zones=config.zones.flatMap(([a,b])=>{
@@ -290,8 +288,11 @@ class GrandPrix extends Circuit {
   }
   project(x,y,hint) {
     let best=Infinity,d=0;
-    const span=hint==null?this.line.length:18;
-    const from=hint==null?0:Math.round(hint/this.step)-9;
+    // A car running straight through the open harbour junction can pass
+    // the bisector of two separated arms of the chicane in one step.
+    const reach=this.quay&&hint>=this.quay.start-18&&hint<this.quay.end+18?37:9;
+    const span=hint==null?this.line.length:2*reach;
+    const from=hint==null?0:Math.round(hint/this.step)-reach;
     for(let j=from;j<from+span;j++) {
       const i=(j+this.line.length)%this.line.length;
       const a=this.line[i],b=this.line[(i+1)%this.line.length];

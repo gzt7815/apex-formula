@@ -5,7 +5,7 @@ import {RaceSession} from '../src/race.js';
 import {garage} from '../src/garage.js';
 import {angle} from '../src/circuit.js';
 import {DT} from '../src/spec.js';
-import {contact,protection} from '../src/barriers.js';
+import {contact,protection,wallContact,dividerGap} from '../src/barriers.js';
 
 test('Monaco tunnel to Tabac at full throttle with the driving instructor',()=>{
   const t=venue('monaco'),game=new RaceSession('beginner',t,garage[0],{solo:true});
@@ -23,8 +23,12 @@ test('Monaco tunnel to Tabac at full throttle with the driving instructor',()=>{
   }
   for(const side of [-1,1])for(let d=a.start-80;d<=b.end+50;d++){
     const edge=contact(t,t.at(d),side);
+    if(d>=t.quay.start&&d<=t.quay.end){
+      assert.ok(edge.width>t.halfWidth(d)+.55,'wall too close at '+d+' on side '+side+' '+edge.width);
+      continue;
+    }
     assert.ok(Math.abs(edge.angle)<.85,'folded barrier at '+d+' on side '+side);
-    assert.ok(edge.width>t.halfWidth(d)+3.38);
+    assert.ok(edge.width>t.halfWidth(d)+1.15);
     const wall=protection(t,d,side);
     assert.ok((wall.width+(wall.type==='rail'?.18:1.32))*t.at(d).k*side<.95,'folded fence at '+d);
   }
@@ -40,7 +44,7 @@ test('Monaco tunnel to Tabac at full throttle with the driving instructor',()=>{
     if(d>a.start&&d<b.end)road.push([d,deg(p.heading),deg(q.direction),Math.round(q.target*3.6)]);
   }
   console.log('HARBOUR road',JSON.stringify(road));
-  assert.ok(left>54&&left<76&&left-right>80&&right< -25);
+  assert.ok(left>69&&left<81&&left-right>104&&right< -33);
   assert.ok(Math.abs(deg(t.at(b.end+35).heading))<10);
   const points=[];
   let low=Infinity,peak=0,brakeAt;
@@ -59,7 +63,7 @@ test('Monaco tunnel to Tabac at full throttle with the driving instructor',()=>{
   console.log('HARBOUR drive',JSON.stringify({left,right,entry,exit,low,peak,brakeAt,points}));
   assert.ok(peak>240&&low>55&&low<110);
   assert.ok(brakeAt>t.tunnel[1]&&brakeAt<a.apex-90);
-  assert.ok(entry>26&&exit< -8,'instructor must steer through both apexes');
+  assert.ok(entry>39&&exit< -15,'instructor must steer through both apexes');
   assert.deepEqual(game.lapData.resets,[]);
   assert.equal(game.hits,0);
   assert.ok(game.distance>=c.start);
@@ -81,4 +85,51 @@ test('Piscine entry, exit and the short kink before La Rascasse retain separate 
   assert.ok(minima.every(Number.isFinite)&&game.distance>=turns.at(-1).end);
   assert.ok(Math.min(minima[2],minima[3])<Math.min(minima[0],minima[1])-20);
   assert.equal(game.hits,0);
+});
+
+test('摩纳哥港湾路口沿岸平行段和直行逃生路共面，两侧护栏与实车转向分开',()=>{
+  const t=venue('monaco'),q=t.quay;
+  const approach=Math.atan2(q.s,q.c);
+  const cast=(x,y,heading=approach)=>{
+    const car={...q.world(x,y),heading},p=t.project(car.x,car.y);
+    return wallContact(t,p,car);
+  };
+  const landmarks=[];
+  for(const d of [q.entry,q.first,q.inside,q.second,q.last]){
+    const p=t.at(d);
+    landmarks.push([...q.local(p).map(x=>+x.toFixed(2)),+(angle(p.heading-approach)*180/Math.PI).toFixed(2)]);
+  }
+  console.log('NOUVELLE anchors',JSON.stringify(landmarks));
+  assert.ok(landmarks[2][1]>16&&landmarks[3][1]>16&&landmarks[4][1]<13);
+  assert.ok(t.at(t.tunnel[1]).z-t.at(q.first).z>8);
+  let d=q.start,widest=0;
+  for(let x=43;x<=125;x+=.4){
+    const p=q.world(x,0),road=t.project(p.x,p.y,d);
+    assert.equal(cast(x,0),null,'a wall across the escape road at '+x);
+    assert.ok(Math.abs(road.z-p.z)<.02,'uneven escape surface '+x);
+    widest=Math.max(widest,Math.abs(road.offset));
+    d=road.d;
+  }
+  assert.ok(widest>14,'shortcut must leave the timing lines');
+  assert.ok(cast(128.1,-4.4)?.face.type==='blocks','energy absorber at the end of the escape');
+  // Drive back through the open taper, keeping one full car clear.
+  for(let u=0;u<1;u+=.025)assert.equal(cast(105+34*u,8*u,approach+.23),null);
+  for(let x=q.start+.1;x<q.end-2;x+=1){
+    const p=t.at(x);
+    for(const side of [-1,1]){
+      assert.ok(dividerGap(t,x,x+1,side));
+      const car=t.at(x,side*(p.edge-1.33));
+      const collision=wallContact(t,{...p,offset:car.offset},car);
+      assert.ok(!collision||collision.gap>0,'barrier inside the white line at '+x);
+    }
+  }
+  // No fence or quay wall may run through the back of another bend.
+  let gap=Infinity;
+  for(const {a,b} of q.rails){
+    assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<2.1);
+    const p=t.project(a.x,a.y);
+    gap=Math.min(gap,Math.abs(p.offset)-p.edge);
+  }
+  console.log('NOUVELLE minimum verge',gap,'escape lateral distance',widest);
+  assert.ok(gap>.55);
 });

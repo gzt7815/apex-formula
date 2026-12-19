@@ -92,3 +92,20 @@ Additional architectural references include
 [Austin](https://circuitoftheamericas.com/ticket/grandstands-and-reserved-seating-f1/)
 and [Madrid](https://www.madring.com/circuito).
 No broadcast footage, logos or photography from these sources is distributed.
+
+## Nouvelle Chicane and Port Hercule
+
+The local tangent frame, carriageway and shore use OpenStreetMap ways
+[1081401613](https://www.openstreetmap.org/way/1081401613),
+[166624056](https://www.openstreetmap.org/way/166624056) and
+[1094630555](https://www.openstreetmap.org/way/1094630555) together with
+the Monaco route listed in ROUTES-LICENSE.md. The waterfront and local
+coordinates in src/quay.js are available under the ODbL above. Additional
+moored yachts illustrate race-weekend density. Their positions and sizes
+are estimated. No individual boat, building facade or barrier is surveyed.
+
+The harbour sight lines, the centre marking and the right-hand opening are
+based on the [2025 onboard at 00:41–00:50](https://www.bilibili.com/video/BV1uEjMzcEyC/)
+and [FIA race director notes](https://www.fia.com/system/files/decision-document/2025_monaco_grand_prix_-_race_directors_event_notes_.pdf#page=6).
+The game checks white-line limits. It does not simulate a marshal authorising
+re-entry. The lane has a physical impact barrier at its far end.

@@ -45,7 +45,8 @@ function dashboard(){
 async function onboard(id){
   const track=venue(id),errors=[],issues=new Set(),sectors=[],frames=[];
   const special=id==='monaco'?[track.tunnel[1]-55,track.turns[9].apex-98,track.turns[9].apex-27,
-    track.turns[10].apex-10,track.turns[10].end+5]:id==='madrid'?
+    track.turns[10].apex-10,track.turns[10].end+5,
+    track.quay.entry-3,track.quay.first+6,track.quay.inside+5,track.quay.second+4,track.quay.last+5]:id==='madrid'?
     [track.turns[4].apex-13,track.turns[5].apex-6,...Array.from({length:10},(_,i)=>
       track.turns[11].start-64+i*(track.turns[11].end-track.turns[11].start+90)/9),
       track.turns[15].apex-18,track.turns[19].apex-14]:[];
@@ -141,7 +142,9 @@ async function onboard(id){
         await writeFile(folder+'/'+file,bytes);
         frames.push({file,d,speed,clock});
         console.log('CORNER',file,Math.round(d),speed,clock);
-        console.log('COCKPIT_JPEG '+file+' '+jpeg);
+        // Keep the full series as workflow artifacts without duplicating
+        // every single frame into the textual job log.
+        if(!views[j].name.startsWith('T')||j%4===1)console.log('COCKPIT_JPEG '+file+' '+jpeg);
       }
     }
     if(id==='madrid'){

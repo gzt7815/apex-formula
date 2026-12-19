@@ -73,16 +73,15 @@ export function protection(track,d,side) {
     width+=(10.25-width)*f*f*(3-2*f);
     if(f===1)type='rail';
   }
-  if(track.id==='monaco'){
-    // Follow the two inside kerbs with Armco. The broad default runoff
-    // would put the BACK of a tyre pack beyond the local turning centre.
-    const corner=track.turns[side>0?9:10];
-    const reach=d-corner.apex;
-    const u=clamp((Math.abs(reach)-(side>0?9:16))/38,0,1);
-    if(u<1){
-      const inside=track.halfWidth(d)+3.4;
-      width=inside+(width-inside)*u*u*(3-2*u);
-      if(u<.12||side>0&&reach<0||side<0&&reach>0&&reach<17)type='rail';
+  if(track.quay){
+    const {start,end}=track.quay;
+    const gap=Math.max(0,start-d,d-end-(side>0?78:25));
+    const f=clamp(gap/65,0,1);
+    if(gap<65){
+      // This is the apron edge at the two joins. Across the plaza
+      // harbourFaces replaces both parallel collision strips.
+      width=7.35+(width-7.35)*f*f*(3-2*f);
+      type='rail';
     }
   }
   if(track.tunnel){
@@ -108,6 +107,7 @@ export function railDepth(track,d,side){
 // Divider ends are open. Neither the mesh nor the contact solver should
 // join the end of the divider diagonally across a live pit branch.
 export function dividerGap(track,start,end,side){
+  if(track.quay&&(start+end)*.5>=track.quay.start&&(start+end)*.5<track.quay.end)return true;
   return track.pitLane && !!openPit(track,start,side)?.fast!==!!openPit(track,end,side)?.fast;
 }
 
@@ -126,17 +126,48 @@ function panel(track,index,side){
   const start=i*step,end=start+step,d=start+step/2;
   const w=protection(track,start,side).width,v=protection(track,end,side).width;
   const a=track.at(start,side*w),b=track.at(end,side*v);
+  return cache.faces[key]=wallFace(a,b,side,protection(track,d,side).type,
+    {start,d,w,v,open:dividerGap(track,start,end,side)});
+}
+
+function wallFace(a,b,side,type,options){
   const dx=(b.x-a.x)/2,dy=(b.y-a.y)/2,len=Math.hypot(dx,dy);
-  const type=protection(track,d,side).type,scale=side/Math.max(len,1e-7);
-  return cache.faces[key]={start,d,w,v,type,spec:barriers[type],
-    open:len<1e-7||dividerGap(track,start,end,side),
+  const scale=side/Math.max(len,1e-7);
+  return {...options,type,spec:barriers[type],side,
+    open:len<1e-7||!!options.open,
     x:a.x+dx,y:a.y+dy,dx,dy,len,nx:-dy*scale,ny:dx*scale};
+}
+
+const harbourCache=new WeakMap();
+function harbourFaces(track){
+  if(harbourCache.has(track))return harbourCache.get(track);
+  const faces=track.quay.rails.map(({a,b,side,type})=>{
+    const d=track.project((a.x+b.x)/2,(a.y+b.y)/2).d;
+    return wallFace(a,b,side,type,{d});
+  });
+  harbourCache.set(track,faces);
+  return faces;
 }
 
 // Cross-section query for a specific station, not a collision plane.
 export function contact(track,p,side){
   const step=track.length/Math.ceil(track.length/2);
   const face=panel(track,Math.floor(p.d/step),side);
+  if(track.quay&&p.d>=track.quay.start&&p.d<=track.quay.end){
+    const origin=track.at(p.d);
+    let nearest=null;
+    for(const f of harbourFaces(track)){
+      if(f.side!==side)continue;
+      const dot=origin.c*f.dx+origin.s*f.dy;
+      if(Math.abs(dot)<1e-7)continue;
+      const x=f.x-origin.x,y=f.y-origin.y,t=-(x*origin.c+y*origin.s)/dot;
+      if(Math.abs(t)>1.000001)continue;
+      const width=side*(origin.c*(y+t*f.dy)-origin.s*(x+t*f.dx));
+      if(width<0||width>=(nearest?.width??Infinity))continue;
+      nearest={type:f.type,spec:f.spec,width,angle:Math.atan2(f.dy*p.c-f.dx*p.s,dot)};
+    }
+    if(nearest)return nearest;
+  }
   const width=face.w+(face.v-face.w)*(p.d-face.start)/step;
   const angle=Math.atan2(face.dy*p.c-face.dx*p.s,face.dx*p.c+face.dy*p.s);
   return {type:face.type,width,angle,spec:face.spec};
@@ -147,12 +178,14 @@ export function contact(track,p,side){
 // can cut straight across the racing surface on a tight inside line.
 export function wallContact(track,p,car){
   const step=track.length/Math.ceil(track.length/2);
-  const side=Math.sign(p.offset),i=Math.floor(p.d/step);
+  const near=Math.sign(p.offset),i=Math.floor(p.d/step);
   const c=Math.cos(car.heading),s=Math.sin(car.heading);
   const reach=Math.ceil(28/step);
   let closest=null,gap=.55;
-  for(let j=i-reach;j<=i+reach;j++){
-    const face=panel(track,j,side);
+  const extra=track.quay&&p.d>track.quay.start-10&&p.d<track.quay.end+10?harbourFaces(track):null;
+  for(let j=-reach;j<=reach+(extra?.length??0);j++){
+    const face=j<=reach?panel(track,i+j,near):extra[j-reach-1];
+    const side=face.side;
     if(face.open)continue;
     const x=face.x-car.x,y=face.y-car.y;
     if(x*x+y*y>(face.len+4)**2)continue;

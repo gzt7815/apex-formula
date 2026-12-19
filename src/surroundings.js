@@ -113,6 +113,12 @@ function corridor(track){
       // Water may sit below a terrace or beyond a gravel trap. It needs
       // clearance from the drivable surfaces, not a stand's roof span.
       let wet=track.halfWidth(d)+9;
+      if(track.quay&&d>track.quay.start-32&&d<track.quay.end+127){
+        // At the harbour the Armco sits on top of the seawall. Stop
+        // reserving a second nine-metre verge behind the parapet.
+        wet=track.halfWidth(d)+.95;
+        if(side<0&&d>track.quay.start-16&&d<track.quay.end+55)r=Math.max(r,32);
+      }
       if(occupied(track.id,d,side))r+=18;
       if(side===lane.side){
         if(local>=Math.min(-60,grid.from)-12&&local<Math.max(140,grid.to)+12)

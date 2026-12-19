@@ -1,3 +1,4 @@
+import {quayKerb} from './quay.js';
 import { unit } from './spec.js';
 import { openPit } from './pit-lane.js';
 
@@ -40,17 +41,8 @@ export class Circuit {
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
     // The Monaco tunnel is a continuous paved road between two rails.
     if(this.tunnel&&d>=this.tunnel[0]&&d<=this.tunnel[1])return null;
-    if(this.id==='monaco'){
-      // The inner red/white strips switch sides twice. The generic
-      // outside kerb of T10 previously covered the inside of T11.
-      const first=this.turns[9],last=this.turns[10];
-      if(d>=first.start-8&&d<last.end+15){
-        const left=Math.abs(d-first.apex)<11||Math.abs(d-(last.end-13))<9;
-        const right=d>=last.apex-9&&d<=last.apex+20;
-        if(side>0?!left:side<0?!right:!left&&!right)return null;
-        return {width:1.3,rise:.034,rib:.2};
-      }
-    }
+    if(this.quay&&d>=this.quay.start&&d<=this.quay.end)
+      return quayKerb(this.quay,d,side);
     // Inner apex kerbs end earlier. Outside exit kerbs cover the path
     // out to the white line. Double kerbs have a raised outer course.
     for(const t of this.turns) {

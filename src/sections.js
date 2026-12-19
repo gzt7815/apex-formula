@@ -100,6 +100,7 @@ export function prepareSections(config,line,step,station=d=>d) {
     const banks=line.map(({k},i)=>{
       const d=i*step;
       if(d<135||d>config.length-135)return 0;
+      if(config.id==='monaco'&&d>station(2010)&&d<station(2250))return 0;
       const urban=config.street||config.urban&&d>=config.urban[0]&&d<=config.urban[1];
       return -Math.tanh(100*k)*(urban?.014:.035);
     });

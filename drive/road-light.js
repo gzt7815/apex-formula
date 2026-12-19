@@ -114,8 +114,8 @@ export function roadLight(track,line,lamps=[]){
         if(track.tunnel){
           const [start,end]=track.tunnel;
           const portal=g.createLinearGradient(start,0,end,0);
-          for(const [u,shade] of [[0,'#b4bec7'],[.07,'#727e8f'],[.18,'#596475'],
-            [.82,'#596475'],[.95,'#828b98'],[1,'#c5cfdb']])portal.addColorStop(u,shade);
+          for(const [u,shade] of [[0,'#b4bec7'],[.07,'#727e8f'],[.18,'#986e55'],
+            [.82,'#986e55'],[.95,'#828b98'],[1,'#c5cfdb']])portal.addColorStop(u,shade);
           g.fillStyle=portal;g.fillRect(start,-14,end-start,28);
           // Two continuous pools of warm light under the ceiling strips.
           for(const side of [-1,1]){
@@ -123,6 +123,17 @@ export function roadLight(track,line,lamps=[]){
             light.addColorStop(0,'#fff3d700');light.addColorStop(.5,'#fff3d738');
             light.addColorStop(1,'#fff3d700');
             g.fillStyle=light;g.fillRect(start,y-4,end-start,8);
+          }
+          // The quay runs under the shadow of the upper street, while
+          // the left of the junction remains open to the midday sun.
+          if(track.quay){
+            const q=track.quay;
+            const edges=[[end,-1],[end+70,-4],[q.start-20,-3],[q.start+6,-2.4],
+              [q.first,-4.4],[q.inside,-12],[q.last,-8.5],[q.last+24,1.3],[q.end,1.3],
+              [q.end+30,-2],[q.end+84,-6]];
+            g.fillStyle='#69779199';g.beginPath();g.moveTo(end,-25);
+            for(const [x,y] of edges)g.lineTo(x,y);
+            g.lineTo(edges.at(-1)[0],-25);g.closePath();g.fill();
           }
           // A little daylight comes through the left colonnade.
           const spill=g.createLinearGradient(0,-5,0,10);

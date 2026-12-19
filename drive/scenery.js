@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {drawQuay} from './quay.js';
 import {roadLight} from './road-light.js';
 import { apex, texture, title } from '../model/parts/studio.js';
 import { HALF } from '../src/circuit.js';
@@ -358,6 +359,7 @@ export function buildScenery(scene,track,route) {
     base.rotateX(-Math.PI/2).translate(0,floor,0);
     scene.add(new T.Mesh(base,new T.MeshBasicMaterial({color:night?'#1c2837':'#688743'})));
   }
+  if(track.quay)drawQuay({scene,track,light,Batch,solid,road,marking,fence,walls,crowd});
   const ads=mat(billboard(track)),stones=mat(gravelBed(randomSource(718)),light.options);
   const fence=mat(meshFence(),{transparent:true,depthWrite:false,forceSinglePass:true});
   if(night||dusk){
@@ -409,13 +411,19 @@ export function buildScenery(scene,track,route) {
       const edge=q.edge??HALF,next=r.edge??HALF;
       surface.quad(loc(q,edge),loc(q,-edge),loc(r,-next),loc(r,next),white,1,(i+1)/10,0,i/10);
       const gridZone=Math.min(midpoint,track.length-midpoint)<210;
+      const harbour=track.quay&&midpoint>=track.quay.start&&midpoint<track.quay.end;
+      if(track.quay&&midpoint>track.tunnel[0]+24&&midpoint<track.quay.start){
+        // White centre marking of the public street through the tunnel
+        // and down to the junction, continuous with the lane dashes.
+        paintwork.quad(loc(q,-.078,.012),loc(q,.078,.012),loc(r,.078,.012),loc(r,-.078,.012),'#dfdcd1');
+      }
       for(const side of [-1,1]){
         const {width:w}=protection(track,d,side),{width:v}=protection(track,d+scale,side);
         const {type}=protection(track,midpoint,side);
         const band=(batch,a,b,h,col,rep=1,h1=h,b1=b)=>batch.quad(loc(q,side*(edge+a),h),
           loc(q,side*(edge+b),h1),loc(r,side*(next+b1),h1),loc(r,side*(next+a),h),col,1,(i+1)/rep,0,i/rep);
         const branch=openPit(track,midpoint,side);
-        if(!branch||branch.fast||i%4<2)band(paintwork,-.19,0,.012,white);
+        if(!harbour&&(!branch||branch.fast||i%4<2))band(paintwork,-.19,0,.012,white);
         const kerb=branch?null:track.kerbSpec(midpoint,side);
         if(kerb) {
           const width=kerb.width,top=kerb.rise*(1-kerb.rib);
@@ -427,12 +435,14 @@ export function buildScenery(scene,track,route) {
           band(paintwork,width*.84,width,top+(kerb.second||0),col,1,.009);
           const gravel=track.gravelStrip(midpoint,side);
           if(gravel) band(bed,width,width+gravel,.006,'#f4dcb6',2);
-          else band(paintwork,width,width+.77,.009,apron);
+          else if(!harbour)band(paintwork,width,width+.77,.009,apron);
+          else if(side<0)band(paintwork,width,width+.14,.01,'#f0ece0');
           if(!track.streetAt(midpoint)){
             const end=width+(gravel||.77);
             band(gravel?bed:paintwork,end,end,.009,gravel?'#d5c39e':apron,1,-.018);
           }
         }
+        if(harbour)continue;
         const turf=track.desert?'#dbbf8d':track.streetAt(midpoint)?'#9b9e99':i%24<12?'#7e9f60':'#849f5a';
         // Follow the crossfall to the end of the apron. A single strip to
         // the gravel would cut through the low side of a banked corner.
@@ -529,7 +539,8 @@ export function buildScenery(scene,track,route) {
                 brackets.quad(p(.14,y),p(.5,y),p(.84,.52),p(.48,.52),'#cb202a');
             }
           }
-          if(!covered&&(Math.abs(q.k)>.002 || type!=='rail')) {
+          const seaward=track.quay&&side>0&&d<track.quay.end+112&&d>track.tunnel[1];
+          if(!covered&&!seaward&&(Math.abs(q.k)>.002 || type!=='rail')) {
             const a=side*(type==='rail'?backA:w+1.3),b=side*(type==='rail'?backB:v+1.3);
             wire.quad(loc(q,a,h),loc(r,b,h),loc(r,b,3.5),loc(q,a,3.5),white,(i+1)/2,1,i/2,0);
           }

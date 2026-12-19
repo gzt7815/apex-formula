@@ -98,8 +98,15 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
         // The Monte Carlo tunnel and the Nouvelle Chicane have close Armco.
         // Include the two-metre interpolation panel at either end of the taper.
         const portal=track.tunnel&&d>=track.tunnel[0]-92&&d<=track.tunnel[1]+92;
-        const harbour=v.id==='monaco'&&Math.abs(d-track.turns[side>0?9:10].apex)<56;
-        const minWidth=portal?track.halfWidth(d)+1.59:harbour?track.halfWidth(d)+3.39:v.id==='baku'&&side===1?10.24:11.99;
+        const q=track.quay,harbour=q&&d>=q.start-70&&d<=q.end+150;
+        // Sharp barrier ends at this open junction are tested as finite
+        // segments in harbour.test. Across it, a ray may abruptly hit
+        // the street on the other side instead of the same piece of rail.
+        if(q&&d>q.start-2&&d<q.end+2){
+          assert.ok(wall.width>=track.halfWidth(d)+.55&&wall.width<85,JSON.stringify({d,side,wall}));
+          last=wall.width;types.add(wall.type);continue;
+        }
+        const minWidth=portal?track.halfWidth(d)+1.59:harbour?Math.min(7.34,track.halfWidth(d)+1.17):v.id==='baku'&&side===1?10.24:11.99;
         assert.ok(wall.width>=minWidth && wall.width<=39.01 && Math.abs(wall.width-last)<.92,JSON.stringify({track:v.id,d,side,last,wall}));
         types.add(wall.type);last=wall.width;
       }

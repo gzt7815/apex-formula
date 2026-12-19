@@ -204,7 +204,8 @@ export class DrivingSession {
   }
   collide() {
     const {pose:p,state:s,track}=this;
-    if(Math.abs(p.offset)<7) {this.nearWall=false;return;}
+    const close=track.quay&&p.d>=track.quay.start-72&&p.d<=track.quay.end+152;
+    if(Math.abs(p.offset)<(close?3:7)) {this.nearWall=false;return;}
     const collision=wallContact(track,p,s);
     this.nearWall=!!collision;
     if(!collision||collision.gap>=0)return;

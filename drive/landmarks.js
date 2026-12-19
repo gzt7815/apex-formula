@@ -358,10 +358,10 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
     for(let d=a;d<c;d+=4){
       const h=Math.min(c,d+4),q=track.at(d),r=track.at(h);
       const join=(y,z,l,w,color)=>b.quad(loc(q,y,z),loc(r,y,z),loc(r,l,w),loc(q,l,w),color);
-      join(-15,6.4,15,6.4,'#292f36');
+      join(-15,6.4,15,6.4,'#372f2b');
       // Portier to the chicane runs south-west. The coastal openings are
       // on the driver's left, and the uphill wall is on the right.
-      join(-12.5,-.3,-12.5,6.4,(d-a)%8===0?'#727b82':'#788088');
+      join(-12.5,-.3,-12.5,6.4,(d-a)%8===0?'#917561':'#987c64');
       join(-12.47,.37,-12.47,1.54,'#424e59');
       join(-12.47,1.54,-12.47,1.76,'#ede1aa');
       join(-12.39,4.75,-12.39,4.98,'#343d49');
@@ -412,7 +412,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
         join(side*5.24,5.88,side*5.24,6.34,'#2e3641');
         for(const y of [4.55,4.9]){
           const u=side*y,v=side*(y+.2),z=5.85;
-          b.quad(loc(q,u,z,.13),loc(r,u,z,-.13),loc(r,v,z,-.13),loc(q,v,z,.13),'#fffbe8');
+          b.quad(loc(q,u,z,.13),loc(r,u,z,-.13),loc(r,v,z,-.13),loc(q,v,z,.13),'#ffe0a7');
         }
         join(side*1.27,6.31,side*1.46,6.31,'#56616d');
         if((d-a)%16===0)frame(d).box(0,side*12.5,0,.72,.86,6.4,steel);
