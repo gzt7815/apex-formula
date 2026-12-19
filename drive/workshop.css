@@ -18,6 +18,10 @@
 #home .hero-actions #finish:before{content:"";width:.8em;height:.8em;background:var(--team);outline:1px solid #ffffff53}
 #hero{position:relative;min-height:0;touch-action:pan-y;cursor:grab}
 #hero:active{cursor:grabbing}
+#bay-photo{position:absolute;inset:var(--drop) 0 auto;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#hero:has(#bay-photo:not([hidden])) :is(#display,#inspection-tags){opacity:0}
+#hero:has(#bay-photo:not([hidden]))[aria-busy=true]:before{display:none}
+#hero:has(#bay-photo:not([hidden])):after{background:radial-gradient(ellipse at center,#252a2f,#0c0e11 71%)}
 #hero[aria-busy=true]:before{content:'正在载入赛车';position:absolute;inset:0;display:grid;place-items:center;
   color:#d4c9b8;font-weight:450;letter-spacing:.2em;pointer-events:none;animation:bay-load .42s both}
 @keyframes bay-load{0%,65%{opacity:0}100%{opacity:1}}

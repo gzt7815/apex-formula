@@ -1,6 +1,6 @@
 import {equipment,lightRig} from './workshop-room.js';
 import {FrameQueue} from '../src/frame-times.js';
-import {inspectionRatio} from '../model/studio-pixels.js';
+import {overview,inspectionRatio} from '../model/studio-pixels.js';
 import * as T from 'three';
 import {mountExhibit,release} from './exhibit-car.js';
 import {texture} from '../model/parts/studio.js';
@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const tau=Math.PI*2;
 const label=(text,point)=>({text,point});
 const views={
-  overview:{eye:[4.9,2.44,7.68],aim:[.36,.47,0],wide:3.31,tall:1.42,
+  overview:{...overview,
     parts:t=>[label('尾翼负载  '+t.rearWing+'%',[-2.07,.96,.45]),label('前翼负载  '+t.frontWing+'%',[2.82,.3,.72])]},
   side:{eye:[.32,1.21,10],aim:[.32,.45,0],wide:3.36,tall:1.38,
     parts:t=>[label('后部离地  '+t.rideRear+' mm',[-1.63,.07,.74]),label('前部离地  '+t.rideFront+' mm',[1.95,.07,.77])]},
@@ -121,6 +121,20 @@ function workshop(scene,renderer){
   const frameRoom=equipment(room,backWall());
   scene.background=new T.Color(0x0a0d10);
   room.add(floor);scene.add(room);
+  // The floor samples a soft reflection at mip 2.5. Reuse the actual
+  // geometry, colours, maps and lights without compiling a second set
+  // of clearcoat, tyre and weave shaders for this small offscreen pass.
+  const diffuse=new Map();
+  function reflected(material){
+    if(!diffuse.has(material)){
+      const mat=new T.MeshLambertMaterial({color:material.color,map:material.map,
+        side:material.side,transparent:material.transparent,opacity:material.opacity,
+        depthWrite:material.depthWrite});
+      if(material.emissive)mat.emissive.copy(material.emissive);
+      diffuse.set(material,mat);
+    }
+    return diffuse.get(material);
+  }
   const below=new T.PerspectiveCamera(),target=new T.Vector3();
   const paint=(camera,mirror)=>{
     frameRoom(camera);
@@ -139,14 +153,28 @@ function workshop(scene,renderer){
       below.lookAt(target.add(below.position));
       below.projectionMatrix.elements[9]*=-1;
       below.projectionMatrixInverse.copy(below.projectionMatrix).invert();
-      renderer.setRenderTarget(echo);
-      renderer.render(scene,below);
-      renderer.setRenderTarget(null);
-      room.visible=true;
+      const originals=[];
+      try{
+        scene.traverseVisible(mesh=>{
+          if(!mesh.isMesh||!mesh.material.isMeshStandardMaterial)return;
+          originals.push([mesh,mesh.material]);
+          mesh.material=reflected(mesh.material);
+        });
+        renderer.setRenderTarget(echo);
+        renderer.render(scene,below);
+      }finally{
+        renderer.setRenderTarget(null);
+        for(const [mesh,material] of originals)mesh.material=material;
+        room.visible=true;
+      }
     }
     renderer.render(scene,camera);
   };
-  paint.dispose=()=>echo.dispose();
+  paint.reset=()=>{
+    for(const material of diffuse.values())material.dispose();
+    diffuse.clear();
+  };
+  paint.dispose=()=>{paint.reset();echo.dispose();};
   return paint;
 }
 
@@ -169,7 +197,7 @@ function projectLabels(camera,set,W,H,left,top,w,h){
   }
 }
 
-export function inspection(canvas,flat){
+export function inspection(canvas,flat,presented){
   let context;
   try{context=canvas.getContext('webgl2',{alpha:true,antialias:true});}catch{}
   const controls=$('inspection-views'),tags=$('inspection-tags');
@@ -194,7 +222,7 @@ export function inspection(canvas,flat){
     const shot=views[id],{eye,aim}=shot;
     const dx=eye[0]-aim[0],dy=eye[1]-aim[1],dz=eye[2]-aim[2];
     return {x:aim[0],y:aim[1],z:aim[2],range:Math.hypot(dx,dy,dz),azimuth:Math.atan2(dx,dz)+yaw,
-      elevation:Math.atan2(dy,Math.hypot(dx,dz)),tall:shot.tall,wide:shot.wide,drop:id==='plan'?0:.037};
+      elevation:Math.atan2(dy,Math.hypot(dx,dz)),tall:shot.tall,wide:shot.wide,drop:id==='plan'?0:overview.drop};
   }
   function cameraPose(time){
     const to=preset(selected);
@@ -218,6 +246,10 @@ export function inspection(canvas,flat){
     if(!shown||!tune||document.hidden||context.isContextLost())return;
     if(!dirty&&transition&&time-prev<1000/45){schedule();return;}
     if(!queue.ready()){schedule();return;}
+    if(presented&&canvas.dataset.azimuth&&!dirty){
+      presented();presented=null;
+      if(!transition)return;
+    }
     const {width:w,height:h,left,top}=host.getBoundingClientRect();
     const W=canvas.clientWidth,H=canvas.clientHeight;
     if(!w||!h||!W||!H)return;
@@ -244,7 +276,7 @@ export function inspection(canvas,flat){
     canvas.toggleAttribute('data-moving',moving);
     canvas.dataset.quality=moving?'interactive':'detail';
     if(!tags.hidden)projectLabels(camera,views[selected].parts(tune),W,H,left,top,w,h);
-    if(transition)schedule();
+    if(transition||presented)schedule();
   }
   const observer=new ResizeObserver(redraw);
   observer.observe(host);observer.observe(canvas);
@@ -308,7 +340,7 @@ export function inspection(canvas,flat){
       const key=[car.id,car.paint,car.wing,car.nose,car.compound].join('/');
       if(appearance!==key){
         appearance=key;
-        release(rig);rig.clear();
+        render.reset();release(rig);rig.clear();
         canvas.dataset.triangles=mountExhibit(rig,car,renderer);
       }
       redraw();

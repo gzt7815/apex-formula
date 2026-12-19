@@ -1,6 +1,30 @@
 // One lazy sheet for the six cards and the alternate paint. Keep the
 // 900 px source for the flat hero even on devices with a small card strip.
-const {full,small,rows}=APEX_PLATES;
+import {overview} from '../model/studio-pixels.js';
+const {full,small,rows,portraits}=APEX_PLATES;
+
+// Pick a single rendered livery, never the whole high-resolution fleet.
+// Keep the image, the controls and the last selection in sync even if a
+// second card is clicked during the first network request.
+export function portrait(car){
+  const img=document.getElementById('bay-photo');
+  const key=car&&car.id+'-'+car.paint;
+  const file=car&&portraits[key];
+  if(!img)return;
+  if(!file||car.modifiedChassis||navigator.connection?.saveData||(car.compound&&car.compound!=='medium')){
+    img.hidden=true;
+    img.removeAttribute('src');
+    return;
+  }
+  if(img.getAttribute('src')!==file){
+    img.hidden=true;
+    img.style.setProperty('--drop',(100*overview.drop)+'%');
+    img.src=file;
+  }
+  return img.decode().then(()=>{
+    if(img.getAttribute('src')===file)img.hidden=false;
+  }).catch(()=>{});
+}
 const sheets=new Map();
 
 export function catalogue(hero=false){

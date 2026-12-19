@@ -13,10 +13,11 @@ function watch(){
     if(e.target.closest('#choose-car'))start=performance.now();
   },true);
   new MutationObserver(()=>{
+    if(document.querySelector('#bay-photo[src]:not([hidden])'))mark('portrait');
     if(document.querySelectorAll('#cars [data-finish]').length===6)mark('cards');
     if(document.querySelector('#display[data-triangles]'))mark('rig');
     if(document.querySelector('#display[data-azimuth]'))mark('submitted');
-  }).observe(document,{subtree:true,attributes:true,attributeFilter:['data-finish','data-triangles','data-azimuth']});
+  }).observe(document,{subtree:true,attributes:true,attributeFilter:['hidden','data-finish','data-triangles','data-azimuth']});
   const gl=WebGL2RenderingContext.prototype;
   for(const method of ['compileShader','drawElements','texSubImage2D','fenceSync']){
     const native=gl[method];
@@ -61,15 +62,18 @@ export async function measureBay(browser,report){
       else await page.click('#choose-car');
       await page.waitForFunction(()=>window.workshopTimes.gpu&&window.workshopTimes.submitted&&
         window.workshopTimes.cards!=null,null,{timeout:90000});
+      await page.waitForSelector('#hero:not([aria-busy]) #bay-photo[hidden]',{state:'attached'});
       const data=await page.evaluate(()=>{
         const canvas=document.getElementById('display');
         return {...window.workshopTimes,size:[canvas.width,canvas.height],triangles:+canvas.dataset.triangles};
       });
       const mode=mobile?'touch':'desktop';
       console.log('BAY',mode,JSON.stringify(data));
+      assert.ok(data.portrait<data.gpu,'show the selected car before first GL completion');
+      assert.ok(data.cards<data.gpu,'keep the strip ahead of the GL queue');
       assert.ok(data.triangles>700000&&data.size[0]>=viewport.width*2);
       assert.deepEqual(errors,[]);
-      report.push('',mode+' 选车卡片 '+data.cards+' ms，模型送显 '+data.submitted+' ms，GPU 就绪 '+data.gpu+' ms。');
+      report.push('',mode+' 整车图 '+data.portrait+' ms，选车卡片 '+data.cards+' ms，模型送显 '+data.submitted+' ms，GPU 就绪 '+data.gpu+' ms。');
     }finally{await page.close();}
   }
 }

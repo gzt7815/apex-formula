@@ -1,3 +1,7 @@
+// The initial photograph and the first interactive frame must have one
+// projection, including on a portrait phone and a wide-screen monitor.
+export const overview={eye:[4.9,2.44,7.68],aim:[.36,.47,0],wide:3.31,tall:1.42,drop:.037};
+
 // A still inspection can supersample beyond the physical panel resolution.
 // While the user is dragging, cap fill rate and return to full quality at rest.
 // These limits apply only to display bays, never to driving or the HUD.

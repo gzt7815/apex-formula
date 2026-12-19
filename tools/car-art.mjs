@@ -16,13 +16,21 @@ export async function catalogue(){
   try{
     const graphics=await browser.newPage();
     await graphics.addScriptTag({content:compiled.outputFiles[0].text});
-    surfaces=await graphics.evaluate(([w,h])=>Catalogue.plates(w,h),[width*2,height*2]);
+    surfaces=await graphics.evaluate(()=>Catalogue.plates());
   }finally{await browser.close();}
-  const rows={},layers=[];
+  const rows={},layers=[],portraits={};
+  // One selected full-resolution car can appear before the browser has
+  // finished the GL programs. No extra render, pose, or source artwork.
   for(const [i,{id,paint,rgba}] of surfaces.entries()){
-    const input=await sharp(Buffer.from(rgba,'base64')).resize(width,height).png().toBuffer();
+    const key=id+'-'+paint,photo=sharp(Buffer.from(rgba,'base64'));
+    const full=await photo.clone().webp({quality:93,alphaQuality:100,effort:5}).toBuffer();
+    const file='art/bay-'+createHash('sha256').update(full).digest('hex').slice(0,14)+'.webp';
+    await writeFile('dist/'+file,full);
+    portraits[key]=file;
+    console.log('Workshop',key,full.length,'bytes');
+    const input=await photo.resize(width,height,{fit:'contain',background:'#00000000'}).png().toBuffer();
     layers.push({input,left:0,top:i*height});
-    rows[id+'-'+paint]=i;
+    rows[key]=i;
   }
   const strip=await sharp({create:{width,height:height*layers.length,channels:4,background:'#00000000'}})
     .composite(layers).png().toBuffer();
@@ -34,5 +42,5 @@ export async function catalogue(){
     console.log('Garage',layers.length+' liveries,',w+' x '+h,plate.length+' bytes');
     return {file,width:w,height:h};
   }
-  return {rows,full:await encode(width,height),small:await encode(432,192)};
+  return {rows,portraits,full:await encode(width,height),small:await encode(432,192)};
 }

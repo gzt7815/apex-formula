@@ -5,7 +5,7 @@ import {hostCountry} from '../src/calendar.js';
 import {activeLane} from '../src/pit-lane.js';
 import {raceLight} from '../src/lighting.js';
 import {apex} from '../model/parts/wordmark.js';
-import {catalogue,paintCar,paintCards} from './plates.js';
+import {catalogue,paintCar,paintCards,portrait} from './plates.js';
 import {garage,levels,silver} from '../src/garage.js';
 import {defaultVenue,venues,venue,rounds,outline} from '../src/venues.js';
 import {compoundLabel} from '../src/setup.js';
@@ -121,42 +121,51 @@ function surveyPanel(){
 }
 
 function carViewer(){
-  const hero=$('hero'),controls=$('inspection-views');
+  const hero=$('hero'),controls=$('inspection-views'),canvas=$('display');
   let view,pending,shown=false,selection,disposed=false;
+  const presented=()=>{
+    portrait(null);
+    hero.removeAttribute('aria-busy');
+    controls.inert=false;
+  };
   const mount=inspection=>{
     if(disposed||!shown)return;
-    view=inspection($('display'),flat);
+    view=inspection(canvas,flat,presented);
     view.show(...selection);
     view.activate?.(true);
+    if(canvas.classList.contains('flat'))presented();
   };
   return {
-    show(...args){selection=args;view?.show(...args);},
+    show(...args){
+      selection=args;
+      if(view&&hero.hasAttribute('aria-busy'))portrait(args[0]);
+      view?.show(...args);
+    },
     activate(on,cards){
       shown=on;
+      if(!on)presented();
       if(view)return view.activate?.(on);
-      if(!on||pending||disposed)return;
+      if(!on||disposed)return;
       hero.setAttribute('aria-busy','true');
       controls.inert=true;
-      // Run both downloads in parallel. Allow the selection strip a
-      // paint before shader compilation, bounded on a slow image link.
-      const strip=cards&&Promise.race([
-        cards.then(()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0)))),
-        new Promise(done=>setTimeout(done,150))
-      ]);
-      pending=Promise.all([import('./inspection.js'),strip]).then(([{inspection}])=>mount(inspection),e=>{
+      const photo=portrait(selection[0]);
+      if(pending)return;
+      // Allow a paint before expensive GL compilation. The selected car
+      // and the strip stay usable while the GPU prepares the actual frame.
+      // A slow or missing image must never prevent the interactive model.
+      const poster=Promise.all([photo,cards]).then(()=>
+        new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0))));
+      const ready=Promise.race([poster,new Promise(done=>setTimeout(done,1250))]);
+      pending=Promise.all([import('./inspection.js'),ready]).then(([{inspection}])=>mount(inspection),e=>{
         console.warn('3D 车库暂时不可用，已使用平面视图',e);
         mount(canvas=>{
           controls.hidden=$('inspection-tags').hidden=true;
           canvas.classList.add('flat');
           return flat(canvas);
         });
-      }).finally(()=>{
-        hero.removeAttribute('aria-busy');
-        controls.inert=false;
-        pending=null;
-      });
+      }).finally(()=>{pending=null;});
     },
-    dispose(){disposed=true;selection=null;view?.dispose();}
+    dispose(){disposed=true;selection=null;presented();view?.dispose();}
   };
 }
 

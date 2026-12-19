@@ -92,7 +92,7 @@ try {
   await p.keyboard.press('Escape');await p.click('#hub-tune');
   await p.click('[data-setup=stock]');await p.click('#tune-save');
   await p.waitForSelector('#hub-status:not(:empty)');
-  await p.click('#car-next');await p.waitForSelector('#home[data-live] #display[data-azimuth]');
+  await p.click('#car-next');await p.waitForSelector('#home[data-live] #hero:not([aria-busy]) #display[data-azimuth]');
   assert.match(await p.textContent('#current-car'),/STRADA 08/);await photograph(p,'home-live');
   await p.click('#car-prev');assert.equal(await p.isVisible('#feature[data-still]'),true);
   await p.click('#studio-toggle');await p.waitForSelector('#home[data-live] #display');
@@ -278,7 +278,7 @@ try {
   await p.close();
   const retina=await open(1440,900,false,2);
   await retina.click('#choose-car');
-  await retina.waitForSelector('#display[data-quality=detail]');
+  await retina.waitForSelector('#hero:not([aria-busy]) #display[data-quality=detail]');
   const resolution=await retina.locator('#display').evaluate(c=>[c.width,c.height,devicePixelRatio]);
   console.log('CAMERA HiDPI',resolution);
   assert.ok(resolution[0]>=2880&&resolution[1]>=1800);
@@ -307,7 +307,7 @@ try {
     });
     watch.observe(document.getElementById('cars'),{subtree:true,attributes:true,attributeFilter:['data-finish']});
   });
-  await touch.tap('#choose-car');await touch.waitForSelector('#display[data-azimuth]');
+  await touch.tap('#choose-car');await touch.waitForSelector('#hero:not([aria-busy]) #display[data-azimuth]');
   await touch.waitForFunction(()=>performance.getEntriesByName('plates-ready').length>0);
   const strip=await touch.evaluate(()=>{
     const requests=performance.getEntriesByType('resource').filter(r=>r.name.includes('/art/garage-'));
