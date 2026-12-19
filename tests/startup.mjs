@@ -82,6 +82,7 @@ async function sample(page,mode,dwell=0){
       .map(r=>[r.name.split('?')[0].split('/').at(-1),Math.round(r.transferSize/1024),Math.round(r.responseEnd)]);
     return {...s,first:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0),
       html,total:Math.round((n.transferSize+initial.reduce((v,r)=>v+r.transferSize,0))/1024),
+      toHud:Math.round((n.transferSize+entries.reduce((v,r)=>v+r.transferSize,0))/1024),
       decoded:Math.round(n.decodedBodySize/1024),responseEnd:Math.round(n.responseEnd),
       atlases:document.querySelector('#road canvas').dataset.atlases,
       readyToDrive:s.hud-s.launch,assets};
@@ -277,7 +278,14 @@ try{
     assert.deepEqual(errors,[]);
   }
   const median=key=>quick.map(r=>r[key]).sort((a,b)=>a-b)[1];
-  const results=Object.fromEntries(['first','garage','readyToDrive','hud','total'].map(k=>[k,median(k)]));
+  const results=Object.fromEntries(['first','garage','readyToDrive','hud','total','toHud'].map(k=>[k,median(k)]));
+  const duration=(a,b)=>quick.map(sample=>sample[b]-sample[a]).sort((x,y)=>x-y)[1];
+  const split={network:duration('launch','scene'),construction:duration('scene','frame'),
+    drawing:duration('frame','fence'),gpu:duration('fence','ready'),fade:duration('ready','hud')};
+  console.log('GRID_MEDIAN',JSON.stringify(split));
+  report.push('', '从出发到首帧，分别取三次中位数。准备数据 '+split.network+' ms，搭建赛道和赛车 '+
+    split.construction+' ms，提交绘制 '+split.drawing+' ms，等待显卡完成 '+split.gpu+
+    ' ms，淡出 '+split.fade+' ms。累计收到 '+results.toHud+' KiB。');
   console.log('START_MEDIAN',JSON.stringify(results));
   report.push('', '限速首次打开三次的中位数，进入车库 '+results.garage+' ms，出发到可驾驶 '+
     results.readyToDrive+' ms，全程 '+results.hud+' ms。');

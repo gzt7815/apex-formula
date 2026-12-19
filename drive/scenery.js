@@ -25,7 +25,18 @@ import { floodlights } from './floodlights.js';
 
 const tau=Math.PI*2;
 const ink='#15202d',orange='#ff641b',white='#f4f5ef';
-const paint=color=>new T.Color(color).toArray();
+// Track paint repeats thousands of times. Colours varied per tree or
+// façade are already in linear space, and are copied into the mesh below.
+const palette=new Map();
+function paint(value){
+  if(value?.isColor)return value;
+  let color=palette.get(value);
+  if(!color){
+    color=new T.Color(value);
+    if(palette.size<512)palette.set(value,color);
+  }
+  return color;
+}
 const mat=(map,options={})=>new T.MeshBasicMaterial({map,vertexColors:true,
   side:T.DoubleSide,toneMapped:false,...options});
 function tile(w,h,draw) {
@@ -35,32 +46,82 @@ function tile(w,h,draw) {
   return t;
 }
 
-// One indexed mesh per material per stretch, including the small roadside
-// details. Draw distances use physical boundaries, independent of frame rate.
+// Each stretch has its own positions, colours and UVs. Its two-triangle
+// winding is identical for every road panel, building and stretch of fence.
+// Share just the immutable index pattern. Wall positions stay independent.
+const quadIndices=new Map();
+function order(count){
+  // 0xffff is the fixed restart index for 16-bit WebGL element buffers.
+  const rounded=Math.max(16,2**Math.ceil(Math.log2(count)));
+  const capacity=count<16384?Math.min(16383,rounded):rounded;
+  let elements=quadIndices.get(capacity);
+  if(!elements){
+    const Type=capacity>=16384?Uint32Array:Uint16Array;
+    elements=new Type(6*capacity);
+    for(let i=0,v=0;i<elements.length;i+=6,v+=4){
+      elements[i]=v;elements[i+1]=v+1;elements[i+2]=v+2;
+      elements[i+3]=v;elements[i+4]=v+2;elements[i+5]=v+3;
+    }
+    quadIndices.set(capacity,elements);
+  }
+  return new T.BufferAttribute(elements.subarray(0,count*6),1);
+}
+function extend(old,length){
+  const next=new Float32Array(length);
+  if(old)next.set(old);
+  return next;
+}
+
+// Fill the final Float32 attributes directly. No intermediate arrays of
+// doubles or per-vertex argument spreads in the circuit construction loop.
 class Batch {
-  xyz=[]; uv=[]; rgb=[]; index=[];
-  constructor(lighting){
-    if(lighting){this.light=lighting;this.lightUV=[];}
+  count=0;capacity=0;
+  constructor(light){this.light=light;}
+  get positionLength(){return this.count*12;}
+  grow(){
+    const size=this.capacity?this.capacity*2:16;
+    this.capacity=size;
+    this.xyz=extend(this.xyz,12*size);
+    this.rgb=extend(this.rgb,12*size);
+    this.uv=extend(this.uv,8*size);
+    if(this.light)this.lightUV=extend(this.lightUV,8*size);
   }
   quad(a,b,c,d,col=white,u=1,v=1,x=0,y=0) {
-    const i=this.xyz.length/3, rgb=paint(col);
-    this.xyz.push(...a,...b,...c,...d);
-    this.rgb.push(...rgb,...rgb,...rgb,...rgb);
-    this.uv.push(x,y,u,y,u,v,x,v);
-    if(this.light) {
-      const row=this.light.row(a.d);
-      for(const p of [a,b,c,d])this.lightUV.push(...this.light.uv(p.d??a.d,p.offset??a.offset,row));
+    if(this.count===this.capacity)this.grow();
+    const i=this.count++,p=i*12,t=i*8;
+    const xyz=this.xyz,rgb=this.rgb,uv=this.uv;
+    xyz[p]=a[0];xyz[p+1]=a[1];xyz[p+2]=a[2];
+    xyz[p+3]=b[0];xyz[p+4]=b[1];xyz[p+5]=b[2];
+    xyz[p+6]=c[0];xyz[p+7]=c[1];xyz[p+8]=c[2];
+    xyz[p+9]=d[0];xyz[p+10]=d[1];xyz[p+11]=d[2];
+    const shade=paint(col);
+    for(let j=p;j<p+12;j+=3){
+      rgb[j]=shade.r;rgb[j+1]=shade.g;rgb[j+2]=shade.b;
     }
-    this.index.push(i,i+1,i+2,i,i+2,i+3);
+    uv[t]=x;uv[t+1]=y;uv[t+2]=u;uv[t+3]=y;
+    uv[t+4]=u;uv[t+5]=v;uv[t+6]=x;uv[t+7]=v;
+    if(this.light){
+      const row=this.light.row(a.d),out=this.lightUV;
+      this.light.uv(a.d,a.offset,row,out,t);
+      this.light.uv(b.d??a.d,b.offset??a.offset,row,out,t+2);
+      this.light.uv(c.d??a.d,c.offset??a.offset,row,out,t+4);
+      this.light.uv(d.d??a.d,d.offset??a.offset,row,out,t+6);
+    }
   }
-  mesh(scene,material) {
-    if(!this.xyz.length) return;
+  mesh(scene,material){
+    if(!this.count)return;
     const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(this.xyz,3));
-    g.setAttribute('color',new T.Float32BufferAttribute(this.rgb,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2));
-    if(this.lightUV)g.setAttribute('uv1',new T.Float32BufferAttribute(this.lightUV,2));
-    g.setIndex(this.index);
+    const attribute=(name,array,width)=>{
+      const used=this.count*4*width;
+      // Trim large spare tails once. A small buffer can be used as-is.
+      const data=array.length-used>2048?array.slice(0,used):array.subarray(0,used);
+      g.setAttribute(name,new T.BufferAttribute(data,width));
+    };
+    attribute('position',this.xyz,3);
+    attribute('color',this.rgb,3);
+    attribute('uv',this.uv,2);
+    if(this.lightUV)attribute('uv1',this.lightUV,2);
+    g.setIndex(order(this.count));
     scene.add(new T.Mesh(g,material));
     return g.getAttribute('position');
   }
@@ -628,7 +689,7 @@ export async function buildScenery(scene,track,route,renderer) {
             paintwork.quad(face(q,a,top),face(q,a+.1,top),face(q,a-.43,top+.53),face(q,a-.53,top+.53),'#283947');
           }
         } else {
-          const start=barrier.xyz.length;
+          const start=barrier.positionLength;
           const depth=type==='blocks'?1.14:1.32;
           const backA=w+(type==='rail'?railDepth(track,d,side):depth);
           const backB=v+(type==='rail'?railDepth(track,d+scale,side):depth);
@@ -637,7 +698,7 @@ export async function buildScenery(scene,track,route,renderer) {
             const u=side*(w+.08),z=side*(v+.08);
             barrier.quad(loc(q,u,h),loc(r,z,h),loc(r,z,h+1.08),loc(q,u,h+1.08),white,...coverUV(style.wall,side,i));
           }
-          panels.push({start,end:barrier.xyz.length,side,d:midpoint});
+          panels.push({start,end:barrier.positionLength,side,d:midpoint});
           if(style?.wall&&i%2===0){
             const a=side*(w+.18),z=3.78;
             wire.quad(loc(q,a-.046,h),loc(q,a+.046,h),loc(q,a+.046,z),loc(q,a-.046,z),'#414f5b');

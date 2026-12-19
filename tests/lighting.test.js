@@ -51,6 +51,23 @@ test('赛道路面光照 · 起终点与分段接缝不会插值到错误的路�
   }
 });
 
+test('赛道路面光照 · 直接写入四角的纹理坐标，保持起终点和跨行接缝一致',()=>{
+  const buffer=new Float32Array(12);
+  for(const {length} of venues){
+    const {row,uv,span,rows}=lightRibbon(length);
+    for(let i=0;i<rows;i++){
+      const d=span*i,strip=row(d-1);
+      const points=[[d-1,6],[d-1,-6],[d+1,-6],[d+1,6]];
+      buffer.fill(-1);
+      for(const [j,[at,y]] of points.entries()){
+        assert.equal(uv(at,y,strip,buffer,2+j*2),buffer);
+      }
+      const expected=points.flatMap(([at,y])=>uv(at,y,strip));
+      assert.deepEqual(buffer,new Float32Array([-1,-1,...expected,-1,-1]));
+    }
+  }
+});
+
 test('赛道路面光照 · 转过同一弯道前后投影方向仍朝向同一个世界方位',()=>{
   for(const angle of [0,.23,Math.PI/2,-.48,-3.141]){
     const c=Math.cos(angle),s=Math.sin(angle);

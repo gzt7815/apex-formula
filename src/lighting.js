@@ -56,11 +56,13 @@ export function lightRibbon(length) {
   const rows=8,margin=24,span=length/rows,stretch=span+2*margin;
   const row=d=>Math.floor(wrap(d,length)/span)%rows;
   const origin=i=>i*span-margin;
-  const uv=(d,y,i=row(d))=>{
+  const uv=(d,y,i=row(d),target=[],offset=0)=>{
     let f=d-origin(i);
     if(f<-length*.5)f+=length;
     if(f>length*.5)f-=length;
-    return [clamp(f/stretch,0,1),(i+.5-clamp(y,-23.5,23.5)/50)/rows];
+    target[offset]=clamp(f/stretch,0,1);
+    target[offset+1]=(i+.5-clamp(y,-23.5,23.5)/50)/rows;
+    return target;
   };
   return {row,origin,rows,span,stretch,uv};
 }
