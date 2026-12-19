@@ -225,10 +225,28 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
     for(let i=0;i<3;i++)grid.box(85.1,11-i*11,8.1,.4,11,1.51,site.flag[i]);
     for(let i=0;i<11;i++)grid.tube([87,-16+i*3,8.2],[87,-13+i*3,10.3],.17,.17,white,5);
     grid.box(87,0,10.25,2,35,.26,steel);
-    grid.box(73,-11,5.8,8,12,1.04,red);
-    grid.box(73,-10,6.83,8,10,.89,'#557484');
-    grid.tube([73,-5,5.8],[73,-5,6.89],3.94,4,red,20);
-    grid.box(73,-4.95,6.75,7.6,6,.21,white);
+    // Monza's podium is reached on a steel walkway over the pit lane.
+    // Anchor the pier at the divider and keep the cantilever above traffic.
+    const podium=frame(73);
+    podium.box(0,-12.86,-.15,1.9,.83,6.62,'#687780');
+    podium.box(0,-18.7,6.29,3.5,24.6,.45,steel);
+    for(const x of [-1.56,1.56]){
+      podium.tube([x*.45,-12.86,4.55],[x,-6.4,6.32],.17,.10,'#495967',6);
+      podium.tube([x*.45,-12.86,4.55],[x,-18,6.32],.17,.1,'#495967',6);
+      podium.box(x,-20,6.76,.07,21.4,.83,'#597887');
+      podium.box(x,-20,7.63,.08,21.4,.068,white);
+      for(let y=-30;y<=-10;y+=2)podium.box(x,y,6.72,.08,.09,.97,steel);
+    }
+    const rim=(i,h,r=3.64)=>[r*Math.cos(i*tau/32),-6.5+r*Math.sin(i*tau/32),h];
+    for(let i=0;i<32;i++){
+      podium.face([0,-6.5,6.82],rim(i,6.82),rim(i+1,6.82),[0,-6.5,6.82],white);
+      podium.face([0,-6.5,6.16],rim(i,6.16),rim(i+1,6.16),[0,-6.5,6.16],navy);
+      podium.face(rim(i,6.16),rim(i+1,6.16),rim(i+1,6.82),rim(i,6.82),red);
+      if(i<22||i>=26){
+        for(const h of [7.19,7.7])podium.tube(rim(i,h),rim(i+1,h),.037,.037,steel,4);
+        if(i%2===0)podium.tube(rim(i,6.8),rim(i,7.72),.043,.043,steel,4);
+      }
+    }
   }
 
   if(track.id==='spielberg'){

@@ -61,7 +61,7 @@ for(const id of [...rounds.map(r=>r.id),'yunling']){
     assert.ok(arrival&&departure&&game.distance>=finish);
     assert.ok(worstSpeedChange<=.101,'braking impulse '+worstSpeedChange+' m/s');
     assert.ok(yaw<.021,'pit rotation '+yaw+' rad');
-    if(id==='abudhabi'||id==='portimao')assert.ok(yaw<.011,'excess entry rotation '+id+' '+yaw);
+    if(id==='austin'||id==='abudhabi'||id==='portimao')assert.ok(yaw<.011,'excess entry rotation '+id+' '+yaw);
     assert.equal(game.lesson,'follow');
     assert.ok(game.lastData?.invalid&&!game.lastData.valid,'no pit credit');
     assert.equal(game.hits,0);

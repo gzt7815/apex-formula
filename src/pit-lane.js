@@ -129,11 +129,15 @@ const leftLimits=new WeakMap(),rightLimits=new WeakMap();
 function insideLimit(track,x,side){
   const limits=side>0?leftLimits:rightLimits;
   let caps=limits.get(track);
-  const {entry,exit}=activeLane(track);
+  const {entry,exit,limit}=activeLane(track);
   if(!caps){
     caps=Array.from({length:exit-entry+3},(_,i)=>{
       const p=track.at(entry+i-1);
-      return Math.min(25,.8/Math.max(.001,p.k*side));
+      // At COTA the split goes around the inside of T20. An offset of
+      // 14 m on the 17.6 m radius left barely a car length to turn. Run
+      // closer to the track here, before the wall and the speed line.
+      const fraction=track.id==='austin'&&entry+i-1<limit ? .57 : .8;
+      return Math.min(25,fraction/Math.max(.001,p.k*side));
     });
     for(let i=1;i<caps.length;i++)caps[i]=Math.min(caps[i],caps[i-1]+.12);
     for(let i=caps.length-2;i>=0;i--)caps[i]=Math.min(caps[i],caps[i+1]+.12);

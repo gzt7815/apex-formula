@@ -20,7 +20,21 @@ try {
   assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
   assert.equal(await page.locator('meta[name=revision]').getAttribute('content'),process.env.GITHUB_SHA);
   await page.waitForSelector('#measure:not(.done)');
-  await page.waitForSelector('#measure.done',{timeout:150000});
+  // Software rendering can spend several seconds draining each queue
+  // when changing resolution. Retain every completed pass and diagnose
+  // the exact stalled stage if the foreground benchmark stops progressing.
+  await page.bringToFront();
+  let stage='',changed=Date.now();
+  const start=changed;
+  while(!await page.locator('#measure.done').isVisible()){
+    const status=await page.evaluate(()=>['measure-title','measure-info'].map(id=>document.getElementById(id)?.textContent));
+    if(status[0]!==stage){
+      stage=status[0];changed=Date.now();
+      console.log('Graphics stage',stage,'after',Math.round((changed-start)/1000),'s');
+    }
+    assert.ok(Date.now()-changed<60000&&Date.now()-start<270000,'No graphics progress '+status.join(' '));
+    await page.waitForTimeout(900);
+  }
   // Verify the actual rendered passes at the point of GPU completion.
   // Polling the stage title can miss one while the software driver is busy.
   const passes=await page.locator('#measure td[data-pass]').evaluateAll(cells=>

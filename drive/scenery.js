@@ -184,6 +184,30 @@ function loc(q,y,h=0,x=0) {
   return p;
 }
 
+// The climb to Casino runs directly above the harbour. The underside
+// of that upper street is a retaining wall, visible all the way to Tabac.
+function harbourStone(){
+  const rng=randomSource(244);
+  return tile(512,512,g=>{
+    g.fillStyle='#746e64';g.fillRect(0,0,512,512);
+    for(let i=0;i<16;i++){
+      for(let j=-1;j<7;j++){
+        const x=j*85.34+(i%2)*42.67,y=i*32,v=148+Math.floor(24*rng());
+        g.fillStyle='rgb('+(v+6)+','+(v+2)+','+(v-8)+')';
+        g.fillRect(x+1,y+1,84,31);
+        g.fillStyle='#ede0c56b';g.fillRect(x+2,y+1,83,1.6);
+      }
+    }
+    for(let i=0;i<4000;i++){
+      g.fillStyle=i%2?'#413f3614':'#fff5e815';
+      g.fillRect(rng()*512,rng()*512,1+rng()*5,1+rng()*3);
+    }
+    for(let j=0;j<8;j++){
+      g.fillStyle='#48464142';g.fillRect(j*64,0,3,512);
+    }
+  });
+}
+
 // Four panels in one atlas. The top of a tyre bundle shows the open cores,
 // while the front is belted, so the driver sees a continuous contact face.
 function barrierAtlas() {
@@ -310,6 +334,7 @@ export function buildScenery(scene,track,route) {
   const solid=mat(null),marking=mat(null,light.options);
   const road=mat(asphalt(rng),{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
   const turfMap=verge(rng),grass=mat(turfMap,light.options);
+  const stone=track.id==='monaco'?mat(harbourStone()):null;
   const plan=surroundings(track);
   const shoulder=(q,side,w)=>{
     const far=shoulderLimit(track,q.d,side,w);
@@ -372,13 +397,12 @@ export function buildScenery(scene,track,route) {
     }
     batch.mesh(scene,material);
   }
-  brackets.mesh(scene,solid);
   const steps=Math.ceil(track.length/2), scale=track.length/steps;
   for(let k=0;k<steps;k+=110) {
     const barrier=new Batch(),panels=[];
     const surface=new Batch(light),terrain=new Batch(light),bed=new Batch(light),paintwork=new Batch(light);
     const trees=new Batch(),wire=new Batch(),ad=new Batch();
-    const pits=new Batch(light);
+    const pits=new Batch(light),retaining=stone?new Batch():null;
     for(let i=k;i<Math.min(steps,k+110);i++){
       const d=i*scale,q=track.at(d),r=track.at(d+scale);
       const midpoint=d+scale/2;
@@ -478,6 +502,21 @@ export function buildScenery(scene,track,route) {
           const backB=v+(type==='rail'?railDepth(track,d+scale,side):depth);
           const h=fencePanel(barrier,q,r,side,w,v,type,i,backA,backB);
           panels.push({start,end:barrier.xyz.length,side,d:midpoint});
+          if(stone){
+            // In each outside wall's own plane increasing distance points
+            // along the turn, so the second arrow naturally faces right.
+            const apex=track.turns[side<0?9:10].apex;
+            if(midpoint>apex+2&&midpoint<apex+10){
+              const at=(f,z,gap=.07)=>{
+                const a=loc(q,side*(w-gap),z),b=loc(r,side*(v-gap),z);
+                return a.map((x,j)=>x+(b[j]-x)*f);
+              };
+              brackets.quad(at(0,h),at(1,h),at(1,h+1.04),at(0,h+1.04),white);
+              const p=(x,y)=>at(x,h+y,.095);
+              for(const y of [.06,.98])
+                brackets.quad(p(.14,y),p(.5,y),p(.84,.52),p(.48,.52),'#cb202a');
+            }
+          }
           if(!covered&&(Math.abs(q.k)>.002 || type!=='rail')) {
             const a=side*(type==='rail'?backA:w+1.3),b=side*(type==='rail'?backB:v+1.3);
             wire.quad(loc(q,a,h),loc(r,b,h),loc(r,b,3.5),loc(q,a,3.5),white,(i+1)/2,1,i/2,0);
@@ -489,7 +528,11 @@ export function buildScenery(scene,track,route) {
           // Close the subgrade directly below the roadside, where the
           // clearance check prevents it crossing an adjacent stretch.
           const qa=loc(q,side*w,-.06),ra=loc(r,side*v,-.06);
-          terrain.quad(qa,ra,[ra[0],floor-.15,ra[2]],[qa[0],floor-.15,qa[2]],'#597540',1,3);
+          const rb=[ra[0],floor-.15,ra[2]],qb=[qa[0],floor-.15,qa[2]];
+          if(retaining){
+            const h=Math.max(1,(qa[1]+ra[1])*.5-floor);
+            retaining.quad(qa,ra,rb,qb,'#dcdce1',(i+1)/4,h/8,i/4,0);
+          }else terrain.quad(qa,ra,rb,qb,'#597540',1,3);
         }
         if(!deck && !covered && !branch && !gridZone && !(track.line && track.turns.some(t=>t.radius<53 && t.side===side && d>t.start-62 && d<t.end+62))) {
           // Do not extrude tall skirts through a neighbouring hairpin.
@@ -512,11 +555,12 @@ export function buildScenery(scene,track,route) {
       }
     }
     surface.mesh(scene,road);terrain.mesh(scene,grass);bed.mesh(scene,stones);paintwork.mesh(scene,marking);
-    pits.mesh(scene,concrete);
+    pits.mesh(scene,concrete);retaining?.mesh(scene,stone);
     trees.mesh(scene,leaves);wire.mesh(scene,fence);ad.mesh(scene,ads);
     const pos=barrier.mesh(scene,walls);
     if(pos) chunks.push({pos,base:pos.array.slice(),panels,from:k*scale,to:(k+110)*scale});
   }
+  brackets.mesh(scene,solid);
   const fans=new Batch();
   drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,road);
   const flags=flagCloth(track,Batch);

@@ -29,6 +29,9 @@ test('个人幽灵 · 真实单圈、同里程计时、淡出、最快圈持久�
   assert.equal(ghost.best.points.at(-3),Math.round(game.track.length*100));
   const saved=records.get(ghost.key);
   assert.ok(saved);
+  const priorLayout=new PersonalGhost({...game,track:{...game.track,layoutId:undefined}},store);
+  await priorLayout.ready;
+  assert.ok(!priorLayout.best,'a layout change cannot reuse a quicker ghost from the old road');
   const reload=new PersonalGhost(game,store);
   await reload.ready;
   assert.deepEqual(reload.best,saved);

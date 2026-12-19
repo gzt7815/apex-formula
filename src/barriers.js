@@ -74,6 +74,18 @@ export function protection(track,d,side) {
     width+=(10.25-width)*f*f*(3-2*f);
     if(f===1)type='rail';
   }
+  if(track.id==='monaco'){
+    // Follow the two inside kerbs with Armco. The broad default runoff
+    // would put the BACK of a tyre pack beyond the local turning centre.
+    const corner=track.turns[side>0?9:10];
+    const reach=d-corner.apex;
+    const u=clamp((Math.abs(reach)-(side>0?9:16))/38,0,1);
+    if(u<1){
+      const inside=track.halfWidth(d)+3.4;
+      width=inside+(width-inside)*u*u*(3-2*u);
+      if(u<.12||side>0&&reach<0||side<0&&reach>0&&reach<17)type='rail';
+    }
+  }
   if(track.tunnel){
     // Move the rails inside the covered arcade. The 90 m tapers let a
     // driver who is parallel with a rail approach either portal smoothly.
