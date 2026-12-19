@@ -346,6 +346,23 @@ test('蒙扎连续减速弯 · 读屏后延迟换向，跟上第二弯并保持�
   }
 });
 
+test('蒙扎换向 · 离开 D 到按下 A 之间丢帧，先松后按仍能通过连续弯',()=>{
+  const track=venue('monza');
+  for(const [reaction,coast] of [[.28,.04],[.52,.22],[.64,.36],[.76,.32]]){
+    const game=new DrivingSession('beginner',track);
+    let right=Infinity,left=Infinity;
+    while(game.pose.d<1010&&game.elapsed<33&&!game.invalid){
+      const {d}=game.pose,speed=game.state.speed,turn=track.next(d);
+      if(track.gap(d,turn)<speed*1.38)right=Math.min(right,game.elapsed);
+      if(linkedTurn(track,turn,d,speed)||turn.id===2)left=Math.min(left,game.elapsed);
+      const axis=game.elapsed>=left+reaction+coast?1:game.elapsed>=left+reaction?0:game.elapsed>=right+reaction?-1:0;
+      game.step({axis,throttle:1});
+    }
+    assert.ok(Number.isFinite(left)&&game.pose.d>=1010&&!game.invalid&&!game.hits,
+      JSON.stringify({reaction,coast,d:game.pose.d,speed:game.state.speed,hits:game.hits}));
+  }
+});
+
 test('提前显示提示后，正常、延迟和持续按键都能回正通过一号弯',()=>{
   for(const delay of [0,.7,1.25]) {
     const game=new DrivingSession('beginner',venue('spielberg'));

@@ -256,10 +256,16 @@ try {
   await page.evaluate(()=>{
     window.turnTrace=[];
     const add=event=>{
-      if(window.turnTrace.length>18)return;
-      window.turnTrace.push([event,...['time','meters','speed','cue'].map(k=>document.getElementById(k).textContent)]);
+      const cue=document.getElementById('cue');
+      const label=cue.hidden?'off':cue.textContent;
+      const status=document.getElementById('valid').textContent;
+      const last=window.turnTrace.at(-1);
+      if(event==='cue'&&last&&label===last.at(-2)&&status===last.at(-1))return;
+      window.turnTrace.push([event,...['time','meters','speed'].map(k=>document.getElementById(k).textContent),label,status]);
+      if(window.turnTrace.length>22)window.turnTrace.shift();
     };
     new MutationObserver(()=>add('cue')).observe(document.querySelector('#cue'),{childList:true,attributes:true,attributeFilter:['hidden']});
+    new MutationObserver(()=>add('valid')).observe(document.querySelector('#valid'),{childList:true});
     for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
       if(!e.repeat&&['KeyD','KeyA'].includes(e.code))add(type+' '+e.code);
     });

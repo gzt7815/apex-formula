@@ -172,7 +172,8 @@ function instruments(session,input) {
       track.turns.some(t=>p.d>=t.end && p.d-t.end<s.speed*RELEASE_SECONDS);
     const recovering=session.feedback.current && session.feedback.priority>=5 &&
       session.feedback.priority!==8;
-    $('cue').hidden=!release && !steering;
+    const hideCue=!release&&!steering;
+    if(cue.hidden!==hideCue)cue.hidden=hideCue;
     $('cue').classList.toggle('release',release);
     write('cue',session.assisted?'':input.active?(release?'摇杆回中':b.side>0?'左摇杆 ←':'左摇杆 →'):
       release?'松开方向':b.side>0?'按住左转':'按住右转');
@@ -801,6 +802,14 @@ async function start(input,config){
     const now=performance.now();
     let seconds=lastSample?Math.min(.5,(now-lastSample)/1000):0;
     lastSample=now;
+    // A long, synchronous GPU stall must not consume an entire prompt on
+    // the previously held key. Limit catch-up only for a beginner in solo
+    // free practice, near a turn. The 240 Hz integration step is unchanged.
+    if(seconds>.185&&session.mode==='beginner'&&session.lesson==='free'&&
+        !session.challenge&&!session.race&&!session.ranked&&session.state.speed>5){
+      const {track}=session,d=session.pose.d;
+      if(track.gap(d,track.next(d))<session.state.speed*2.12)seconds=.185;
+    }
     if(padNeedsNeutral && !pad.steer && !pad.throttle && !pad.brake &&
       !pad.overtake && !pad.drs && !pad.upshift && !pad.downshift){
       padNeedsNeutral=false;
