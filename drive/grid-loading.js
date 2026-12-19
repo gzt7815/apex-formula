@@ -6,15 +6,18 @@ export const flag=id=>emblems[hostCountry[id]];
 // Give the progress caption a paint between expensive passes. Some
 // compositors deliver one animation callback per second. A late decoration
 // must not hold up a ready file, a scene or the actual first draw.
-export async function stage(step,status){
+export async function stage(step,status,paint=true){
   const screen=$('loading');
   screen.dataset.step=step;
   $('arrival-status').textContent=status;
+  if(!paint)return;
   await new Promise(resolve=>{
+    const finish=()=>{clearTimeout(limit);resolve();};
     const frame=requestAnimationFrame(()=>{
-      clearTimeout(limit);
-      // A microtask inside the frame would still be before the paint.
-      setTimeout(resolve,0);
+      // Yield to a task after paint. Keep the deadline active until
+      // that task actually runs, even if the browser throttles timers.
+      if(globalThis.scheduler?.yield)globalThis.scheduler.yield().then(finish,finish);
+      else setTimeout(finish,0);
     });
     const limit=setTimeout(()=>{
       cancelAnimationFrame(frame);
@@ -80,7 +83,10 @@ export function loadGrid(config,route){
   map.style.setProperty('--pen',span*.009+'px');
   line.setAttribute('r',span*.013);
   screen.hidden=false;
-  return stage('grid','正在准备 '+config.car.name);
+  // An active plan has both the driver and the survey in memory.
+  // Paint its first caption together with setup, before building the
+  // scene. The actual drawing and GPU completion checks are unchanged.
+  return stage('grid','正在准备 '+config.car.name,!config.planned);
 }
 
 // The fade starts only after the selected renderer has delivered its first

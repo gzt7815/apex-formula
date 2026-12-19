@@ -271,6 +271,15 @@ async function settledEvent(){
     await page.addInitScript(()=>{
       Object.defineProperties(navigator,{hardwareConcurrency:{value:8},deviceMemory:{value:8}});
       window.seenCourses=new Map();
+      // A selected venue with its documents already in memory should
+      // move straight through grid setup, even on a slow compositor.
+      const nextFrame=window.requestAnimationFrame.bind(window);
+      window.gridWaits=0;
+      window.requestAnimationFrame=callback=>{
+        const screen=document.getElementById('loading');
+        if(screen?.dataset.step==='grid'&&!screen.hidden)window.gridWaits++;
+        return nextFrame(callback);
+      };
       localStorage.setItem('apex.driver',JSON.stringify({mode:'standard',carStatus:true}));
       // Observe the actual arrays, not just the label. A new renderer must
       // upload the original scenery unchanged, without keeping the old GL.
@@ -451,7 +460,9 @@ async function settledEvent(){
     assert.match(await canvas.getAttribute('aria-label'),/蒙扎/);
     assert.notEqual(await canvas.getAttribute('data-course-build'),'reused');
     const partial=await inspectBody();
-    console.log('BODY monza',JSON.stringify(partial));
+    const waits=await page.evaluate(()=>window.gridWaits);
+    console.log('BODY monza',JSON.stringify({...partial,gridWaits:waits}));
+    assert.equal(waits,0,'A prepared launch waited for an extra grid paint');
     assert.equal(await page.evaluate(()=>window.claimedBody),true);
     assert.equal(partial.phase,'partial');
     assert.ok(partial.difference<1,'An interrupted assembly changed the car');
