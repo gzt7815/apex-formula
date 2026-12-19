@@ -130,7 +130,7 @@ export function preferences(input,profile,onChange) {
     Object.assign(profile,stickDefaults);commit();
     $('pad-center').focus({preventScroll:true});
   };
-  add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent,'行驶中仅压到路肩或草地时震动，离开即停');
+  add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent,'仅接地压过路肩或草地触发，短触地也会发出一次脉冲');
   $('rumble').addEventListener('click',()=>{stopTest();showRumble();});
   add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'示范时按 H 或十字键 ↑ 切换');
   add('graphics-settings','quality','quality','画质',Object.keys(qualityNames),labels(qualityNames));
@@ -172,6 +172,7 @@ export function preferences(input,profile,onChange) {
       [['转向','体感 / 屏幕方向键'],['刹车','左手'],['油门','右手'],['换挡','随车速自动'],['开翼 / 超车','DRS / BOOST'],['预约进站','进站按钮']]:
       [['加速 / 制动',k.gas+' / '+k.brake],['转向',k.steer],['降挡 / 升挡',k.down+' / '+k.up],
        ['开翼 / 超车',k.drs+' / '+k.boost],['视角 / 复位',k.camera+' / '+k.reset],['暂停',k.pause]];
+    if(!input.touch)bindings.push(['预约 / 取消进站',input.active?'按右摇杆 R3':'I'],['圈数 / 胎型',input.active?'右摇杆 ↔ / ↕':'[ ] / T']);
     for(const [name,key] of bindings){
       const row=document.createElement('div');
       const keycap=document.createElement('kbd');

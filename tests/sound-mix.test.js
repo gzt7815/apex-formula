@@ -78,6 +78,28 @@ test('实时排气 · 出弯和直道都保留低频、燃烧主音和高频脉�
   }
 });
 
+test('实时排气 · 定转速时检验非谐波底噪，保留点火与倍频',()=>{
+  const voice=new TurboSix(48000),samples=new Float32Array(4800);
+  voice.drive({...gas,rpm:12000});
+  for(let i=0;i<10;i++)voice.render(samples);
+  // Six firings per 10 ms. A Hann window isolates the space between
+  // harmonic peaks and avoids counting spectral leakage as wind noise.
+  let floor=0,total=0;
+  for(let hz=200;hz<=10000;hz+=10){
+    let a=0,b=0;
+    const coeff=2*Math.cos(Math.PI*2*hz/48000);
+    for(let j=0;j<samples.length;j++){
+      const x=samples[j]*(.5-.5*Math.cos(2*Math.PI*j/samples.length))+coeff*a-b;
+      b=a;a=x;
+    }
+    const power=a*a+b*b-a*b*coeff;
+    if(hz%100>=30&&hz%100<=70)floor+=power;
+    total+=power;
+  }
+  console.log('Inter-harmonic energy at 12000 rpm (%)',100*floor/total);
+  assert.ok(floor/total<.035);
+});
+
 test('实时排气 · 无论音频线程分块长度，输出保持连续且重置可重现',()=>{
   const voice=new TurboSix(48000),whole=new Float32Array(48000),parts=new Float32Array(whole.length);
   voice.drive(gas);voice.render(whole);

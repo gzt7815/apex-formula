@@ -54,7 +54,7 @@ export function soundEngine() {
     }
     if(!on || last===s.tick)return;
     last=s.tick;
-    const grit=Math.min(1,.33*s.haptics.weak+.72*s.haptics.strong+Math.min(1,(s.surfaceDrag||0)*3)*.64);
+    const grit=Math.min(1,.16*s.haptics.weak+.38*s.haptics.strong+Math.min(1,(s.surfaceDrag||0)*3)*.64);
     current={rpm:s.rpm,gear:s.gear,throttle:s.throttle,brake:s.brake,speed:s.speed,grit,
       enginePower:s.enginePower,tc:s.aids.tcActive};
     node?.port.postMessage(current);

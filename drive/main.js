@@ -1,4 +1,5 @@
 import { DrivingSession, RELEASE_SECONDS } from '../src/session.js';
+import { SurfacePulse } from '../src/rumble.js';
 import { PhysicsClock } from '../src/index.js';
 import { devices } from './input.js';
 import { tiltControl } from './tilt.js';
@@ -72,7 +73,7 @@ function instruments(session,input) {
     write('keyHelp',pairs.map(([a,t])=>a+' '+t).join('　')+'\n'+
       k.reset+' 复位　'+k.gear+' 换挡模式　'+k.drs+' 开翼　'+k.boost+' 超车\n'+
       k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(session.paddock?
-        (input.active?'十字键 ↓':'I')+' 预约或取消进站　'+(input.active?'↑':'T')+' 选择下一套轮胎':
+        (input.active?'按右摇杆 R3 预约 / 取消　左右改圈数　上下换胎':'I 预约 / 取消　[ ] 改圈数　T 换胎'):
         (input.active?'十字键 ↑':'H')+' 示范时切换手柄模型')+(input.active?'\n左摇杆 / 十字键 选择　'+k.go+' 确认　'+k.back+' 返回':''));
     for(const [id,action] of Object.entries({sound:'audio',camera:'camera',recover:'reset',pause:'pause'})){
       const el=$(id);
@@ -251,6 +252,8 @@ async function start(input,config){
   write('pause-profile','个人设置 · '+levels[profile.mode][0]+(Object.keys(profile.overrides).length?'（自定义）':'')+'　/　在首页设置中调整');
   if(!config.challenge && !config.race && config.lesson) session.setLesson(config.lesson);
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
+  const pulse=new SurfacePulse();
+  clock.onStep=g=>{if(input.active&&!g.guided&&profile.vibration)pulse.capture(g.state);};
   const relabel=input.change;
   input.change=()=>{syncTouch();relabel();};
   // A quiet launch applies only to this tab. Do not alter the driver's
@@ -320,11 +323,13 @@ async function start(input,config){
   }
   const keys=new Set(),touches=new Map(),slides=new Map();
   const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c)||[...slides.values()].includes(c));
+  let pitStickReady=false;
   function clear(){
+    pitStickReady=false;
     keys.clear();touches.clear();slides.clear();drs=upshift=downshift=launchDemo=false;
     session.state.downQueue.length=0;
     for(const el of document.querySelectorAll('.held')) el.classList.remove('held');
-    driver.stopFeedback();clock.reset();
+    pulse.clear();driver.stopFeedback();clock.reset();
     view.suspend?.();
     audio.mix(session.state,false);
     previous=lastSample=0;
@@ -651,6 +656,10 @@ async function start(input,config){
     if(session.paddock&&!e.repeat){
       if(e.code==='KeyI')$('pit-call').click();
       if(e.code==='KeyT')$('pit-cycle').click();
+      if(session.paddock.player.requested){
+        if(e.code==='BracketLeft')$('pit-earlier').click();
+        if(e.code==='BracketRight')$('pit-later').click();
+      }
     }
     if(e.code==='KeyH' && !e.repeat){flipPad();return;}
     if(academyDemo){
@@ -730,9 +739,22 @@ async function start(input,config){
     if(session.paddock){
       // Some browsers first expose the controller on this very press.
       // Accept it on the grid, never arm a pit on a reconnect at speed.
-      const first=driver.fresh&&session.race?.phase==='grid'?driver.buttons:0;
-      if(input.press(12)||(first&(1<<12)))$('pit-cycle').click();
-      if(input.press(13)||(first&(1<<13)))$('pit-call').click();
+      const first=driver.fresh&&!session.started?driver.buttons:0;
+      const {rx=0,ry=0}=driver.visual??{};
+      const x=Math.abs(rx),y=Math.abs(ry),deflection=Math.max(x,y);
+      if(input.press(11)||(first&(1<<11))){
+        $('pit-call').click();
+        pitStickReady=false;
+      }
+      if(!input.active||!session.paddock.player.requested||driver.fresh)pitStickReady=false;
+      else if(deflection<.30)pitStickReady=true;
+      else if(pitStickReady&&deflection>.63&&Math.abs(x-y)>.12){
+        // One change per deliberate flick. R3 presses and diagonals cannot
+        // change two parameters at once. Leave the steering axis untouched.
+        pitStickReady=false;
+        if(x>y)$(rx<0?'pit-earlier':'pit-later').click();
+        else {session.paddock.tyre(ry<0?1:-1);hud.update();}
+      }
     }else if(input.press(12)&&!academyDemo?.finished)flipPad();
     if(academyDemo){
       if(input.active){
@@ -813,8 +835,12 @@ async function start(input,config){
     }
     if(session.training?.result){updateTraining();return;}
     if(session.started) {
-      if(usePad)driver.feedback(session.state,profile.vibration,now);
-      else if(driver.visual)driver.stopFeedback();
+      if(usePad&&!session.guided&&profile.vibration&&session.state.speed){
+        driver.feedback(session.state,profile.vibration,now,pulse.sample(now));
+      }else{
+        pulse.clear();
+        if(driver.visual)driver.stopFeedback();
+      }
       audio.mix(session.state,sound);
     }
   }

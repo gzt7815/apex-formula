@@ -114,6 +114,25 @@ test('维修策略 · 预约、更改配方、取消、错过入口与最后一�
   assert.equal(r.request(),false);
 });
 
+test('进站预约 · 锁定指定圈次，经过较早入口不抢入，越过入口不能再往前调',()=>{
+  const g=new RaceSession('standard',venue('austin'),garage[0],{distance:3});
+  const r=g.race,p=r.player,L=g.track.length;
+  r.shiftStop(1);assert.equal(p.requested,0);
+  assert.ok(r.request());r.shiftStop(-1);assert.equal(p.requested,L);
+  r.shiftStop(1);r.shiftStop(1);assert.equal(p.requested,2*L);
+  const tyre=p.next;r.tyre(-1);assert.notEqual(p.next,tyre);r.tyre();assert.equal(p.next,tyre);
+  p.distance=L+r.layout.entry+.5;
+  assert.equal(r.enter(p),false);assert.equal(p.requested,2*L);
+  r.shiftStop(-1);assert.equal(p.requested,2*L);
+  p.distance=2*L+r.layout.entry+.12;
+  const q=g.track.at(p.distance,2.5);
+  Object.assign(p,{heading:q.heading+.14,roadHeading:q.heading,offset:2.5,speed:61});
+  assert.ok(r.enter(p));assert.equal(p.requested,0);
+  assert.ok(Math.abs(p.pit.pose.heading-p.heading)<.01);
+  assert.ok(Math.abs(p.pit.pose.offset-p.offset)<1e-4);
+  assert.equal(r.request(),false);
+});
+
 test('发车和冲线 · 反向跨线不加圈，落后一圈的车在领跑车之后才收旗',()=>{
   const t=venue('interlagos'),L=t.length;
   const r=new RaceTraffic(t,racingLine(t),raceOptions(t,{distance:'3',size:4,grid:'last'}),garage[0]);

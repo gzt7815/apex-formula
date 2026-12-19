@@ -20,6 +20,33 @@ export function motorLevels(s,gain){
   return {weak:level*unit(weak),strong:level*unit(strong)};
 }
 
+// Sample every physics tick, not only the last one before the next paint.
+// A grounded contact can last less than one browser poll. Give it a short
+// attack window so a USB motor can spin up, without retriggering on tarmac.
+export class SurfacePulse {
+  constructor(){this.clear();}
+  clear(){this.weak=this.strong=0;this.until=-Infinity;this.dirty=this.touched=false;}
+  capture(s){
+    if(!s.speed)return;
+    const {weak,strong}=motorLevels(s,1);
+    if(weak||strong){
+      if(!this.dirty)this.weak=this.strong=0;
+      this.weak=Math.max(this.weak,weak);
+      this.strong=Math.max(this.strong,strong);
+      this.dirty=true;
+    }
+  }
+  sample(now){
+    const first=this.dirty&&!this.touched;
+    this.touched=this.dirty;
+    if(this.dirty){
+      if(first)this.until=now+64;
+      this.dirty=false;
+    }else if(now>=this.until)this.clear();
+    return this;
+  }
+}
+
 // Some browsers expose only a single pulse motor. Older implementations
 // expose no effects list at all, even when dual-rumble is supported.
 function output(pad,pulseOnly=false){
@@ -62,18 +89,19 @@ export class Rumble {
     return this.#report;
   }
 
-  drive(s,gain,now){
+  drive(s,gain,now,pulse){
     if(!this.#pad)return false;
-    const {weak,strong}=globalThis.document?.hidden ? quiet : motorLevels(s,gain);
+    const {weak,strong}=globalThis.document?.hidden||!s?.speed ? quiet :
+      pulse ? {weak:pulse.weak*unit(gain),strong:pulse.strong*unit(gain)} : motorLevels(s,gain);
     // Stop before rate limiting. A brief return to asphalt must cancel the
     // current effect and invalidate any pending single-motor fallback.
     if(Math.max(weak,strong)<.025){
       if(this.#motor)this.#cut();
       return false;
     }
-    if(now<this.#retryAt||now-this.#last<44)return false;
+    if(now<this.#retryAt||now-this.#last<55||pulse&&!pulse.touched&&this.#motor)return false;
     this.#last=now;
-    return this.#send(weak,strong,70,now,false);
+    return this.#send(weak,strong,96,now,false);
   }
 
   test(gain){

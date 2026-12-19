@@ -130,7 +130,9 @@ export class RaceSession extends DrivingSession {
       Math.abs(angle(p.heading-p.roadHeading))<.65;
     if(entering)p.requested=this.lap*this.track.length;
     if(field.enter(p,entering)){
-      if(this.assisted)this.setLesson('coach');
+      // Keep the selected driving mode. Its controller is suspended while
+      // on the pit pilot and resumes only after the merge.
+      this.pitLesson=this.lesson;
       this.lastPitYaw=s.heading;
       this.nearWall=false;
       this.impact=null;
@@ -148,6 +150,9 @@ export class RaceSession extends DrivingSession {
     super.step(input);
     if(stop?.done){
       this.guided=null;
+      this.feedback.current='';
+      this.state.downQueue.length=0;
+      if(this.pitLesson==='follow')field.tell('已出站 · 恢复循线',1.7);
       resetSteering(this);
     }
     if(this.config.solo)field.elapsed=this.elapsed;

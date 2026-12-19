@@ -120,9 +120,22 @@ export class RaceTraffic {
     if(!p.requested)this.tell('已过最后一次进站机会');
     return !!p.requested;
   }
-  tyre() {
+  stopWindow(){
+    const p=this.player,L=this.length;
+    const first=Math.round(this.nextStop(p)/L);
+    const lap=Math.round(p.requested/L);
+    const last=Math.min(this.opts.laps-1,first+99);
+    return {first,lap,last,earlier:lap>first&&first>0,later:lap>0&&lap<last};
+  }
+  shiftStop(delta){
+    const p=this.player,{lap,earlier,later}=this.stopWindow();
+    if(!p.requested||p.pit||this.phase==='finished'||!(delta<0?earlier:later))return;
+    p.requested=(lap+Math.sign(delta))*this.length;
+  }
+  tyre(direction=1) {
     const p=this.player;
-    if(!p.pit&&this.phase!=='finished')p.next=compounds[(compounds.indexOf(p.next)+1)%compounds.length];
+    if(!p.pit&&this.phase!=='finished')
+      p.next=compounds[(compounds.indexOf(p.next)+direction+compounds.length)%compounds.length];
   }
   // An entry is reserved for one specific passage. Reversing across it,
   // starting behind the timing line or a late call cannot credit a lap.
@@ -160,7 +173,19 @@ export class RaceTraffic {
   pitCeiling(c) {
     let ceiling=Infinity;
     for(const o of this.entries){
-      if(o===c||!o.pit||o.finished!=null)continue;
+      if(o===c||o.finished!=null)continue;
+      if(!o.pit){
+        // Check traffic approaching the end of the blend across the lap
+        // seam. Delay in the protected lane, never stop on the racing line.
+        const left=this.layout.wallEnd-c.pit.x;
+        if(left>1&&left<90&&o.speed>9){
+          const seconds=(this.layout.merge-c.pit.x)/Math.max(16,c.speed);
+          const predicted=station(o.distance+o.speed*seconds-this.layout.merge,this.length);
+          if(Math.abs(predicted)<Math.max(10,o.speed*.32))
+            ceiling=Math.min(ceiling,Math.sqrt(14*Math.max(0,left-3)));
+        }
+        continue;
+      }
       const gap=o.pit.x-c.pit.x,across=Math.abs(o.offset-c.offset);
       if(c.pit.inBox && gap<6 && gap>-19 && across>2.3 && !o.pit.inBox)return 0;
       if(gap>0&&gap<34&&across<2.7)ceiling=Math.min(ceiling,Math.max(0,o.speed+(gap-7)*1.4));
@@ -181,7 +206,7 @@ export class RaceTraffic {
       c.lastStop=stop.elapsed;
       c.previous=c.distance;
       c.pit=null;c.lateral=0;
-      if(c.player)this.tell('已出站 · 由你控制',1.7);
+      if(c.player)this.tell('已出站 · 留意来车',1.7);
     }
   }
 
@@ -608,7 +633,7 @@ export class RaceTraffic {
     const p=this.player,s=game.state,road=game.pose;
     const old=p.previousDistance??p.start;
     p.speed=s.speed;p.distance=game.distance;p.offset=road.offset;
-    p.heading=s.heading;p.roadHeading=road.heading;
+    p.heading=s.heading;p.roadHeading=road.heading;p.steer=s.steerAngle;
     p.braking=s.brake>.04;
     p.x=s.x;p.y=s.y;p.z=road.z;p.d=road.d;p.k=road.k;
     p.wear=tyreWear(s);p.fuel=s.fuel;p.compound=s.compound;

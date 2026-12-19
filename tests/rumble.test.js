@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GamepadDriver,FormulaCar} from '../src/index.js';
 import {DrivingSession} from '../src/session.js';
-import {motorLevels} from '../src/rumble.js';
+import {PhysicsClock} from '../src/clock.js';
+import {motorLevels,SurfacePulse} from '../src/rumble.js';
 
 const pad=motor=>({id:'test',index:0,mapping:'standard',connected:true,axes:[0],
   buttons:Array.from({length:8},()=>({value:0})),vibrationActuator:motor});
@@ -12,6 +13,27 @@ const contact=(material,index=0,grounded=true)=>({...rolling,
   wheels:rolling.wheels.map((w,i)=>i===index?{material,grounded}:w)});
 const kerb=contact('kerb'),grass=contact('grass',3),quiet={weak:0,strong:0};
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('震动 · 低帧率下一轮只碰 1 个物理步仍启动，细草地不继承路肩重马达',()=>{
+  const pulse=new SurfacePulse(),driver=new GamepadDriver(),requests=[];
+  driver.read(pad({playEffect:(name,x)=>requests.push(x),reset:()=>requests.push('stop')}));
+  const game={state:rolling,step(){this.state=++i===6?kerb:rolling;}};
+  let i=0;
+  const clock=new PhysicsClock(game);
+  clock.onStep=g=>pulse.capture(g.state);
+  assert.equal(clock.advance(.1),24);
+  assert.equal(game.state,rolling);
+  const poll=now=>driver.feedback(game.state,.8,now,pulse.sample(now));
+  assert.ok(poll(10));assert.ok(requests[0].strongMagnitude>.5);
+  assert.equal(poll(65),false);assert.equal(requests.length,1);
+  pulse.capture(grass);assert.ok(poll(70));
+  assert.ok(requests[1].strongMagnitude<requests[1].weakMagnitude);
+  assert.equal(poll(115),false);assert.equal(requests.length,2);
+  assert.equal(poll(136),false);assert.equal(requests[2],'stop');
+  pulse.capture(contact('grass',2,false));assert.equal(poll(144),false);
+  pulse.capture(grass);pulse.clear();assert.equal(poll(160),false);
+  assert.equal(requests.length,3);
+});
 
 test('震动 · 直道、转向、重刹、换挡、锁死、碰撞与砂石不触发，胎噪余量不串到手柄',()=>{
   const car=new FormulaCar({speed:40});

@@ -122,8 +122,8 @@ export class GamepadDriver {
     };
   }
 
-  feedback(state,gain=1,now=performance.now()){
-    return this.rumble.drive(state,gain,now);
+  feedback(state,gain=1,now=performance.now(),pulse){
+    return this.rumble.drive(state,gain,now,pulse);
   }
 
   stopFeedback(){this.rumble.stop();}

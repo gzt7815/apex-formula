@@ -47,14 +47,15 @@ export class PitStop {
     this.crossing=crossing;
     this.oldCompound=car.compound;
     this.compound=compound;
-    this.initial=car.offset;
     this.x=car.distance-crossing;
-    if(manual)this.initial={x:this.x,y:car.offset};
+    const road=track.at(this.x),yaw=angle((car.heading??road.heading)-road.heading);
+    this.initial={x:this.x,y:car.offset,manual,
+      rate:Math.tan(yaw)*Math.max(.16,1-road.k*car.offset)};
     this.speed=car.speed;
     this.phase='entry';
     this.map=speedMap(track,this.box,this.initial);
     this.wait=this.elapsed=0;
-    this.steer=0;
+    this.steer=car.steer??0;
     this.fitted=this.departed=this.done=false;
     this.pose=pitPose(track,this.x,this.box,this.initial);
   }
@@ -92,7 +93,13 @@ export class PitStop {
     const a=this.map[i],b=this.map[i+1];
     let target=Math.min(ceiling,a.v+(b.v-a.v)*(f-i));
     if(!this.departed)target=Math.min(target,Math.sqrt(16*Math.max(0,this.box-this.x)));
-    this.speed=approach(prior,target,(target<prior?24:6.9)*dt);
+    // Avoid a step in longitudinal acceleration when taking control or
+    // leaving the speed limiter. Retain a hard safety envelope for traffic.
+    const desired=clamp((target-prior)/dt,-24,6.9);
+    const ramp=this.x<this.box-32||this.departed;
+    this.accel=ramp?approach(this.accel??0,desired,dt*62):desired;
+    if(target<prior-1.5||ceiling<prior)this.accel=desired;
+    this.speed=approach(prior,target,Math.max(0,this.accel*Math.sign(desired))*dt);
     const delta=(prior+this.speed)*.5*dt/this.pose.lengthScale;
     this.x=Math.min(exit,this.x+delta);
     if(this.x>=limit && this.x<=release)this.speed=Math.min(this.speed,this.cfg.speedLimit/3.6);
@@ -100,7 +107,7 @@ export class PitStop {
       this.departed?'out':'lane';
     if(!this.departed&&this.x>=this.box-.002) {
       this.x=this.box;
-      this.speed=0;
+      this.speed=this.accel=0;
       this.phase='service';
     }
     // Blend the 1 m curvature samples and centre both hubs for the crew,

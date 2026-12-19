@@ -14,12 +14,13 @@ async function pageFor(mobile=false){
         return type.startsWith('webgl')?null:base.call(this,type,...args);
       };
     }
-    let key=-1,seen=0,on=false;
+    let key=-1,seen=0,on=false,rx=0,ry=0;
+    window.flick=([x,y])=>{rx=x;ry=y;return seen;};
     window.button=k=>{on=true;key=k;return seen;};
     window.count=()=>seen;
     Object.defineProperty(navigator,'getGamepads',{value:()=>{
       seen++;
-      return on?[{index:0,id:'GameSir Standard',connected:true,mapping:'standard',axes:[0,0,0,0],
+      return on?[{index:0,id:'GameSir Standard',connected:true,mapping:'standard',axes:[0,0,rx,ry],
         buttons:Array.from({length:17},(_,i)=>({value:i===key?1:0,pressed:i===key}))}]:[];
     }});
   },mobile);
@@ -117,11 +118,25 @@ try{
   await p.click('#review-close');await p.waitForSelector('#race-board');
   await p.click('#restart');await p.waitForSelector('#race-overlay[data-phase=grid]');
   assert.equal(await p.getAttribute('#pit-call','aria-pressed'),'false');
-  await press(p,13);
+  await press(p,11);
   assert.equal(await p.getAttribute('#pit-call','aria-pressed'),'true');
-  assert.match(await p.textContent('#pit-call'),/↓/);
-  await press(p,12);
+  assert.match(await p.textContent('#pit-call'),/R3/);
+  const flick=async(x,y)=>{
+    const seen=await p.evaluate(v=>window.flick(v),[x,y]);
+    await p.waitForFunction(n=>window.count()>n+5,seen);
+  };
+  await flick(.9,.9);await flick(0,0);
+  assert.equal(await p.getAttribute('#pit-window','data-lap'),'1');
+  await flick(.9,0);await flick(0,0);
+  assert.equal(await p.getAttribute('#pit-window','data-lap'),'2');
+  await flick(0,-.94);await flick(0,0);
   assert.notEqual(await p.getAttribute('#pit-cycle','data-compound'),next);
+  await flick(-.95,0);await flick(0,0);
+  await flick(0,.94);await flick(0,0);
+  assert.equal(await p.getAttribute('#pit-window','data-lap'),'1');
+  assert.equal(await p.getAttribute('#pit-cycle','data-compound'),next);
+  await press(p,11);
+  assert.equal(await p.getAttribute('#pit-call','aria-pressed'),'false');
   await press(p,9);await p.waitForSelector('#race-board');
   await p.click('#backHome');
   await p.waitForSelector('#race-event');

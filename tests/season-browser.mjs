@@ -13,7 +13,9 @@ try{
   for(const {id,name,round} of rounds){
     const page=await browser.newPage({viewport:{width:960,height:540}});
     const errors=[];
-    page.on('pageerror',e=>errors.push(e.message));
+    let failure;
+    const scriptError=new Promise(resolve=>{failure=resolve;});
+    page.on('pageerror',e=>{errors.push(e.message);failure(e);});
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300));});
     try{
       await openSite(page,'&mute=1&track='+id);
@@ -48,7 +50,8 @@ try{
         };
       });
       await page.click('#launch');
-      await page.waitForSelector('#road[data-renderer="3d"][data-camera="chase"] canvas');
+      const ready=await Promise.race([scriptError,page.waitForSelector('#road[data-renderer="3d"][data-camera="chase"] canvas')]);
+      if(ready instanceof Error)throw ready;
       assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
       assert.equal(await page.getAttribute('#road','aria-label'),name);
       await page.waitForFunction(()=>window.framesDrawn.chase>20);

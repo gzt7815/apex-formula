@@ -141,6 +141,12 @@
 #pit-actions #pit-call[aria-pressed=true]{background:#8ce5d4;color:#041c19}
 #pit-actions #pit-cycle{color:var(--rubber)}
 #pit-actions button:disabled{opacity:.42;cursor:default}
+#pit-window:not([hidden]){display:flex;gap:3px;align-items:center;justify-content:space-between}
+#pit-window button{width:33px;min-width:0;height:30px;padding:0;border-radius:4px;background:#234041;color:#9df5d6;font:700 19px system-ui;box-shadow:none}
+#pit-window button:disabled{opacity:.35;cursor:default}
+#pit-window b{flex:auto;text-align:center;color:#ecfff7;font-size:12px;font-weight:650}
+#hud[data-touch] #pit-window button{width:32px;height:34px}
+#hud[data-touch] #pit-window b{font-size:11px}
 #pit-radio{color:#a6f7e3;font-size:12px;font-variant-numeric:tabular-nums}
 #race-overlay[data-pitting] #pit-actions{display:none}
 #race-overlay[data-pitting] #pit-radio{font-size:14px}

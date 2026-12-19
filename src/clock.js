@@ -37,6 +37,7 @@ export class PhysicsClock {
       const s = this.car.state;
       const input = replay ? controls(s.tick) : sample;
       this.car.step(input, typeof road === 'function' ? road(s) : road);
+      this.onStep?.(this.car);
       this.pendingUp = this.pendingDrs = false;
       if(this.downEdges)this.downEdges--;
       this.pendingDown=this.downEdges>0;

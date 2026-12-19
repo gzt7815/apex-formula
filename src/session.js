@@ -231,7 +231,7 @@ export class DrivingSession {
     if(this.training?.result)return;
     const raw=input;
     const paddle=!!input.upshift!==!!input.downshift;
-    if(this.assisted) {
+    if(this.assisted&&!this.guided) {
       const turning=Math.abs(input.axis||0)>.08 || Math.abs(input.steer||0)>.08;
       const reason=turning?'转向':this.lesson!=='demo'?'':paddle?'拨片':input.brake>.06?'制动':'';
       if(reason) {

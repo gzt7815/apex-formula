@@ -106,11 +106,20 @@ export function raceHUD(session,input) {
     const label=compoundLabel[p.next];
     const pc=$('pit-call');
     pc.setAttribute('aria-pressed',String(!!p.requested));
-    put('pit-call',(touch?'':pad?'↓  ':'I  ')+(p.requested?touch?'取消':'取消进站':touch?'进站':'预约进站'));
+    put('pit-call',(touch?'':pad?'R3  ':'I  ')+(p.requested?touch?'取消':'取消进站':touch?'进站':'预约进站'));
     pc.setAttribute('aria-label',p.requested?'取消进站':'预约进站');
-    put('pit-cycle',(touch?'':pad?'↑  ':'T  ')+label);
+    put('pit-cycle',(touch?'':pad?'↕  ':'T  ')+label);
     $('pit-cycle').dataset.compound=p.next;
     $('pit-cycle').setAttribute('aria-label','下次换胎 · '+label);
+    $('pit-window').hidden=!p.requested||!!stop;
+    if(p.requested){
+      const {lap,earlier,later}=r.stopWindow();
+      $('pit-earlier').disabled=!earlier;
+      $('pit-later').disabled=!later;
+      const wait=Math.max(0,lap-session.lap);
+      put('pit-lap',(pad?'↔  ':'')+(wait?wait+' 圈后':'本圈')+(touch?'':' · L'+lap));
+      $('pit-window').dataset.lap=String(lap);
+    }
     put('pit-rubber',names[p.compound]);
     $('pit-rubber').dataset.compound=p.compound;
     const wear=Math.round(p.wear*100);
@@ -131,7 +140,7 @@ export function raceHUD(session,input) {
     else if(session.state.aids.traffic&&!p.requested)note='跟车辅助 · 前车减速';
     else if(p.requested){
       const gap=Math.ceil(p.requested+r.layout.entry-p.distance);
-      note=(r.layout.side>0?'左侧':'右侧')+'进站 · '+Math.max(0,gap)+' m';
+      note=(r.layout.side>0?'左侧':'右侧')+'进站 · '+(gap>=1000?(gap/1000).toFixed(1)+' km':Math.max(0,gap)+' m');
     }else if(r.ghostUntil>r.elapsed)note='复位保护 · 留意来车';
     else if(wear>64&&!pc.disabled)note='轮胎磨耗偏高 · 建议进站';
     else if(pc.disabled&&r.phase==='running'&&!r.winner)note='最后一圈';
@@ -140,5 +149,7 @@ export function raceHUD(session,input) {
   }
   $('pit-call').onclick=()=>{session.paddock.request();update();};
   $('pit-cycle').onclick=()=>{session.paddock.tyre();update();};
+  $('pit-earlier').onclick=()=>{session.paddock.shiftStop(-1);update();};
+  $('pit-later').onclick=()=>{session.paddock.shiftStop(1);update();};
   return update;
 }

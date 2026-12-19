@@ -26,7 +26,7 @@ export class TurboSix {
       attack:decay(.000054),hot:decay(.00038),tail:decay(.0011),bank:decay(.00068),jet:decay(.00052),
       throttle:1-decay(.008),rev:1-decay(.012),spool:1-decay(.17),
       shift:decay(.012),pop:decay(.019),blip:decay(.047),lift:decay(.116),
-      drift:lp(38),bass:lp(310),mid:lp(1620),treble:lp(6700),dc:lp(43),
+      drift:lp(38),bass:lp(310),mid:lp(1620),treble:lp(4800),dc:lp(43),out:lp(5900),
       noise:Math.sqrt(rate/48000)
     };
     this.reflection=Math.round(rate*.00146);
@@ -40,7 +40,7 @@ export class TurboSix {
     this.pop=this.cut=this.blip=this.lift=this.overrun=this.stutter=0;
     this.hold=0;this.clock=0;this.cylinder=0;this.delay=0;
     this.attack=this.hot=this.tail=this.bank=this.puff=0;
-    this.drift=this.grain=this.rasp=this.flow=this.dc=0;
+    this.drift=this.grain=this.rasp=this.flow=this.dc=this.filtered=0;
     this.tube.fill(0);this.head=0;
     this.airbox=pipe(this.rate,252,1.24);
     this.valves=pipe(this.rate,855,1.95);
@@ -78,7 +78,7 @@ export class TurboSix {
     const open=this.load*(1-this.cut)*(skip?.18:1);
     const residual=.26+.075*this.overrun-(misfire?.17:0);
     const energy=(residual+open*.89+.54*this.blip)*(1-.80*this.cut);
-    const burn=energy*charge[i]*(1+n*(.173+.23*this.overrun));
+    const burn=energy*charge[i]*(1+n*(.073+.14*this.overrun));
     this.attack+=burn*Math.exp(-age/.000054);
     this.hot+=burn*Math.exp(-age/.00038);
     this.tail+=burn*Math.exp(-age/.0011);
@@ -88,7 +88,7 @@ export class TurboSix {
     this.puff=burn;
     if(this.lift>.12 && n>.85)this.pop=Math.max(this.pop,this.lift*.48);
     this.cylinder=(i+1)%6;
-    this.delay=runner[this.cylinder]+.000014*n;
+    this.delay=runner[this.cylinder]+.000007*n;
   }
   render(out){
     const dt=1/this.rate,k=this.k,tube=this.tube;
@@ -110,30 +110,31 @@ export class TurboSix {
       this.flow+=k.treble*(air-this.flow);
       const turbulent=this.rasp-this.grain,edge=this.flow-this.rasp;
       const pulse=1.45*this.hot-this.attack-.45*this.tail;
-      const blast=pulse+this.puff*(.62*turbulent+.68*edge);
+      const blast=pulse+this.puff*(.23*turbulent+.17*edge);
       const j=this.head;
       const reflected=tube[(j+tube.length-this.reflection)%tube.length];
       const tail=blast+.22*reflected-.16*tube[(j+1)%tube.length];
       tube[j]=tail;this.head=(j+1)%tube.length;
       // Pressure and burst noise excite the same pipes. There is no
       // continuously pitched turbo voice behind the firing order.
-      const growl=this.airbox(this.bank+.74*this.hot*turbulent);
+      const growl=this.airbox(this.bank+.32*this.hot*turbulent);
       const valves=this.valves(this.bank);
       const body=this.collector(tail);
-      const bark=this.header(tail+.32*this.puff*turbulent);
-      const rasp=this.turbine(blast+.17*this.puff*air);
+      const bark=this.header(tail+.14*this.puff*turbulent);
+      const rasp=this.turbine(blast+.052*this.puff*edge);
       // The longer gaps between pulses at launch leave more room for the
       // individual banks. Open up the high bands as the exhaust flow rises.
       const low=clamp((10800-this.rpm)/5300);
       const exhaust=.78*tail+(.44+.52*low)*body+.58*bark+.39*rasp+
         (.39+.16*low)*growl+.19*valves;
-      const dump=this.lift*(.22*edge+.19*turbulent)+this.spool*.044*edge;
+      const dump=this.lift*(.096*edge+.13*turbulent)+this.spool*.012*edge;
       const shift=this.pop*(1.12*this.grain+.70*turbulent+.22*edge);
-      const road=this.wind*(.33*this.grain+.075*this.rasp)+this.slip*(.32*this.rasp+.51*this.grain);
+      const road=this.wind*(.16*this.grain+.023*this.rasp)+this.slip*(.21*this.rasp+.39*this.grain);
       const signal=exhaust+dump+shift+road;
       const shaped=signal/(1+.78*Math.abs(signal));
       this.dc+=k.dc*(shaped-this.dc);
-      out[i]=Math.max(-.6,Math.min(.6,.53*(shaped-this.dc)));
+      this.filtered+=k.out*(shaped-this.dc-this.filtered);
+      out[i]=Math.max(-.6,Math.min(.6,.53*this.filtered));
       this.attack*=k.attack;this.hot*=k.hot;this.tail*=k.tail;
       this.bank*=k.bank;this.puff*=k.jet;
       if(this.hold>0)this.hold--;else this.cut=this.cut>1e-6?this.cut*k.shift:0;

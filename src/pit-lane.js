@@ -53,6 +53,14 @@ export function gridSlot(track,index) {
 }
 const ease=t=>unit(t)**2*(3-2*unit(t));
 const blend=(x,a,b,u,v)=>u+(v-u)*ease((x-a)/(b-a));
+// At pickup match the car's actual tangent, then decay that term locally
+// instead of projecting a manual steering error all the way to the limiter.
+function joinLane(initial,x,end,target){
+  const dx=x-initial.x;
+  const u=unit(dx/(end-initial.x)),fade=1-unit(dx/Math.min(24,end-initial.x));
+  return initial.y+(target-initial.y)*u*u*u*(10-15*u+6*u*u)
+    +initial.rate*Math.max(-1,dx)*fade**3;
+}
 
 // Yas Marina drops to a lower level outside T1, passes beneath the race
 // line and rejoins from the left. The portal and ramp grades are estimates.
@@ -73,11 +81,16 @@ export function pitPath(track,x,box=null,initial=0) {
   const cfg=activeLane(track),{entry,split,limit,release,merge,exit,side,bends}=cfg;
   const edge=track.halfWidth(x),apron=edge-1.85;
   let y=16.6;
-  if(typeof initial==='object'&&x<limit)y=blend(x,initial.x,limit,initial.y*side,16.6);
+  if(typeof initial==='object'&&x<(initial.manual?limit:split)){
+    y=side*joinLane(initial,x,initial.manual?limit:split,initial.manual?16.6*side:apron*side);
+  }
   else if(x<split)y=blend(x,entry,split,initial*side,apron);
   else if(x<limit)y=blend(x,split,limit,apron,16.6);
-  else if(x>merge)y=blend(x,merge,exit,apron,
-    track.id==='austin'?0:track.id==='bahrain'?-2.8:edge*.48);
+  else if(x>merge){
+    const u=unit((x-merge)/(exit-merge));
+    const goal=track.id==='austin'?0:track.id==='bahrain'?-2.8:track.halfWidth(exit)*.48;
+    y=apron+(goal-apron)*u*u*u*(10-15*u+6*u*u);
+  }
   else if(x>cfg.wallEnd)y=blend(x,cfg.wallEnd,merge,16.6,apron);
   else if(x>release) {
     for(let j=1;j<bends.length;j++){

@@ -28,7 +28,7 @@ export function brakeCue(game){
     // stripe. Its coach already starts to squeeze the pedal in that window.
     if(!gap || gap<=8&&braking)phase='brake';
   }else if(gap){
-    if(braking&&gap<Math.max(6,s.speed*.17))phase='brake';
+    if(!demo&&braking&&gap<Math.max(6,s.speed*.17))phase='brake';
     // A much slower approach should not get a countdown to heavy braking.
     if(s.speed*s.speed+10*gap<=(z.speed+3)**2)return null;
   }else if(s.speed<=z.speed+3){
