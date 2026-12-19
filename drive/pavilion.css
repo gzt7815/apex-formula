@@ -46,7 +46,8 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
   background:#151411;opacity:0;transition:opacity .58s cubic-bezier(.22,.61,.31,1)}
 #feature img,#daylight,#feature:after{position:absolute;inset:0;width:100%;height:100%}
 #feature img{object-fit:cover;object-position:65% 58%;opacity:0;transition:opacity 1.34s ease-in-out}
-#feature img[data-current]{opacity:1}
+#feature img[data-current],#feature:not([data-shot]) .placeholder{opacity:1}
+#feature[data-shot] .placeholder{transition-delay:1.4s}
 #feature[data-still] #daylight{display:none}
 
 #feature:after{content:"";background:
@@ -105,15 +106,19 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
 #home #hub .collection-actions button:is(:focus-visible,:hover){border-color:transparent;border-bottom-color:white}
 #hub-status{position:absolute;bottom:.9em;color:var(--ready);font:450 .9em var(--face)}
 #events{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.32vw,45px);position:relative}
-#home #events button{display:grid;grid-template-rows:auto 1fr auto;align-items:start;
-  padding:clamp(14px,1.44vw,43px) clamp(16px,1.7vw,51px);isolation:isolate;container-type:size;
+#home #events button{display:grid;grid-template-rows:auto 1fr auto;place-items:start;
+  padding:clamp(14px,1.44vw,43px) clamp(16px,1.7vw,51px);isolation:isolate;
   border:0;background:#22221f;min-width:0;line-height:1;color:white;
   text-shadow:0 2px 8px #0009;outline:1px solid #fffee72e;outline-offset:-1px;transition:outline-color .36s}
-#home #events .mode-image{position:absolute;inset:0;overflow:hidden;z-index:-2;
-  background-image:var(--plates);background-size:max(100%,309cqh) auto;background-position:center 1%;
-  background-repeat:no-repeat}
-#home #events #rank-open .mode-image{background-position:center 50%}
-#home #events #race-open .mode-image{background-position:center 99%}
+/* Each picture occupies one third of the square. Measure the full bleed
+   area, independent of button padding, and centre the requested exposure. */
+#events{--plates:url("./art/events.webp?v=ART_HASH"),url("EVENTS_PREVIEW")}
+#home #events .mode-image{position:absolute;inset:0;overflow:hidden;z-index:-2;container-type:size}
+#home #events .mode-image:before{content:"";position:absolute;inset:50% auto auto 50%;
+  width:max(100cqw,310cqh);aspect-ratio:1;translate:-50% -16.66667%;
+  background-image:var(--plates);background-size:100% 100%;background-repeat:no-repeat}
+#home #events #rank-open .mode-image:before{translate:-50% -50%}
+#home #events #race-open .mode-image:before{translate:-50% -83.33333%}
 #home #events .mode-image:after{content:"";position:absolute;inset:0;
   background:linear-gradient(90deg,#0d0d0b92,transparent 74%),linear-gradient(0deg,#0a0908cf,#0c0b090e 68%)}
 #home #events button:before{content:"";position:absolute;inset:0;z-index:-1;
@@ -195,8 +200,8 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
   }
   #home[data-page=hub] .identity{grid-row:1;grid-column:1;margin:0;justify-self:start}
   #home[data-page=hub] #brand{width:clamp(64px,17.4vw,116px)}
-  #home[data-page=hub] .pit-nav{grid-template-columns:auto 1fr 34px}
-  #home[data-page=hub] #sections{justify-content:center;gap:clamp(3px,2.1vw,20px)}
+  #home[data-page=hub] .pit-nav{grid-template-columns:auto 1fr 42px;column-gap:3px}
+  #home[data-page=hub] #sections{justify-self:center;justify-content:center;width:max-content;gap:clamp(3px,2.1vw,20px)}
   #home[data-page=hub] #sections button{padding-inline:.46em;font-size:clamp(12px,3.3vw,17px);letter-spacing:.05em;min-height:36px}
   #home[data-page=hub] .pit-status{grid-column:3;align-self:center}
   #home[data-page=hub] :is(#device,#homeHelp),#home[data-page=hub] .identity span{display:none}
@@ -204,7 +209,7 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
   #feature img{object-position:50% 66%;mask-image:linear-gradient(#0000,#000 22% 84%,#0000)}
   #feature:after{background:linear-gradient(#10100f,transparent 27% 76%,#10100f)}
   #hub{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
-  .collection{display:grid;grid-template-columns:1fr auto;align-self:stretch;grid-row:1/-1;align-content:space-between;
+  .collection{display:grid;grid-template-columns:1fr auto;align-self:stretch;grid-column:1;grid-row:1/-1;align-content:space-between;
     grid-template-rows:auto 1fr auto;padding:0;gap:0;pointer-events:none;z-index:1}
   #hub-stage{grid-column:1;grid-row:1/-1;margin:12% 0 14%}
   #home[data-page=hub][data-live] #hero:after{background:linear-gradient(#0e1012 0%,#0e101292 12%,transparent 24% 43%,#0d0e10c4 52%,#0f1011 61%)}

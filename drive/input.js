@@ -126,8 +126,10 @@ export function devices() {
 function neighbour(options,current,move) {
   const vertical=Math.abs(move)===2,sign=Math.sign(move);
   if(current.closest('#home[data-page="hub"]')){
+    const cards=['drive-open','rank-open','race-open'];
+    const stacked=document.getElementById('rank-open').offsetTop!==document.getElementById('drive-open').offsetTop;
     const rows=[['hub-open','academy-open','settings-open'],['car-prev','car-next'],
-      ['choose-car','hub-tune'],['drive-open','rank-open','race-open'],
+      ['choose-car','hub-tune'],...(stacked?cards.map(id=>[id]):[cards]),
       ['studio-toggle',...options.filter(b=>b.hasAttribute('data-shot')).map(b=>b.id),'playback']]
       .map(row=>row.map(id=>options.find(b=>b.id===id)).filter(Boolean)).filter(row=>row.length);
     const i=rows.findIndex(row=>row.includes(current));

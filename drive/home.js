@@ -195,7 +195,6 @@ export function lobby(input,start) {
     $('rank-date').textContent=target.name+'　·　单圈计时';
     $('race-date').textContent=round.name+'　·　'+season.completed+' / '+tracks.length+' 站';
     $('events').append($('drive-open'),$('rank-open'),$('race-open'));
-    $('events').style.setProperty('--plates','url("./art/events.jpg?revision='+revision+'")');
   }
   function chooseCar(v){
     const course=page==='garage'||page==='tuning'?tuneTrack():page==='school'?byId(selection.venue):track;
@@ -229,7 +228,7 @@ export function lobby(input,start) {
     b.style.setProperty('--paint',v.accent);b.dataset.car=v.id;
   });
   const mapped=new Set(),revision=document.querySelector('meta[name=revision]').content;
-  const cover=pavilion(home,revision);
+  const cover=pavilion(home);
   const flag=id=>'./flags/'+hostCountry[id]+'.svg?revision='+revision;
   const light=id=>({day:'日间',dusk:'黄昏',night:'夜间'})[raceLight(id)];
   function event(){
@@ -254,9 +253,10 @@ export function lobby(input,start) {
   }
   // Hover and focus only inspect the event. Selection still requires
   // a click or confirm, and Escape always restores the previous circuit.
-  let previewTimer=0,scouted=null;
+  let previewTimer=0,scouted=null,pendingId=null;
   function inspectEvent(id){
     clearTimeout(previewTimer);
+    pendingId=null;
     if(page!=='tracks')return;
     const location=meta({id}),index=tracks.findIndex(t=>t.id===id);
     $('survey-event').textContent='R'+numbered(index+1)+'　/　'+location.place;
@@ -275,8 +275,10 @@ export function lobby(input,start) {
     table.activate($('survey-map'),scouted);
   }
   function queueEvent(id){
+    if(page!=='tracks'||id===pendingId)return;
     clearTimeout(previewTimer);
-    if(page==='tracks'&&id!==scouted?.id)previewTimer=setTimeout(()=>inspectEvent(id),110);
+    pendingId=id===scouted?.id?null:id;
+    if(pendingId)previewTimer=setTimeout(()=>inspectEvent(id),110);
   }
   tracks.forEach((v,index)=>{
     const loc=meta(v);
@@ -284,7 +286,8 @@ export function lobby(input,start) {
       track=scouted?.id===v.id?scouted:byId(v.id);choices[parent]=track.id;event();back();
     });
     b.dataset.track=v.id;
-    b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')queueEvent(v.id);});
+    // Opening or scrolling the list under a parked pointer also fires pointerenter.
+    b.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&(e.movementX||e.movementY))queueEvent(v.id);});
     b.addEventListener('focus',()=>queueEvent(v.id));
     b.style.setProperty('--course',loc.theme);
   });

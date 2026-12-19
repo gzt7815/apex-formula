@@ -74,7 +74,7 @@
 #entry h2{margin:8px 0 1.6vh;font-size:clamp(28px,3.35vw,76px)}
 #home #track-open{display:block;width:100%;background:none;border:0;border-block:1px solid var(--line);padding:0}
 #home #track-open:is(:hover,:focus-visible){border-color:var(--paper)}
-.event-line{display:flex;gap:1em;align-items:center;padding:clamp(7px,1.35vh,25px) 0;font-size:.93em;letter-spacing:.08em;font-weight:450}
+.event-line{display:flex;width:100%;gap:1em;align-items:center;padding:clamp(7px,1.35vh,25px) 0;font-size:.93em;letter-spacing:.08em;font-weight:450}
 .event-line span:last-child{margin-left:auto;color:var(--action)}
 #home #track-ink{height:clamp(200px,39vh,710px)}
 #home #track-ink svg{padding:18px}

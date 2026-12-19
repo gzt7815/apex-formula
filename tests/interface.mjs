@@ -57,6 +57,11 @@ try {
   await p.waitForSelector('#home[data-page=hub] #feature[data-shot="0"]');
   assert.deepEqual(await p.locator('#events strong').allTextContents(),['练习模式','排位赛','生涯模式']);
   assert.equal(await p.isVisible('#launch'),false);
+  assert.ok(await p.locator('#feature .placeholder').evaluate(img=>img.naturalWidth===640&&img.src.startsWith('data:image/webp;')));
+  assert.ok(await p.locator('#events .mode-image').first().evaluate(el=>{
+    const face=getComputedStyle(el,':before');
+    return parseFloat(face.width)>=el.clientHeight*3&&face.backgroundImage.includes('data:image/webp;');
+  }));
   assert.match(await p.textContent('#current-car'),/APEX 27/);
   assert.equal(await p.getAttribute('#display','data-view'),null,'Start without a live GPU garage');
   const main=await photograph(p,'home',paths);
@@ -250,6 +255,11 @@ try {
     for(const pair of m.collisions)cropped.push([name,...pair]);
   }
   await touch.setViewportSize({width:390,height:844});
+  await touch.focus('#drive-open');
+  for(const id of ['rank-open','race-open']){
+    await touch.keyboard.press('ArrowDown');
+    assert.equal(await touch.evaluate(()=>document.activeElement.id),id);
+  }
   await touch.tap('#choose-car');await touch.waitForSelector('#display[data-azimuth]');
   await photograph(touch,'phone-garage',bay);
   await touch.tap('#car-apply');await touch.tap('#drive-open');

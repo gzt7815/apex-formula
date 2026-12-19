@@ -24,9 +24,10 @@ function daylight(canvas){
   };
 }
 
-export function pavilion(home,revision){
+export function pavilion(home){
+  const revision=document.querySelector('meta[name=art]').content;
   const film=$('feature'),keys=[...$('edition').querySelectorAll('[data-shot]')],play=$('playback');
-  const shots=[...film.querySelectorAll('img')],loaded=[];
+  const shots=[...film.querySelectorAll('img[data-scene]')],loaded=[];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const render=daylight($('daylight')),stop=new AbortController(),listen={signal:stop.signal};
   const storage='apex.cover';
@@ -37,7 +38,7 @@ export function pavilion(home,revision){
   function load(i){
     if(loaded[i])return loaded[i];
     const img=shots[i];
-    img.src='./art/'+img.dataset.scene+'.jpg?revision='+revision;
+    img.src='./art/'+img.dataset.scene+'.webp?v='+revision;
     return loaded[i]=img.decode().then(()=>true,()=>img.naturalWidth>0);
   }
   async function select(i,attempt=0){
@@ -134,7 +135,7 @@ export function pageMotion(home){
       for(const group of groups[page]){
         for(const item of home.querySelectorAll(group)){
           if(item.hidden)continue;
-          const vertical=group==='#entry button'||group==='#cars button';
+          const vertical=group==='#events button'||group==='#cars button';
           running.push(item.animate([
             {opacity:0,translate:vertical?'0 13px':dx+'px 0'},
             {opacity:1,translate:'0 0'}
