@@ -29,6 +29,8 @@ for(const id of [...rounds.map(r=>r.id),'yunling']){
       const distance=Math.hypot(s.x-x,s.y-y);
       if(!prior){
         arrival=game.distance;
+        const start=game.guided.initial;
+        report.tangent=[start.y,start.rate,start.capture].map(x=>+x.toFixed(3));
         report.pickup=[+(arrival-target).toFixed(2),+v.toFixed(1),+distance.toFixed(2),+angle(s.heading-a).toFixed(4)];
         assert.ok(Math.abs(arrival-target-field.layout.entry)<1);
         assert.ok(distance<.8&&Math.abs(angle(s.heading-a))<.04,'step at entry');
@@ -55,6 +57,7 @@ for(const id of [...rounds.map(r=>r.id),'yunling']){
     assert.ok(arrival&&departure&&game.distance>=finish);
     assert.ok(worstSpeedChange<=.101,'braking impulse '+worstSpeedChange+' m/s');
     assert.ok(yaw<.021,'pit rotation '+yaw+' rad');
+    if(id==='abudhabi'||id==='portimao')assert.ok(yaw<.011,'excess entry rotation '+id+' '+yaw);
     assert.equal(game.lesson,'follow');
     assert.ok(game.lastData?.invalid&&!game.lastData.valid,'no pit credit');
     assert.equal(game.hits,0);

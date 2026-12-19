@@ -43,7 +43,8 @@ export class SurfacePulse {
     }
   }
   sample(now){
-    const first=this.dirty&&!this.touched;
+    const first=this.dirty&&(!this.touched||(this.strong>this.weak)!==this.heavy);
+    if(this.dirty)this.heavy=this.strong>this.weak;
     const interval=this.lastPoll==null?0:now-this.lastPoll;
     // Cover the next expected poll only while at least one wheel remains
     // grounded on the verge. A passed-over rib gets just one short pulse.
@@ -83,6 +84,7 @@ export class Rumble {
   #pulseOnly=false;
   #sequence=0;
   #last=-Infinity;
+  #heavy;
   #retryAt=0;
   #timer;
   #report='ready';
@@ -112,7 +114,11 @@ export class Rumble {
       if(this.#motor)this.#cut();
       return false;
     }
-    if(now<this.#retryAt||now-this.#last<55||pulse&&!pulse.touched&&this.#motor)return false;
+    // A transition directly from grass to a kerb (or vice versa) must
+    // reach the other motor even inside the steady-surface refresh limit.
+    const heavy=strong>weak;
+    if(now<this.#retryAt||(now-this.#last<55&&heavy===this.#heavy)||pulse&&!pulse.touched)return false;
+    this.#heavy=heavy;
     this.#last=now;
     return this.#send(weak,strong,pulse?.duration??96,now,false);
   }

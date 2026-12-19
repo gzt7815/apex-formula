@@ -65,6 +65,21 @@ test('震动 · 慢帧持续接地跨过下一次采样，已碾过的单条路�
   assert.equal(events.at(-1),'stop');
 });
 
+test('震动 · 草地接路肩不吞掉下一种马达，重复同一材质仍限频',()=>{
+  for(const pair of [[kerb,grass],[grass,kerb]]){
+    const pulse=new SurfacePulse(),driver=new GamepadDriver(),events=[];
+    driver.read(pad({playEffect:(name,o)=>events.push(o.strongMagnitude>o.weakMagnitude),reset:()=>events.push('stop')}));
+    const tick=(t,...states)=>{
+      for(const s of states)pulse.capture(s);
+      driver.feedback(states.at(-1),.72,t,pulse.sample(t));
+    };
+    tick(0,pair[0]);tick(12,pair[0]);
+    tick(24,pair[1],rolling);tick(36,rolling);tick(48,rolling);
+    assert.deepEqual(events,pair.map(s=>s===kerb));
+    tick(95,rolling);assert.equal(events.at(-1),'stop');
+  }
+});
+
 test('震动 · 直道、转向、重刹、换挡、锁死、碰撞与砂石不触发，胎噪余量不串到手柄',()=>{
   const car=new FormulaCar({speed:40});
   for(let n=0;n<80;n++)car.step({throttle:.5});

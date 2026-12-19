@@ -51,8 +51,14 @@ export class PitStop {
     this.compound=compound;
     this.x=car.distance-crossing;
     const road=track.at(this.x),yaw=angle((car.heading??road.heading)-road.heading);
-    this.initial={x:this.x,y:car.offset,manual,
-      rate:Math.tan(yaw)*Math.max(.16,1-road.k*car.offset)};
+    const rate=Math.tan(yaw)*Math.max(.16,1-road.k*car.offset);
+    // First follow the incoming tangent, then steer toward the fork. The
+    // peak deflection of t*(1-t)^3*(1+3*t) is just under 0.20. Use the
+    // remaining width on the driver's side to bound the capture length.
+    const width=manual?18.2:track.halfWidth(this.x)-1;
+    const room=Math.max(.1,width-Math.sign(rate)*car.offset);
+    const capture=clamp(4.5*room/Math.max(.001,Math.abs(rate)),10,56);
+    this.initial={x:this.x,y:car.offset,manual,rate,capture};
     this.speed=car.speed;
     this.phase='entry';
     this.map=speedMap(track,this.box,this.initial);

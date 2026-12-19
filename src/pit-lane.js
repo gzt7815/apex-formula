@@ -57,10 +57,13 @@ const blend=(x,a,b,u,v)=>u+(v-u)*ease((x-a)/(b-a));
 // instead of projecting a manual steering error all the way to the limiter.
 function joinLane(initial,x,end,target){
   const dx=x-initial.x;
-  // Zero curvature of the correction at pickup prevents a first-tick
-  // steering kick. A large initial yaw needs a shorter capture distance.
   const u=unit(dx/(end-initial.x));
-  const fade=1-ease(dx/Math.min(22/(1+3*Math.abs(initial.rate)),end-initial.x));
+  // An ordinary smoothstep times dx has a non-zero second derivative at
+  // the far end. For a car still turning on pickup this used to give the
+  // wheel a second kick, especially on the approach to the Yas branch.
+  // This quintic tangent basis has zero curvature at BOTH ends.
+  const t=unit(dx/Math.min(initial.capture,end-initial.x));
+  const fade=(1-t)**3*(1+3*t);
   return initial.y+(target-initial.y)*u*u*u*(10-15*u+6*u*u)
     +initial.rate*Math.max(-1,dx)*fade;
 }
