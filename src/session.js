@@ -81,7 +81,7 @@ export class DrivingSession {
     // tyre would see the rubber deposited by the first in this same tick.
     const fullWidth=this.track.sections?Math.max(...this.track.sections.map(section=>section.edge*2)):2*HALF;
     this.surface=new TrackSurface({length:this.track.length,width:fullWidth,strips:Math.ceil(fullWidth*.75),rubber:.18});
-    this.road={surface:this.surface,session:drill?.field?'race':'qualifying',
+    this.road={surface:this.surface,pressureKPa:this.track.pressureKPa,session:drill?.field?'race':'qualifying',
       drsEnabled:this.challenge?.id!=='energy-deploy',height:[],material:[],corners:[]};
     this.distance=this.lapStart=this.rack=this.elapsed=0;
     this.lap=1;

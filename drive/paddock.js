@@ -122,6 +122,16 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
     box(x,-22,8.67,8,14.8,.24,metal);
     box(x,-22,10.16,8,15.16,.39,white);
     box(x,-14.4,9.82,8,.23,.39,accent);
+    if(track.id==='hungary'){
+      // Recessed hospitality floors and projecting silver fins above the
+      // open garage gallery. Step back at the end of the pit building.
+      for(let level=0;level<3;level++){
+        const y=-22.6-.7*level,z=10.5+3.2*level;
+        box(x,y,z,8,13.5,3.1,'#274558');
+        box(x,y+.52,z+2.91,8.04,15.1,.29,'#cbd7d9');
+        for(const dx of [-3,-1,1,3])box(x+dx,y+6.96,z,.16,.61,3.05,white);
+      }
+    }
     // Steel downstand, shaded soffit, external gallery and window frames.
     box(x,-15.1,8.9,8,.5,1.12,'#24394a');
     panel(x,-16.78,.08,8,4.13,(i*7%4)*512,256,512,316);
@@ -150,6 +160,12 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
         box(x+k*1.07,-12.29,1.54,1.55,.13,.49,'#0d1721');
         box(x+k*1.07,-12.2,1.85,1.42,.03,.06,'#83989e');
       }
+    }
+  }
+  if(track.id==='hungary'){
+    for(let x=-172;x<-100;x+=8){
+      box(x,-32,-1,8,13,20.7,'#466172');
+      for(let z=4;z<=20;z+=4)box(x,-31.7,z,8,14,.36,white);
     }
   }
   // Seating is laid out in 14 m terraces rather than one slab cutting
@@ -210,7 +226,12 @@ export function paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,l
     stripe(x,y,.12,2.7);stripe(x-.73,y+1.34,1.48,.10);stripe(x-.73,y-1.34,1.48,.10);
     stripe(x+.47,y,.12,.84,'#f2c939');
   }
-  stripe(starter-21.2,0,.22,2*track.halfWidth(starter-21.2));
+  const start=activeLane(track).start;
+  if(start>1)stripe(start,0,.22,2*track.halfWidth(start));
+  for(const d of track.sectors.slice(1,3)){
+    stripe(d,0,.105,2*track.halfWidth(d),'#d6dae0');
+    for(const side of [-1,1])stripe(d,side*(track.halfWidth(d)-.32),.32,.64,'#9ce6ff');
+  }
   const tileWidth=track.halfWidth(0)/20;
   for(let i=0;i<40;i++)for(let j=0;j<2;j++)
     stripe(tileWidth*j,(i-19.5)*tileWidth,tileWidth,tileWidth,(i+j)%2?ink:white);

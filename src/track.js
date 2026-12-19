@@ -3,6 +3,9 @@ import { clamp, unit, DT } from './spec.js';
 const number = (v, fallback, min, max) => Number.isFinite(v) ? clamp(v,min,max) : fallback;
 const at = (v,i) => typeof v === 'object' && v != null ? v[i] : v;
 
+// Standard troposphere, with the actual session temperature applied separately.
+export const ambientPressure=metres=>101.325*(1-2.25577e-5*metres)**5.25588;
+
 function rainStep(water, rain, temperature, dt) {
   const wetting = rain * .022;
   const drying = .001 + .00017 * Math.max(0,temperature);
@@ -87,6 +90,8 @@ export function sampleRoad(s,road) {
   const offset = number(road.offset,0,-1e5,1e5);
   const rough = number(road.roughness,0,0,1);
   s.airTemp = number(road.airTemp,surface?.airTemp ?? 24,-20,60);
+  s.pressureKPa = number(road.pressureKPa,101.325,50,110);
+  s.relativeDensity = (s.pressureKPa/101.325) * 297.15/(273.15+s.airTemp);
   s.trackTemp = number(road.trackTemp,surface?.trackTemp ?? 32,-20,80);
   s.rain = number(road.rain,surface?.rain ?? 0,0,1);
   s.grade = number(road.grade,0,-.4,.4);

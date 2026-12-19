@@ -405,13 +405,13 @@ export function buildScenery(scene,track,route) {
           if(gravel) band(bed,width,width+gravel,.006,'#f4dcb6',2);
           else band(paintwork,width,width+.77,.009,apron);
         }
-        const turf=track.desert?'#dbbf8d':track.street?'#9b9e99':i%24<12?'#7e9f60':'#849f5a';
+        const turf=track.desert?'#dbbf8d':track.streetAt(midpoint)?'#9b9e99':i%24<12?'#7e9f60':'#849f5a';
         // Follow the crossfall to the end of the apron. A single strip to
         // the gravel would cut through the low side of a banked corner.
         // Pit branches and street shoulders are paved all the way up to
         // the line. No grass triangles beneath the tarmac or the kerbs.
         const covered=track.tunnel&&midpoint>=track.tunnel[0]&&midpoint<=track.tunnel[1];
-        if(branch||track.street){
+        if(branch||track.streetAt(midpoint)){
           const near=Math.min(2,w-edge),far=Math.min(2,v-next);
           const tint=branch?'#d6d9dd':'#e4e5e6';
           band(surface,0,near,-.016,tint,5,-.016,far);
@@ -502,9 +502,9 @@ export function buildScenery(scene,track,route) {
           if(shelf>w+.02 || nextShoulder>v+.02)
             terrain.quad(a,b,nextShoulder>v+.02?loc(r,side*nextShoulder,far):b,
               shelf>w+.02?loc(q,side*shelf,near):a,
-              track.desert?'#b79e72':track.street?'#828689':'#758e55',3,(i+1)/4,0,i/4);
+              track.desert?'#b79e72':track.streetAt(midpoint)?'#828689':'#758e55',3,(i+1)/4,0,i/4);
           if(!track.line) terrain.quad(loc(q,side*45,near),loc(r,side*45,far),loc(r,side*45,-29),loc(q,side*45,-29),'#577743');
-          if(!occupied(track.id,d,side)&&!track.desert&&!track.street){
+          if(!occupied(track.id,d,side)&&!track.desert&&!track.streetAt(midpoint)){
             if(rng()<(track.id==='shanghai'?.115:track.id==='silverstone'?.14:track.id==='monza'?.78:.45)) grove(trees,q,side,rng,track,w,light,plan);
             if(track.id==='monza' && rng()<.56) grove(trees,q,side,rng,track,w,light,plan,13);
           }

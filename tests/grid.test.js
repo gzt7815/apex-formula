@@ -96,7 +96,7 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
         // Only the Monte Carlo tunnel has a rail close to the white line.
         // Include the two-metre interpolation panel at either end of the taper.
         const portal=track.tunnel&&d>=track.tunnel[0]-92&&d<=track.tunnel[1]+92;
-        const minWidth=portal?track.halfWidth(d)+1.59:11.99;
+        const minWidth=portal?track.halfWidth(d)+1.59:v.id==='baku'&&side===1?10.24:11.99;
         assert.ok(wall.width>=minWidth && wall.width<=39.01 && Math.abs(wall.width-last)<.92,JSON.stringify({track:v.id,d,side,last,wall}));
         types.add(wall.type);last=wall.width;
       }
@@ -112,9 +112,9 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
   }
 });
 
-test('六条街道赛白线外没有隐形草带，蒙特卡洛隧道护栏和路面连续',()=>{
+test('五条全街道赛白线外没有隐形草带，蒙特卡洛隧道护栏和路面连续',()=>{
   const streets=venues.filter(t=>t.street);
-  assert.equal(streets.length,6);
+  assert.equal(streets.length,5);
   for(const {id} of streets){
     const track=venue(id);
     for(const side of [-1,1])for(let d=0;d<track.length;d+=4){

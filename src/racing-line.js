@@ -122,7 +122,7 @@ export function racingLine(track,vehicle,emphasis=track.id==='spa'?150000:0) {
     const k=Math.abs(p.curvature);
     const banking=1-.52*Math.sign(p.curvature)*(p.cross||0);
     p.radius=.88*banking/Math.max(.00025,k);
-    p.limit=entrySpeed(p.radius)*aero;
+    p.limit=entrySpeed(p.radius,1,track.density)*aero;
     p.target=p.limit;
     // When a driver is still on the centre path use the more conservative
     // of the two approach speeds until they have room to open the turn.
@@ -142,7 +142,7 @@ export function racingLine(track,vehicle,emphasis=track.id==='spa'?150000:0) {
     p.braking=p.target>points[idx(i+6)].target+1;
     p.corner=p.braking || Math.abs(p.curvature)>.0025 || Math.abs(points[idx(i+13)].curvature)>.0025;
   }
-  return {points,step,at:d=>points[Math.floor(wrap(d,track.length)/step)%n]};
+  return {points,step,density:track.density??1,at:d=>points[Math.floor(wrap(d,track.length)/step)%n]};
 }
 
 export function lineColor(point,speed,distance,autoBrake=0) {

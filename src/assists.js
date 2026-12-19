@@ -43,11 +43,11 @@ export function stabilize(s,request,level,driverBrake) {
 
 // Estimate corner entry speed from the predicted lateral grip, including
 // speed-dependent downforce. Radius is the magnitude, in metres.
-export function entrySpeed(radius, grip = 1) {
+export function entrySpeed(radius, grip = 1, density = 1) {
   let lo = 0, hi = 110;
   for (let i = 0; i < 16; i++) {
     const v = (lo + hi) / 2;
-    const perWheel = (C.mass * G + C.lift * v * v) / 4;
+    const perWheel = (C.mass * G + C.lift * density * v * v) / 4;
     const available = .82 * 4 * peakForce(perWheel, grip) / C.mass;
     if (v * v <= radius * available) lo = v;
     else hi = v;
@@ -73,7 +73,7 @@ export function planBraking(state, corners, level, roadGrip, trafficSpeed=Infini
     if (!Number.isFinite(c.radius) || c.radius <= 0 ||
         !Number.isFinite(c.distance) || c.distance < 0) continue;
     const grip = Number.isFinite(c.grip) ? clamp(c.grip, 0, 1.5) : surface;
-    const target = entrySpeed(c.radius, grip);
+    const target = entrySpeed(c.radius, grip, state.relativeDensity);
     const remaining = Math.max(0, c.distance - state.speed * .23);
     const allowed = Math.sqrt(target ** 2 + 2 * decel * remaining);
     if (allowed < limit) {

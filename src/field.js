@@ -69,6 +69,7 @@ export class RaceField {
       road.rubber=base.rubber;
       road.corners=base.corners;
       road.airTemp=base.airTemp;
+      road.pressureKPa=base.pressureKPa;
       road.trackTemp=base.trackTemp;
       for (const zone of zones) {
         if (wrap(d-zone.start,length)<zone.span) road.drsZone=true;

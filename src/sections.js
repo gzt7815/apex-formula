@@ -100,12 +100,25 @@ export function prepareSections(config,line,step,station=d=>d) {
     const banks=line.map(({k},i)=>{
       const d=i*step;
       if(d<135||d>config.length-135)return 0;
-      if(config.id==='madrid'&&d>2090&&d<2920)
-        return .19*Math.sin(Math.PI*(d-2090)/830)**2;
-      if(config.id==='jeddah'&&d>2180&&d<2650)
-        return -.119*Math.sin(Math.PI*(d-2180)/470)**2;
-      return -Math.tanh(100*k)*(config.street?.014:.035);
+      const urban=config.street||config.urban&&d>=config.urban[0]&&d<=config.urban[1];
+      return -Math.tanh(100*k)*(urban?.014:.035);
     });
+    // Signed dz/dy, before the station rotation. Preserve the full bank
+    // through the apex with gentle easements into neighbouring crossfalls.
+    // Jeddah's 12 is in degrees, Madrid's 24 and Yas's 5 in percent.
+    const bank={
+      madrid:[2135,2340,2600,2840,.24],
+      jeddah:[2160,2330,2440,2645,-Math.tan(Math.PI/15)],
+      abudhabi:[3370,3510,3640,3790,-.05],
+      bahrain:[2390,2460,2510,2550,.026]
+    }[config.id];
+    if(bank){
+      const [a,b,c,e]=bank.slice(0,4).map(station);
+      for(let i=0;i<banks.length;i++){
+        const d=i*step,t=clamp(Math.min((d-a)/(b-a),(e-d)/(e-c)),0,1);
+        banks[i]+=(bank[4]-banks[i])*t*t*(3-2*t);
+      }
+    }
     const cross=banks.map((_,i)=>{
       let sum=0;
       for(let j=-15;j<=15;j++)sum+=banks[(i+j+banks.length)%banks.length]*(16-Math.abs(j));

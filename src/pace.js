@@ -33,16 +33,17 @@ export function paceCurve(line,vehicle,{lateral=.76,braking=1.02,smoothing=0,rel
   const speed=points.map((p,i)=>{
     const bank=clamp(1-.47*Math.sign(p.curvature)*(p.cross??0),.964,1.036);
     const radius=bank/Math.max(.00015,curve[i]);
-    return Math.min(102,entrySpeed(radius,lateral*tyre)*aero);
+    return Math.min(102,entrySpeed(radius,lateral*tyre,line.density)*aero);
   });
   // A fast car has substantially more downforce and drag when braking.
   // Reserve lateral force as steering builds, and for the reverse direction
   // at the entry of a chicane. Brake pressure and tyres are not instantaneous.
   for(let i=2*n-1;i>=0;i--){
     const j=ix(i),p=points[j],v=speed[ix(i+1)];
-    const lateralLoad=curve[j]*v*v/(14+.0049*v*v);
+    const density=line.density??1;
+    const lateralLoad=curve[j]*v*v/(14+.0049*density*v*v);
     const budget=Math.sqrt(1-Math.min(.82,lateralLoad*lateralLoad*release));
-    const decel=(12.1+.003*v*v)*braking*budget*brakeScale+9.81*p.slope;
+    const decel=(12.1+.003*density*v*v)*braking*budget*brakeScale+9.81*p.slope;
     speed[j]=Math.min(speed[j],Math.sqrt(v*v+2*decel*p.ds));
   }
   for(let i=0;i<2*n;i++){

@@ -64,7 +64,7 @@ function wake(s, leader) {
     s.tow = strength * Math.exp(-gap / 71 - (offset / (1.25 + gap * .009)) ** 2);
     s.dirtyAir = strength * Math.exp(-gap / 32 - (offset / (2.04 + gap * .016)) ** 2);
   }
-  s.cooling = 1 - .31 * s.dirtyAir;
+  s.cooling = (1 - .31 * s.dirtyAir) * (s.relativeDensity??1)**.8;
 }
 
 export function updateAero(s, input, road, assists) {
@@ -73,8 +73,7 @@ export function updateAero(s, input, road, assists) {
   const { setup, damage } = s;
   const u = s.u - speed(road.windX), v = s.v - speed(road.windY);
   const airflow = Math.hypot(u, v);
-  // Relative density at constant pressure, calibrated at 24 degrees Celsius.
-  const density = 297.15 / (273.15 + s.airTemp);
+  const density = s.relativeDensity??1;
   s.airYaw = Math.atan2(v, Math.max(.1, Math.abs(u)));
   const yaw = v * v / (u * u + v * v + 1);
   // Previous-step clearances close the aero/suspension loop without a solve

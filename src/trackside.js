@@ -1,3 +1,4 @@
+import {origins} from './venues.js';
 import {protection} from './barriers.js';
 import {pitStrip,station,pitPose,yasPass} from './pit-lane.js';
 
@@ -33,11 +34,15 @@ export const stands={
     [1110,1334,-1,'terrace'],[3870,4046,-1,'terrace'],[4080,4144,-1]]
 };
 
+// Stand rows were digitised in the route frame, like the turn anchors.
+for(const [id,delta] of Object.entries(origins)){
+  for(const row of stands[id]){row[0]+=delta;row[1]+=delta;}
+}
 export function occupied(id,d,side) {
   return stands[id]?.some(([a,b,s])=>s===side && d>a-10 && d<b+10)
     || (id==='spielberg' && side<0 && d<765)
     || (id==='spa' && side<0 && d>485 && d<1005)
-    || (id==='monza' && Math.abs(d-3240)<26);
+    || (id==='monza' && Math.abs(d-3528)<26);
 }
 
 // Use the footprint of each module, including the cantilever and the

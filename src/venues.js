@@ -1,6 +1,7 @@
 import { Circuit, wrap, angle } from './circuit.js';
 import { routes } from './routes.js';
 import { clamp } from './spec.js';
+import { ambientPressure } from './track.js';
 import { sectionAt, prepareSections } from './sections.js';
 import { additions, calendar } from './calendar.js';
 
@@ -10,13 +11,13 @@ export const venues=[
   {id:'yunling',name:'云岭试车场',place:'中国 · 原创',length:6746,turnCount:17,theme:'#ff7138',description:'长直道与复合弯'},
   {id:'shanghai',name:'上海国际赛车场',place:'中国 · 上海',length:5451,turnCount:16,theme:'#47e8c3',description:'收紧的螺旋弯',source:'cn-2004',shift:222,
     turns:[[78,445,-1,'01–02'],[462,685,1,'03–04'],[906,995,-1,'05'],[1167,1257,-1,'06'],[1510,1815,1,'07'],[1860,2065,-1,'08'],[2120,2300,1,'09–10'],[2730,2788,1,'11'],[2800,3205,-1,'12–13'],[4370,4506,-1,'14–15'],[4760,4810,1,'16']],
-    zones:[[0,258],[3480,4410],[5145,5451]],sectors:[0,1680,3460]},
+    zones:[[0,258],[3480,4410],[5145,5451]],sectors:[0,1430,2999]},
   {id:'monza',name:'蒙扎国家赛车场',place:'意大利 · 蒙扎',length:5793,turnCount:11,theme:'#fb6050',description:'极速直道与急减速',source:'it-1922',shift:0,
     turns:[[596,640,-1,'01'],[640,698,1,'02'],[752,1410,-1,'03'],[1814,1857,1,'04'],[1857,1912,-1,'05'],[2175,2315,-1,'06'],[2528,2608,-1,'07'],[3620,3682,1,'08'],[3700,3810,-1,'09'],[3810,3880,1,'10'],[4790,5190,-1,'11']],
-    zones:[[0,408],[2770,3440],[5320,5793]],sectors:[0,1660,3560]},
+    zones:[[0,408],[2770,3440],[5320,5793]],sectors:[0,1909,3732]},
   {id:'spielberg',name:'红牛环',place:'奥地利 · 施皮尔贝格',length:4326,turnCount:10,theme:'#90aaff',description:'上坡重刹与下坡弯',source:'at-1969',shift:0,
     turns:[[293,359,-1,'01'],[890,1080,1,'02'],[1234,1306,-1,'03'],[2034,2145,-1,'04'],[2158,2340,-1,'05'],[2500,2705,1,'06'],[2820,2994,1,'07'],[3010,3180,-1,'08'],[3600,3725,-1,'09'],[3820,3912,-1,'10']],
-    zones:[[0,151],[486,1100],[1410,1890],[4058,4326]],sectors:[0,1160,2760]},
+    zones:[[0,151],[486,1100],[1410,1890],[4058,4326]],sectors:[0,1215,2629]},
   {id:'silverstone',name:'银石赛道',place:'英国 · 银石',length:5891,turnCount:18,theme:'#829bff',description:'高速变向与机库直道',source:'gb-1948',origin:3050,
     turns:[[375,510,-1,'01','Abbey'],[535,710,1,'02','Farm Curve'],[845,965,-1,'03','Village'],
       [1000,1120,1,'04','The Loop'],[1135,1300,1,'05','Aintree'],[1885,2085,1,'06','Brooklands'],
@@ -24,7 +25,7 @@ export const venues=[
       [3578,3679,1,'10','Maggotts'],[3685,3801,-1,'11','Maggotts'],[3827,3954,1,'12','Becketts'],
       [3967,4146,-1,'13','Becketts'],[4161,4311,1,'14','Chapel'],[4926,5201,-1,'15','Stowe'],
       [5496,5571,1,'16','Vale'],[5576,5677,-1,'17','Club'],[5677,5851,-1,'18','Club']],
-    zones:[[1315,1805],[4341,4916]],sectors:[0,1835,4337]},
+    zones:[[1315,1805],[4341,4916]],sectors:[0,1823,4287]},
   {id:'spa',name:'斯帕-弗朗科尔尚赛道',place:'比利时 · 阿登',length:7004,turnCount:19,theme:'#73d59e',description:'峡谷压缩、陡坡与高速扫弯',source:'be-1925',origin:6855,
     turns:[[359,450,-1,'01','La Source'],[1019,1098,1,'02','Eau Rouge'],[1105,1257,-1,'03','Raidillon'],
       [1259,1344,1,'04','Raidillon'],[2379,2470,-1,'05','Les Combes'],[2470,2563,1,'06','Les Combes'],
@@ -33,14 +34,14 @@ export const venues=[
       [4599,4756,1,'13','Fagnes'],[4906,5017,-1,'14','Stavelot'],[5109,5276,-1,'15','Courbe Paul Frère'],
       [5802,6037,1,'16','Blanchimont'],[6121,6309,1,'17','Blanchimont'],[6719,6783,-1,'18','Chicane'],
       [6783,6859,1,'19','Chicane']],
-    zones:[[0,303],[1683,2349],[6891,7004]],sectors:[0,2266,5166]},
+    zones:[[0,303],[1683,2349],[6891,7004]],sectors:[0,2254,5074]},
   {id:'interlagos',name:'英特拉格斯赛道',place:'巴西 · 圣保罗',length:4309,turnCount:15,theme:'#f0cb53',description:'反时针布局、塞纳 S 弯与上坡冲线',source:'br-1940',origin:4260,
     turns:[[293,441,1,'01','Senna S'],[441,514,-1,'02','Senna S'],[514,801,1,'03','Curva do Sol'],
       [1384,1519,1,'04','Descida do Lago'],[1532,1734,1,'05','Turn 5'],[1999,2124,-1,'06','Ferradura'],
       [2124,2289,-1,'07','Laranjinha'],[2299,2412,-1,'08','Infield'],[2412,2594,1,'09','Pinheirinho'],
       [2717,2839,-1,'10','Bico do Pato'],[2889,3127,1,'11','Mergulho'],[3239,3352,1,'12','Junção'],
       [3373,3497,1,'13','Subida dos Boxes'],[3509,3799,1,'14','Subida dos Boxes'],[3986,4169,1,'15','Arquibancadas']],
-    zones:[[0,253],[831,1314],[4192,4309]],sectors:[0,1276,3196]},
+    zones:[[0,253],[831,1314],[4192,4309]],sectors:[0,1236,3179]},
   ...additions
 ];
 export const rounds=calendar.map((id,i)=>{
@@ -48,6 +49,30 @@ export const rounds=calendar.map((id,i)=>{
   item.round=i+1;
   return item;
 });
+
+// Distance from our control line to survey station zero. These fits use
+// independent turn and split references. They are NOT grid offsets.
+// Round to one mesh sample when rotating a finished survey, preserving the
+// wheel/kerb profile and WGS84 registration on both sides of the seam.
+export const origins={shanghai:152,monza:288,suzuka:244,miami:116,montreal:-210,portimao:260,
+  hungary:296,madrid:234,baku:128,austin:296,lusail:104,abudhabi:86,
+  istanbul:208,mexico:38,vegas:78};
+function relocate(track,geo){
+  const {line,step}=track,n=line.length;
+  const shift=Math.round((origins[track.id]??0)/step);
+  if(!shift)return 0;
+  const rotate=rows=>rows.slice(-shift).concat(rows.slice(0,-shift));
+  const base=line[(n-shift)%n],a=base.heading,c=Math.cos(a),s=Math.sin(a);
+  track.line=rotate(line).map(p=>{
+    const x=p.x-base.x,y=p.y-base.y;
+    return {x:x*c+y*s,y:y*c-x*s,k:p.k,heading:angle(p.heading-a)};
+  });
+  track.sections=rotate(track.sections);
+  track.geo={...geo,lon:geo.lon+(geo.c*base.x-geo.s*base.y)/(geo.mx*geo.scale),
+    lat:geo.lat+(geo.s*base.x+geo.c*base.y)/(111319*geo.scale),
+    c:geo.c*c-geo.s*s,s:geo.s*c+geo.c*s};
+  return shift*step;
+}
 
 function sourcePoints(config){
   const raw=config.reverse?routes[config.source].slice().reverse():routes[config.source];
@@ -67,7 +92,7 @@ export function outline(config){
   const {pts}=sourcePoints(config),total=pts.at(-1).d;
   const origin=config.origin??0,shift=config.shift??0;
   return {length:config.length,at(distance){
-    const d=wrap(distance+origin-shift,config.length)*total/config.length;
+    const d=wrap(distance+origin-shift-(origins[config.id]??0),config.length)*total/config.length;
     const j=pts.findIndex(p=>p.d>d),a=pts[j-1],b=pts[j],t=(d-a.d)/(b.d-a.d);
     return {x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)};
   }};
@@ -97,6 +122,18 @@ function sampleRoute(config) {
       const y=101.8+r*Math.sin(a)+(u-t)*Math.cos(a);
       const f=clamp((60-Math.abs(u))/(60-span),0,1),w=f*f*(3-2*f);
       path[i].x+=w*(x-path[i].x);path[i].y+=w*(y-path[i].y);
+    }
+  }
+  if(config.id==='baku'){
+    // The two public-road traces run in opposite directions alongside
+    // Mugham. Move both AWAY from the median in the original east/north
+    // frame, tapering before the junctions. No vertical separation trick.
+    for(let i=0;i<n;i++){
+      const d=i*step;
+      const ease=t=>.5-.5*Math.cos(Math.PI*clamp(t,0,1));
+      const move=8.5*ease((d-1880)/150)*ease((2540-d)/160)
+        -9.5*ease((d-4400)/160)*ease((5100-d)/170);
+      path[i].x-=.607*move;path[i].y+=.795*move;
     }
   }
   for(let pass=0;pass<(config.id==='monaco'?15:9);pass++) path=path.map((p,i)=>{
@@ -169,15 +206,31 @@ class GrandPrix extends Circuit {
     this.geo=geo;
     this.line=line;
     this.step=step;
-    this.clearance=clearances(line,step);
+    this.pressureKPa=ambientPressure(config.altitude??0);
+    this.density=this.pressureKPa/101.325;
     const station=config.origin==null?d=>d:measure;
-    this.zones=config.zones.map(([a,b])=>[station(a),station(b)]);
-    this.sectors=config.sectors.map(station);
     this.sections=prepareSections(config,line,step,station);
-    if(config.bridge)this.bridge=config.bridge.map(measure);
-    if(config.tunnel)this.tunnel=config.tunnel.map(measure);
+    const bias=this.surveyShift=relocate(this,geo);
+    this.clearance=clearances(this.line,step);
+    const shift=d=>measure(d)+bias;
+    const L=this.length;
+    this.zones=config.zones.flatMap(([a,b])=>{
+      const from=station(a)+bias,to=station(b)+bias;
+      if(from>=L)return [[from-L,to-L]];
+      if(to<=0)return [[from+L,to+L]];
+      if(from<0)return [[from+L,L],[0,to]];
+      if(to>L)return [[from,L],[0,to-L]];
+      return [[from,to]];
+    }).sort((a,b)=>a[0]-b[0]).reduce((list,zone)=>{
+      if(list.length&&zone[0]<=list.at(-1)[1]+.01)list.at(-1)[1]=Math.max(zone[1],list.at(-1)[1]);
+      else list.push(zone);
+      return list;
+    },[]);
+    if(config.bridge)this.bridge=config.bridge.map(shift);
+    if(config.tunnel)this.tunnel=config.tunnel.map(shift);
+    if(config.urban)this.urban=config.urban.map(shift);
     this.bends=this.turns=config.turns.map(([a,b,side,label,name],i)=>{
-      const start=measure(a),end=measure(b);
+      const start=shift(a),end=shift(b);
       let peak=.001,apex=start;
       for(let d=start;d<end;d+=step) {
         const k=side*this.at(d).k;
@@ -185,6 +238,10 @@ class GrandPrix extends Circuit {
       }
       return {id:i+1,start,end,side,label,name,apex,radius:1/peak};
     });
+    // Numeric entries are already cumulative control-line metres. Relative
+    // diagrams are anchored only after determining the actual curvature peak.
+    this.sectors=config.sectors.map(gate=>Array.isArray(gate)?
+      this.turns[gate[0]-1].apex+gate[1]:gate);
   }
   profile(d,y=0) { return sectionAt(this,wrap(d,this.length),y); }
   halfWidth(d) { return this.profile(d).edge; }
@@ -217,7 +274,7 @@ class GrandPrix extends Circuit {
   }
   wall(d) {
     let width=super.wall(d);
-    if(this.street)width=Math.min(width,12+Math.max(0,width-12)*.19);
+    width-=Math.max(0,width-12)*.81*this.urbanWeight(d);
     for(const t of this.turns) if(t.radius<42) {
       const gap=Math.max(0,t.start-d,d-t.end);
       width=Math.min(width,13+gap*.16);

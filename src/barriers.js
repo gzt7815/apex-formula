@@ -45,7 +45,7 @@ export function protection(track,d,side) {
     // Ease the widening so a car running along the edge never hits a step.
     const f=clamp((135-gap)/120,0,1);
     const transition=t.id!==first.id&&side===first.side?clamp(Math.abs(d-centre)/91,0,1):1;
-    extra=Math.max(extra,(high?18:9)*(track.street?.16:1)*f*f*(3-2*f)*transition);
+    extra=Math.max(extra,(high?18:9)*(1-.84*track.urbanWeight(d))*f*f*(3-2*f)*transition);
   }
   // The Shanghai event notes also locate a tyre barrier on the inside
   // (driver's left) at T7, separate from the outside run-off.
@@ -64,6 +64,15 @@ export function protection(track,d,side) {
     // away. Limit the constant setback to that arc and retain both tapers.
     const t=clamp((Math.abs(d-first.apex)-5)/32,0,1);
     if(t<1)width=12+(width-12)*t*t*(3-2*t);
+  }
+  // Both legs face the Mugham median on their left. Independent verge
+  // widths leave space behind both rails for the centre structure.
+  if(track.id==='baku'&&side===1){
+    const u=d-track.surveyShift;
+    const gap=Math.min(Math.max(0,2020-u,u-2390),Math.max(0,4565-u,u-4940));
+    const f=clamp(1-gap/56,0,1);
+    width+=(10.25-width)*f*f*(3-2*f);
+    if(f===1)type='rail';
   }
   if(track.tunnel){
     // Move the rails inside the covered arcade. The 90 m tapers let a

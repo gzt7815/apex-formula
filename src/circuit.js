@@ -142,6 +142,13 @@ export class Circuit {
     return 12+9*unit((Math.min(d,this.length-d)-200)/165);
   }
   halfWidth(){return HALF;}
+  urbanWeight(d){
+    if(this.streetAt(distance))return 1;
+    if(!this.urban)return 0;
+    const [start,end]=this.urban,t=unit(.5+Math.min(d-start,end-d)/120);
+    return t*t*(3-2*t);
+  }
+  streetAt(d){return this.urbanWeight(d)>=.5;}
   kerb(distance,side=0) { return !!this.kerbSpec(distance,side); }
   kerbSpec(distance,side) {
     // Use the same two-metre panels for the mesh and all wheel samples.
@@ -158,6 +165,7 @@ export class Circuit {
       const span=t.end-t.start;
       const start=inside?t.start-6:t.start-Math.min(26,span*.25);
       if(d<start || d>t.end+(inside?5:18)) continue;
+      if(this.id==='lusail')return {width:inside?1.1:1.45,rise:inside?.031:.018,rib:.28};
       if(this.id==='monza') {
         const chicane=['01','02','04','05','08','09','10'].includes(t.label);
         return {width:inside && chicane?1.62:1.24,rise:inside?.034:.019,rib:.13,
@@ -182,6 +190,11 @@ export class Circuit {
     return (top+(spec.second||0)*unit((u-.6)/.18))*unit(Math.min(u,1-u)*6);
   }
   gravelStrip(distance,side) {
+    if(this.id==='lusail'&&side){
+      const step=this.length/Math.ceil(this.length/2);
+      const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
+      return this.turns.some(t=>side===-t.side&&d>=t.apex&&d<t.end+18)?2.5:0;
+    }
     if(this.id!=='spielberg' || !side) return 0;
     const step=this.length/Math.ceil(this.length/2);
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
@@ -206,7 +219,7 @@ export class Circuit {
     if(!this.line) return {start:GRAVEL,material:'gravel'};
     // City circuits have pavement right up to the white line. The separate
     // kerb and four-wheel track-limit rules still take precedence.
-    if(this.street)return {start:this.halfWidth(distance),material:'asphalt'};
+    if(this.streetAt(distance))return {start:this.halfWidth(distance),material:'asphalt'};
     const step=this.length/Math.ceil(this.length/2);
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
     // The enlarged tarmac on the left of Raidillon has painted stripes.

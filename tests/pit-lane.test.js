@@ -5,7 +5,7 @@ import {activeLane,gridSlot,pitBox,pitPose,pitStrip,openPit,MAX_GRID,yasPass,pit
 import {protection} from '../src/barriers.js';
 import {PitStop} from '../src/pit-service.js';
 
-const lengths={shanghai:305066,monza:306720,spielberg:307018,spa:308052,silverstone:306198,interlagos:305879};
+const lengths={shanghai:305066,monza:306720,spielberg:307026.3,spa:308054,silverstone:306198,interlagos:305879};
 for(const {id,name} of venues)test(name+' · 发车线、维修通道与独立车位',()=>{
   const track=venue(id),cfg=activeLane(track);
   track.pitLane=true;

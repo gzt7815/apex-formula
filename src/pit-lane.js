@@ -1,7 +1,7 @@
 import { clamp, unit } from './spec.js';
 
-// The start line can be ahead of the timing line. For the original six
-// events the offsets use the published 2025 race distance. Negative
+// Start offset in control-line metres. Event diagrams, competition visas
+// and race distances span several seasons (see README). Negative
 // stations are on the approach to the pits.
 // Entry, limiter, release, merge and intermediate waypoints are estimates
 // from event diagrams, in the local smoothed route frame. See README.
@@ -13,30 +13,30 @@ function layout(laps,start,pole,side,split,limit,release,merge,bends=[],speedLim
 }
 export const raceVenues=Object.freeze({
   yunling:layout(46,40,1,-1,-310,-144,198,343),
-  shanghai:layout(56,190,1,-1,-328,-167,217,323),
-  monza:layout(53,309,1,-1,-486,-194,235,462),
-  spielberg:layout(71,128,1,-1,-451,-147,203,503,[[280,15.3],[340,14.9]]),
-  spa:layout(44,124,-1,-1,-205,-114,223,562,[[307,15.4],[368,9.87],[426,9.87],[483,15.4]]),
+  shanghai:layout(56,190,1,-1,-302,-138,242,375),
+  monza:layout(53,309,1,-1,-312,-131,360,731),
+  spielberg:layout(71,119.7,1,-1,-451,-147,203,503,[[280,15.3],[340,14.9]]),
+  spa:layout(44,122,-1,-1,-205,-114,223,562,[[307,15.4],[368,9.87],[426,9.87],[483,15.4]]),
   silverstone:layout(52,134,1,-1,-370,-130,228,355),
   interlagos:layout(71,60,-1,1,-439,-158,201,904,[[341,14.9],[427,15.5],[497,20.5],[708,17.4]]),
   bahrain:layout(57,246,1,-1,-366,-212,202,364,[[245,15.2],[272,14.6]]),
   jeddah:layout(50,131,-1,1,-359,-151,205,525,[[310,15.4],[375,15],[434,14.4]]),
-  melbourne:layout(58,110,1,-1,-385,-165,174,305,[],60),
-  suzuka:layout(53,100,1,-1,-515,-295,156,382,[[245,14.7]]),
-  miami:layout(57,46,1,-1,-458,-230,166,348,[[210,15.5],[253,13.1]]),
-  montreal:layout(70,0,-1,1,-271,-108,198,594,[[326,16.2],[408,17.8],[462,16.7]]),
-  monaco:layout(78,0,1,-1,-308,-114,153,287,[[186,14.5],[206,13.8]],60),
-  portimao:layout(66,0,1,-1,-548,-270,159,318,[[221,15.6]]),
-  hungary:layout(70,40,1,-1,-710,-231,178,334,[[239,15.1]]),
-  madrid:layout(57,70,-1,-1,-513,-228,185,472,[[264,17.7],[357,21.6]]),
-  baku:layout(51,104,-1,1,-460,-193,155,302,[[193,15.8],[224,15.1]]),
-  istanbul:layout(58,19,-1,1,-556,-220,192,448,[[240,16.7],[284,15.3],[331,17.8]]),
+  melbourne:layout(58,0,1,-1,-385,-165,174,305,[],60),
+  suzuka:layout(53,300,1,-1,-250,-111,315,606,[[485,14.7]]),
+  miami:layout(57,158,1,-1,-366,-156,265,483,[[345,15.5],[388,13.1]]),
+  montreal:layout(70,0,1,1,-442,-202,157,414,[[188,16.2],[251,17.8],[310,16.7]]),
+  monaco:layout(78,0,-1,-1,-308,-114,153,287,[[186,14.5],[206,13.8]],60),
+  portimao:layout(66,272,1,-1,-352,-152,330,551,[[440,15.6]]),
+  hungary:layout(70,40,1,-1,-463,-192,238,466,[[340,15.1]]),
+  madrid:layout(57,199,-1,-1,-293,-121,352,692,[[484,17.7],[577,21.6]]),
+  baku:layout(51,111,-1,1,-376,-154,225,426,[[317,15.8],[348,15.1]]),
+  istanbul:layout(58,208,-1,1,-375,-151,305,656,[[448,16.7],[492,15.3],[539,17.8]]),
   singapore:layout(62,80,-1,1,-465,-180,185,392,[[246,15.8],[301,13.7]],60),
-  austin:layout(56,323,-1,1,-688,-240,165,269,[[185,15.2]]),
+  austin:layout(56,296,-1,1,-376,-124,318,506,[[420,15.2]]),
   mexico:layout(71,230,1,-1,-303,-132,236,506,[[300,15.2],[376,14.7]]),
-  vegas:layout(50,49,-1,1,-253,-111,158,292,[[194,15.2]]),
+  vegas:layout(50,49,-1,1,-245,-111,205,370,[[272,15.2]]),
   lusail:layout(57,0,1,-1,-771,-255,241,486,[[345,15.2]]),
-  abudhabi:layout(58,115,-1,-1,-405,-151,170,724,[[252,18.6],[313,18],[430,17.3],[520,21],[606,15]])
+  abudhabi:layout(58,110,-1,-1,-347,-139,204,816,[[344,18.6],[405,18],[522,17.3],[612,21],[698,15]])
 });
 
 export const PIT_LIMIT=80/3.6;

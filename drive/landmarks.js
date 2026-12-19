@@ -93,7 +93,12 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
         box(x,y(9),0,.23,.28,roof,steel);
         if(!open)tube([x,y(9),8],[x,y(.2),roof],.14,.085,white,4);
       }
-      if(high) {
+      if(track.id==='madrid'&&start>2400&&start<2850){
+        // The curved upper bowl follows the outside of La Monumental.
+        for(let j=0;j<9;j++)box(0,y(9.7+j*.83),0,16.1,.86,8.3+j*.57,j%3?'#b75438':'#ebc27e');
+        for(const x of [-7,7])tube([x,y(15),9],[x,y(9),15],.18,.12,white);
+        box(0,y(13),15,16.05,10,.35,'#fff3e5');
+      }else if(high) {
         // Radial membrane roofs on the auxiliary stands.
         const ring=(i,r,z)=>[r*Math.cos(i*tau/22),y(5+r*Math.sin(i*tau/22)),z+.45*Math.cos(i*tau/11)];
         tube([0,y(5),0],[0,y(5),15],.31,.18,steel);
@@ -163,7 +168,7 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
 
   if(track.id==='monza'){
     // The Gran Premio course dips under the old north banking after Serraglio.
-    const {box,face,tube}=frame(3240);
+    const {box,face,tube}=frame(3240+track.surveyShift);
     const deck=(x,y,z=0)=>[x+.23*y+.002*y*y,y,7.2+.36*x-.0011*y*y+z];
     for(let y=-64;y<64;y+=4){
       face(deck(-6,y),deck(-6,y+4),deck(7,y+4),deck(7,y),'#97968e');
@@ -320,7 +325,12 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       join(-12.39,4.75,-12.39,4.98,'#343d49');
       join(-12.39,4.98,-11.78,5.01,'#586271');
       join(-11.78,5.01,-10.26,6.39,'#414b56');
-      join(12.7,4.9,12.7,6.4,steel);
+      if(c-d>42)join(12.7,4.9,12.7,6.4,steel);
+      else {
+        // Open, sunlit end of the arcade. Recessed lintel and diagonal braces.
+        join(12.7,5.84,12.7,6.4,'#f9ebcf');
+        if((d-a)%16===0)frame(d).tube([0,12.5,3.9],[2.65,12.5,5.92],.23,.23,white,5);
+      }
       join(12.7,-.65,12.7,1.07,'#b4bbc0');
       join(-15,6.42,15,6.42,'#c7c0b2');
       if(d===a||h===c){
@@ -386,14 +396,19 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
     b=new Batch();
   }
   if(track.id==='baku'){
+    for(let d=2080;d<2320;d+=8){
+      const {box}=frame(d+track.surveyShift);
+      for(let j=0;j<5;j++)box(0,11.4+j*.78,-1,8,.8,3.8+j*.62,j%2?'#134168':'#72aac4');
+      box(0,14.75,4.9,8,.22,.64,'#d3e5ed');
+    }
     for(let d=2570;d<2800;d+=6){
-      const {box}=frame(d);
+      const {box}=frame(d+track.surveyShift);
       box(0,17,-2,6.5,3,13,'#cba684');
       for(const x of [-2,0,2])box(x,17,10.5,1,3,1.5,'#dbbc94');
     }
   }
   if(track.id==='miami'||track.id==='madrid'){
-    const station=track.id==='miami'?3320:1170;
+    const station=(track.id==='miami'?3320:1170)+track.surveyShift;
     const {box}=frame(station);
     box(0,0,7.3,15,105,1.4,steel);
     for(const side of [-1,1])box(0,side*30,-3,9,5,11,navy);
