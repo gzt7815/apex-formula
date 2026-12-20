@@ -2,6 +2,9 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { apex } from './parts/studio.js';
+import {garage,orangeFinish} from '../src/garage.js';
+import {generations} from '../src/generations.js';
+import {carLayout} from '../src/car-layout.js';
 import { contacts } from './contacts.js';
 import { createCar } from './car.js';
 import { inspectionRatio } from './studio-pixels.js';
@@ -15,6 +18,20 @@ function drawLogo(dark) {
 
 async function start(){
   drawLogo(false);
+  const params=new URLSearchParams(location.search);
+  const vehicle={...(garage.find(c=>c.id===params.get('car'))??garage[0])};
+  if(vehicle.id==='apex'){
+    try{if(localStorage.getItem('apex.27.finish')==='orange')Object.assign(vehicle,orangeFinish);}catch{}
+  }
+  const info=generations[vehicle.model],layout=carLayout(vehicle);
+  const id=info.type.replace(/[^a-z0-9]/gi,'');
+  document.title=vehicle.name+' · APEX 赛车展厅';
+  $('series').textContent=info.make.toUpperCase()+'  /  '+info.year;
+  $('model-title').textContent=info.type;
+  const number=document.createElement('span');
+  number.textContent=vehicle.number;
+  $('model-title').append(number);
+  document.body.style.setProperty('--accent',vehicle.titanium?'#ae7b53':'#'+vehicle.trim.toString(16).padStart(6,'0'));
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
   const scene=new T.Scene(), hero=new T.PerspectiveCamera(28,1,.035,120);
   const ortho=new T.OrthographicCamera(-4,4,2,-2,.01,65);
@@ -26,7 +43,8 @@ async function start(){
   renderer.toneMapping=T.NeutralToneMapping;
   renderer.toneMappingExposure=.92;
   const canvas=renderer.domElement;
-  canvas.setAttribute('aria-label','可旋转的 SF-25 赛车模型，APEX 27 号原创涂装');
+  canvas.dataset.chassis=vehicle.model;
+  canvas.setAttribute('aria-label','可旋转的 '+info.type+' 赛车模型，APEX '+vehicle.number+' 号原创涂装');
   $('studio').append(canvas);
 
   const room=new RoomEnvironment();
@@ -47,8 +65,8 @@ async function start(){
   scene.add(key,rim,flood);
   const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.064,depthWrite:false}));
   floor.rotation.x=-Math.PI/2; floor.position.y=-.003;floor.receiveShadow=true;
-  const car=createCar();
-  scene.add(floor,contacts(),car);
+  const car=createCar({vehicle});
+  scene.add(floor,contacts(layout),car);
   const controls=new OrbitControls(camera,canvas);
   controls.enablePan=false;
   controls.enableDamping=false;
@@ -147,7 +165,7 @@ async function start(){
       const binary=await new GLTFExporter().parseAsync(car,{binary:true,onlyVisible:true});
       const url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));
       const a=document.createElement('a');
-      a.download='APEX-SF25-27.glb';
+      a.download='APEX-'+id+'-'+vehicle.number+'.glb';
       a.href=url;
       a.click();
       setTimeout(()=>URL.revokeObjectURL(url),30000);

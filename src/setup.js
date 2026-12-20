@@ -90,7 +90,7 @@ export function prepareCar(car,values){
   for(const [k,v] of Object.entries(tune)){
     if(v===base[k])continue;
     changed=true;
-    setup[k]=v/fields[k][4];
+    setup[k]=Number((v/fields[k][4]).toFixed(6));
   }
   if(!changed && fuel===base.fuel && compound===base.compound)return car;
   return {...car,custom:true,modifiedChassis:changed,fuel,compound:compounds[compound],bias:Math.round(bias*10)/1000,setup:setupFor(setup)};

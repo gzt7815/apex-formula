@@ -9,6 +9,7 @@ import {apex} from '../model/parts/wordmark.js';
 import {catalogue,paintCar,paintCards,portrait} from './plates.js';
 import {garage,levels,silver,orangeFinish,packages,lessonCar} from '../src/garage.js';
 import {defaultVenue,venues,venue,rounds,outline,origins} from '../src/venues.js';
+import {generations} from '../src/generations.js';
 import {compoundLabel} from '../src/setup.js';
 import {challengeFor,challenges,groups,lessons,lessonNotes,techniqueTargets} from '../src/lesson-catalogue.js';
 import {readProfile,drivingAids} from '../src/preferences.js';
@@ -322,7 +323,9 @@ export function lobby(input,start,warmGrid) {
     previewCar=v;
     home.style.setProperty('--team',v.accent);
     $('modelName').textContent=v.name;
-    $('team-name').textContent=v.role;
+    const maker=generations[v.model];
+    $('team-name').textContent=maker.make+'　/　'+v.role;
+    $('gallery').textContent='车型展厅　↗';
     $('carNote').textContent=v.note;
     for(const b of $('cars').children)press(b,b.dataset.car===v.id);
     $('cal-aero').textContent=spec.frontWing+' / '+spec.rearWing+'%';
@@ -334,7 +337,7 @@ export function lobby(input,start,warmGrid) {
     $('race-wing').textContent=car.id==='apex'?'主动前后翼':['bgp001','f2004','mp44'].includes(car.id)?'固定翼':'经典 DRS';
     $('current-car').textContent=car.name;
     $('car-index').textContent=numbered(collection.indexOf(car)+1)+'　/　'+numbered(collection.length);
-    $('car-type').textContent=car.role+(car===collection[0]?'　·　'+(orange?'竞速橙':'石墨银'):'');
+    $('car-type').textContent=generations[car.model].make+'　·　'+car.role+(car===collection[0]?'　·　'+(orange?'竞速橙':'石墨银'):'');
     $('practice-car').querySelector('b').textContent=car.name+' · '+compoundLabel(spec.compound);
     $('cars').firstElementChild.style.setProperty('--paint',collection[0].accent);
     $('finish').hidden=v.id!=='apex';
@@ -614,7 +617,12 @@ export function lobby(input,start,warmGrid) {
     show('settings');document.querySelector('[data-pref=driving]').click();
   };
   $('car-apply').onclick=()=>{car=previewCar;back();};
-  $('gallery').onclick=()=>{location.hash='showroom';};
+  $('gallery').onclick=()=>{
+    const url=new URL(location.href);
+    url.searchParams.set('car',previewCar.model);
+    url.hash='showroom';
+    location.assign(url);
+  };
   input.change=()=>{
     const k=input.keys;
     $('aids-name').textContent=levels[profile.mode][0];

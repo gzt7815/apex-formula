@@ -53,7 +53,7 @@ const selectSurvey={
   }
 };
 await mkdir('dist/art',{recursive:true});
-const {plates,ghost}=await catalogue();
+const {plates,ghost,covers}=await catalogue();
 // Tiny menu emblems travel with the cards. Opening the circuit list should
 // not queue one network request per host ahead of a selected race.
 const emblems={};
@@ -127,7 +127,7 @@ const boot=`(()=>{
   addEventListener('hashchange',()=>location.reload());
   const studio=location.hash==='#showroom';
   if(studio){
-    document.title='APEX × SF-25 · 27 号赛车展厅';
+    document.title='APEX Formula · 赛车展厅';
     document.head.append(document.getElementById('typefaces'));
     document.querySelector('style').textContent=${JSON.stringify(css.slice(css.indexOf(':root')))};
     document.body.innerHTML=${JSON.stringify(studio)};
@@ -179,15 +179,15 @@ const arrival=(await read('drive/arrival.html')).replace('APEX_PATH',outline);
 // Lightweight first paint travels with the menu, even before Pages has
 // returned any other requests. Let the browser reuse full photos across builds.
 const fingerprint=createHash('sha256');
-const arrivalCar=await sharp('drive/apex-27.jpg').webp({quality:89,effort:5}).toBuffer();
-const lightCar=await sharp('drive/apex-27.jpg').resize(896).webp({quality:78,effort:5}).toBuffer();
+const arrivalCar=await sharp(covers.intro).webp({quality:89,effort:5}).toBuffer();
+const lightCar=await sharp(covers.intro).resize(896).webp({quality:78,effort:5}).toBuffer();
 fingerprint.update(arrivalCar).update(lightCar);
 await writeFile('dist/art/apex-27.webp',lightCar);
 await writeFile('dist/apex-27.webp',arrivalCar);
 console.log('Intro car',arrivalCar.length,'bytes,',lightCar.length,'bytes on a slow connection');
 const previews={};
 for(const shot of ['pavilion','cockpit','rear','events']){
-  const source=await readFile('drive/art/'+shot+'.jpg');
+  const source=covers[shot]??await readFile('drive/art/'+shot+'.jpg');
   const photo=await sharp(source).webp({quality:89,effort:5}).toBuffer();
   fingerprint.update(photo);
   await writeFile('dist/art/'+shot+'.webp',photo);

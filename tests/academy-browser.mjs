@@ -295,7 +295,7 @@ try {
   assert.equal(await demo.locator('#drs.open').count(),0);
   await demo.keyboard.press('Escape');await demo.locator('#backHome').click();
   await demo.waitForSelector('#academy-portal');
-  assert.match(await demo.textContent('#academy-group-note'),/已通过 0 \/ 2/);
+  assert.match(await demo.textContent('#academy-group-note'),/已通过 0 \/ 3/);
   await demo.locator('#academy-launch').click();
   await demo.waitForSelector('#academy-coach');
   assert.equal(await demo.locator('#academy-demo').isVisible(),false);

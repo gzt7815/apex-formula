@@ -26,7 +26,7 @@ try {
   const [download]=await Promise.all([
     page.waitForEvent('download',{timeout:60000}),page.click('#export')
   ]);
-  assert.equal(download.suggestedFilename(),'APEX-SF25-27.glb');
+  assert.equal(download.suggestedFilename(),'APEX-SF26-27.glb');
   const glb=await readFile(await download.path());
   const report=await validateBytes(new Uint8Array(glb),{maxIssues:1000});
   console.log('GLB:',glb.length,'bytes',report.info?.totalTriangleCount,'triangles');
@@ -45,9 +45,9 @@ try {
   }
   for(const side of ['left','right']){
     const front=center('Front '+side),rear=center('Rear '+side);
-    assert.ok(Math.abs(front[0]-rear[0]-3.58)<.001);
-    assert.ok(Math.abs(front[1]-.36)<.01 && Math.abs(rear[1]-.36)<.01);
-    assert.ok(Math.abs(Math.abs(front[2])-.820)<.005 && Math.abs(Math.abs(rear[2])-.775)<.005);
+    assert.ok(Math.abs(front[0]-rear[0]-3.40)<.001);
+    assert.ok(Math.abs(front[1]-.3525)<.001 && Math.abs(rear[1]-.355)<.001);
+    assert.ok(Math.abs(Math.abs(front[2])-.810)<.001 && Math.abs(Math.abs(rear[2])-.7625)<.001);
   }
   for(const i of [1,4,2,3]){
     await page.click('[data-view="'+i+'"]');

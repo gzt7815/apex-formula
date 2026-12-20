@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-export function contacts() {
+export function contacts(layout) {
   const canvas=document.createElement('canvas');
   canvas.width=1536;
   canvas.height=1024;
@@ -17,10 +17,10 @@ export function contacts() {
   patch(-.08,0,3.95,1.9,.24);
   patch(-.25,0,2.8,1.28,.63);
   patch(-.44,0,2.2,1.05,.85);
-  patch(2.44,0,.65,1.38,.32);
-  patch(2.54,0,.36,1.15,.29);
+  patch(layout.tip-.23,0,.65,1.38*layout.span,.32);
+  patch(layout.tip-.11,0,.36,1.15*layout.span,.29);
   for (const sign of [-1,1]) {
-    for(const [x,z,r] of [[1.49,.82,.18],[-2.09,.775,.225]]) {
+    for(const {x,centre:z,half:r} of layout.axles) {
       patch(x,sign*z,.56,.54,.38);
       patch(x,sign*z,.29,r*1.6,.75);
       patch(x,sign*z,.13,r*1.29,.98);

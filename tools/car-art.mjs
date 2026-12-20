@@ -12,12 +12,13 @@ export async function catalogue(){
     platform:'browser',format:'iife',globalName:'Catalogue',write:false,minify:true});
   const browser=await chromium.launch({channel:'chrome',headless:true,
     args:['--enable-unsafe-swiftshader','--mute-audio']});
-  let surfaces,outline;
+  let surfaces,outline,frames;
   try{
     const graphics=await browser.newPage();
     await graphics.addScriptTag({content:compiled.outputFiles[0].text});
     surfaces=await graphics.evaluate(()=>Catalogue.plates());
     outline=await graphics.evaluate(()=>Catalogue.ghostOutlines());
+    frames=await graphics.evaluate(()=>Catalogue.covers());
   }finally{await browser.close();}
   const ghost={};
   for(const {id,n,faces,bytes} of outline){
@@ -51,5 +52,6 @@ export async function catalogue(){
     console.log('Garage',layers.length+' liveries,',w+' x '+h,plate.length+' bytes');
     return {file,width:w,height:h};
   }
-  return {ghost,plates:{rows,portraits,full:await encode(width,height),small:await encode(432,192)}};
+  const covers=Object.fromEntries(Object.entries(frames).map(([key,data])=>[key,Buffer.from(data,'base64')]));
+  return {covers,ghost,plates:{rows,portraits,full:await encode(width,height),small:await encode(432,192)}};
 }

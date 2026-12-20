@@ -67,8 +67,16 @@ function markersFor(line,track,car,speed,pace,grid=0){
       if(standing && end>=n || ref[i]-ref[ix(end)]<3.2)continue;
       // Account for pedal anticipation on heavy stops. A short balance
       // correction in a chicane should not inherit the straight-line lead.
-      const lead=car?Math.round(ref[i]*(pace?.12:.20)*unit((ref[i]-ref[ix(end)]-10)/20)/step):0;
-      const start=points[Math.max(0,i-lead)],min=points[ix(end)];
+      // Closing the flaps at the end of a straight can put a small local
+      // speed maximum ahead of the pedal action. Follow the drag-limited
+      // approach until it intersects the actual braking envelope.
+      let pedal=i;
+      if(pace&&specFor(car).wing==='active'){
+        while(pedal+1<end&&ref[ix(pedal)]<speed[ix(pedal)]-.001&&
+            ref[ix(pedal)]-ref[ix(pedal+1)]<.35)pedal++;
+      }
+      const lead=car?Math.round(ref[ix(pedal)]*(pace?.12:.20)*unit((ref[ix(pedal)]-ref[ix(end)]-10)/20)/step):0;
+      const start=points[ix(Math.max(0,pedal-lead))],min=points[ix(end)];
       const turn=track.next(Math.max(0,min.d-8));
       const gears=[];
       for(let j=i;j<=end;j++){

@@ -102,7 +102,7 @@ export const iconicChallenges=[
 export const groups = [
   {id:'solo',title:'单车飞驰圈',subtitle:'先练动作，再跑完整一圈'},
   {id:'iconic',title:'经典弯角',subtitle:'截取真实赛道的一段，专门练入弯、换向和出弯'},
-  {id:'controls',title:'赛车控制',subtitle:'手动开合尾翼，比较电能释放和回收'},
+  {id:'controls',title:'赛车控制',subtitle:'分辨直道模式与 DRS，练习电能释放和回收'},
   {id:'race',title:'多车竞赛',subtitle:'和练习车一起跑，学会留空间'}
 ];
 
