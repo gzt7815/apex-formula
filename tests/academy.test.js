@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AcademyRun, groups, challenges, challengeFor, nextChallenge, trainingPlan } from '../src/academy.js';
 import { DrivingSession } from '../src/session.js';
-import { venue } from '../src/venues.js';
+import { venue,venues } from '../src/venues.js';
 import { CAR, DT, clamp, rackTravel } from '../src/spec.js';
 import { angle } from '../src/circuit.js';
 import { instructor } from '../src/instructor.js';
@@ -13,8 +13,10 @@ const sample=(run,extra={})=>run.step({state:{speed:62,gear:3,tow:.5},input:{thr
 test('分组、滚动起点、长度及适用赛道合理',()=>{
   assert.equal(challenges.filter(c=>c.group==='solo').length,5);
   assert.equal(challenges.filter(c=>c.group==='controls').length,2);
-  assert.equal(challenges.filter(c=>c.group==='iconic').length,4);
-  assert.equal(challenges.length,15);
+  const courses=challenges.filter(c=>c.group==='iconic');
+  assert.equal(courses.length,24);
+  assert.deepEqual(courses.map(c=>c.venue).sort(),venues.map(t=>t.id).sort());
+  assert.equal(challenges.length,35);
   assert.ok(groups.every(g=>challenges.some(c=>c.group===g.id)));
   assert.equal(new Set(challenges.map(c=>c.id)).size,challenges.length);
   assert.equal(challenges.filter(c=>c.group==='race').length,4);
@@ -23,6 +25,11 @@ test('分组、滚动起点、长度及适用赛道合理',()=>{
     const track=tracks.get(c.venue??'monza'),s=new DrivingSession('beginner',track,undefined,c);
     const p=s.training.plan;
     assert.ok(p.length>85 && p.length<=track.length && p.start+p.length<track.length+1e-6,c.id);
+    if(c.group==='iconic'){
+      const {gates}=p.iconic;
+      assert.ok(gates.length>=3&&gates.every((g,i)=>g.from>=p.start&&g.to>g.from&&
+        g.to<=p.start+p.length+.01&&(!i||g.to>gates[i-1].to)),c.id);
+    }
     assert.ok(s.state.speed>24 && !s.started,c.id);
     assert.equal(s.state.x,s.pose.x);
     assert.equal(s.state.y,s.pose.y);
@@ -130,7 +137,8 @@ test('飞驰圈可一键转入首场竞赛，但各项练习仍可独立选择',
   assert.equal(nextChallenge('classic-drs').id,'energy-deploy');
   assert.equal(nextChallenge('energy-deploy'),null);
   assert.equal(nextChallenge('stowe').id,'senna-s');
-  assert.equal(nextChallenge('shanghai-spiral'),null);
+  assert.equal(nextChallenge('shanghai-spiral').id,'sakhir-ten');
+  assert.equal(nextChallenge('north-hairpin'),null);
   assert.equal(nextChallenge('not-a-lesson'),null);
 });
 
@@ -188,7 +196,7 @@ test('踩错或省略关键动作不会被当作通过经典弯角',()=>{
   assert.match(drive(false).reason,/入弯前少了制动/);
 });
 
-test('正式站车辆物理 · 四个经典弯角在合法滚动起点可完成',()=>{
+test('正式站车辆物理 · 全赛历经典弯角在合法滚动起点可完成',()=>{
   const summary=[];
   for(const c of challenges.filter(c=>c.group==='iconic')){
     const game=new DrivingSession('beginner',venue(c.venue),undefined,c);
@@ -203,7 +211,7 @@ test('正式站车辆物理 · 四个经典弯角在合法滚动起点可完成'
       let throttle=clamp(.30+error*.10,.04,.65),brake=clamp(-error*.095-.08,0,.48);
       if(brake>.10)throttle=0;
       const first=p.iconic.gates[0];
-      if(['stowe','senna-s'].includes(c.id) && q.d>=first.from && q.d<=first.to &&
+      if(first.practiceBrake && q.d>=first.from && q.d<=first.to &&
           (game.training.trace.gateTimes?.[0]??0)<.18){throttle=0;brake=Math.max(.29,brake);}
       game.step({axis:null,steer:base.steer,throttle,brake});
     }

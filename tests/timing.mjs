@@ -118,6 +118,7 @@ try{
   // is synthesised in the browser or written to the public ranking.
   for(const page of drivers){
     await page.route(origin+'v1/monaco**',route=>{
+      if(route.request().method()!=='GET')return route.continue();
       const url=new URL(route.request().url());
       url.searchParams.set('probe',run);
       return route.continue({url:url.href});
@@ -154,6 +155,7 @@ try{
   for(const page of drivers){
     await page.unroute(origin+'v1/monaco**');
     await page.route(origin+'v1/monaco**',route=>{
+      if(route.request().method()!=='GET')return route.continue();
       const url=new URL(route.request().url());url.searchParams.set('probe',classes);
       return route.continue({url:url.href});
     });

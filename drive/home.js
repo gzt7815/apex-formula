@@ -8,7 +8,7 @@ import {raceLight} from '../src/event-light.js';
 import {apex} from '../model/parts/wordmark.js';
 import {catalogue,paintCar,paintCards,portrait} from './plates.js';
 import {garage,levels,silver} from '../src/garage.js';
-import {defaultVenue,venues,venue,rounds,outline} from '../src/venues.js';
+import {defaultVenue,venues,venue,rounds,outline,origins} from '../src/venues.js';
 import {compoundLabel} from '../src/setup.js';
 import {challengeFor,challenges,groups,lessons,lessonNotes,techniqueTargets} from '../src/lesson-catalogue.js';
 import {readProfile,drivingAids} from '../src/preferences.js';
@@ -55,7 +55,7 @@ function flat(canvas){
 }
 
 const numbered=n=>String(n).padStart(2,'0');
-function courseMap(track) {
+function courseMap(track,highlight) {
   const {d,viewBox}=mapPath(track);
   const start=track.at(0);
   const r=Math.max(...viewBox.split(' ').slice(2).map(Number))*.023;
@@ -69,6 +69,14 @@ function courseMap(track) {
       points.push(xy(ends[i+1]));
       return '<path class="split-'+i+'" d="M'+points.join('L')+'"/>';
     }).join('');
+  }
+  if(highlight){
+    const [low,high]=highlight,points=[];
+    for(let d=low;d<=high;d+=2){
+      const p=track.at(d);
+      points.push(p.x.toFixed(1)+' '+(-p.y).toFixed(1));
+    }
+    line+='<path class="lesson-sector" d="M'+points.join('L')+'"/>';
   }
   if(track.sectors)line+='<g class="tour" visibility="hidden"><circle r="'+r*.91+
     '" fill="#fff" fill-opacity=".23"/><circle r="'+r*.51+'" fill="#fff" stroke="#121315" stroke-width="'+r*.16+'"/></g>';
@@ -403,7 +411,11 @@ export function lobby(input,start,warmGrid) {
     selection=item;
     const layout=tracks.find(t=>t.id===item.venue)??track;
     const aids=drivingAids(profile);
-    $('academy-route').innerHTML=route(layout.id);
+    if(item.turns){
+      const config=meta(layout),turns=config.turns.filter(t=>item.turns.includes(t[3]));
+      const bias=(origins[layout.id]??0)+(config.shift??0);
+      $('academy-route').innerHTML=courseMap(outline(config),[turns[0][0]+bias,turns.at(-1)[1]+bias]);
+    }else $('academy-route').innerHTML=route(layout.id);
     $('academy-venue').textContent=layout.name+'  ·  '+(item.tag??'滚动出发');
     $('academy-name').textContent=item.name.replace(/^\d+ \/ /,'');
     $('academy-goal').textContent=item.skill;
@@ -424,16 +436,24 @@ export function lobby(input,start,warmGrid) {
     const g=groups.find(v=>v.id===value);
     $('academy-lessons').replaceChildren();
     const items=challenges.filter(v=>v.group===value);
+    const list=$('academy-lessons');
+    list.classList.toggle('academy-corners',value==='iconic');
     $('academy-group-note').textContent=g.subtitle+' · 已通过 '+items.filter(completed).length+' / '+items.length;
     for(const [i,item] of items.entries()){
       let score=0;
       try{score=Number(localStorage.getItem('apex.medals.'+item.id));}catch{}
       const badge=score>=1&&score<=3?'★'.repeat(score):'✓';
-      const b=button('academy-lessons','<i>'+numbered(i+1)+'</i><b>'+item.name.replace(/^\d+ \/ /,'')+'</b>'+
+      const event=tracks.find(t=>t.id===item.venue);
+      const location=item.turns?'<small>'+event.place.split(' · ')[0]+'　'+item.tag+'</small>':'';
+      const b=button('academy-lessons','<i>'+numbered(i+1)+'</i><b>'+item.name.replace(/^\d+ \/ /,'')+location+'</b>'+
         (completed(item)?'<span aria-label="已通过">'+badge+'</span>':'<span aria-hidden="true">›</span>'),()=>selectChallenge(item));
       b.dataset.challenge=item.id;
     }
     selectChallenge(items.includes(selection)?selection:items.find(v=>!completed(v))??items[0]);
+    if(value==='iconic')requestAnimationFrame(()=>{
+      const current=list.querySelector('[aria-pressed=true]');
+      if(current)list.scrollTop+=current.getBoundingClientRect().top-list.getBoundingClientRect().top-4;
+    });
   }
   for(const g of groups)button('academy-groups',g.title,()=>showGroup(g.id)).dataset.group=g.id;
   const music=menuMusic(home,profile.music);

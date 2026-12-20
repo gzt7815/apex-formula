@@ -45,6 +45,11 @@ async function trainingPage({fallback=false,mobile=false,captureFloor=false}={})
 async function choose(p,id,group='solo',watch=false){
   if(group!=='solo')await p.locator('[data-group="'+group+'"]').click();
   await p.locator('[data-challenge="'+id+'"]').click();
+  if(group==='iconic'){
+    assert.equal(await p.locator('.academy-corners button').count(),24);
+    assert.ok(await p.locator('#academy-route .lesson-sector').evaluate(el=>el.getTotalLength()>15));
+    assert.ok(await p.locator('.academy-corners').evaluate(el=>el.clientWidth>=el.scrollWidth-1));
+  }
   await p.locator('#academy-launch').click();
   await p.waitForSelector('#academy-coach',{timeout:60000});
   if(!watch)await skipDemo(p);
@@ -297,7 +302,9 @@ try {
 
   for(const [id,label,place,mobile] of [
     ['stowe','Stowe','银石',false],['senna-s','塞纳 S 弯','英特拉格斯',true],
-    ['eau-rouge','Eau Rouge','斯帕',false],['shanghai-spiral','上海螺旋弯','上海',true]
+    ['eau-rouge','Eau Rouge','斯帕',false],['shanghai-spiral','上海螺旋弯','上海',true],
+    ['nouvelle','港口减速弯','摩纳哥',false],['monumental','La Monumental','马德里',true],
+    ['north-hairpin','亚斯北发卡','亚斯',true]
   ]){
     const corner=await trainingPage({mobile,fallback:mobile,captureFloor:id==='eau-rouge'});
     assert.equal(await corner.locator('#academy-groups button').count(),4);

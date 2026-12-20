@@ -73,6 +73,13 @@ body[data-controller=pad] :is(#home,#menu,#academy-result,#academy-demo) :is(but
 #academy-lessons{display:grid;gap:7px;margin-top:14px}
 #academy-lessons button{display:grid;grid-template-columns:auto 1fr auto;justify-items:start;gap:18px;min-height:clamp(46px,7.7vh,78px);color:#d5dfea}
 #academy-lessons button[aria-pressed=true]{color:white}
+#academy-lessons.academy-corners{max-height:clamp(205px,48vh,620px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:5px 8px 5px 5px;scrollbar-color:#908475 transparent}
+#academy-lessons.academy-corners b{text-align:left}
+#academy-lessons.academy-corners small{display:block;font:500 11px/1.42 system-ui;color:#acb6c0;letter-spacing:.045em;margin-top:4px}
+#academy-lessons.academy-corners i{font-variant-numeric:tabular-nums}
+#academy-route:has(.lesson-sector) path:not(.lesson-sector){stroke:#84898d;stroke-width:2px}
+#academy-route svg path.lesson-sector{stroke:#f9b974;stroke-width:6px}
+@media(max-width:760px){#academy-lessons.academy-corners{max-height:clamp(145px,29svh,270px)}}
 #academy-lessons i{font:italic 800 1.5em/1 Barlow;color:#99a8bb}
 #academy-lessons [aria-pressed=true] i{color:var(--orange)}
 #academy-lessons span{font-size:1.2em;color:#b7c6d6}

@@ -8,6 +8,37 @@ const near=(b,pre,post)=>[Math.max(b.start,b.apex-pre),Math.min(b.end,b.apex+pos
 const setBrake=e=>e.brake>.13;
 const buildGas=e=>e.gas>.16&&e.brake<.2;
 
+function clinicPlan(track,turns,challenge,entry){
+  const {kind,cues}=challenge,first=turns[0],last=turns.at(-1);
+  const brake=['重刹','窄道','拖刹'].includes(kind),arc=kind==='长弯';
+  const previous=track.turns[track.turns.indexOf(first)-1];
+  const following=track.turns[track.turns.indexOf(last)+1];
+  const approach=brake?clamp(first.start-(previous?.end??0)-4,64,180):92;
+  const [start,speed]=entry(approach,.83,25,brake?59:52);
+  const end=Math.min(track.length-2,last.end+clamp((following?.start??track.length)-last.end-5,18,62));
+  const gates=[];
+  if(brake){
+    const from=start+Math.min(approach*.28,48);
+    gates.push(gate(from,first.apex-15,'入弯前减速',challenge.ready,
+      '在 T'+first.id+' 前先踩刹车，给入弯松刹留出距离。',setBrake,.16));
+  }
+  for(const [i,cue] of cues.entries()){
+    const t=turns[arc?0:i],side=t.side>0?'左':'右';
+    const width=(t.end-t.start)/cues.length;
+    const [from,to]=arc?[t.start+i*width,t.start+(i+1)*width]:near(t,52,44);
+    const stage=arc?'弧段 '+(i+1)+' / '+cues.length:'T'+t.id+' · 向'+side;
+    const turn=withTurn(t);
+    gates.push(gate(from,to,stage,cue,stage+'　'+cue,
+      e=>turn(e)&&e.brake<.57&&e.state.speed<e.target+8,
+      arc?.28:clamp((to-from)/240,.07,.15)));
+  }
+  const unwind=challenge.id==='suzuka-s'||challenge.id==='triple-right';
+  gates.push(gate(Math.max(last.end-8,gates.at(-1).to-2),end,'打开出口',challenge.exit,
+    '出口操作还可以改进。'+challenge.exit,
+    unwind?e=>e.angle*last.side<.095&&e.brake<.38:buildGas,.12));
+  return {start,speed,end,gates};
+}
+
 export function iconicPlan(track,line,challenge){
   const turns=challenge.turns.map(label=>track.turns.find(t=>t.label===label));
   if(turns.some(t=>!t))throw new RangeError('Missing circuit turn for '+challenge.id);
@@ -38,6 +69,8 @@ export function iconicPlan(track,line,challenge){
       gate(...near(c,31,29),'上缘再向左','再带一点左舵过坡顶，视线提前找 Kemmel 直道。','Raidillon 上缘还有最后一个向左的方向变化。',withTurn(c)),
       gate(c.end-6,end,'接 Kemmel 直道','坡上逐渐放开方向，车稳了再把油门加回去。','车身摆稳后逐步恢复油门，再驶入直道。',buildGas)
     ];
+  } else if(challenge.cues){
+    ({start,speed,end,gates}=clinicPlan(track,turns,challenge,entry));
   } else {
     [start,speed]=entry(145,.88,34,58);end=a.end+10;
     gates=[
@@ -46,6 +79,7 @@ export function iconicPlan(track,line,challenge){
       gate(a.end-12,end,'松右准备左','接下来就是左弯。先放掉右舵，别急着轰油。','右弯出口先把右舵放掉，给下一弯的左转留空间。',e=>e.angle*a.side<.105)
     ];
   }
+  gates[0].practiceBrake=challenge.id==='stowe'||challenge.id==='senna-s'||gates[0].ok===setBrake;
   return {start,length:end-start,speed,timeLimit:42,turn:a,second:b,iconic:{gates,target:v}};
 }
 

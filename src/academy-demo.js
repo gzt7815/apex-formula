@@ -159,7 +159,7 @@ export function academyDemoControls(session) {
     // Match the conservative physical demonstrations of the named bends.
     const iconic = c.group==='iconic';
     pedals = speedPedals(s.speed,Math.min(session.plan.demand(p.d)*(iconic?.84:.88),56));
-    if (c.id==='stowe'||c.id==='senna-s') {
+    if (iconic && plan.iconic.gates[0].practiceBrake) {
       const first = plan.iconic.gates[0];
       if (p.d>=first.from && p.d<=first.to && (t.gateTimes?.[0]??0)<.18) {
         pedals={ throttle:0, brake:Math.max(.29,pedals.brake) };
