@@ -419,7 +419,7 @@ function periodTyre(o,a,l,tread,wall){
 function alloy(o,m,a,l){
   const r=l.modern?.243:.18,b=a.bead;
   const ten=l.id==='f2004',gold=l.id==='rb9'||ten;
-  const painted=gold?m.titanium:l.low?m.black:m.satin;
+  const painted=l.active?m.dark:gold?m.titanium:l.low?m.black:m.satin;
   const spoke=l.id==='mp427'||ten?m.steel:painted;
   const count=l.low?6:l.modern?18:l.id==='bgp001'?8:10;
   const race=o.userData.driving;
@@ -429,7 +429,7 @@ function alloy(o,m,a,l){
       .map(([q,z])=>[q,s*z]),96);
     ring(o,l.modern?m.satin:m.steel,r-.003,l.low?.003:.0019,s*(b+.002));
   }
-  ring(o,m.titanium,r-.016,.004,face+.005);
+  ring(o,l.active?m.black:m.titanium,r-.016,.004,face+.005);
   // Leave air between the spokes and show the non-rotating brake caliper
   // through them. Build these outside the high-resolution rubber profile.
   const hub=group(o,'Forged rim');
@@ -446,10 +446,16 @@ function alloy(o,m,a,l){
       [.059*Math.cos(t),.059*Math.sin(t),face-dish+.014],.004,.005,8);
   }
   if(l.modern){
-    // Front and rear share a recessed, open-faced dark aero rim.
-    revolved(o,m.satin,[[.061,face-.041],[.10,face-.009],[.176,face+.006],[.202,face+.009],
-      [.21,face+.006],[.212,face-.004]],96);
-    ring(o,m.dark,.202,.003,face+.009);
+    // The dark wheel face is recessed into the outer flange. Route the
+    // spokes behind the dish so they do not show through in the highlights.
+    revolved(o,m.black,[[.047,face-.006],[.074,face+.006],[.143,face+.017],[.196,face+.018],
+      [.207,face+.016],[.212,face+.012],[.214,face+.005]],128);
+    ring(o,m.dark,.207,.003,face+.016);
+    for(let j=0;j<10;j++){
+      const t=tau*j/10,x=.185*Math.cos(t),y=.185*Math.sin(t);
+      rod(hub,m.satin,[x,y,face+.017],[x,y,face+.02],.006,.005);
+      rod(hub,m.hole,[x,y,face+.02],[x,y,face+.021],.003,.003);
+    }
   }
   for(const [z0,z1,r0,r1,mat,n] of [
     [-.124,-.022,.053,.066,painted,36],[-.022,-.015,.066,.058,m.titanium,36],
@@ -501,12 +507,12 @@ function periodSuspension(o,carrier,m,l,a,at){
   const q=k-.035;
   // Rockers live inside the survival cell or the casing of the gearbox.
   // The lower and upper carrier points are shared by each wishbone pair.
-  const upper=front?(old?.365:l.id==='rb9'?.591:l.id==='mp427'?.555:l.modern?.511:.489):
+  const upper=front?(l.active?.503:old?.365:l.id==='rb9'?.591:l.id==='mp427'?.555:l.modern?.511:.489):
     l.id==='rb19'?.484:old?.387:.428;
-  const lower=front?old?.145:l.id==='rb9'||l.id==='mp427'?.34:l.modern?.309:.268:old?.143:.214;
+  const lower=front?l.active?.267:old?.145:l.id==='rb9'||l.id==='mp427'?.34:l.modern?.309:.268:old?.143:.214;
   const w=old?.133:front?.112:.092;
   for(const [x,y,z,xx,yy,f] of [
-    [front?.09:.385,upper,w,.034,h,1],[front?-.378:-.176,upper-(front?.076:.017),w+.026,-.035,h,.94],
+    [front?.09:.385,upper,w,.034,l.active&&front?r+.097:h,1],[front?-.378:-.176,upper-(front?.076:.017),w+.026,-.035,l.active&&front?r+.097:h,.94],
     [front?.123:.409,lower,w,.038,b,1],[front?-.316:-.151,lower-(front?.046:.02),w,-.037,b,.94],
     [front?-.075:-.19,front?lower+.009:r+.015,w,front?-.118:-.135,r-.012,.56]
   ])link(o,m,at(x,y,z),at(xx,yy,q),.078*scale*f,.015*scale*f);

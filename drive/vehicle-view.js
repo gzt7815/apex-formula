@@ -145,7 +145,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
   const flap=body.getObjectByName('DRS hinge');
   const frontFlap=body.getObjectByName('Front flap');
   const controls=body.getObjectByName('Display and controls');
-  const pilot=fitDriver(body,controls,vehicle.paint,vehicle.number);
+  const pilot=lighting==='workshop'?null:fitDriver(body,controls,vehicle.paint,vehicle.number);
   // Static studio PBR materials share a lighter shader on track.
   const converted=new Map();
   base.traverse(obj=>{
@@ -171,12 +171,12 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
   });
   const pillar=body.getObjectByName('Halo centre pillar');
   const bolsters=body.getObjectByName('Outer headrest pads');
-  batchFixed(body,new Set([flap,frontFlap,controls,pilot.driver,pillar,bolsters]));
+  batchFixed(body,new Set([flap,frontFlap,controls,pilot?.driver,pillar,bolsters]));
   batchFixed(bolsters,new Set());
   // Keep moving joints independent, but submit a single batch per finish
   // on each assembly. Draw the nearby opaque shell before the landscape.
   batchFixed(controls,new Set());
-  batchFixed(pilot.head,new Set());
+  if(pilot)batchFixed(pilot.head,new Set());
   for(const {steer,roll,band,wall} of wheels){
     batchFixed(steer,new Set([roll]));
     batchFixed(roll,new Set([band,wall]));
@@ -215,7 +215,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
     }
     if(cockpit!==inside){
       inside=cockpit;
-      pilot.head.visible=!inside;
+      if(pilot)pilot.head.visible=!inside;
       bolsters.visible=!inside; // the driver sees the stitched full-resolution liner
       if(inside&&!seat){
         seat=cockpitSeat(base,body,controls,vehicle);
@@ -240,7 +240,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
     if(flap)flap.rotation.z=(layout.active?.405:.54)*s.drsOpening;
     if(frontFlap)frontFlap.rotation.z=.34*s.frontOpening;
     controls.rotation.x=-s.steerAngle*5.3;
-    pilot.pose(s);
+    pilot?.pose(s);
     wheels.forEach((wheel,i)=>{
       const w=s.wheels[i];
       const crush=w.grounded?clamp(w.load/(w.tireRate||310000),0,.019):0;

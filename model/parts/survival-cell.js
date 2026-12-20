@@ -5,12 +5,17 @@ import {cellSection,cellOpening} from './body.js';
 // X, keel, crown, half breadth, roundness. The step of the RB9, the
 // continuous McLaren ramp and the low turbo wedge need different sections.
 const cuts={
+  // 2026 plan landmarks are relative to the front axle. The crest
+  // flattens behind the pitot, then the sides taper into a short chin.
   apex:[
-    [.69,.081,.654,.219,.44],[.93,.146,.636,.204,.45],[1.13,.216,.595,.182,.47],
-    [1.305,.287,.556,.157,.5],[1.41,.296,.533,.148,.52],[1.716,.263,.463,.137,.52],
-    [1.92,.226,.396,.135,.53],[2.18,.182,.316,.129,.55],[2.385,.156,.252,.113,.54],
-    [2.515,.15,.218,.096,.57],[2.56,.158,.205,.082,.6],[2.586,.169,.193,.059,.77],
-    [2.594,.178,.184,.012,.9]],
+    [.658,.083,.659,.225,.337],[.835,.141,.653,.212,.327],
+    [1.094,.219,.623,.186,.343],[1.255,.274,.577,.157,.353],
+    [1.41,.302,.544,.144,.344],[1.548,.301,.503,.129,.321],
+    [1.776,.264,.441,.123,.325],[2.005,.219,.371,.116,.333],
+    [2.245,.183,.303,.111,.349],[2.367,.16,.268,.106,.368],
+    [2.465,.147,.238,.09,.389],[2.552,.149,.219,.074,.41],
+    [2.581,.156,.207,.064,.432],[2.591,.163,.194,.053,.556],
+    [2.594,.172,.182,.031,.762]],
   rb19:[
     [.71,.079,.649,.237,.4],[.94,.136,.634,.226,.44],[1.198,.24,.594,.19,.48],
     [1.423,.308,.537,.163,.54],[1.59,.302,.498,.15,.54],[1.864,.259,.406,.13,.58],
@@ -74,14 +79,14 @@ export function survivalCell(car,m,l){
   };
   patch(o,low?m.orange:m.carbon,68,68,(u,v)=>skin(mix(aft,-.432,u),tau*v),true);
   oval(o,m.hole,[aft,.275,0],[.008,.106,.089]);
-  const strip=low?.065:.028;
+  const strip=l.active?.012:low?.065:.028;
   const ranges=[[-.432,-.278,16],[-.278,.358,80],[.358,.519,20],[.519,front-.218,66],
     [front-.218,front+.08,44],[front+.08,tip-.118,74],[tip-.118,tip,38]];
   for(const [a,b,n] of ranges){
     joined(o,n,u=>{
       const x=mix(a,b,u),lip=cellOpening(x);
       const p=Math.max(0,Math.min(1,(x-.477)/(tip-.477)));
-      const split=low?2.49:1.15+(modern?.94:.69)*p;
+      const split=l.active?1.33+.734*p:low?2.49:1.15+(modern?.94:.69)*p;
       return [lip,split-strip,split,tau-split,tau-split+strip,tau-lip];
     },[[m.orange,24],[m.ember,2],[low?m.orange:m.carbon,46],[m.ember,2],[m.orange,24]],
     (u,t)=>skin(mix(a,b,u),t),a!==-.278);
@@ -89,9 +94,9 @@ export function survivalCell(car,m,l){
   oval(o,m.carbon,[tip,profile(tip)[1]-.005,0],[.0015,.007,.021]);
   const mark=label((g,w,h)=>apex(g,w*.5,h*.5,w*.94,h*.83,m.orange.color.getHSL({}).l<.51?'#f2f4f6':'#1c2126'));
   const brand=label((g,w,h)=>title(g,'R A C I N G',w*.5,h*.5,w*.84,h*.63,'#f5f1e7',false));
-  const station=low?.834:id==='rb9'?1.679:front-.103;
+  const station=l.active?1.189:low?.834:id==='rb9'?1.679:front-.103;
   patch(o,badge(m,'Nose number'),34,28,(u,v)=>roof(station+.113-.226*v,(.5-u)*.227,.0032));
-  const textAt=low?1.396:id==='rb9'?1.977:tip-.448;
+  const textAt=l.active?1.962:low?1.396:id==='rb9'?1.977:tip-.448;
   patch(o,mark,32,14,(u,v)=>roof(textAt-.082*v,(.5-u)*(low?.19:.165),.0027));
   // Use the same station and camber for the coloured tip, surface panel
   // fasteners and camera hardware, so nothing floats above the chassis.
@@ -110,7 +115,13 @@ export function survivalCell(car,m,l){
       path(o,m.satin,Array.from({length:19},(_,i)=>skin(x,s*i*.129,.0007)),.00106);
       oval(o,m.titanium,skin(x-.016,s*.374,.0016),[.0037,.0021,.0039]);
     }
-    if(modern){
+    if(l.active){
+      const k=front+.214,level=profile(k)[1]-.082;
+      box(o,m.carbon,[k,level,s*.191],[.085,.032,.15]);
+      oval(o,m.carbon,[k+.03,level,s*.191],[.039,.016,.077]);
+      oval(o,m.hole,[k+.062,level,s*.216],[.008,.011,.016]);
+      oval(o,m.steel,[k+.068,level,s*.217],[.003,.006,.008]);
+    }else if(modern){
       const k=front-.199,y=profile(k)[1]-.084;
       box(o,m.carbon,[k,y,s*.203],[.057,.024,.11]);
       oval(o,m.satin,[k,y,s*.286],[.061,.024,.059]);
@@ -118,7 +129,16 @@ export function survivalCell(car,m,l){
       oval(o,m.steel,[k+.062,y+.003,s*.284],[.005,.006,.006]);
     }
   }
-  if(!low){
+  if(l.active){
+    const x=front+.17,y=profile(x)[1];
+    for(const s of S)path(o,m.satin,[[x,y-.004,s*.024],[x-.005,y+.098,s*.018],[x-.009,y+.116,0]],.0018);
+    rod(o,m.titanium,[x-.01,y+.114,0],[x-.008,y+.213,0],.0019,.0011);
+    rod(o,m.satin,[x-.013,y+.116,0],[x+.081,y+.116,0],.0022);
+    const p=roof(.697,0);
+    oval(o,m.satin,p,[.026,.008,.015]);
+    rod(o,m.satin,p,[.68,p[1]+.114,0],.0022,.001);
+    patch(o,m.ember,12,8,(u,v)=>roof(2.536-.06*v,(u-.5)*.044,.0026));
+  }else if(!low){
     const x=front+.174,h=profile(x)[1];
     path(o,m.titanium,[[x,h-.009,0],[x-.005,h+.132,0],[x+.009,h+.145,0],[x+.042,h+.145,0]],.0031);
     rod(o,m.steel,[x-.021,h+.145,0],[x+.082,h+.145,0],.0023);

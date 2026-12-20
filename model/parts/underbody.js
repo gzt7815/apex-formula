@@ -61,13 +61,15 @@ export function underbody(car,m,l){
     }),.012,.588);
     if(active){
       // Separate outwash fences between each front tyre and the floor.
-      const x=front-.691;
+      const x=front-.846;
       plate(top,m.carbon,[[x+.134,.064],[x+.101,.342],[x+.029,.361],[x-.081,.319],
         [x-.211,.137],[x-.217,.063]],s*.862,.011,.003);
       for(let j=0;j<3;j++){
-        const z=.666+.061*j;
+        const z=.665+.061*j;
         foil(top,m.carbon,(u,t)=>[x+.113-.211*t-.05*u,.063+.047*j+.036*t+.009*u,s*(z+.082*u)],.006,19);
       }
+      plate(top,m.carbon,[[x+.142,s*.869],[x+.093,s*.631],[x-.535,s*.693],[x-.397,s*.758],
+        [x-.084,s*.867]],.062,.012,.003,true);
       rod(top,m.titanium,[x+.035,.299,s*.852],[x-.147,.066,s*.678],.006);
       rod(top,m.carbon,[x+.083,.073,s*.854],[x+.064,.084,s*.268],.009);
     }else if(bull){

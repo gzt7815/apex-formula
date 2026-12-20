@@ -5,7 +5,7 @@ import {specFor} from './formula-specs.js';
 // Axle measurements and plan-view landmarks are exterior reconstructions.
 const drawings={
   //            front   tip    rear span  front span  seat drop   front link  rear link
-  apex:       [1.41, 2.594, .62, .94,  0,    'push','push'],
+  apex:       [1.41, 2.594, .582,.931,  0,    'push','push'],
   sf25:       [1.49, 2.705, .615,1,    0,    'pull','pull'],
   rb19:       [1.49, 2.706, .615,1,    0,    'pull','push'],
   rb9:        [1.44, 2.412, .375,.90, .025, 'push','pull'],

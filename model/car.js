@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {carLayout} from '../src/car-layout.js';
+import {intakes26,cowling26} from './parts/ferrari26.js';
 import {survivalCell} from './parts/survival-cell.js';
 import {radiators} from './parts/radiators.js';
 import {engineCover} from './parts/bonnets.js';
@@ -80,7 +81,8 @@ export function* assembleCar({driving=false,articulated=driving,vehicle}={}) {
   }
   const stages=layout.id==='sf25'?
     [floor,monocoque,sidepods,powerUnit,cockpit,frontWing,rearWing]:
-    [underbody,survivalCell,radiators,engineCover,cockpit,frontPlanes,tailPlanes];
+    [underbody,survivalCell,layout.active?intakes26:radiators,layout.active?cowling26:engineCover,
+      cockpit,frontPlanes,tailPlanes];
   for(const build of stages){
     yield;
     build(car,m,layout);

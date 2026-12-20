@@ -5,7 +5,6 @@ import {badge} from './survival-cell.js';
 // the shape of the cooling outlet as well as the plan-view silhouette.
 const shapes={
   //      intake width, crest, tail height, spine breadth, shoulder, crown, lip taper
-  apex:   [.082,.961,.625,.035,.298,.575,.54],
   rb19:   [.114,.963,.684,.047,.302,.627,.13],
   rb9:    [.088,.956,.486,.024,.258,.581,.63],
   mp427:  [.095,.946,.512,.029,.265,.574,.19],
@@ -39,11 +38,11 @@ function turboDeck(o,m,l){
 }
 
 export function engineCover(car,m,l){
-  const {id,rear,low,drop,active,modern}=l,bull=id==='rb19';
+  const {id,rear,low,drop,modern}=l,bull=id==='rb19';
   const o=group(car,'Engine cowling · '+id);
   if(low){turboDeck(o,m,l);return;}
   const [b,h,end,z,span,crown,taper]=shapes[id];
-  const tail=rear+(active?.132:bull?.046:.103),at=-.389;
+  const tail=rear+(bull?.046:.103),at=-.389;
   const stations=spline([
     [tail,end,.127,.132,end-.114,.312],
     [tail+.153,end+.037,.087,.181,end-.096,.232],
@@ -82,10 +81,7 @@ export function engineCover(car,m,l){
     });
     path(o,m.carbon,Array.from({length:33},(_,i)=>point(tail,i/4,s)),.006);
     path(o,m.satin,Array.from({length:22},(_,i)=>point(-.565,i*.222,s,.001)),.0012);
-    if(active){
-      path(o,m.ember,[[-.509,.917,s*.048],[-.771,.839,s*.079],[-1.021,.752,s*.097],
-        [-1.285,.652,s*.135]],.004);
-    }else if(bull||id==='rb9'||id==='mp427'){
+    if(bull||id==='rb9'||id==='mp427'){
       const x=tail+.156;
       plate(o,m.orange,[[x,end+.031],[-1.174,h-.167],[-.969,h-.086],
         [-.688,h-.019],[-.864,h-.143],[x,end-.072]],s*.007,.012,.003);
@@ -126,7 +122,7 @@ export function engineCover(car,m,l){
   if(modern){
     // One tail pipe through the heat shield. The surrounding scallops
     // are open to the underside of the engine cover.
-    const k=rear-.358,y=active?.486:.497;
+    const k=rear-.358,y=.497;
     rod(o,m.titanium,[rear+.261,y-.081,0],[k,y,0],.076,.064,48);
     rod(o,m.dark,[k,y,0],[k-.041,y+.005,0],.062,.063,48);
     rod(o,m.hole,[k-.041,y+.005,0],[k-.043,y+.005,0],.057,.057,48);

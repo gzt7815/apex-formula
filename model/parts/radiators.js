@@ -5,9 +5,6 @@ import {loop} from './body.js';
 // the outer contour. The fourth ordinate controls the undercut independently
 // of the ramp. This keeps the radiator high above the RB19 floor.
 const pods={
-  apex:{inlet:.384,tail:-1.621,reach:.073,ditch:.047,
-    curves:[[0,.213,.323,.208,.177],[.18,.399,.391,.19,.244],[.37,.564,.481,.208,.312],
-    [.59,.679,.583,.245,.415],[.75,.715,.635,.293,.471],[.91,.664,.636,.358,.492],[1,.616,.622,.392,.477]]},
   rb19:{inlet:.208,tail:-1.759,reach:-.143,ditch:.036,
     curves:[[0,.202,.309,.171,.154],[.18,.391,.356,.149,.241],[.36,.544,.425,.188,.317],
     [.58,.728,.559,.236,.417],[.76,.774,.624,.315,.459],[.89,.735,.633,.406,.447],[1,.651,.621,.486,.411]]},
@@ -28,7 +25,7 @@ const pods={
     [.52,.686,.434,.08,.59],[.94,.694,.441,.08,.614],[1,.677,.428,.082,.619]]}
 };
 export function radiators(car,m,l){
-  const {id,active,low,modern}=l,bull=id==='rb19',v10=id==='f2004';
+  const {id,low,modern}=l,bull=id==='rb19',v10=id==='f2004';
   const o=group(car,'Radiator ducts and return lips');
   const {inlet,tail,reach,ditch,curves}=pods[id],profile=spline(curves);
   const word=label((g,w,h)=>apex(g,w/2,h/2,w*.951,h*.81,m.orange.color.getHSL({}).l<.51?'#f6f7f8':'#141a20'));
@@ -90,13 +87,6 @@ export function radiators(car,m,l){
         patch(o,m.dark,4,10,(u,v)=>flank(from-.0105*u-.018*v,.97+v*.907,.0029));
         path(o,m.satin,Array.from({length:5},(_,i)=>flank(from-i*.0045,.97+i*.227,.003)),.0019,.65);
       }
-    }
-    if(active){
-      // The horizontal strut begins on the cockpit wall and ends above
-      // the leading corner of the sidepod, under the mirror.
-      path(o,m.orange,[[.422,.657,s*.21],[.422,.658,s*.415],[.387,.66,s*.573]],.023,.27);
-      path(o,m.carbon,[[.369,.607,s*.551],[.386,.637,s*.574],[.397,.668,s*.59]],.009);
-      patch(o,m.satin,28,8,(u,v)=>[.421-.254*u,.632-.012*u-.067*v*u,s*(.596+.054*u+.016*v)],false);
     }
     if(v10){
       const vent=(u,v)=>{

@@ -201,6 +201,7 @@ export function cockpit(car,m,layout) {
       const x=.068+s*(u-.5)*.126;
       return [x,.774+.026*v+.209*x,s*(.29-.008*x-.382*x*x)];
     });
+    if(layout?.active)continue; // cantilever and housing are part of the SF-26 inlet
     // Inboard mirror end fence and the separate lower slot.
     path(o,m.black,[[.361,.613,s*.207],[.386,.64,s*.321],[.407,.637,s*.455]],.014,.56);
     plate(o,m.satin,[[.352,.622],[.442,.625],[.443,.699],[.384,.709],[.352,.679]],s*.471,.009);
@@ -253,11 +254,19 @@ export function cockpit(car,m,layout) {
   const rail=group(o,'Continuous halo fairing');
   const hoop=haloLine();
   path(rail,m.black,hoop,.027,1,18);
-  path(rail,m.orange,hoop.map(([x,y,z])=>[x+.004,y+.015,z*1.045]),.013,.94,10);
+  if(layout?.active){
+    const arc=hoop.slice(2,-2);
+    path(rail,m.carbon,arc.map(([x,y,z])=>[x+.006,y+.025,z*1.025]),.021,.38,12);
+    path(rail,m.satin,arc.map(([x,y,z])=>[x-.011,y+.041,z*.971]),.014,.29,12);
+    for(const s of S){
+      path(rail,m.carbon,[[.118,.843,s*.25],[.129,.875,s*.247],[.182,.88,s*.239]],.0036);
+      path(rail,m.ember,[[.024,.822,s*.265],[.177,.849,s*.237],[.305,.872,s*.156]],.0023,.59);
+    }
+  }else path(rail,m.orange,hoop.map(([x,y,z])=>[x+.004,y+.015,z*1.045]),.013,.94,10);
   path(rail,m.carbon,hoop.slice(1,-1).map(([x,y,z])=>[x+.011,y-.018,z*1.056]),.008,.59,8);
   const pillar=group(o,'Halo centre pillar');
   path(pillar,m.carbon,[[.489,.665,0],[.428,.746,0],[.375,.857,0]],.016);
-  path(pillar,m.orange,[[.501,.664,0],[.439,.758,0],[.389,.863,0]],.011);
+  path(pillar,layout?.active?m.black:m.orange,[[.501,.664,0],[.439,.758,0],[.389,.863,0]],.011);
   oval(o,m.orange,[.463,.669,0],[.084,.019,.067]);
 }
 

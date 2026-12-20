@@ -74,7 +74,6 @@ export function covers(){
   const close=lightRig(scene,renderer);
   scene.add(rig);mountExhibit(rig,garage[0],renderer);
   const shade=rig.children[0].children.find(m=>m.isMesh&&m.geometry.type==='PlaneGeometry');
-  rig.getObjectByName('Driver').visible=false;
   const result={};
   try{
     for(const [shot,lens] of Object.entries(lenses)){

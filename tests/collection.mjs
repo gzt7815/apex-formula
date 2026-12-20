@@ -6,6 +6,7 @@ import {validateBytes} from 'gltf-validator';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import sharp from 'sharp';
+import {Matrix4,Quaternion,Vector3} from 'three';
 import assert from 'node:assert/strict';
 
 // These are frames of the deployed, interactive showroom. An image sheet
@@ -15,6 +16,44 @@ await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 const n=Number(process.argv[2])-1;
 assert.ok(Number.isInteger(n)&&n>=0&&n<4);
+// Read vertex buffers from the actual download, including node transforms.
+// The movable inboard edge must clear the nose laterally throughout the
+// sweep. Also reject any flap that goes through the ground or into a tyre.
+function checkFlap(data,gltf){
+  const start=28+data.readUInt32LE(12);
+  const points=[];
+  function visit(i,basis){
+    const node=gltf.nodes[i],m=node.matrix?new Matrix4().fromArray(node.matrix):
+      new Matrix4().compose(new Vector3(...(node.translation??[0,0,0])),
+        new Quaternion(...(node.rotation??[0,0,0,1])),new Vector3(...(node.scale??[1,1,1])));
+    m.premultiply(basis);
+    for(const p of gltf.meshes[node.mesh]?.primitives??[]){
+      const a=gltf.accessors[p.attributes.POSITION],view=gltf.bufferViews[a.bufferView];
+      assert.equal(a.componentType,5126);
+      for(let j=0;j<a.count;j++){
+        const off=start+(view.byteOffset??0)+(a.byteOffset??0)+j*(view.byteStride??12);
+        points.push(new Vector3(data.readFloatLE(off),data.readFloatLE(off+4),data.readFloatLE(off+8)).applyMatrix4(m));
+      }
+    }
+    for(const j of node.children??[])visit(j,m);
+  }
+  const root=gltf.nodes.find(n=>n.name==='Front flap');
+  for(const j of root.children)visit(j,new Matrix4());
+  assert.ok(points.length>100);
+  const pivot=root.translation??root.matrix.slice(12,15);
+  const min=[Infinity,Infinity,Infinity];
+  for(let step=0;step<=16;step++){
+    const a=.34*step/16,c=Math.cos(a),s=Math.sin(a);
+    for(const p of points){
+      const x=pivot[0]+p.x*c-p.y*s,y=pivot[1]+p.x*s+p.y*c;
+      min[0]=Math.min(min[0],y);
+      min[1]=Math.min(min[1],Math.abs(p.z)-.125);
+      min[2]=Math.min(min[2],x-(1.41+.3525));
+    }
+  }
+  console.log('Flap sweep minimums (m), ground / nose envelope / tyre',min);
+  assert.ok(min[0]>.043 && min[1]>.008 && min[2]>.03);
+}
 async function inspect(vehicle){
   const id=vehicle.model,errors=[];
   const page=await browser.newPage({viewport:{width:1440,height:900}});
@@ -57,7 +96,7 @@ async function inspect(vehicle){
   const sheet=await sharp({create:{width:1320,height:2112,channels:3,background:'#d5d8db'}})
     .composite(sheets).jpeg({quality:89,chromaSubsampling:'4:4:4'}).toBuffer();
   await writeFile(join(dir,id+'.jpg'),sheet);
-  console.log('CHASSIS',id,sheet.toString('base64'));
+  console.log('CHASSIS',id,(await sharp(sheet).resize(1100).jpeg({quality:84}).toBuffer()).toString('base64'));
 
   // Check the exported production model as an independent consumer. Validate
   // every skin and UV buffer, articulated wheel location and expected era.
@@ -72,6 +111,7 @@ async function inspect(vehicle){
   assert.equal(report.issues.numErrors,0,id);
   assert.equal(names.includes('Halo centre pillar'),layout.modern);
   assert.equal(names.includes('Front flap'),layout.active);
+  if(layout.active)checkFlap(data,gltf);
   for(const axle of layout.axles)for(const side of ['left','right']){
     const pivot=gltf.nodes.find(node=>node.name===(axle.front?'Front ':'Rear ')+side);
     const [x,y,z]=pivot.translation??pivot.matrix.slice(12,15);
