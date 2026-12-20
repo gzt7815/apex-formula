@@ -75,6 +75,8 @@ kbd+kbd{margin-left:-4px!important}
 #power i,.pedals b{display:block;height:100%;background:#50e5e0;transform-origin:left}
 #power{grid-column:1/-1;border-radius:3px}
 #charge{font-size:23px;min-width:34px;text-align:right}
+#charge.pass{color:#8cffe9}
+#charge.pass::before{content:'OVT';font:600 11px Raj,sans-serif;letter-spacing:.06em;margin-right:4px}
 .pedals{margin-top:7px}
 #brake{background:#ff4747;transform-origin:right}
 #gas{background:#53eda5}

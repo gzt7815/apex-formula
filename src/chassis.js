@@ -36,7 +36,7 @@ function rearFlap(s, input, road, assists) {
   // The ticket was sampled at detection. Re-evaluating the live gap here would
   // wrongly withdraw permission from a driver who already overtook the leader.
   const kind=(s.spec??base).wing;
-  const ticket=kind==='active'||kind==='drs'&&(road.drsEligible??s.drsTicket);
+  const ticket=kind==='active'&&!road.energyMap?.fixedWing||kind==='drs'&&(road.drsEligible??s.drsTicket);
   s.drsAvailable = !s.drsBlocked && road.drsZone === true && ticket === true
     && s.damage.rearWing < .75 && (kind!=='active'||s.damage.frontWing<.75);
   const edge = !!input.drs && !s.drsButton;

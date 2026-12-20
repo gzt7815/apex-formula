@@ -1,9 +1,38 @@
 import { CAR as base, DT, unit, clamp } from './spec.js';
 import { limitDrive } from './assists.js';
+import {launchSpeed,deploymentCap,rechargeCap} from './energy-2026.js';
 
 // Store counters use joules. Gear tables, fuel-flow ceilings and
 // regeneration limits belong to each car, never to the global session.
 const RAD_PER_RPM=Math.PI/30,FUEL_J_PER_KG=43e6;
+
+
+// 2023–25 use kg/h. The 2026 regulation instead limits the lower
+// heating value passing through the fuel flow meter in MJ/h (C5.2.3–4).
+// Use the same assumed fuel energy for metering, heat and consumption.
+export function fuelCeiling(C,rpm){
+  if(C.energyFlow)return Math.min(C.energyFlow,.27*rpm+165)*1e6/(FUEL_J_PER_KG*3600);
+  if(C.hybrid==='ers')return Math.min(C.maxFlow,.009*rpm+5.5)/3600;
+  return C.maxFlow*Math.min(1,(.009*rpm*12200/C.shiftRPM+5.5)/100)/3600;
+}
+
+// Blade angle and ERS-K permission are independent. Shift requests Boost.
+// Passing the eligible detection gate changes the upper speed curve,
+// never the available battery energy. Output here is mechanical watts.
+function motorLimit(s,C,map,eff){
+  if(C.hybrid!=='electric')return C.motor*map;
+  const ceiling=deploymentCap(s.powerMap,s.speed*3.6,s.inRace,s.overtakeActive,s.lapStation);
+  const boost=s.ersMode==='overtake';
+  if(boost&&!s.boostHeld)s.boostCap=Math.min(C.motor,s.dcPower+150000);
+  s.boostHeld=boost;
+  const demand=boost&&s.inRace?Math.min(ceiling,s.boostCap):map*ceiling;
+  // Smooth the automatic map when backing off deployment at full load.
+  // Lifting, braking, shifting, loss of charge and the speed cap take
+  // priority. The short map is not a model of the FIA standard ECU.
+  const taper=s.ersMode==='medium'&&s.throttle>.985&&s.dcPower>100000&&s.charge>.15?
+    s.dcPower-(s.powerMap?.dropRate??100000)*DT:0;
+  return Math.min(ceiling,Math.max(demand,taper))*eff;
+}
 
 function checked(value, lo, hi, name) {
   if (!Number.isFinite(value) || value < lo || value > hi)
@@ -13,13 +42,16 @@ function checked(value, lo, hi, name) {
 
 export function initPower(s, { fuel=10, charge=1, engineTemp=92 } = {}) {
   const C=s.spec??base;
-  s.fuel = checked(fuel, 0, 110, 'fuel (kg)');
+  s.fuel = checked(fuel, 0, C.fuelCapacity, 'fuel (kg)');
   s.mass = s.loadMass = C.dryMass + s.fuel;
   s.engineTemp = checked(engineTemp, -40, 200, 'engineTemp (C)');
   s.engineDerate = 1;
   s.fuelFlow = s.enginePower = 0;
   s.charge = C.hybrid?checked(charge,0,1,'charge'):0;
-  s.boostPressure=0;
+  s.boostPressure=0;s.manifoldBar=1;s.richMix=false;
+  s.dcPower=0;s.boostCap=0;s.boostHeld=false;
+  s.overtakeActive=false;s.inRace=false;s.lapStation=0;s.powerMap=null;
+  s.rechargeLimit=C.recovery;
   s.ersMode = 'off';
   s.ersLap = s.lap;
   s.ersIn = s.ersOut = s.ersExhaustLap = 0;
@@ -40,7 +72,7 @@ function deployment(s, controls, automatic) {
   s.ersMode = 'off';
   const C=s.spec??base;
   if(!C.hybrid)return 0;
-  if (s.speed >= (C.hybrid==='kers'?60:100) / 3.6) s.ersUnlocked = true;
+  if (s.speed >= launchSpeed(C)) s.ersUnlocked = true;
   if (!s.ersUnlocked || s.throttle < .32 || s.brake > .02 || !s.fuel ||
       s.damage.engine >= 1 || s.damage.gearbox >= 1) return 0;
   const mode = controls.overtake ? 'overtake' : controls.ers;
@@ -71,7 +103,7 @@ function deployment(s, controls, automatic) {
 function thermal(s) {
   const thermostat = .12 + .88 * unit((s.engineTemp - 76) / 19);
   const air = (.007 + .034 * unit(s.speed / 80) * s.cooling) * s.setup.radiator;
-  const rejection = air * thermostat * (s.engineTemp - s.airTemp);
+  const rejection = air * C.coolingScale * thermostat * (s.engineTemp - s.airTemp);
   const waste = s.fuelFlow * FUEL_J_PER_KG - s.enginePower - s.exhaustRecovery;
   s.engineTemp += DT * (Math.max(0, waste) / 210000 - rejection);
   s.damage.engine = unit(s.damage.engine + DT * .048 * unit((s.engineTemp - 130) / 22));
@@ -102,11 +134,23 @@ export function selectGear(s,up,down,speed,stationary=false) {
   if(!stationary) s.shiftRemaining=(down?C.downTime:C.upTime)*(1+.85*s.damage.gearbox);
 }
 
-export function powertrain(s, controls, aids) {
+export function powertrain(s, controls, aids,road={}) {
   const C=s.spec??base;
-  const {capacity:STORE,release:OUT_PER_LAP,motorTorque:K_NM,efficiency:ICE_EFF}=C;
+  const {capacity:STORE,release:OUT_PER_LAP,motorTorque:K_NM}=C;
+  // The 1988 turbo has two combustion settings. Holding the boost
+  // control selects the rich map; neither setting creates electric power.
+  s.richMix=!!C.economyPower&&!!controls.overtake;
+  const lean=C.economyPower&&!s.richMix;
+  const ICE_EFF=lean?3.6e9/(C.economyBSFC*FUEL_J_PER_KG):C.efficiency;
   const K_EFF=C.hybrid==='kers'?1:.95;
   s.loadMass = s.mass;
+  if(C.hybrid==='electric'){
+    s.inRace=road.session==='race';
+    s.powerMap=road.energyMap;
+    s.lapStation=road.distance??0;
+    s.overtakeActive=s.inRace&&!!road.overtakeActive&&!road.safetyCar&&!road.yellow;
+    s.rechargeLimit=rechargeCap(s.powerMap,s.inRace,s.overtakeActive,road.practice);
+  }
   if (s.lap > s.ersLap) {
     s.ersLap = s.lap;
     s.ersIn = s.ersOut = s.ersExhaustLap = 0;
@@ -152,35 +196,36 @@ export function powertrain(s, controls, aids) {
   const cut = unit((C.cutRPM - rpm) / 420);
   const throttle = s.throttle * cut * (s.shiftRemaining > Math.min(.04,C.downTime*.85) ? .18 : 1);
   const transmission = 1 - s.damage.gearbox;
-  const supply = Math.min(s.fuel / DT, Math.min(C.maxFlow,(.009*s.rpm*12200/C.shiftRPM+5.5)*C.maxFlow/100) / 3600);
+  const supply = Math.min(s.fuel / DT,fuelCeiling(C,s.rpm));
   const idle = s.damage.engine < 1 && (rpm < C.idle || s.throttle > 0)
     ? Math.min(.00045, supply) : 0;
   s.engineDerate = (1 - .55 * unit((s.engineTemp - 115) / 29)) * (1 - s.damage.engine);
-  const available = Math.min(C.power - C.motor, (supply - idle) * FUEL_J_PER_KG * ICE_EFF);
+  const peakFactor=C.peakRPM?1-.092*unit((s.rpm-C.peakRPM)/(C.cutRPM-C.peakRPM))**2:1;
+  const available = Math.min((lean?C.economyPower:C.power-C.motor)*peakFactor,(supply-idle)*FUEL_J_PER_KG*ICE_EFF);
   const rev=s.rpm/C.shiftRPM;
   let torqueLimit;
   if(C.induction==='na'){
     // Naturally aspirated V8s and V10s make their power high in the band.
-    const peak=(C.power-C.motor)/(C.shiftRPM*RAD_PER_RPM);
-    torqueLimit=peak*(.65+.44*unit((rev-.32)/.52)-.08*unit((rev-.91)/.14));
+    const peak=(C.power-C.motor)/((C.peakRPM??C.shiftRPM)*RAD_PER_RPM);
+    torqueLimit=C.peakRPM?peak*(.654+.346*unit((rev-.28)/.571)):
+      peak*(.65+.44*unit((rev-.32)/.52)-.08*unit((rev-.91)/.14));
   }else if(C.induction==='twin'){
     // The 1988 turbo needs exhaust flow. Lifting/shift cuts bleed pressure.
     const boost=unit((rev-.29)/.32)*throttle;
     s.boostPressure+=(boost-s.boostPressure)*DT/(boost>s.boostPressure?.46:.21);
-    torqueLimit=210+275*s.boostPressure;
+    s.manifoldBar=1+(C.maxBar-1)*s.boostPressure;
+    const plateau=(lean?375:414)-17*unit((s.rpm-10600)/1570);
+    torqueLimit=173+(plateau-173)*s.boostPressure;
   }else if(C.hybrid==='electric')torqueLimit=254+119*unit((rev-.48)/.32);
   else torqueLimit=310+100*unit((s.rpm-6400)/1800)+67*unit((s.rpm-7600)/2800);
   const ice = Math.min(torqueLimit, available / crank) * throttle * s.engineDerate * reduction;
   const map = deployment(s, controls, aids.ers);
-  // Simplified 2026 deployment map. Key accelerating zones and manual
-  // boost retain the higher cap. Straight mode remains independent.
-  const K_WATTS=C.hybrid==='electric'?
-    (s.inZone||s.ersMode==='overtake'?C.motor:250000)*unit(((s.ersMode==='overtake'?355:345)-s.speed*3.6)/45):C.motor;
+  const K_WATTS=motorLimit(s,C,map,K_EFF);
   const energy = s.charge * STORE;
   const allowance = Math.min(energy, OUT_PER_LAP - s.ersOut);
   const electric = Math.min(
     K_NM * reduction * throttle * map,
-    K_WATTS * throttle * map / Math.max(1, axle),
+    K_WATTS * throttle / Math.max(1, axle),
     allowance * K_EFF / (DT * Math.max(1, axle))
   ) * unit((drivenSpeed - 4) / 8);
   const request = (ice + electric) * transmission;
@@ -189,10 +234,14 @@ export function powertrain(s, controls, aids) {
   // Charge only the torque actually delivered after TC and the gear cut.
   const delivered = request > 0 ? drive / request * transmission : 0;
   s.enginePower = ice * delivered * crank / reduction;
-  s.fuelFlow = Math.min(supply, idle + s.enginePower / (FUEL_J_PER_KG * ICE_EFF));
+  const burn=s.enginePower/(FUEL_J_PER_KG*ICE_EFF);
+  // The period dynamometer figure already includes the losses of the
+  // running engine. Blend idle out at high load to avoid counting it twice.
+  s.fuelFlow=Math.min(supply,burn+(C.bsfc?idle*(1-unit(s.enginePower/345000)):idle));
   s.fuel = s.fuel <= s.fuelFlow * DT + 1e-14 ? 0 : s.fuel - s.fuelFlow * DT;
   s.mass = C.dryMass + s.fuel;
   const spent = Math.min(allowance, electric * delivered * axle * DT / K_EFF);
+  s.dcPower=spent/DT;
   s.ersPower = spent * K_EFF / DT;
   s.ersOut = Math.min(OUT_PER_LAP, s.ersOut + spent);
   // MGU-H converts a fraction of the exhaust losses under load. No charging
@@ -247,7 +296,8 @@ export function powertrain(s, controls, aids) {
 // hydraulic torque. Only the remaining friction work heats the brake discs.
 export function settleRegen(s) {
   const C=s.spec??base;
-  const {capacity:STORE,recovery:IN_PER_LAP,motorTorque:K_NM,motor:K_WATTS}=C;
+  const {capacity:STORE,motorTorque:K_NM,motor:K_WATTS}=C;
+  const IN_PER_LAP=s.rechargeLimit??C.recovery;
   const K_EFF=C.hybrid==='kers'?.92:.95;
   const left = s.wheels[2], right = s.wheels[3];
   let regen = 0;

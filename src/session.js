@@ -8,6 +8,7 @@ import { wrap, HALF } from './circuit.js';
 import { TrackSurface } from './track.js';
 import { ChaseRig } from './chase.js';
 import { Spray } from './spray.js';
+import {energyMap} from './energy-2026.js';
 import { DriverFeedback } from './feedback.js';
 import { selectGear } from './powertrain.js';
 import { wallContact, rebound } from './barriers.js';
@@ -88,6 +89,7 @@ export class DrivingSession {
     const fullWidth=this.track.sections?Math.max(...this.track.sections.map(section=>section.edge*2)):2*HALF;
     this.surface=new TrackSurface({length:this.track.length,width:fullWidth,strips:Math.ceil(fullWidth*.75),rubber:.18});
     this.road={surface:this.surface,pressureKPa:this.track.pressureKPa,session:drill?.field?'race':'qualifying',
+      energyMap:this.spec.hybrid==='electric'?energyMap(this.track):null,
       drsEnabled:this.challenge?.id!=='energy-deploy',height:[],material:[],corners:[]};
     this.distance=this.lapStart=this.rack=this.elapsed=0;
     this.lap=1;
@@ -161,7 +163,8 @@ export class DrivingSession {
     road.distance=p.d;
     road.offset=p.offset;
     road.leader=this.rivals?.leader??null;
-    road.drsZone=track.inDRS(p.d);
+    road.practice=!this.ranked;
+    road.drsZone=!road.energyMap?.fixedWing&&track.inDRS(p.d);
     road.lap=this.lap;
     const cross=p.cross??0;
     road.grade=Math.atan(p.slope*c+cross*sn);

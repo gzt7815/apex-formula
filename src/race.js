@@ -10,7 +10,7 @@ import {angle} from './circuit.js';
 export class RaceSession extends DrivingSession {
   constructor(mode,track,vehicle,options={}) {
     const config=options.solo?{solo:true,laps:Infinity,slot:0,size:1,level:'club',
-      fuel:vehicle.fuel??24,wearScale:1}:raceOptions(track,options);
+      fuel:vehicle.fuel??24,wearScale:1}:raceOptions(track,options,vehicle);
     track.pitLane=true;
     super(mode,track,{...vehicle,fuel:config.fuel});
     this.config=config;
@@ -67,7 +67,7 @@ export class RaceSession extends DrivingSession {
     if(this.guided) {
       const r=this.road;
       r.distance=this.pose.d;r.offset=this.pose.offset;r.lap=this.lap;
-      r.leader=null;r.drsZone=r.detection=false;r.gapSeconds=r.trafficSpeed=Infinity;
+      r.leader=null;r.drsZone=r.detection=r.overtakeActive=false;r.gapSeconds=r.trafficSpeed=Infinity;
       r.grade=Math.atan(this.pose.slope);r.bank=0;
       r.corners.length=0;r.roughness=0;
       for(let i=0;i<4;i++) {
@@ -80,6 +80,7 @@ export class RaceSession extends DrivingSession {
     const road=super.sample();
     if(!this.race)return road;
     road.detection=this.race.detection;road.gapSeconds=this.race.gapSeconds;
+    road.overtakeActive=this.race.player.overtakeActive;
     road.trafficSpeed=this.race.safeSpeed;
     return road;
   }

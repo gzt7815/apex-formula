@@ -1,4 +1,5 @@
 import {activeLane,MAX_GRID} from './pit-lane.js';
+import {specFor} from './formula-specs.js';
 import {clamp} from './spec.js';
 
 // The grid preview and the live field read exactly the same race plan.
@@ -11,7 +12,7 @@ export const drivers=[
 export const raceLevels={club:'入门',sport:'进阶',pro:'专家'};
 export const raceLengths=['3','5','10','25%','50%','100%'];
 export const gridChoices={front:'头排',mid:'中游',last:'末位'};
-export function raceOptions(track,choice={}) {
+export function raceOptions(track,choice={},vehicle) {
   const cfg=activeLane(track);
   const distance=raceLengths.includes(String(choice.distance))?String(choice.distance):'5';
   const laps=distance.endsWith('%')?Math.ceil(cfg.laps*parseInt(distance,10)/100):Number(distance);
@@ -21,7 +22,10 @@ export function raceOptions(track,choice={}) {
   const slot=grid==='front'?0:grid==='last'?size-1:Math.floor(size/2);
   const metres=track.length*laps-cfg.start;
   // Enough for a dry race plus a margin. Never refill at a stop or recovery.
-  const fuel=clamp(3+metres*.00037,8,110);
+  // The game runs dry tyre stops only, also for cars of the refuelling
+  // era. These are distance allowances, not period tank specifications.
+  const C=specFor(vehicle);
+  const fuel=clamp(3+metres*.001*C.raceFuelPerKm,8,C.fuelCapacity);
   const wearScale=clamp(126000/metres,1,9);
   return {distance,laps,metres,grid,size,level,slot,fuel,wearScale};
 }

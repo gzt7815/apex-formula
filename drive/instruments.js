@@ -77,8 +77,8 @@ function mountStatus(){
     put($('engine-temp'),'引擎 '+Math.round(s.engineTemp)+'°');
     $('engine-temp').classList.toggle('critical',s.engineTemp>=115);
     put($('fuel-state'),s.fuel.toFixed(1)+' kg');
-    put($('energy-state'),s.spec.hybrid?(s.spec.hybrid==='kers'?'KERS ':'ERS ')+percent(s.charge):
-      'V'+s.spec.cylinders+(s.spec.induction==='twin'?' 双涡轮':' 自吸'));
+    put($('energy-state'),s.spec.hybrid?(s.spec.hybrid==='kers'?'KERS ':s.overtakeActive?'OVT ':'ERS ')+percent(s.charge):
+      s.spec.economyPower?(s.richMix?'PWR ':'ECO ')+s.manifoldBar.toFixed(2)+' bar':'V'+s.spec.cylinders+' 自吸');
     put($('aero-damage'),worst>=.005?part+' 损 '+percent(worst):'无损伤');
     $('aero-damage').classList.toggle('critical',worst>=.005);
     for(const [id,key] of [['wing-front','frontWing'],['wing-rear','rearWing']])

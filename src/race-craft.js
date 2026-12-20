@@ -1,4 +1,5 @@
 import {CAR,clamp,unit,approach} from './spec.js';
+import {launchSpeed,deploymentCap,rechargeCap} from './energy-2026.js';
 import {station} from './pit-lane.js';
 import {wrap} from './circuit.js';
 
@@ -10,6 +11,7 @@ export function equipDriver(c,index,level){
   Object.assign(c,{style:temperament(index,level),intent:'grid',pressure:null,
     defendSide:0,defendUntil:-1,defendCooldown:-1,
     energy:(c.spec??CAR).capacity,ersOut:0,ersIn:0,ersPower:0,ersPlan:0,
+    overtakeActive:false,nextOvertake:false,ersUnlocked:false,dcPower:0,
     drsTicket:false,drs:false,drsOpening:0,drsStart:0,drsEnd:-1,
     acceleration:0,stopReason:'',strategyAt:-1,
     drsSeconds:0,attackSeconds:0,defenceSeconds:0});
@@ -100,7 +102,7 @@ export function coverLane(field,c,chaser,behind,point,corner,run,goal,room){
 // Use the same start restriction, power, harvest and deployment ceilings
 // as the player's power unit, on the coarser velocity model of a rival.
 export function energyPlan(c,tight,remaining){
-  if(!(c.spec??CAR).motor||c.pit||c.speed<100/3.6||tight||c.yieldTo||c.requested&&remaining<150||c.fuel<=0)return 0;
+  if(!(c.spec??CAR).motor||c.pit||!c.ersUnlocked&&c.speed<launchSpeed(c.spec??CAR)||tight||c.yieldTo||c.requested&&remaining<150||c.fuel<=0)return 0;
   if(c.focus||c.pressure||remaining<550)return 1;
   if(c.energy<.105*(c.spec??CAR).capacity||Math.abs(c.curve)>.011)return 0;
   if(c.tow>.66)return .12;
@@ -110,7 +112,7 @@ export function energyPlan(c,tight,remaining){
 export function hybridStep(c,dt,accelerating){
   const inZone=c.distance<c.drsEnd&&c.distance>=c.drsStart;
   const spec=c.spec??CAR;
-  const permitted=spec.wing==='active'||spec.wing==='drs'&&c.drsTicket;
+  const permitted=spec.wing==='active'&&!c.powerMap?.fixedWing||spec.wing==='drs'&&c.drsTicket;
   c.drs=!!(inZone&&permitted&&!c.pit&&accelerating&&Math.abs(c.steer)<.085);
   if(c.pit||c.distance>=c.drsEnd)c.drsTicket=false;
   c.drsOpening=approach(c.drsOpening,c.drs?1:0,dt/(c.drs?.13:.055));
@@ -118,10 +120,19 @@ export function hybridStep(c,dt,accelerating){
   if(c.attack)c.attackSeconds+=dt;
   if(c.pressure)c.defenceSeconds+=dt;
   const electric=spec.hybrid==='electric';
-  const motor=electric?(inZone||c.attack?spec.motor:250000)*unit(((c.attack?355:345)-c.speed*3.6)/45):spec.motor;
-  const spend=!c.pit&&accelerating&&c.fuel>0&&c.speed>=100/3.6?
-    Math.max(0,Math.min(c.ersPlan*motor*dt/.95,c.energy,spec.release-c.ersOut)):0;
-  c.ersPower=spend*.95/dt;
+  if(c.speed>=launchSpeed(spec))c.ersUnlocked=true;
+  const factor=spec.hybrid==='kers'?1:.95;
+  const ceiling=electric?deploymentCap(c.powerMap,c.speed*3.6,true,c.overtakeActive,c.d??0):
+    spec.motor/factor;
+  let demand=c.ersPlan*ceiling;
+  const push=electric&&c.ersPlan===1;
+  if(push&&!c.boostHeld)c.boostCap=c.dcPower+150000;
+  c.boostHeld=push;
+  if(push)demand=Math.min(demand,c.boostCap);
+  const spend=!c.pit&&accelerating&&c.fuel>0&&c.ersUnlocked?
+    Math.max(0,Math.min(demand*dt,c.energy,spec.release-c.ersOut)):0;
+  c.dcPower=spend/dt;
+  c.ersPower=spend*factor/dt;
   c.energy-=spend;c.ersOut+=spend;
 }
 
@@ -129,7 +140,8 @@ export function harvest(c,prior,dt){
   if(c.pit||prior<=c.speed||c.speed<5)return;
   const spec=c.spec??CAR;
   const recovered=Math.min(spec.motor*dt,(spec.dryMass+c.fuel)*.5*(prior*prior-c.speed*c.speed)*.33)*.95;
-  const stored=Math.max(0,Math.min(recovered,spec.capacity-c.energy,spec.recovery-c.ersIn));
+  const cap=spec.hybrid==='electric'?rechargeCap(c.powerMap,true,c.overtakeActive):spec.recovery;
+  const stored=Math.max(0,Math.min(recovered,spec.capacity-c.energy,cap-c.ersIn));
   c.ersIn+=stored;c.energy+=stored;
 }
 

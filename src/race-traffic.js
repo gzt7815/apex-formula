@@ -1,4 +1,5 @@
 import {angle,wrap} from './circuit.js';
+import {energyMap,overtakeLine} from './energy-2026.js';
 import {raceContact} from './race-contact.js';
 import {specFor} from './formula-specs.js';
 import {clamp,approach,unit} from './spec.js';
@@ -48,7 +49,7 @@ function entry(track,slot,player,index,opts,vehicle) {
     curve:0,k:0,focus:null,side:0,hold:0,contact:false,
     elapsed:0,attack:0,tow:0,velocity:0,line:offset,bias:((index*13)%7-3)*.085,
     reaction:.104+(index*71%11)*.018,pace:pace[opts.level]*(1.019-.006*slot+(index%3-1)*.012),
-    signals:new Float64Array(track.zones.length).fill(-Infinity)};
+    signals:new Float64Array(track.zones.length+1).fill(-Infinity)};
   if(!player)equipDriver(car,index,opts.level);
   const points=Math.ceil(track.length/16)+1;
   car.times=new Float64Array(points).fill(-1);
@@ -82,6 +83,8 @@ export class RaceTraffic {
     this.safeSpeed=Infinity;this.blue=null;
     this.permissions=detectionZones(track);
     this.gates=this.permissions.map(z=>z.gate);
+    this.powerMap=this.player.spec.hybrid==='electric'?energyMap(track):null;
+    for(const c of this.entries)c.powerMap=this.powerMap;
     this.alert=null;
   }
 
@@ -498,18 +501,27 @@ export class RaceTraffic {
       const v=c.speed;
       const {power:peak,drag,dryMass,mu,maxBrakeForce}=c.spec;
       const efficiency=c.spec.induction==='twin'?.84:.936;
-      const accel=clamp((peak*efficiency/Math.max(2,v)-drag*v*v)/(dryMass+c.fuel),1.28,13.4*mu/1.82);
-      const power=c.ersPower/Math.max(120000,c.spec.motor);
-      const rate=c.velocity>v?accel*(.961+.095*c.tow+.079*power+.046*c.drsOpening):
-        (18.6+.0027*v*v)*(maxBrakeForce/dryMass)/(36000/800);
-      c.speed=approach(v,c.velocity,dt*rate);
-      harvest(c,v,dt);
+      // Only spend the electrical watts debited in hybridStep. Nominal
+      // combined power must not remain available after the battery is empty.
+      const C=c.spec;
+      c.richMix=!!C.economyPower&&(!!c.pressure||!!c.focus)&&c.fuel>
+        Math.max(0,this.opts.laps*this.length-c.distance)*.000368+1;
+      const fuelCeiling=C.energyFlow?C.energyFlow*1e6/3600:C.maxFlow*43e6/3600;
+      const limit=C.economyPower&&!c.richMix?C.economyPower:
+        Math.min(peak-C.motor,(fuelCeiling-19350)*C.efficiency);
+      const shaft=c.fuel>0?(limit+c.ersPower)*efficiency:0;
+      const dragLoss=drag*v*v*(1-.11*c.tow-(C.wing==='active'?.232:.16)*c.drsOpening)+160;
+      const accel=clamp((shaft/Math.max(2,v)-dragLoss)/(dryMass+c.fuel),-7,13.4*mu/1.82);
+      const braking=(18.6+.0027*v*v)*(maxBrakeForce/dryMass)/(36000/800);
+      c.speed=Math.max(0,Math.min(v+accel*dt*.979,approach(v,c.velocity,dt*braking)));
+      if(c.velocity<v)harvest(c,v,dt);
       const limit=Math.min(5.65,c.evading?Math.max(1.3,c.speed*.61):c.speed*.29);
       c.lateral=approach(c.lateral,clamp((c.line-c.offset)*4.35,-limit,limit),dt*14.2);
       c.offset+=c.lateral*dt;
       const ds=Math.sqrt(Math.max(0,c.speed**2-c.lateral**2))*dt;
       c.distance+=ds/Math.max(.54,1-c.k*c.offset);
-      c.fuel=Math.max(0,c.fuel-ds*(.000265+.000036*c.attack+.000044*(c.speed>v)));
+      const rate=C.raceFuelPerKm/.37*(.000265+.000036*c.attack+.000044*(c.speed>v));
+      c.fuel=Math.max(0,c.fuel-ds*rate*(c.richMix?C.bsfc/C.economyBSFC:1));
       c.tread+=ds;
       const load=unit(Math.abs(c.curve)*c.speed*c.speed/29);
       c.wear=unit(c.wear+ds/151000*this.opts.wearScale*wearRates[c.compound]*
@@ -557,8 +569,27 @@ export class RaceTraffic {
     for(const c of this.entries){
       if(c.finished!=null)continue;
       // The pit bypass must not synthesize a detection crossing on exit.
-      if(c.pit){c.previous=c.distance;continue;}
+      if(c.pit){
+        c.overtakeActive=c.nextOvertake=false;
+        c.previous=c.distance;
+        continue;
+      }
       const old=c.previous??c.distance;
+      if(this.powerMap&&c.distance>old){
+        const j=this.gates.length;
+        const dx=wrap(c.distance-this.powerMap.detection,this.length);
+        let gap=Infinity;
+        if(dx<c.distance-old){
+          const t=this.elapsed-dt*dx/(c.distance-old);
+          for(const o of this.entries){
+            if(o===c||o.pit||o.finished!=null||o.player&&this.elapsed<this.ghostUntil)continue;
+            const interval=t-o.signals[j];
+            if(interval>0)gap=Math.min(gap,interval);
+          }
+          c.signals[j]=t;
+        }
+        overtakeLine(c,this.powerMap,old,c.distance,gap,c.distance>0);
+      }
       if(c.distance>old)for(let j=0;j<this.gates.length;j++){
         const dx=wrap(c.distance-this.gates[j],this.length);
         if(dx>=c.distance-old)continue;

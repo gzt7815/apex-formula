@@ -67,7 +67,7 @@ export function coachService(session,signal,refresh){
       };
       worker.onerror=event=>{event.preventDefault();done();};
       timeout=setTimeout(done,90000);
-      worker.postMessage({id:session.track.id,vehicle:session.vehicle,pitLane:!!session.track.pitLane});
+      worker.postMessage({id:session.track.id,vehicle:session.vehicle,qualifying:!!session.ranked,pitLane:!!session.track.pitLane});
     }catch{done();}
   };
 }

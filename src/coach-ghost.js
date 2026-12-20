@@ -4,8 +4,11 @@ import {DT} from './spec.js';
 
 // One independent 240 Hz stint. Keep the start and flying samples separate,
 // including the tyre temperatures, fuel and battery left after lap one.
-export function* coachLaps(track,vehicle,report){
+export function* coachLaps(track,vehicle,report,{qualifying=false,onLap}={}){
   const car=new DrivingSession('beginner',track,vehicle);
+  // No identity or network submission. Use the same deployment and
+  // recharge map as the driver in the selected session.
+  car.ranked=qualifying;
   car.setLesson('demo');
   for(let n=1;n<=2;n++){
     for(let tick=0;tick<240/DT&&car.lap===n;tick++){
@@ -19,6 +22,7 @@ export function* coachLaps(track,vehicle,report){
     if(data?.lapNumber!==n||data.splits.length!==3)return;
     const lap=coachGhost(data);
     if(!lap)return;
+    onLap?.(car,lap);
     yield {number:n,lap};
   }
 }

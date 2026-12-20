@@ -137,7 +137,7 @@ export class FormulaCar {
     pedalsAndSteering(s, input, this.assists, road);
     updateAero(s,input,road,this.assists);
     loadWheels(s,s.grip);
-    powertrain(s, input, this.assists);
+    powertrain(s, input, this.assists,road);
     let fx = 0, fy = 0, torque = 0;
     s.aids.absActive = false;
     for (const w of s.wheels) {

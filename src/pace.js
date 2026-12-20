@@ -1,4 +1,5 @@
 import {specFor} from './formula-specs.js';
+import {deploymentCap,energyMap,launchSpeed} from './energy-2026.js';
 import {entrySpeed} from './assists.js';
 import {CAR,clamp,unit} from './spec.js';
 
@@ -71,6 +72,7 @@ export function paceCurve(line,vehicle,{lateral=.76,braking=1.02,smoothing=0,rel
 export function reachable(line,track,speed,vehicle,standing,start=0){
   const ref=speed.slice(),n=ref.length;
   const C=specFor(vehicle);
+  const electric=C.hybrid==='electric',map=electric?energyMap(track):null;
   const mass=C.dryMass+(vehicle.fuel??24);
   const drag=C.drag*(1+.16*((vehicle.setup?.rearWing??1)-1));
   const launch=standing?Math.max(0,Math.round(start/line.step)):0;
@@ -78,17 +80,19 @@ export function reachable(line,track,speed,vehicle,standing,start=0){
     ref.fill(0,0,launch);
     ref[launch]=Math.min(ref[launch],Math.sqrt(2*11.8*Math.max(0,launch*line.step-start)));
   }
+  let unlocked=!standing;
   for(let i=launch+1;i<(standing?n:2*n);i++){
     const j=(i-1)%n,p=line.points[j],v=ref[j];
-    const power=C.hybrid==='ers'?542000+97000*unit((88.5-v)/16):
-      .975*(C.power-C.motor)+.72*C.motor*unit((93-v)/29);
-    const friction=(C.wing&&track.inDRS(p.d)?C.wing==='active'?.77:.84:1)*drag*v*v+320;
+    const flow=C.hybrid==='ers'?542000:electric?389000:.975*(C.power-C.motor);
+    const assist=electric?.95*.76*deploymentCap(map,v*3.6)*unit((94-v)/34):
+      C.hybrid==='ers'?97000*unit((88.5-v)/16):.72*C.motor*unit((93-v)/29);
+    const flat=C.wing&&!map?.fixedWing&&track.inDRS(p.d);
+    const friction=(flat?electric?.77:.84:1)*drag*v*v+320;
     const load=Math.min(.97,Math.abs(p.curvature)*v*v/(15+.0055*v*v));
-    // Electric deployment is locked at the launch. Include the effect of
-    // gear changes and a traction-limited first phase in a standing start.
-    const electric=C.hybrid==='electric';
     const traction=electric?9.7+2.1*unit((v-23)/20):11.8;
-    const axle=electric?(v<100/3.6?C.power-C.motor:power)*.965:power;
+    if(v>=launchSpeed(C))unlocked=true;
+    const available=unlocked?assist:0;
+    const axle=(flow+available)*(electric?.965:1);
     const drive=Math.min(traction,(axle/Math.max(v,1)-friction)/mass);
     const accel=drive*Math.sqrt(1-load*load)-9.81*p.slope;
     ref[i%n]=Math.min(speed[i%n],Math.sqrt(Math.max(0,v*v+2*p.ds*accel)));

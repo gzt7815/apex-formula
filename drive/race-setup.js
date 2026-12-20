@@ -33,7 +33,7 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
   function current() {
     const v=getCar();
     const compound=compounds.includes(pick.compound)?pick.compound:v.compound??'medium';
-    return {...raceOptions(getTrack(),pick),compound};
+    return {...raceOptions(getTrack(),pick,v),compound};
   }
   let end=null,lastGrid='';
   function formation(visible){

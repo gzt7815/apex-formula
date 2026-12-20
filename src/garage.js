@@ -14,7 +14,7 @@ export const garage=[
   entry('mp427','03',{paint:0xb4b9c1,trim:0xea142b,accent:'#ed997f'},'2012 · V8','平滑高鼻，13 英寸轮圈。高转换挡，把 KERS 与 DRS 分开用。'),
   entry('bgp001','22',{paint:0xefefec,trim:0xe6ff04,accent:'#d4e88b'},'2009 · V8','双层扩散器和高窄尾翼。没有 KERS 与 DRS，直道尾速更依赖出弯。'),
   entry('f2004','04',{paint:0xd3211f,trim:0xffebd6,accent:'#ff8577'},'2004 · V10','高转 V10、四沟槽轮胎。重刹后渐松踏板，回正方向再给足油门。'),
-  entry('mp44','12',{paint:0xf8f7f3,trim:0xf02316,accent:'#e8c4ab'},'1988 · V6 双涡轮','低坐姿、六挡手排。换挡动力中断较长，涡轮增压有迟滞，弯中平顺给油。')
+  entry('mp44','12',{paint:0xf8f7f3,trim:0xf02316,accent:'#e8c4ab'},'1988 · V6 双涡轮','低坐姿、六挡手排。按住加力键用高功率，松开省油。出弯留意涡轮迟滞。')
 ];
 
 // The former six variants are mechanical setup sheets for the 2026 car.

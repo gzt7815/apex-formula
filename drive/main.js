@@ -45,18 +45,21 @@ function stamp(seconds){
 function instruments(session,input) {
   const {track,spec}=session;
   const mode=wingName(spec),energy=energyName(spec),active=spec.wing==='active';
+  const turbo=!!spec.economyPower,boost=turbo||!!spec.hybrid;
+  const wingEnabled=!!spec.wing&&!session.road.energyMap?.fixedWing;
   const wingKey=$('touch-systems').querySelector('[data-input=KeyX]');
   const motorKey=$('touch-systems').querySelector('[data-input=ShiftLeft]');
   wingKey.textContent=active?'直道':mode;wingKey.title='切换'+mode;
   motorKey.textContent=energy;
-  wingKey.hidden=$('drs').hidden=!spec.wing;
+  wingKey.hidden=$('drs').hidden=!wingEnabled;
   $('drs').textContent=active?'直道':mode;
-  motorKey.hidden=$('charge').hidden=$('power').hidden=!spec.hybrid;
-  $('touch-systems').hidden=$('drs').parentElement.hidden=!spec.wing&&!spec.hybrid;
+  motorKey.hidden=$('charge').hidden=!boost;
+  $('power').hidden=!spec.hybrid;
+  $('touch-systems').hidden=$('drs').parentElement.hidden=!wingEnabled&&!boost;
   const touchHelp=$('touch-help');
   touchHelp.textContent='横握手机，左手制动，右手加油。'+
-    (spec.hybrid?'从油门上滑至 '+energy+' 持续加速，滑回停止。':'')+
-    (spec.wing?'点「'+wingKey.textContent+'」切换'+mode+'，制动时自动关闭。':'本车使用固定翼。')+
+    (boost?'从油门上滑至 '+energy+' 持续加速，滑回停止。':'')+
+    (wingEnabled?'点「'+wingKey.textContent+'」切换'+mode+'，制动时自动关闭。':active?'本站禁用主动翼。':'本车使用固定翼。')+
     '升降挡专项练习使用 − / ＋。';
   const updateRace=raceHUD(session,input);
   const setClock=mountClock($('time'));
@@ -94,8 +97,8 @@ function instruments(session,input) {
     const pairs=[[k.gas,'加速'],[k.brake,'制动'],[k.steer,'转向'],[k.down+' / '+k.up,'降 / 升挡'],[k.camera,'视角']];
     $('bindings').innerHTML=pairs.map(([a,t])=>'<kbd>'+a+'</kbd>'+t).join(' ');
     write('keyHelp',pairs.map(([a,t])=>a+' '+t).join('　')+'\n'+
-      k.reset+' 复位　'+k.gear+' 换挡模式'+(spec.wing?'　'+k.drs+' '+mode:'')+
-      (spec.hybrid?'　'+k.boost+' '+energy:'')+'\n'+
+      k.reset+' 复位　'+k.gear+' 换挡模式'+(wingEnabled?'　'+k.drs+' '+mode:'')+
+      (boost?'　'+k.boost+' '+energy+(turbo?'（按住）':''):'')+'\n'+
       k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(session.paddock?
         (input.active?'按右摇杆 R3 预约 / 取消　左右改圈数　上下换胎':'I 预约 / 取消　[ ] 改圈数　T 换胎')+'\n'+
           (input.active?'十字键 ↑ 赛车状态':'V 赛车状态')+(session.race?'':input.active?'　↓ 幽灵车':'　J 幽灵车'):
@@ -165,12 +168,16 @@ function instruments(session,input) {
     $('incident').hidden=!session.feedback.last;
     if(session.feedback.last) write('incident','最近提示　'+explain(session.feedback.last));
     $('stability').hidden=!s.aids.stabilizing;
-    write('charge',Math.round(s.charge*100)+'%');
+    write('charge',turbo?(s.richMix?'PWR':'ECO'):Math.round(s.charge*100)+'%');
+    if(active){
+      $('charge').classList.toggle('pass',s.overtakeActive);
+      $('charge').title=s.overtakeActive?'超车模式生效 · 可用更高的高速电功率':'电池余量';
+    }
     $('power').firstElementChild.style.transform='scaleX('+s.charge+')';
     $('brake').style.transform='scaleX('+s.brake+')';
     $('gas').style.transform='scaleX('+s.throttle+')';
     $('drs').className=s.drs?'open':s.drsAvailable?'ready':'';
-    $('touch-systems').toggleAttribute('data-boost',s.ersMode==='overtake'&&s.ersPower>0);
+    $('touch-systems').toggleAttribute('data-boost',s.richMix||s.ersMode==='overtake'&&s.ersPower>0);
     const drsButton=$('touch-systems').querySelector('[data-input=KeyX]');
     const wing=s.drs?'open':s.drsAvailable?'ready':'closed';
     if(drsButton.dataset.drs!==wing){
@@ -861,7 +868,7 @@ export async function start(input,config,returnToMenu){
       keyMask:(held('KeyQ')?16:0)|(held('KeyE')?32:0)|(held('KeyX')?1:0),
       throttle:held('KeyW','ArrowUp')?1:usePad?pad.throttle:0,
       brake:held('KeyS','ArrowDown','Space')?1:usePad?pad.brake:0,
-      overtake:!!session.spec.hybrid&&((usePad&&pad.overtake)||held('ShiftLeft','ShiftRight')),
+      overtake:!!(session.spec.hybrid||session.spec.economyPower)&&((usePad&&pad.overtake)||held('ShiftLeft','ShiftRight')),
       drs:!!session.spec.wing&&(drs||(usePad&&pad.drs)),
       upshift:upshift||(usePad&&pad.upshift),
       downshift:downshift||(usePad&&pad.downshift),

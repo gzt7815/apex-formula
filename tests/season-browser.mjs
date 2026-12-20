@@ -158,10 +158,23 @@ for(const {id} of courses){
   for(const model of Object.keys(platforms)){
     const car=garage.find(v=>v.model===model);
     assert.ok(car,'Selectable production model '+model);
-    const diagnostics=[];
-    const times=Array.from(coachLaps(track,car,info=>diagnostics.push(info)),({lap})=>lap.ms);
-    console.log('REFERENCE',id,model,JSON.stringify(times),JSON.stringify(diagnostics));
-    if(times.length!==2||!times.every(v=>Number.isInteger(v)&&v>30000&&v<240000))failures.push(id+'/'+model);
+    // Only the 2026 map varies between qualifying and free practice.
+    for(const qualifying of model==='apex'?[true,false]:[true]){
+      const diagnostics=[],reports=[];
+      const onLap=({state:s,lastData:data,hits})=>{
+        const v=Math.max(...data.samples.map(p=>p.v));
+        const sectors=data.splits.map(t=>Math.round(1000*t.time));
+        const status={sectors,hits,v:Math.round(v),fuel:+s.fuel.toFixed(3),temp:Math.round(s.engineTemp),
+          batt:Math.round(s.charge*100),regen:Math.round(s.ersIn/1000),allowed:s.rechargeLimit/1000};
+        reports.push(status);
+        if(hits||s.damage.engine||!(s.fuel>0)||!(v>100&&v<415)||s.ersIn>s.rechargeLimit+.01||
+          sectors.length!==3||!sectors.every(t=>t>0))diagnostics.push(status);
+      };
+      const times=Array.from(coachLaps(track,car,info=>diagnostics.push(info),{qualifying,onLap}),({lap})=>lap.ms);
+      console.log(qualifying?'REFERENCE':'PRACTICE',id,model,JSON.stringify(times),JSON.stringify(diagnostics),JSON.stringify(reports));
+      if(diagnostics.length||times.length!==2||!times.every(v=>Number.isInteger(v)&&v>30000&&v<240000))
+        failures.push(id+'/'+model+(qualifying?'/Q':'/FP'));
+    }
   }
 }
 assert.deepEqual(failures,[]);

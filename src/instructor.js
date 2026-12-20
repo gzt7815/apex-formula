@@ -187,7 +187,10 @@ export function instructor(session,input){
   if(follow && session.car.assists.braking!=='full')return {...input,axis:null,steer};
   if(plan.pace){
     const pedals=pacePedals(session,steer);
-    if(!follow)return pedals;
+    if(!follow){
+      if(s.spec?.economyPower)pedals.overtake=!session.race&&pedals.throttle>.88&&Math.abs(steer)<.13;
+      return pedals;
+    }
     // The learner always owns throttle and can add brake, even when
     // asking to follow the same line and brake schedule as the coach.
     return {...input,axis:null,steer,throttle:Math.min(input.throttle||0,pedals.throttle),
