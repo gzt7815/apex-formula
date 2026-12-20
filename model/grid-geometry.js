@@ -66,7 +66,7 @@ function finish(geo,tint){
 // entrant. The front and rear tyres have different profiles, not just widths.
 export function* gridGeometry(art,cells,vehicle={}){
   const car=yield* assembleCar({driving:true,vehicle:{...vehicle,name:'Grid',number:'00',paint:0xffffff,
-    trim:0xffffff,wing:1,pod:1,compound:'medium'}});
+    trim:0xffffff,nose:1,wing:1,pod:1,compound:'medium'}});
   yield;
   const controls=car.getObjectByName('Display and controls');
   const pilot=fitDriver(car,controls,0xf0f3f4,'00');

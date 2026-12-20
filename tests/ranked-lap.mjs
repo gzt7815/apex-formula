@@ -119,6 +119,12 @@ export async function rankedLap(browser,origin){
     async function replay(blocked){
       const repeat=await context.newPage();
       let requests=0;
+      repeat.on('console',m=>{
+        if(m.type()==='error'&&/shader|webgl|three\./i.test(m.text())){
+          errors.push(m.text().slice(0,1200));
+          console.error(m.text().slice(0,1200));
+        }
+      });
       try{
         await repeat.route('**/art/ghost-*.bin',route=>{
           requests++;
@@ -139,6 +145,30 @@ export async function rankedLap(browser,origin){
           // Read the displayed WebGL buffer directly after the game paints
           // the first nearby ghost. No clock or playback changes.
           const el=document.getElementById('road');
+          // Verify the translucent pass changes real pixels. A compiled
+          // program or a non-zero triangle count alone is insufficient.
+          const gl=WebGL2RenderingContext.prototype,draw=gl.drawElements;
+          gl.drawElements=function(...args){
+            if(this.canvas.parentElement!==el||!el.hasAttribute('data-ghost-clear')||
+               args[1]!==3*Number(el.dataset.ghostFaces)||this.getParameter(this.DEPTH_WRITEMASK)||
+               this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)||window.ghostSample)
+              return draw.apply(this,args);
+            const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
+            const read=()=>{
+              const out=new Uint8Array(w*h*4);
+              this.readPixels(0,0,w,h,this.RGBA,this.UNSIGNED_BYTE,out);
+              return out;
+            };
+            const a=read();
+            draw.apply(this,args);
+            const b=read();
+            let changed=0;
+            for(let i=0;i<a.length;i+=4){
+              if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>12)changed++;
+            }
+            window.ghostSample={w,h,changed};
+            gl.drawElements=draw;
+          };
           const observe=new MutationObserver(()=>{
             if(!el.hasAttribute('data-ghost-clear'))return;
             observe.disconnect();
@@ -155,6 +185,7 @@ export async function rankedLap(browser,origin){
           source:d.ghostMesh,faces:Number(d.ghostFaces),shading:d.ghostShading,wheels:Number(d.ghostAxles),ms:Number(d.ghostMs)
         }));
         console.log('GHOST BUILD',JSON.stringify({...mesh,requests,blocked}));
+        if(!blocked)console.log('GHOST PIXELS',await repeat.evaluate(()=>window.ghostSample));
         assert.equal(requests,1);
         assert.equal(mesh.source,blocked?'generated':'asset');
         assert.equal(mesh.shading,'surface');assert.equal(mesh.wheels,4);
@@ -172,6 +203,8 @@ export async function rankedLap(browser,origin){
         assert.equal(await repeat.isVisible('#reference'),false);
         assert.equal(await repeat.getAttribute('#road','data-rivals'),null);
         if(!blocked){
+          const sample=await repeat.evaluate(()=>window.ghostSample);
+          assert.ok(sample?.changed>100,'Transparent car must appear over the track '+JSON.stringify(sample));
           await repeat.click('#pause');
           await repeat.click('#ghost-source');
           await repeat.waitForFunction(()=>/^教练 \d+:/.test(document.querySelector('#reference-time').textContent),null,{timeout:45000});
