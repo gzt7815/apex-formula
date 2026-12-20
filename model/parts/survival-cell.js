@@ -1,4 +1,4 @@
-import {S,tau,mix,power,spline,group,joined,patch,box,path,rod,oval,label,title,apex} from './studio.js';
+import {S,tau,mix,power,spline,group,joined,patch,plate,box,path,rod,oval,label,title,apex} from './studio.js';
 import {cellSection,cellOpening} from './body.js';
 
 // Longitudinal stations in the front structure, starting at the scuttle.
