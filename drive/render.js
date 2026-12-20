@@ -120,13 +120,14 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     // personal lap yet, leave the first grid and its downloads alone.
     const lap=session.ghost,ghost=lap?.car;
     if(!requestedGhost&&lap?.enabled&&!session.assisted&&!session.guided&&!session.invalid&&
-       (lap.best||session.elapsed>10&&!navigator.connection?.saveData)){
+       (lap.reference||lap.source==='coach'||session.elapsed>10&&!navigator.connection?.saveData)){
       requestedGhost=true;
-      prepareGhost();
+      prepareGhost(vehicle);
     }
-    if(ghost?.fade)reference??=mountGhost(scene,container);
+    if(ghost?.fade)reference??=mountGhost(scene,container,vehicle);
     reference?.draw(ghost);
     container.toggleAttribute('data-ghost',!!ghost?.fade);
+    container.toggleAttribute('data-ghost-clear',ghost?.fade>.84);
     updateWalls(session);
     spray(session,canvas.height);
     line(session);

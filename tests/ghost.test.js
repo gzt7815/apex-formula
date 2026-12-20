@@ -95,13 +95,14 @@ test('教练幽灵 · 静止起步与飞驰圈分开，车手和教练的圈速�
     assert.ok(lap.controls[0]<(number===1?10:4000));
     if(number===2)assert.ok(lap.controls[0]>500);
     assert.ok(lap.brakes.length>=4);
-    const n=lap.brakes[1],i=lap.points.findIndex((v,k)=>k%4===1&&v/100>=n)-1;
+    const n=lap.brakes[1],i=lap.points.findIndex((v,k)=>k%4===1&&v===Math.round(n*100))-1;
     const time=lap.points[i]/1000;
     const driver={started:true,elapsed:time+.722,lapStart:0,lap:number,distance:track.length*(number-1)+lap.points[i+1]/100,
       pose:game.pose,state:{...game.state,speed:34}};
     ghost.update(driver,true);
     assert.ok(Math.abs(ghost.delta-.722)<.002&&ghost.car.coach);
-    assert.ok(ghost.comparison.pressure>.10&&Number.isFinite(ghost.car.steer));
+    assert.ok(ghost.comparison.pressure>.10&&Number.isFinite(ghost.car.steer),JSON.stringify({i,n,...ghost.comparison}));
+    assert.ok(Math.abs(ghost.comparison.pressure-(lap.controls[i/4*3+2]&63)/63)<1e-6);
   }
   assert.equal(writes,0);
   drive(game);

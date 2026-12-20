@@ -140,23 +140,25 @@ export async function rankedLap(browser,origin){
           // the first nearby ghost. No clock or playback changes.
           const el=document.getElementById('road');
           const observe=new MutationObserver(()=>{
-            if(!el.hasAttribute('data-ghost'))return;
+            if(!el.hasAttribute('data-ghost-clear'))return;
             observe.disconnect();
             window.firstGhost=el.querySelector('canvas').toDataURL('image/jpeg',.82).split(',')[1];
           });
-          observe.observe(el,{attributes:true,attributeFilter:['data-ghost']});
+          observe.observe(el,{attributes:true,attributeFilter:['data-ghost-clear']});
         });
         await repeat.keyboard.down('w');
         await repeat.waitForFunction(()=>+document.querySelector('#speed').textContent>=12,null,{polling:25});
         await repeat.keyboard.up('w');
         await repeat.waitForFunction(()=>!!document.querySelector('#road[data-renderer="3d"][data-ghost]'),null,{polling:25});
+        if(!blocked)await repeat.waitForFunction(()=>!!window.firstGhost);
         const mesh=await repeat.locator('#road').evaluate(({dataset:d})=>({
-          source:d.ghostMesh,faces:Number(d.ghostFaces),edges:Number(d.ghostEdges),ms:Number(d.ghostMs)
+          source:d.ghostMesh,faces:Number(d.ghostFaces),shading:d.ghostShading,wheels:Number(d.ghostAxles),ms:Number(d.ghostMs)
         }));
         console.log('GHOST BUILD',JSON.stringify({...mesh,requests,blocked}));
         assert.equal(requests,1);
         assert.equal(mesh.source,blocked?'generated':'asset');
-        assert.ok(mesh.faces>100&&mesh.edges>100&&mesh.ms>=0);
+        assert.equal(mesh.shading,'surface');assert.equal(mesh.wheels,4);
+        assert.ok(mesh.faces>19013&&mesh.ms>=0);
         assert.ok(parseFloat(await repeat.textContent('#reference-gap'))>0);
         if(!blocked){
           const frame=await repeat.screenshot({type:'jpeg',quality:84});
@@ -181,7 +183,7 @@ export async function rankedLap(browser,origin){
           assert.equal(await repeat.getAttribute('#reference','data-source'),'personal');
           assert.equal(actions.filter(a=>a.action==='finish').length,1);
         }
-        return [mesh.faces,mesh.edges];
+        return [mesh.faces,mesh.shading,mesh.wheels];
       }finally{await repeat.close();}
     }
     const asset=await replay(false);

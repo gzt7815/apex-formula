@@ -64,8 +64,8 @@ function finish(geo,tint){
 
 // A single driving spec car supplies the full production mesh for every
 // entrant. The front and rear tyres have different profiles, not just widths.
-export function* gridGeometry(art,cells){
-  const car=yield* assembleCar({driving:true,vehicle:{name:'Grid',number:'00',paint:0xffffff,
+export function* gridGeometry(art,cells,vehicle={}){
+  const car=yield* assembleCar({driving:true,vehicle:{...vehicle,name:'Grid',number:'00',paint:0xffffff,
     trim:0xffffff,wing:1,pod:1,compound:'medium'}});
   yield;
   const controls=car.getObjectByName('Display and controls');
@@ -159,27 +159,36 @@ export function* gridGeometry(art,cells){
   return {hubs,centers,triangles,carbon,exact,levels};
 }
 
-// Use the same shell outline for the reference lap. No opaque wheels,
-// geometry from the current live car, lights, shadow or race entry.
-let outline;
-export function referenceShell(){
-  if(outline)return outline;
-  const work=gridGeometry(null,[.067]),shapes=[];
+// Bake the instructor from the selected production car. Each vertex
+// retains the original surface normal, coating class and wheel pivot.
+// The same neutral data also supplies the network-free fallback.
+export function referenceShell(vehicle){
+  const work=gridGeometry(null,[.038],vehicle),shapes=[];
   let step;
   do{step=work.next();}while(!step.done);
   const {levels,hubs,centers,exact}=step.value;
-  for(const {key,geo} of levels[0]){
-    const add=(g,v)=>{
+  for(const {key,geo,type} of levels[0]){
+    const add=(g,v,wheel=-1)=>{
       if(v)g.translate(v.x,v.y,v.z);
+      const n=g.attributes.position.count;
+      const role=type==='lamp'?3:type==='orange'?2:wheel>=0?1:0;
+      const code=new Uint8Array(n);
+      for(let i=0;i<n;i++){
+        const bright=g.attributes.color.getX(i);
+        code[i]=(wheel+1)*8+(role===1&&bright>.10?4:role);
+      }
+      g.setAttribute('part',new T.BufferAttribute(code,1));
+      g.deleteAttribute('color');
       shapes.push(g);
     };
     if(key==='front'||key==='rear'){
       const i=key==='front'?0:2;
-      add(geo.clone().rotateY(Math.PI),hubs[i]);add(geo,hubs[i+1]);
+      add(geo.clone().rotateY(Math.PI),hubs[i],i);
+      add(geo,hubs[i+1],i+1);
     }else add(geo,centers[key]);
   }
-  outline=mergeGeometries(shapes);
+  const shell=mergeGeometries(shapes);
   for(const g of shapes)g.dispose();
   for(const {geo} of exact)geo.dispose();
-  return outline;
+  return {shell,hubs};
 }

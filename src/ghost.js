@@ -37,7 +37,7 @@ function encode({length,samples,elapsed}){
     controls[k]=Math.round(v*10);
     controls[k+1]=Math.round(a*100)+32768;
     controls[k+2]=Math.round(unit(b)*63)|(Math.round(unit(g)*63)<<6)|(gear<<12);
-    if(!braking&&b>=.13)brakes.push(d);
+    if(!braking&&b>=.13)brakes.push(cm/100);
     braking=b>=(braking?.06:.13);
     i+=4;
   }
@@ -63,6 +63,9 @@ function usable(lap,length){
   return true;
 }
 
+function pedal(controls,k,u){
+  return ((1-u)*(controls[k+2]&63)+u*(controls[k+5]&63))/63;
+}
 function seek(p,key,target){
   let lo=0,hi=p.length/4-1;
   while(hi>lo+1){
@@ -125,8 +128,8 @@ export class PersonalGhost {
     if(controls){
       const k=j/4*3;
       const speed=(controls[k]+r*(controls[k+3]-controls[k]))/10;
-      const pressure=(controls[k+2]&63)/63;
-      const gear=controls[k+2]>>12;
+      const pressure=pedal(controls,k,r);
+      const gear=controls[k+(r<.5?2:5)]>>12;
       const next=brakes?.find(x=>x>=d/100);
       this.comparison={speed,change:game.state.speed*3.6-speed,pressure,gear,brakeIn:next==null?null:next-d/100};
     }
@@ -141,7 +144,7 @@ export class PersonalGhost {
     if(controls){
       const k=i/4*3;
       q.steer=(controls[k+1]+u*(controls[k+4]-controls[k+1])-32768)*Math.PI/18000;
-      q.brake=(controls[k+2]&63)/63;
+      q.brake=pedal(controls,k,u);
     }
     q.heading+=p[i+3]/1000+u*angle((p[i+7]-p[i+3])/1000);
     const gap=Math.hypot(q.x-game.state.x,q.y-game.state.y,q.z-game.pose.z);

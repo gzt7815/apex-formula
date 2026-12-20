@@ -253,7 +253,7 @@ export function createPlanView(container,track) {
     const ghost=session.ghost?.car;
     if(ghost?.fade){
       ctx.save();ctx.globalAlpha=.62*ghost.fade;
-      drawCar(ctx,ghost,'#6cfcff');
+      drawCar(ctx,ghost,ghost.coach?'#f6d398':'#9bd9ee');
       ctx.restore();
     }
     drawCar(ctx,s,session.vehicle.accent);

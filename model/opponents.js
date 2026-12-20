@@ -131,25 +131,97 @@ function orient(base,q){
     Math.atan(q.slope*c+q.cross*s),'YZX');
 }
 
-export function mountGhost(scene,container){
+// Depth first, then shade only the closest surface. With ordinary
+// transparent triangles the floor, radiators and rear face of each tyre
+// would accumulate at every pixel, hiding the actual car silhouette.
+const ghostVertex=`
+  attribute float part;
+  uniform vec3 centres[4];
+  uniform float steer,travel;
+  varying float role;
+  varying vec3 eyeNormal,sight;
+  mat2 turn(float a) {
+    float c=cos(a),s=sin(a);
+    return mat2(c,s,-s,c);
+  }
+  void main(){
+    int wheel=int(floor(part/8.0))-1;
+    role=mod(part,8.0);
+    vec3 p=position,n=normal;
+    if(wheel>=0){
+      vec3 hub=centres[wheel];
+      p-=hub;
+      mat2 spin=turn(-travel/max(.24,hub.y));
+      p.xy=spin*p.xy;
+      n.xy=spin*n.xy;
+      if(wheel<2){
+        mat2 angle=turn(-steer);
+        p.xz=angle*p.xz;
+        n.xz=angle*n.xz;
+      }
+      p+=hub;
+    }
+    vec4 mv=modelViewMatrix*vec4(p,1.0);
+    eyeNormal=normalMatrix*n;
+    sight=-mv.xyz;
+    gl_Position=projectionMatrix*mv;
+  }`;
+const ghostFragment=`
+  uniform vec3 coat;
+  uniform float fade,brake;
+  varying float role;
+  varying vec3 eyeNormal,sight;
+  void main(){
+    vec3 v=normalize(sight),n=normalize(eyeNormal);
+    if(!gl_FrontFacing)n=-n;
+    vec3 key=normalize(vec3(.58,.83,.36));
+    float light=.18+.58*max(dot(n,key),0.0)+.22*max(n.y,0.0);
+    float edge=pow(1.0-clamp(dot(v,n),0.0,1.0),3.0);
+    float gloss=pow(max(dot(n,normalize(v+key)),0.0),20.0);
+    float tyre=1.0-step(.35,abs(role-1.0));
+    float shell=1.0-step(.35,abs(role-2.0));
+    float lamp=1.0-step(.35,abs(role-3.0));
+    float rim=step(3.6,role);
+    vec3 tint=mix(vec3(.085,.115,.14),coat,.16+.69*shell+.21*rim);
+    vec3 rgb=tint*light*(1.0-.59*tyre);
+    rgb+=coat*edge*(.27+.39*shell)+vec3(.38)*gloss*(1.0-.84*tyre);
+    rgb=mix(rgb,vec3(1.0,.12,.055)*(.34+brake),lamp);
+    gl_FragColor=vec4(rgb,fade*(.48+.14*shell+.12*edge+.15*lamp));
+    #include <colorspace_fragment>
+  }`;
+
+export function mountGhost(scene,container,vehicle){
   const started=performance.now();
-  const {shell,edges,source}=ghostParts();
-  const fill=new T.MeshBasicMaterial({color:0x37dced,transparent:true,depthWrite:false});
-  const stroke=new T.LineBasicMaterial({color:0xc5fcff,transparent:true,depthWrite:false});
-  const car=new T.Mesh(shell,fill);
-  car.add(new T.LineSegments(edges,stroke));
+  const {shell,hubs,source}=ghostParts(vehicle);
+  const uniforms={centres:{value:hubs},steer:{value:0},travel:{value:0},brake:{value:0},
+    coat:{value:new T.Color()},fade:{value:0}};
+  const shader={vertexShader:ghostVertex,fragmentShader:ghostFragment,uniforms,
+    transparent:true,side:T.DoubleSide,forceSinglePass:true,toneMapped:false};
+  const depth=new T.ShaderMaterial({...shader,colorWrite:false,depthWrite:true,blending:T.NoBlending});
+  const fill=new T.ShaderMaterial({...shader,depthWrite:false,depthFunc:T.EqualDepth});
+  const car=new T.Group(),mask=new T.Mesh(shell,depth),skin=new T.Mesh(shell,fill);
+  mask.renderOrder=36;skin.renderOrder=37;
+  car.add(mask,skin);
   car.visible=false;scene.add(car);
   container.dataset.ghostMesh=source;
   container.dataset.ghostFaces=String(shell.index.count/3);
-  container.dataset.ghostEdges=String((edges.index?.count??edges.attributes.position.count)/2);
+  container.dataset.ghostShading='surface';
+  container.dataset.ghostAxles=String(hubs.length);
   container.dataset.ghostMs=String(Math.round(performance.now()-started));
   function draw(q){
     car.visible=!!q?.fade;
     if(!car.visible)return;
-    fill.opacity=.22*q.fade;stroke.opacity=.48*q.fade;
+    uniforms.coat.value.setHex(q.coach?0xffdb9d:0x91d9f3);
+    uniforms.fade.value=q.fade;
+    uniforms.steer.value=q.steer??0;
+    uniforms.brake.value=q.brake??0;
+    uniforms.travel.value=q.d;
     orient(car,q);
   }
-  return {draw,dispose(){shell.dispose();edges.dispose();fill.dispose();stroke.dispose();}};
+  return {draw,dispose(){
+    scene.remove(car);
+    shell.dispose();depth.dispose();fill.dispose();
+  }};
 }
 
 // The neutral mesh has neither a roster nor a renderer. Assembly can pause

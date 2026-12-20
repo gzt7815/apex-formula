@@ -17,18 +17,16 @@ export async function catalogue(){
     const graphics=await browser.newPage();
     await graphics.addScriptTag({content:compiled.outputFiles[0].text});
     surfaces=await graphics.evaluate(()=>Catalogue.plates());
-    outline=await graphics.evaluate(()=>Catalogue.ghostOutline());
+    outline=await graphics.evaluate(()=>Catalogue.ghostOutlines());
   }finally{await browser.close();}
-  const {positions,faces,lines}=outline;
-  const mesh=Buffer.concat([
-    Buffer.from(new Uint32Array([positions.length/3,faces.length,lines.length]).buffer),
-    Buffer.from(new Float32Array(positions).buffer),
-    Buffer.from(new Uint16Array(faces).buffer),
-    Buffer.from(new Uint16Array(lines).buffer)
-  ]);
-  const ghost='./art/ghost-'+createHash('sha256').update(mesh).digest('hex').slice(0,14)+'.bin';
-  await writeFile('dist/'+ghost,mesh);
-  console.log('Ghost mesh',positions.length/3,'vertices',faces.length/3,'triangles',lines.length/2,'edges',mesh.length,'bytes');
+  const ghost={};
+  for(const {id,n,faces,bytes} of outline){
+    const mesh=Buffer.from(bytes,'base64');
+    const file='./art/ghost-'+createHash('sha256').update(mesh).digest('hex').slice(0,14)+'.bin';
+    await writeFile('dist/'+file,mesh);
+    ghost[id]=file;
+    console.log('Ghost mesh',id,n,'vertices',faces/3,'triangles',mesh.length,'bytes');
+  }
   const rows={},layers=[],portraits={};
   // One selected full-resolution car can appear before the browser has
   // finished the GL programs. No extra render, pose, or source artwork.

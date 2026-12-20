@@ -7,17 +7,33 @@ import {lightRig} from '../drive/workshop-room.js';
 import {mountExhibit,release} from '../drive/exhibit-car.js';
 import {referenceShell} from '../model/grid-geometry.js';
 
-// Both transparent surfaces and hard edges can refer to the original
-// positions. Retain their order and full Float32 precision in the asset.
-export function ghostOutline(){
-  const mesh=referenceShell(),edges=new T.EdgesGeometry(mesh,55);
-  const vertices=mesh.attributes.position,points=edges.attributes.position;
-  const key=(a,i)=>a.getX(i)+','+a.getY(i)+','+a.getZ(i);
-  const lookup=new Map();
-  for(let i=0;i<vertices.count;i++)lookup.set(key(vertices,i),i);
-  const lines=Array.from({length:points.count},(_,i)=>lookup.get(key(points,i)));
-  if(vertices.count>65535||lines.includes(undefined))throw Error('Invalid reference vertex');
-  return {positions:Array.from(vertices.array),faces:Array.from(mesh.index.array),lines};
+// Keep the optional reference cheap to stream. Quantisation is finer than
+// 0.13 mm. Store every wheel pivot and the surface normal, no wireframe.
+export function ghostOutlines(){
+  const models=new Map(garage.map(car=>[car.model??'sf25',car]));
+  return [...models].map(([id,car])=>{
+    const {shell,hubs}=referenceShell(car);
+    const {position,normal,part}=shell.attributes;
+    const n=position.count,faces=shell.index.count;
+    if(n>65535||!n)throw Error('Ghost vertex count '+id+' '+n);
+    const buffer=new ArrayBuffer(60+10*n+faces*2);
+    new Uint32Array(buffer,0,3).set([0x41505832,n,faces]);
+    new Float32Array(buffer,12,12).set(hubs.flatMap(h=>h.toArray()));
+    const p=new Int16Array(buffer,60,n*3),a=new Int8Array(buffer,60+n*6,n*3);
+    for(let i=0;i<n*3;i++){
+      if(!Number.isFinite(position.array[i])||Math.abs(position.array[i])>=4)
+        throw Error('Invalid ghost position '+id);
+      p[i]=Math.round(position.array[i]*8192);
+      a[i]=Math.round(Math.max(-1,Math.min(normal.array[i],1))*127);
+    }
+    new Uint8Array(buffer,60+9*n,n).set(part.array);
+    new Uint16Array(buffer,60+10*n,faces).set(shell.index.array);
+    shell.dispose();
+    let data='';
+    const bytes=new Uint8Array(buffer);
+    for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    return {id,n,faces,bytes:btoa(data)};
+  });
 }
 
 export function plates(){
