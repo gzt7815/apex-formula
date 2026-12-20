@@ -12,8 +12,11 @@ const round=n=>Number(n.toFixed(3));
 // Independent of the response solver. Bound the distance to the *finite*
 // front face drawn by fencePanel, using axes of the car and panel normal.
 // A positive value proves there is that much empty space on at least one
-// separating axis. Enclose the whole car from rear wing (-2.42 m) to
-// nose (+2.98 m) with a full two metres of width, even across the tail.
+// separating axis. Bound the full SF-26 mesh independently of the solver.
+// Body X origin relative to mass centre = 3.40*(1-.456)-1.410 m.
+const origin=.4396,leading=origin+2.594+.039;
+const backEdge=leading-5.385,halfLength=(leading-backEdge)/2;
+const middle=(leading+backEdge)/2,halfWidth=.95;
 function wallFaces(start,end,side,back=false){
   const step=track.length/Math.ceil(track.length/2),panels=[];
   let a;
@@ -29,13 +32,13 @@ function wallFaces(start,end,side,back=false){
 }
 function freeSpace(panels,q,heading){
   const c=Math.cos(heading),s=Math.sin(heading);
-  const cx=q.x+.28*c,cy=q.y+.28*s;
+  const cx=q.x+middle*c,cy=q.y+middle*s;
   let gap=Infinity;
   for(const p of panels){
     const x=p.x-cx,y=p.y-cy;
-    const forward=Math.abs(x*c+y*s)-Math.abs(p.dx*c+p.dy*s)-2.70;
-    const across=Math.abs(y*c-x*s)-Math.abs(p.dy*c-p.dx*s)-1;
-    const normal=Math.abs(y*p.c-x*p.s)-Math.abs(s*p.c-c*p.s)*2.70-Math.abs(c*p.c+s*p.s);
+    const forward=Math.abs(x*c+y*s)-Math.abs(p.dx*c+p.dy*s)-halfLength;
+    const across=Math.abs(y*c-x*s)-Math.abs(p.dy*c-p.dx*s)-halfWidth;
+    const normal=Math.abs(y*p.c-x*p.s)-Math.abs(s*p.c-c*p.s)*halfLength-Math.abs(c*p.c+s*p.s)*halfWidth;
     gap=Math.min(gap,Math.max(forward,across,normal));
   }
   return gap;
@@ -120,10 +123,10 @@ test('巴林 T1 · 连续物理步驶过右侧路肩，车速和位置连续，�
   assert.ok(kerbSteps>20&&minSpeed>18);
 });
 
-// Find first touch across the entire 1.99 m front wing. At the apex the
+// Find first touch across the swept 1.87 m front wing. At the apex the
 // panel under its centre is barely 13 mm long; a neighbouring panel may
 // reach the wing first. Clip each segment to the wing span along its path.
-function firstTouch(panels,face){
+function firstTouch(panels,face,width){
   let first=Infinity;
   for(const p of panels){
     const x=p.x-face.x,y=p.y-face.y;
@@ -131,9 +134,9 @@ function firstTouch(panels,face){
     const dx=p.dx*face.s-p.dy*face.c,dy=p.dx*face.c+p.dy*face.s;
     let a=-1,b=1;
     if(Math.abs(dy)<1e-9){
-      if(Math.abs(across)>.995)continue;
+      if(Math.abs(across)>width)continue;
     }else{
-      const l=(-.995-across)/dy,r=(.995-across)/dy;
+      const l=(-width-across)/dy,r=(width-across)/dy;
       a=Math.max(-1,Math.min(l,r));
       b=Math.min(1,Math.max(l,r));
     }
@@ -148,11 +151,14 @@ test('巴林 T1 · 正面真正撞上右侧护栏仍会回弹、受损并取消�
     const face=panels.find(p=>Math.abs(p.d-turn.apex-offset)<=1);
     const game=new RaceSession('standard',track,garage[0],{solo:true});
     const s=game.car.reset(14);
-    const touch=firstTouch(panels,face);
+    // Sample setbacks from the main-plane stations. The outermost
+    // panel can hit before the panel directly ahead of the nose.
+    const touch=Math.min(...[[.063,0],[.151,.022],[.247,.052],[.389,.104],[.501,.145],[.935,.171]]
+      .map(([span,setback])=>firstTouch(panels,face,span)+setback));
     console.log('Sakhir nose contact',face.d,round(touch));
     assert.ok(touch<=1e-6&&touch>-.2);
     function approach(gap){
-      const distance=2.98+gap-touch;
+      const distance=leading+gap-touch;
       Object.assign(s,{x:face.x-distance*face.s,y:face.y+distance*face.c,heading:Math.atan2(-face.c,face.s)});
       const {x,y}=s;
       game.pose=track.project(x,y,face.d);

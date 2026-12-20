@@ -47,7 +47,11 @@ try {
     const front=center('Front '+side),rear=center('Rear '+side);
     assert.ok(Math.abs(front[0]-rear[0]-3.40)<.001);
     assert.ok(Math.abs(front[1]-.3525)<.001 && Math.abs(rear[1]-.355)<.001);
-    assert.ok(Math.abs(Math.abs(front[2])-.810)<.001 && Math.abs(Math.abs(rear[2])-.7625)<.001);
+    // Check the outside of the inflated casings at both axles. The tread
+    // widths alone put both wheel centres too far outboard.
+    const sign=side==='left'?-1:1;
+    assert.ok(Math.abs(sign*front[2]+.170-.950)<.001);
+    assert.ok(Math.abs(sign*rear[2]+.215-.950)<.001);
   }
   for(const i of [1,4,2,3]){
     await page.click('[data-view="'+i+'"]');
