@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PersonalGhost,recordGhost} from '../src/ghost.js';
+import {coachLaps} from '../src/coach-ghost.js';
 import {RaceSession} from '../src/race.js';
 import {venue} from '../src/venues.js';
 import {garage} from '../src/garage.js';
@@ -72,8 +73,49 @@ test('幽灵开关和实时状态分开保存，老设置默认开启幽灵、�
   let value;
   const storage={setItem:(_,str)=>value=str,getItem:()=>value};
   const p=driverProfile();
-  assert.ok(p.ghost&&!p.carStatus);
-  saveProfile({...p,ghost:false,carStatus:true},storage);
+  assert.ok(p.ghost&&!p.carStatus&&p.ghostSource==='personal');
+  assert.equal(driverProfile({ghostSource:'other'}).ghostSource,'personal');
+  saveProfile({...p,ghost:false,carStatus:true,ghostSource:'coach'},storage);
   const again=readProfile(storage);
-  assert.ok(!again.ghost&&again.carStatus);
+  assert.ok(!again.ghost&&again.carStatus&&again.ghostSource==='coach');
+});
+
+test('教练幽灵 · 静止起步与飞驰圈分开，车手和教练的圈速互不覆盖',async()=>{
+  const track=venue('monaco'),game=new RaceSession('beginner',track,garage[0],{solo:true});
+  const runs=Array.from(coachLaps(track,game.vehicle));
+  assert.equal(runs.length,2);
+  let writes=0;
+  const service={write:()=>writes++,read:()=>runs[0].lap};
+  const ghost=new PersonalGhost(game,service);
+  await ghost.ready;
+  assert.ok(!ghost.best,'coach trace cannot enter personal storage');
+  ghost.select('coach');
+  for(const {number,lap} of runs){
+    assert.ok(ghost.receive(number,lap));
+    assert.ok(lap.controls[0]<(number===1?10:4000));
+    if(number===2)assert.ok(lap.controls[0]>500);
+    assert.ok(lap.brakes.length>=4);
+    const n=lap.brakes[1],i=lap.points.findIndex((v,k)=>k%4===1&&v/100>=n)-1;
+    const time=lap.points[i]/1000;
+    const driver={started:true,elapsed:time+.722,lapStart:0,lap:number,distance:track.length*(number-1)+lap.points[i+1]/100,
+      pose:game.pose,state:{...game.state,speed:34}};
+    ghost.update(driver,true);
+    assert.ok(Math.abs(ghost.delta-.722)<.002&&ghost.car.coach);
+    assert.ok(ghost.comparison.pressure>.10&&Number.isFinite(ghost.car.steer));
+  }
+  assert.equal(writes,0);
+  drive(game);
+  ghost.update(game,true);
+  await ghost.saved;
+  assert.equal(writes,1);
+  assert.equal(ghost.best.ms,Math.round(game.last.time*1000));
+  assert.equal(ghost.reference,runs[1].lap);
+  ghost.select('personal');ghost.update(game,true);
+  assert.equal(ghost.reference,ghost.best);
+  const legacy={ms:ghost.best.ms,points:ghost.best.points};
+  const old=new PersonalGhost(game,{read:()=>legacy});
+  await old.ready;old.update(game,true);
+  assert.equal(old.comparison,null);
+  assert.ok(old.car);
+  console.log('Coach laps',runs.map(({lap})=>[lap.ms,lap.brakes.length]),'PB',ghost.best.ms);
 });

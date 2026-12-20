@@ -256,6 +256,10 @@ try {
   await p.click('#rank-open');await waitMap('rank-map','bahrain');await photograph(p,'qualifying');
   await p.click('#rank-ghost');assert.equal(await p.getAttribute('#rank-ghost','aria-pressed'),'false');
   await p.click('#rank-ghost');assert.equal(await p.getAttribute('#rank-ghost','aria-pressed'),'true');
+  await p.click('#qualifying [data-ghost-source=coach]');
+  assert.equal(await p.getAttribute('#entry [data-ghost-source=coach]','aria-pressed'),'true');
+  await p.click('#qualifying [data-ghost-source=personal]');
+  assert.equal(await p.getAttribute('#entry [data-ghost-source=personal]','aria-pressed'),'true');
   await p.click('#race-open');await waitMap('race-map','bahrain');
   await photograph(p,'career',['#race-launch','#race-rehearse']);
   await p.emulateMedia({reducedMotion:'no-preference'});

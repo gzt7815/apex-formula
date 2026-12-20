@@ -19,6 +19,8 @@ import { DrivingData } from './coach-data.js';
 import {keySteer, padSteer, resetSteering} from './steering.js';
 export {keySteer, RELEASE_SECONDS} from './steering.js';
 
+export const offTrack=s=>s.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+(w.front?.1525:.2025));
+
 export class DrivingSession {
   constructor(mode='beginner',track=venue(),vehicle=garage[0],challenge=null) {
     this.track=track;
@@ -281,7 +283,7 @@ export class DrivingSession {
     const delta=wrap(d-old+track.length/2,track.length)-track.length/2;
     this.distance+=delta;
     // Keep a lap legal while any tread still overlaps the painted track.
-    if(state.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+(w.front?.1525:.2025))) this.invalid=true;
+    if(offTrack(state)) this.invalid=true;
     this.training?.step({pose:this.pose,state,input,elapsed:this.elapsed,distance:this.distance,
       dt:DT,priorGear,priorRPM,priorDrs,drsPressed,manual:this.gearbox==='manual',autoWing:this.car.assists.drs,invalid:this.invalid,hits:this.hits,field:this.rivals});
     (this.telemetry??this.lapData).capture(this,input,priorGear,priorRPM,DT);

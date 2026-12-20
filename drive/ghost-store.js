@@ -34,3 +34,40 @@ export const ghostStore={
     });
   }
 };
+
+// Generate on demand only. Once both laps have arrived the dedicated
+// worker is released. Leaving the session aborts outstanding work.
+export function coachService(session,signal,refresh){
+  let worker,timeout;
+  const stop=()=>{
+    clearTimeout(timeout);
+    worker?.terminate();
+    worker=null;
+  };
+  signal.addEventListener('abort',stop,{once:true});
+  return function select(enabled,source){
+    const ghost=session.ghost;
+    ghost?.select(source);
+    if(!ghost||!enabled||source!=='coach'){
+      stop();
+      return;
+    }
+    if(worker||ghost.coaches[2]||signal.aborted)return;
+    ghost.unavailable=false;
+    function done(){
+      stop();
+      ghost.unavailable=!ghost.coaches[2];
+      refresh();
+    }
+    try{
+      worker=new Worker(APEX_COACH_WORKER,{name:'APEX Coach'});
+      worker.onmessage=({data})=>{
+        if(data.done)return done();
+        if(ghost.receive(data.number,data.lap))refresh();
+      };
+      worker.onerror=event=>{event.preventDefault();done();};
+      timeout=setTimeout(done,90000);
+      worker.postMessage({id:session.track.id,vehicle:session.vehicle,pitLane:!!session.track.pitLane});
+    }catch{done();}
+  };
+}

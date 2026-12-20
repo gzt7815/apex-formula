@@ -265,7 +265,7 @@ export async function start(input,config,returnToMenu){
   write('pause-profile','个人设置 · '+levels[profile.mode][0]+(Object.keys(profile.overrides).length?'（自定义）':'')+'　/　在首页设置中调整');
   if(!config.challenge && !config.race && config.lesson) session.setLesson(config.lesson);
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
-  hud.displays=mountDisplays(session,profile,hud,stamp);
+  hud.displays=mountDisplays(session,profile,hud,stamp,signal);
   const pulse=new SurfacePulse();
   clock.onStep=g=>{if(input.active&&!g.guided&&profile.vibration)pulse.capture(g.state);};
   const relabel=input.change;

@@ -169,6 +169,18 @@ export async function rankedLap(browser,origin){
         await repeat.waitForSelector('#road:not([data-ghost])');
         assert.equal(await repeat.isVisible('#reference'),false);
         assert.equal(await repeat.getAttribute('#road','data-rivals'),null);
+        if(!blocked){
+          await repeat.click('#pause');
+          await repeat.click('#ghost-source');
+          await repeat.waitForFunction(()=>/^教练 \d+:/.test(document.querySelector('#reference-time').textContent),null,{timeout:45000});
+          assert.equal(await repeat.getAttribute('#reference','data-source'),'coach');
+          assert.match(await repeat.textContent('#reference-action'),/km\/h.*教练/);
+          console.log('COACH',await repeat.textContent('#reference'));
+          await repeat.click('#ghost-source');
+          assert.ok((await repeat.textContent('#reference-time')).includes(formatLap(ms)));
+          assert.equal(await repeat.getAttribute('#reference','data-source'),'personal');
+          assert.equal(actions.filter(a=>a.action==='finish').length,1);
+        }
         return [mesh.faces,mesh.edges];
       }finally{await repeat.close();}
     }

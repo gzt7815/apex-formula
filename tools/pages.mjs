@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { hostCountry } from '../src/calendar.js';
+import {routeModule} from './route-code.mjs';
 import { venues,venue } from '../src/venues.js';
 import { fitCourse } from '../src/racing-line.js';
 import { heights } from '../src/earth-heights.js';
@@ -46,6 +47,7 @@ const atlasPattern=/^\.\/(earth-heights|earth-ridges|place-data|waterfront-data)
 const selectSurvey={
   name:'select-venue',
   setup(builder){
+    builder.onLoad({filter:/[\\/]src[\\/]routes\.js$/},()=>({contents:routeModule(),loader:'js'}));
     builder.onResolve({filter:atlasPattern},
       ()=>({path:resolve('drive/survey-store.js')}));
   }
@@ -64,15 +66,19 @@ for(const iso of new Set(Object.values(hostCountry))){
 }
 console.log('Host emblems',Object.keys(emblems).length,JSON.stringify(emblems).length,'inline bytes');
 const {metafile:{outputs:workerFiles}}=await build({
-  entryPoints:{atlas:'drive/atlas-worker.js'},plugins:[selectSurvey],define:{APEX_SURVEYS:'{}'},
+  entryPoints:{atlas:'drive/atlas-worker.js',coach:'drive/coach-worker.js'},plugins:[selectSurvey],define:{APEX_SURVEYS:'{}'},
   outdir:'dist/code',entryNames:'[name]-[hash]',metafile:true,bundle:true,minify:true,
   format:'iife',legalComments:'none',target:'es2022'
 });
 const atlasWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/atlas-worker.js')
   .replace(/^dist\//,'./');
 console.log('Surface worker',atlasWorker);
+const coachWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/coach-worker.js')
+  .replace(/^dist\//,'./');
+console.log('Optional coaching worker',coachWorker);
 const {menuCode,studioCode,drivingCode,parents,inspectionCode,embedded}=await player({
   APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
+  APEX_COACH_WORKER:JSON.stringify(coachWorker),
   APEX_GHOST_MESH:JSON.stringify(ghost),
   APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates),
   APEX_EMBLEMS:JSON.stringify(emblems)

@@ -26,10 +26,13 @@ function clinicPlan(track,turns,challenge,entry){
     const t=turns[arc?0:i],side=t.side>0?'左':'右';
     const width=(t.end-t.start)/cues.length;
     const [from,to]=arc?[t.start+i*width,t.start+(i+1)*width]:near(t,52,44);
-    const stage=arc?'弧段 '+(i+1)+' / '+cues.length:'T'+t.id+' · 向'+side;
+    // In the stadium the T15 kink (much larger radius than T14 or
+    // T16) is straightened by releasing right lock between the two.
+    const release=challenge.id==='foro-sol'&&t.id===15;
+    const stage=release?'T15 · 释放右舵':arc?'弧段 '+(i+1)+' / '+cues.length:'T'+t.id+' · 向'+side;
     const turn=withTurn(t);
     gates.push(gate(from,to,stage,cue,stage+'　'+cue,
-      e=>turn(e)&&e.brake<.57&&e.state.speed<e.target+8,
+      e=>(release?Math.abs(e.angle)<.045:turn(e))&&e.brake<.57&&e.state.speed<e.target+8,
       arc?.28:clamp((to-from)/240,.07,.15)));
   }
   const unwind=challenge.id==='suzuka-s'||challenge.id==='triple-right';

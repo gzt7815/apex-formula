@@ -74,8 +74,13 @@ export function preferences(input,profile,onChange) {
     });
   }
   function update(){
-    $('rank-ghost').setAttribute('aria-pressed',String(profile.ghost));
-    $('rank-ghost').querySelector('b').textContent=profile.ghost?'开启':'关闭';
+    for(const b of document.querySelectorAll('[data-show-ghost]')){
+      b.setAttribute('aria-pressed',String(profile.ghost));
+      b.querySelector('b').textContent=profile.ghost?'开':'关';
+    }
+    for(const b of document.querySelectorAll('[data-ghost-source]')){
+      b.setAttribute('aria-pressed',String(profile.ghost&&profile.ghostSource===b.dataset.ghostSource));
+    }
     const music=$('music'),enabled=profile.music!=='off'&&!muted;
     if(enabled)previousMusic=profile.music;
     music.setAttribute('aria-pressed',enabled);
@@ -100,7 +105,12 @@ export function preferences(input,profile,onChange) {
     showSaved(saveProfile(profile));
     update();onChange();
   }
-  $('rank-ghost').onclick=()=>{profile.ghost=!profile.ghost;commit();};
+  for(const b of document.querySelectorAll('[data-show-ghost]'))b.onclick=()=>{
+    profile.ghost=!profile.ghost;commit();
+  };
+  for(const b of document.querySelectorAll('[data-ghost-source]'))b.onclick=()=>{
+    profile.ghost=true;profile.ghostSource=b.dataset.ghostSource;commit();
+  };
   function switchTab(page) {
     if(tab!==page){tester.close();stopTest();}
     tab=page;
@@ -150,7 +160,8 @@ export function preferences(input,profile,onChange) {
   add('graphics-settings','chase-pref','chase','追尾距离',['close','wide'],labels({close:'近景',wide:'远景'}),'行驶中保持所选距离，加减速和转弯时不变焦');
   add('graphics-settings','hud-pref','instruments','赛道信息',['focus','full'],
     labels({focus:'精简',full:'完整'}),'精简只显示圈数、计时与当前动作。完整保留分段、最佳圈、投影引线和讲解');
-  add('graphics-settings','ghost-pref','ghost','最佳圈幽灵车',bool,onOff,'排位与自由练习分别记住本机最快有效圈，行驶中按 J 或十字键 ↓ 切换');
+  add('graphics-settings','ghost-pref','ghost','幽灵车',bool,onOff,'排位和练习分别记住本机最快有效圈，行驶中按 J 或十字键 ↓ 切换。');
+  add('graphics-settings','ghost-source-pref','ghostSource','对比车手',['personal','coach'],v=>v==='coach'?'教练':'个人最佳','教练使用同一车型和起步调校。左上角显示同一位置的时间差、车速差和制动提示。');
   add('graphics-settings','status-pref','carStatus','实时赛车状态',bool,onOff,'查看四轮胎温、磨耗、动力与损伤，行驶中按 V 或十字键 ↑ 切换');
   const quietNote=muted?'本次访问已静音，设置下次生效':'';
   add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff,quietNote);

@@ -1,7 +1,7 @@
 import {operatingTemperature} from '../src/thermal.js';
 import {saveProfile} from '../src/preferences.js';
 import {PersonalGhost} from '../src/ghost.js';
-import {ghostStore} from './ghost-store.js';
+import {ghostStore,coachService} from './ghost-store.js';
 
 const $=id=>document.getElementById(id);
 const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
@@ -84,20 +84,27 @@ function mountStatus(){
   };
 }
 
-export function mountDisplays(session,profile,hud,stamp){
+export function mountDisplays(session,profile,hud,stamp,signal){
   const solo=!session.race&&!session.challenge;
   const panel=$('car-status'),ghostButton=$('ghost-toggle'),statusButton=$('status-toggle');
   const status=mountStatus();
-  ghostButton.hidden=!solo;
+  const source=$('ghost-source');
+  const refresh=()=>{
+    if(signal.aborted)return;
+    session.ghost?.update(session,profile.ghost);
+    update();
+  };
+  const select=coachService(session,signal,refresh);
+  source.hidden=ghostButton.hidden=!solo;
   $('display-options').hidden=!!session.challenge;
   function switchDisplays(){
     if(solo&&profile.ghost&&!session.ghost){
       session.ghost=new PersonalGhost(session,ghostStore);
-      session.ghost.ready.then(()=>{
-        if(!panel.isConnected)return;
-        session.ghost.update(session,profile.ghost);update();
-      });
+      session.ghost.ready.then(refresh);
     }
+    select(profile.ghost&&solo,profile.ghostSource);
+    put(source,profile.ghostSource==='coach'?'教练':'个人最佳');
+    source.setAttribute('aria-label','幽灵车来源 · '+source.textContent+'，按下切换');
     session.ghost?.update(session,profile.ghost);
     panel.hidden=!profile.carStatus||!!session.challenge;
     $('hud').toggleAttribute('data-status',!panel.hidden);
@@ -111,24 +118,43 @@ export function mountDisplays(session,profile,hud,stamp){
     profile[key]=!profile[key];
     const saved=saveProfile(profile);
     switchDisplays();
-    const info=key==='ghost'?(profile.ghost?session.ghost?.best?'最佳圈幽灵车已开启':'幽灵车已开启 · 先跑出有效圈':'幽灵车已关闭'):
+    const info=key==='ghost'?(profile.ghost?profile.ghostSource==='coach'?'教练幽灵车已开启':session.ghost?.best?'最佳圈幽灵车已开启':'幽灵车已开启 · 先跑出有效圈':'幽灵车已关闭'):
       profile.carStatus?'赛车状态已开启':'赛车状态已关闭';
     hud.message(info+(saved?'':' · 仅本次生效'),1.8);
     hud.update();
   }
   ghostButton.onclick=()=>{if(solo)toggle('ghost');};
+  source.onclick=()=>{
+    if(!solo)return;
+    profile.ghostSource=profile.ghostSource==='coach'?'personal':'coach';
+    profile.ghost=true;
+    saveProfile(profile);
+    switchDisplays();
+    hud.update();
+  };
   statusButton.onclick=()=>toggle('carStatus');
-  const ref=$('reference'),label=$('reference-time'),gap=$('reference-gap');
+  const ref=$('reference'),label=$('reference-time'),gap=$('reference-gap'),action=$('reference-action');
   function update(){
     if(!panel.hidden)status(session);
     const ghost=session.ghost;
     const show=profile.ghost&&ghost&&!session.assisted&&!session.guided&&!session.invalid&&
-      (ghost.best||session.ranked);
+      (ghost.reference||ghost.source==='coach'||session.ranked);
     ref.hidden=!show;
     if(!show)return;
-    const dt=ghost.delta;
-    const text=ghost.best?(ghost.temporary?'本次 ':'幽灵 ')+stamp(ghost.best.ms/1000):'首个有效圈将生成幽灵车';
-    put(label,text);
+    const dt=ghost.delta,coach=ghost.source==='coach',comp=ghost.comparison;
+    if(ref.dataset.source!==ghost.source)ref.dataset.source=ghost.source;
+    const driver=coach?'教练 ':ghost.temporary?'本次 ':'个人 ';
+    const empty=coach?(ghost.unavailable?'教练圈暂不可用':'教练圈准备中…'):'首个有效圈将生成幽灵车';
+    put(label,ghost.reference?driver+stamp(ghost.reference.ms/1000):empty);
+    action.hidden=!comp;
+    ref.toggleAttribute('data-brake',!!comp&&comp.pressure>=.12);
+    if(comp){
+      const kph=Math.round(comp.change);
+      const difference=(kph>0?'+':'')+kph+' km/h';
+      const note=comp.pressure>=.12?'制动 '+Math.round(comp.pressure*100)+'%':
+        comp.brakeIn!=null&&comp.brakeIn<155?'刹车 '+Math.ceil(comp.brakeIn)+' m':comp.gear+' 挡';
+      put(action,difference+'　'+(coach?'教练':'参照')+note);
+    }
     put(gap,dt==null?'':(dt<0?'−':'+')+Math.abs(dt).toFixed(3));
     gap.classList.toggle('behind',dt>0);
   }

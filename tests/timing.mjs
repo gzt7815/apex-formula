@@ -176,7 +176,7 @@ try{
     await page.waitForFunction(()=>document.querySelector('#rank-list strong')?.textContent==='14.700');
     assert.equal(await page.locator('#rank-list li').count(),1);
     assert.ok(await page.evaluate(()=>document.querySelector('#home').scrollWidth<=innerWidth));
-    const panel=await page.locator('.rank-board').screenshot({type:'jpeg',quality:90});
+    const panel=await page.locator('.rank-board').screenshot({type:'jpeg',quality:90,animations:'disabled'});
     console.log('RANK_PREVIEW',page.viewportSize().width,panel.toString('base64'));
   }
   console.log('New valid laps can set distinct sector records. Overall and filtered times verified by two drivers.');

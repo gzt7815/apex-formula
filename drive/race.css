@@ -376,8 +376,6 @@
   #formation li{grid-template-columns:2em 1.9em 1fr auto;gap:.2em .35em;padding:.32em .52em}
   #formation li small{grid-column:2/-1;text-align:left}
 }
-#home #rank-ghost[aria-pressed=true]{background:#222826;color:#dee5df;border-color:#475951}
-#home #rank-ghost[aria-pressed=true] b{color:var(--ready)}
 #rank-list li:nth-child(2n+1){background:#ffffff03}
 #rank-list .fastest{border-left:2px solid var(--ready);background:#8ee0bb08}
 .rank-head,#rank-list li{padding-inline:8px}
@@ -430,15 +428,21 @@
 #home #race-map{height:clamp(207px,34vh,524px)}
 #home #rank-map{height:clamp(142px,23vh,374px)}
 #home #race-location,#home #rank-location{color:#d7dbdf}
-#home :is(.race-field,#rank-ghost[aria-pressed=true]){
+#home .race-field{
   border:0;border-radius:0;border-bottom:1px solid var(--line);
   padding-inline:4px;font-weight:510;color:#c7cbd0;background:none
 }
 #home button.race-field b{font-weight:600}
-#home :is(button.race-field,#rank-ghost[aria-pressed=true]):is(:hover,:focus-visible){
+#home button.race-field:is(:hover,:focus-visible){
   border-color:var(--orange);background:linear-gradient(90deg,#fd8d3810,#ffffff05)
 }
-#home :is(#rank-ghost,#rank-car){margin-top:-6px}
+#home #rank-car{margin-top:-6px}
+#home .ghost-choice{display:grid;grid-template-columns:1.25fr 1fr .7fr;align-items:stretch;gap:1px;border-bottom:1px solid var(--line)}
+#home .ghost-choice button{background:transparent;color:#a8aeb1;min-height:39px;border:0;border-radius:0;font-size:clamp(12px,.95vw,15px);padding:7px 4px;justify-content:center;font-weight:540;gap:7px}
+#home .ghost-choice [data-show-ghost]{justify-content:start;color:#d2d6da}
+#home .ghost-choice [data-show-ghost][aria-pressed=true] b{color:var(--ready)}
+#home .ghost-choice [data-ghost-source][aria-pressed=true]{color:#efe5d6;background:#a58d6826;box-shadow:inset 0 -2px 0 #c6af90}
+#home .ghost-choice button:hover{background:#ffffff0d;color:#fff}
 #home #race-brief{border-top:0}
 #home #rank-driver{background:#171a1e;border-color:#41484e}
 #home .rank-board{padding-inline:0;padding-top:0;background:none;border:0}

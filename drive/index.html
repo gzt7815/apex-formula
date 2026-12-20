@@ -62,7 +62,11 @@
           <span id="rank-map"></span>
         </button>
         <button class="race-field" id="rank-car">参赛车辆 <b></b><span>↗</span></button>
-        <button id="rank-ghost" class="race-field" aria-pressed="true">个人最快圈幽灵车 <b></b><span>›</span></button>
+        <div class="ghost-choice" role="group" aria-label="幽灵车设置">
+          <button id="rank-ghost" data-show-ghost aria-pressed="true">幽灵车 <b></b></button>
+          <button data-ghost-source="personal" aria-pressed="true">个人最佳</button>
+          <button data-ghost-source="coach" aria-pressed="false">教练</button>
+        </div>
         <label for="rank-driver">公开昵称</label>
         <input type="text" id="rank-driver" maxlength="32" enterkeyhint="go" autocomplete="nickname" spellcheck="false"
           aria-describedby="rank-hint rank-error" placeholder="输入昵称，最多 16 个字">
@@ -213,6 +217,11 @@
         <button class="race-field" id="practice-car">参赛车辆 <b></b><span>↗</span></button>
         <button class="race-field" id="aids-open" aria-label="驾驶辅助设置"><b id="aids-name"></b><span id="gear-select"></span><span>↗</span></button>
         <button class="race-field" id="lesson-open"><b id="lesson-name"></b><span id="lesson-action"></span></button>
+        <div class="ghost-choice" role="group" aria-label="幽灵车设置">
+          <button id="practice-ghost" data-show-ghost aria-pressed="true">幽灵车 <b></b></button>
+          <button data-ghost-source="personal" aria-pressed="true">个人最佳</button>
+          <button data-ghost-source="coach" aria-pressed="false">教练</button>
+        </div>
         <div class="practice-info"><span id="practice-length"></span><span id="practice-bends"></span><span id="practice-light"></span></div>
         <button id="launch" class="ignite"><span>开始驾驶</span><span id="goKey"></span></button>
       </section>
@@ -366,7 +375,7 @@
       <div class="record"><span id="valid">最佳圈速</span><b id="best">——:——.———</b></div>
       <div id="race-rank"><em id="race-position"></em><span id="race-interval"></span></div>
       <div class="sectors"><i></i><i></i><i></i></div>
-      <div id="reference" hidden><span id="reference-time"></span><b id="reference-gap"></b></div>
+      <div id="reference" hidden><span id="reference-time"></span><b id="reference-gap"></b><span id="reference-action" hidden></span></div>
       <div id="rank-status" role="status" hidden></div>
     </section>
     <div id="message" role="status"></div>
@@ -610,6 +619,7 @@
       </div>
       <div class="options" id="display-options">
         <button id="ghost-toggle" type="button" aria-pressed="true">幽灵车</button>
+        <button id="ghost-source" type="button">个人最佳</button>
         <button id="status-toggle" type="button" aria-pressed="false">赛车状态</button>
       </div>
       <button id="controls-open">操作说明 <span>＋</span></button>
