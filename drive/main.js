@@ -12,6 +12,7 @@ import { setDriver,guides,cameraNames,qualityNames } from '../src/preferences.js
 import { levels } from '../src/garage.js';
 import {energyName} from '../src/formula-specs.js';
 import { createView } from './render.js';
+import {detailFor} from '../src/graphics.js';
 import { bodyReady } from './driving-body.js';
 export { planCourse } from './course-loading.js';
 import { createPlanView } from './plan-view.js';
@@ -119,7 +120,7 @@ export async function start(input,config,returnToMenu){
   const times=config.startTimes;
   // The shell can come from another circuit. Only skip the assembly
   // caption when the new course and matching body are both complete.
-  const assembled=config.planned?.built&&bodyReady(session.vehicle,config.planned.body)&&
+  const assembled=config.planned?.built&&bodyReady(session.vehicle,config.planned.body,detailFor(profile.quality).compact)&&
     (!config.race||!!config.planned.rivals?.model);
   times.configured=performance.now();
   await stage('scene','正在布置赛道',!assembled,times.loaded);

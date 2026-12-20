@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {spanCount,ringCount,surfaceGrid} from '../../src/mesh-grid.js';
 export {apex} from './wordmark.js';
 
 export const tau = Math.PI * 2;
@@ -95,7 +96,8 @@ export function label(draw,w=1024,h=256) {
 
 export function group(parent,name) {
   const o=new T.Group(); o.name=name;
-  if(parent.userData.driving) o.userData.driving=true;
+  if(parent.userData.driving)o.userData.driving=true;
+  if(parent.userData.compact)o.userData.compact=true;
   parent.add(o); return o;
 }
 export function solid(o,geo,mat,p=[0,0,0]) {
@@ -103,8 +105,6 @@ export function solid(o,geo,mat,p=[0,0,0]) {
   m.position.set(...p); m.castShadow=!mat.transparent; m.receiveShadow=true;
   o.add(m); return m;
 }
-
-const longitudinal=(o,n)=>o.userData.driving&&!o.userData.tireProfile&&n>5?Math.max(4,Math.round(n*.32)):n;
 
 // Lay different finishes side by side on the very same cross-sections.
 // Share the seam normals without stacking nearly coplanar painted shells.
@@ -115,7 +115,7 @@ export function joined(o,n,intervals,bands,point,closed=false) {
   }));
   const normal=new T.Vector3(),neighbour=new T.Vector3();
   // patch() uses the same longitudinal resolution for the entire strip.
-  const stride=longitudinal(o,n)+1;
+  const stride=spanCount(o.userData,n)+1;
   for(let i=1;i<surfaces.length+(closed?1:0);i++){
     const a=surfaces[i-1].geometry.attributes.normal;
     const b=surfaces[i%surfaces.length].geometry.attributes.normal;
@@ -130,24 +130,14 @@ export function joined(o,n,intervals,bands,point,closed=false) {
 
 // Parameterized panels; keep independent UVs on both sides of periodic seams.
 export function patch(o,mat,nu,nv,fn,wrap=false) {
-  // Sample the same parametric surfaces less densely for the moving car.
-  // Keep an even count on closed sections for foil leading/trailing edges.
-  if(o.userData.driving && o.userData.tireProfile) {
-    nv=64; // Keep every shoulder point and a round silhouette at chase distance.
-  } else if(o.userData.driving) {
-    nu=longitudinal(o,nu);
-    if(nv>6) nv=2*Math.max(wrap?4:2,Math.round(nv*.16));
-  }
-  const pts=[],uv=[],idx=[],stride=nu+1;
-  for (let j=0;j<=nv;j++) for (let i=0;i<=nu;i++) {
-    const u=i/nu,v=j/nv,k=j*stride+i;
-    pts.push(...fn(u,v)); uv.push(u,v);
-    if (i<nu&&j<nv) idx.push(k,k+1,k+stride,k+1,k+stride+1,k+stride);
-  }
+  nu=spanCount(o.userData,nu);
+  nv=ringCount(o.userData,nv,wrap);
+  const {position,uv,index,stride}=surfaceGrid(nu,nv,fn);
   const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  geo.setIndex(idx); geo.computeVertexNormals();
+  geo.setAttribute('position',new T.BufferAttribute(position,3));
+  geo.setAttribute('uv',new T.BufferAttribute(uv,2));
+  geo.setIndex(new T.BufferAttribute(index,1));
+  geo.computeVertexNormals();
   if (wrap) {
     const n=geo.getAttribute('normal'), t=new T.Vector3(), a=new T.Vector3();
     for(let i=0;i<=nu;i++) {

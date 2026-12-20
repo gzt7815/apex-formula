@@ -39,7 +39,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   // processes this work. Keep the rig outside the static survey batches.
   const pending=planned&&mountCourse(scene,track,route,renderer,planned);
   const shellStart=performance.now();
-  const {body,phase,parked}=drivingBody(vehicle,planned?.body??spareBody,track.pitLane&&canRetainCourse());
+  const {body,phase,parked}=drivingBody(vehicle,planned?.body??spareBody,track.pitLane&&canRetainCourse(),detail.compact);
   spareBody=null;
   const rigStart=performance.now();
   const car=new T.Group(),pose=mountCar(car,vehicle,lighting,renderer,body,detail);
@@ -73,7 +73,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   const service=track.pitLane?pitEquipment(scene,track,container,vehicle):null;
   const line=mountLine(scene),boards=mountBoards(scene);
   const gl=renderer.getContext();
-  const frames=new FrameQueue(gl,detail.inFlight);
+  const frames=new FrameQueue(gl);
   let traffic,reference,grid=planned?.rivals,requestedGhost=false;
   planned=null;
   let resolution,width,height,density,lenses,budget=detail;

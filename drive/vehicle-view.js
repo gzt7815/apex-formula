@@ -122,7 +122,7 @@ export function lacquer(shader,lighting){
 export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,preparedBody=null,detail=detailFor()) {
   // Keep suspension and wheel pivots for the loaded pose in the garage,
   // but use the exhibition surfaces, perforated rims and steering links.
-  const base=new T.Group(),body=preparedBody??createCar({driving:lighting!=='workshop',articulated:true,vehicle});
+  const base=new T.Group(),body=preparedBody??createCar({driving:lighting!=='workshop',articulated:true,vehicle,compact:detail.compact});
   const layout=carLayout(vehicle),{shift,spec}=layout;
   const shadow=groundShadow(layout),shade=shadow.mesh;
   scene.add(base);
@@ -146,7 +146,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
   const flap=body.getObjectByName('DRS hinge');
   const frontFlap=body.getObjectByName('Front flap');
   const controls=body.getObjectByName('Display and controls');
-  const pilot=lighting==='workshop'?null:fitDriver(body,controls,vehicle.paint,vehicle.number,detail.compactDriver);
+  const pilot=lighting==='workshop'?null:fitDriver(body,controls,vehicle.paint,vehicle.number,detail.compact);
   // Static studio PBR materials share a lighter shader on track.
   const converted=new Map();
   base.traverse(obj=>{

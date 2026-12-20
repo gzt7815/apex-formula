@@ -63,13 +63,13 @@ function finish(geo,tint){
 
 // A single driving spec car supplies the full production mesh for every
 // entrant. The front and rear tyres have different profiles, not just widths.
-export function* gridGeometry(art,cells,vehicle={}){
+export function* gridGeometry(art,cells,vehicle={},compact=false){
   const layout=carLayout(vehicle);
-  const car=yield* assembleCar({driving:true,vehicle:{model:layout.id,name:'Grid',number:'00',
+  const car=yield* assembleCar({driving:true,compact,vehicle:{model:layout.id,name:'Grid',number:'00',
     paint:0xffffff,trim:0xffffff,compound:'medium'}});
   yield;
   const controls=car.getObjectByName('Display and controls');
-  const pilot=fitDriver(car,controls,0xf0f3f4,'00');
+  const pilot=fitDriver(car,controls,0xf0f3f4,'00',compact);
   pilot.pose({ax:0,ay:0,steerAngle:0});
   car.position.x=layout.shift;
   car.updateMatrixWorld(true);
@@ -156,7 +156,7 @@ export function* gridGeometry(art,cells,vehicle={}){
     }
     all.dispose();
   }
-  return {layout,hubs,centers,triangles,carbon,exact,levels};
+  return {layout,hubs,centers,triangles,carbon,exact,levels,compact};
 }
 
 // Bake the instructor from the selected production car. Each vertex

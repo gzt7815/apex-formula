@@ -22,9 +22,9 @@ export function renderScale(width,height,dpr,quality='native',step=initialStep) 
 
 // These settings influence drawing only. Visibility and the grid's
 // collision envelope, braking distances and AI are independent.
-const standard={inFlight:3,antialias:true,compactDriver:false,displayWidth:512,mirrors:896,rearRange:380,
+const standard={antialias:true,compact:false,displayWidth:512,mirrors:896,rearRange:380,
   full:36,middle:104,rearMiddle:36,mirrorInterval:.061,blurPairs:6};
-const fast={inFlight:2,antialias:false,compactDriver:true,displayWidth:320,mirrors:560,rearRange:220,
+const fast={antialias:false,compact:true,displayWidth:320,mirrors:560,rearRange:220,
   full:14,middle:65,rearMiddle:28,mirrorInterval:.061,blurPairs:3};
 // Let the existing completed-frame controller handle hysteresis. Shed
 // scenery-independent work instead of cutting the minimum pixel budget.

@@ -50,7 +50,7 @@ async function measure(browser,quality){
       const canvas=el.querySelector('canvas'),gl=canvas.getContext('webgl2');
       return {...window.budgetFrames.at(-1),w:canvas.width,h:canvas.height,
         mode:el.dataset.quality,aa:gl.getContextAttributes().antialias,
-        size:+el.dataset.gridModels,levels:el.dataset.gridDetail.split('/').map(Number)};
+        size:+el.dataset.gridModels,bodyFaces:+el.dataset.gridTriangles,levels:el.dataset.gridDetail.split('/').map(Number)};
     });
     assert.equal(data.mode,quality);
     assert.equal(data.size,11);
@@ -75,6 +75,7 @@ export async function compareGrid(browser){
   assert.equal(fast.aa,false);
   assert.ok(fast.w*fast.h<normal.w*normal.h);
   assert.ok(fast.levels.reduce((a,b)=>a+b,0)<fast.size,'Reject the cars behind the chase camera');
+  assert.ok(fast.bodyFaces>45000&&fast.bodyFaces<normal.bodyFaces,'Reduce the actual close rival mesh, keeping a complete car');
   assert.ok(fast.grid<normal.grid*.7,'Reduce instanced grid triangles by at least 30%');
   assert.ok(fast.total<normal.total);
   assert.ok(fast.trimmed>normal.trimmed,'Draw indexed course windows in the published smooth preset');

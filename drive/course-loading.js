@@ -5,8 +5,8 @@ import {buildScenery} from './scenery.js';
 import {raceSurface} from './race-surface.js';
 import {canRetainCourse} from './atlas-loader.js';
 import {bodyReady,stageBody} from './driving-body.js';
-import {modelOf} from '../src/generations.js';
-import {stageRivals} from '../model/opponents.js';
+import {detailFor} from '../src/graphics.js';
+import {gridMatches,stageRivals} from '../model/opponents.js';
 
 // Take only the meshes added by buildScenery, before a vehicle, pit crew,
 // mirrors or racing guide enter the scene. Release the old GL resources and
@@ -48,8 +48,9 @@ function keepLayout(track,background,parts,built){
 // One settled event at a time. No driving frame, input, physics or sound
 // until launch. Leaving the event also releases an unused graphics context.
 export function planCourse(track,motion,previous,vehicle,carried,career,quality){
-  let body=bodyReady(vehicle,previous?.body)?previous.body:bodyReady(vehicle,carried)?carried:null;
-  let rivals=career&&previous?.rivals?.chassis===modelOf(vehicle)?previous.rivals:null;
+  const {compact}=detailFor(quality);
+  let body=bodyReady(vehicle,previous?.body,compact)?previous.body:bodyReady(vehicle,carried,compact)?carried:null;
+  let rivals=career&&gridMatches(vehicle,previous?.rivals,compact)?previous.rivals:null;
   const scenery=new Scene(),textures=[];
   let cancelled=false,claimed=false,complete=false,release,until=0,upload,spare;
   function mark(step){
@@ -153,7 +154,7 @@ export function planCourse(track,motion,previous,vehicle,carried,career,quality)
       try{
         await rest();
         if(!claimed){
-          body=stageBody(vehicle);
+          body=stageBody(vehicle,compact);
           mark('body');
           while(!claimed&&!body.advance())await rest();
         }
@@ -166,7 +167,7 @@ export function planCourse(track,motion,previous,vehicle,carried,career,quality)
       try{
         await rest();
         if(!claimed){
-          rivals=stageRivals(vehicle);
+          rivals=stageRivals(vehicle,compact);
           mark('rivals');
           while(!claimed&&!rivals.advance())await rest();
         }

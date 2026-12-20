@@ -38,31 +38,6 @@ test('绘制队列 · 首帧等待完成，行驶中最多三帧在途，同一�
   assert.deepEqual(disposed,[1,2,3,4,5,6]);
 });
 
-test('流畅画质 · 只在前面最多剩一张旧画面时提交，继续等待真实的完成回执',()=>{
-  let sent=0,done=0;
-  const gl={TIMEOUT_EXPIRED:1,CONDITION_SATISFIED:2,ALREADY_SIGNALED:3,
-    SYNC_GPU_COMMANDS_COMPLETE:4,fenceSync:()=>++sent,flush(){},deleteSync(){},
-    clientWaitSync:id=>id>done?1:2};
-  assert.equal(detailFor('native').inFlight,3);
-  const q=new FrameQueue(gl,detailFor('fast').inFlight);
-  q.submit();
-  assert.equal(q.ready(),false);
-  assert.equal(q.ready(true),true);
-  q.submit();
-  assert.equal(q.ready(true),false);
-  assert.equal(q.completed,false);
-  done=1;
-  assert.equal(q.ready(true),true);
-  assert.equal(q.completed,true);
-  q.submit();
-  assert.equal(q.ready(true),false);
-  assert.equal(q.completed,false);
-  done=3;
-  assert.equal(q.ready(),true);
-  assert.equal(q.completed,true);
-  assert.equal(q.busy(),false);
-});
-
 test('画质检测 · 窗口仍报告焦点时也能发现每秒一次调度，恢复后重测当前项',()=>{
   for(const focused of [true,false]){
     const w=new RefreshWatch();
@@ -180,8 +155,8 @@ test('自适应 · 反复过载时限制回升频率，只有两个机位都流�
 test('流畅 · 高分屏不超过 115.2 万像素，持续慢帧降档且不放大低分辨率窗口',()=>{
   const detail=detailFor('fast');
   assert.equal(detail.antialias,false);
-  assert.ok(detail.compactDriver&&detail.displayWidth===320);
-  assert.ok(!detailFor('auto').compactDriver&&detailFor('auto').displayWidth===512);
+  assert.ok(detail.compact&&detail.displayWidth===320);
+  assert.ok(!detailFor('auto').compact&&detailFor('auto').displayWidth===512);
   assert.ok(detail.mirrors%7===0&&detail.mirrors<detailFor('auto').mirrors);
   for(const mode of ['native','fine','auto'])assert.equal(detailFor(mode).antialias,true);
   for(const [w,h,dpr] of [[1440,900,2],[2560,1440,1],[3440,1440,1],[1920,1080,1.5]]){

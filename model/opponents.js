@@ -229,17 +229,21 @@ export function mountGhost(scene,container,vehicle){
 
 // The neutral mesh has neither a roster nor a renderer. Assembly can pause
 // in the menu and resume synchronously on the first frame of an early start.
-function* neutralGrid(vehicle){
+function* neutralGrid(vehicle,compact){
   const atlas=gridAtlas();
-  const model=yield* gridGeometry(atlas,[.039,.11],vehicle);
+  const model=yield* gridGeometry(atlas,[.039,.11],vehicle,compact);
   model.common=atlas.common;
   return model;
 }
 
-export function stageRivals(vehicle){
-  const work=neutralGrid(vehicle);
+export function gridMatches(vehicle,slot,compact){
+  return slot?.chassis===modelOf(vehicle)&&slot.compact===compact;
+}
+
+export function stageRivals(vehicle,compact){
+  const work=neutralGrid(vehicle,compact);
   return {
-    chassis:modelOf(vehicle),model:null,
+    chassis:modelOf(vehicle),compact,model:null,
     advance(){
       if(this.model)return true;
       const step=work.next();
@@ -269,14 +273,14 @@ function parkRivals(model,limit){
     map.dispose();
     bytes+=4*map.image.width*map.image.height;
   }
-  if(bytes>0&&bytes<=limit)return {chassis:model.layout.id,model,bytes};
+  if(bytes>0&&bytes<=limit)return {chassis:model.layout.id,compact:model.compact,model,bytes};
 }
 
 export function mountRivals(scene,cars,container,lighting,lacquer,prepared,vehicle,detail){
-  if(prepared?.chassis!==modelOf(vehicle))prepared=null;
+  if(!gridMatches(vehicle,prepared,detail.compact))prepared=null;
   const phase=!prepared?'new':prepared.bytes?'reused':prepared.model?'staged':'partial';
   const start=performance.now();
-  const slot=prepared??stageRivals(vehicle);
+  const slot=prepared??stageRivals(vehicle,detail.compact);
   while(!slot.model)slot.advance();
   const {model}=slot;
   const art=gridArtwork(cars,model.common,model.layout),pose=new T.Object3D();

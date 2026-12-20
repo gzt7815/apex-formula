@@ -3,18 +3,18 @@ import {assembleCar,createCar} from '../model/car.js';
 
 // Only the unposed factory body is parked with the circuit. It has never
 // been attached to a renderer, driver, suspension or tyre wear uniforms.
-function bodyKey(v){
-  return JSON.stringify([v.model,v.id,v.name,v.number,v.paint,v.trim,!!v.titanium,v.compound??'medium']);
+function bodyKey(v,compact){
+  return JSON.stringify([compact,v.model,v.id,v.name,v.number,v.paint,v.trim,!!v.titanium,v.compound??'medium']);
 }
 
-export function bodyReady(vehicle,slot){
-  return !!slot?.template&&slot.key===bodyKey(vehicle);
+export function bodyReady(vehicle,slot,compact=false){
+  return !!slot?.template&&slot.key===bodyKey(vehicle,compact);
 }
 
-export function stageBody(vehicle){
-  const work=assembleCar({vehicle:{...vehicle},driving:true,articulated:true});
+export function stageBody(vehicle,compact=false){
+  const work=assembleCar({vehicle:{...vehicle},driving:true,articulated:true,compact});
   return {
-    key:bodyKey(vehicle),template:null,
+    key:bodyKey(vehicle,compact),template:null,
     advance(){
       if(this.template)return true;
       const part=work.next();
@@ -61,9 +61,9 @@ function cost(body){
   return bytes;
 }
 
-export function drivingBody(vehicle,previous,retain){
-  const make=()=>createCar({vehicle,driving:true,articulated:true});
-  const key=bodyKey(vehicle);
+export function drivingBody(vehicle,previous,retain,compact=false){
+  const make=()=>createCar({vehicle,driving:true,articulated:true,compact});
+  const key=bodyKey(vehicle,compact);
   if(!retain)return {body:make(),phase:'new'};
   const match=previous?.key===key;
   const phase=!match?'new':!previous.advance?'reused':previous.template?'staged':'partial';

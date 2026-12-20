@@ -1,12 +1,12 @@
 import {adaptiveSteps,initialStep} from './graphics.js';
 
 // Pipeline rendering without forcing a full CPU/GPU round trip between
-// images. Leave room for just one earlier image on smooth, two on other
-// presets. Count only refreshes where at least one fence actually signaled.
+// images. At most two earlier frames may be pending when we start a new
+// one. Count only refreshes where at least one fence actually signaled.
 export class FrameQueue {
   #pending=[];
   completed=false;
-  constructor(gl,limit=3){this.gl=gl;this.limit=limit;}
+  constructor(gl){this.gl=gl;}
 
   ready(pipeline=false){
     const gl=this.gl;
@@ -17,7 +17,7 @@ export class FrameQueue {
       if(status===gl.ALREADY_SIGNALED||status===gl.CONDITION_SATISFIED)this.completed=true;
       gl.deleteSync(this.#pending.shift());
     }
-    return this.#pending.length<(pipeline?this.limit:1);
+    return this.#pending.length<(pipeline?3:1);
   }
 
   // Observe work in flight for the explicit display benchmark, without

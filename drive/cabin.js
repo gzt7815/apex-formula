@@ -39,7 +39,12 @@ export function fitCabin(body,hardware,vehicle){
   const cabin=group(body,'Cockpit liner');
   const {modern,low,drop}=carLayout(vehicle);
   cabin.position.y=-drop;
-  cabin.userData.driving=hardware.userData.driving=false;
+  // The close halo, pad and seams use their own sample counts. Keep the
+  // same endpoints, button positions and sight lines on smaller buffers.
+  const compact=!!body.userData.compact;
+  cabin.userData.driving=false;
+  hardware.userData.driving=compact;
+  const steps=(n,f)=>compact?f:n;
   if(low)return cabin; // The MP4/4 has a dedicated open tub and trim.
   const carbon=finish(0xffffff,43,0x313640,weave());
   const padMap=texture(128,128,(g,w,h)=>{
@@ -70,7 +75,7 @@ export function fitCabin(body,hardware,vehicle){
       const up=new T.Vector3().crossVectors(side,t).normalize();
       return p.addScaledVector(side,r*Math.cos(a)).addScaledVector(up,r*Math.sin(a)).toArray();
     }
-    const band=(mat,from,to,r)=>scaled(patch(cabin,mat,112,14,(u,v)=>
+    const band=(mat,from,to,r)=>scaled(patch(cabin,mat,steps(112,72),steps(14,10),(u,v)=>
       arc(.09+.82*u,mix(from,to,v),r)),7.5,Math.abs(to-from)*.208);
     band(carbon,-1.93,1.28,.0284);
     band(rubber,-1.44,-1.21,.0289);
@@ -81,7 +86,7 @@ export function fitCabin(body,hardware,vehicle){
         path(cabin,rubber,row,.0009,1,6);
       }
       // The V-shaped shoulders join the upper support, clear of the vanishing point.
-      scaled(patch(cabin,carbon,18,10,(u,v)=>{
+      scaled(patch(cabin,carbon,steps(18,14),steps(10,8),(u,v)=>{
         const width=.011+.091*u*u;
         return [.371+.023*(1-u)-.03*v-.023*u*u*v,.785+.057*u+.017*v,side*(width*v)];
       }),.7,.8);
@@ -107,23 +112,25 @@ export function fitCabin(body,hardware,vehicle){
       return [x,y-.009+.013*fade+(.012+.021*fade)*Math.sin(a),
         z-side*((.008+.017*fade)*Math.cos(a)+.001)];
     };
-    scaled(patch(cabin,alcantara,50,22,pad),3.6,1.25);
+    scaled(patch(cabin,alcantara,steps(50,32),steps(22,14),pad),3.6,1.25);
     for(const [v,mat,r] of [[.42,rubber,.0025],[.47,alloy,.00085],[.86,paint,.0024]]){
-      path(cabin,mat,Array.from({length:26},(_,i)=>pad(i/25,v)),r,.96,8);
+      const n=steps(26,14);
+      path(cabin,mat,Array.from({length:n},(_,i)=>pad(i/(n-1),v)),r,.96,steps(8,6));
     }
     for(let j=0;j<28;j++){
       const a=pad(.08+j*.031,.55),b=pad(.095+j*.031,.55);
       a[2]-=side*.0006;b[2]-=side*.0006;
       rod(cabin,light,a,b,.00049,.00049,5);
     }
-    scaled(patch(cabin,carbon,56,10,(u,v)=>{
+    scaled(patch(cabin,carbon,steps(56,32),steps(10,6),(u,v)=>{
       const x=mix(-.151,.352,u),[,y,z]=rim(x);
       return [x,y-.193+.198*v,z-side*(.002+.004*(1-v)+.003*Math.sin(v*Math.PI))];
     }),3,1.45);
-    const edge=Array.from({length:30},(_,i)=>{
-      const [x,y,z]=rim(.032+.326*i/29);return [x,y+.001,z-side*.004];
+    const samples=steps(30,17);
+    const edge=Array.from({length:samples},(_,i)=>{
+      const [x,y,z]=rim(.032+.326*i/(samples-1));return [x,y+.001,z-side*.004];
     });
-    scaled(path(cabin,carbon,edge,.012,.81,14),2.62,.58);
+    scaled(path(cabin,carbon,edge,.012,.81,steps(14,10)),2.62,.58);
     // Thin painted cowl strip and two contrasting alignment marks.
     path(cabin,paint,edge.map(([x,y,z])=>[x,y+.007,z-side*.006]),.0024,1,7);
     for(const x of [.146,.262]){

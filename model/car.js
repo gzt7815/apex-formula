@@ -59,9 +59,10 @@ export function createCar(options) {
 
 // The grid, workshop and showroom all use the same part sequence. Only
 // the idle menu spreads it over frames. A launch can finish it inline.
-export function* assembleCar({driving=false,articulated=driving,vehicle=garage[0]}={}) {
+export function* assembleCar({driving=false,articulated=driving,vehicle=garage[0],compact=false}={}) {
   const car = new THREE.Group();
-  if(driving) car.userData.driving=true;
+  if(driving)car.userData.driving=true;
+  if(driving&&compact)car.userData.compact=true;
   car.name = 'APEX 27 - SF-26 exterior study';
   const m = palette(),layout=carLayout(vehicle);
   car.userData.model=layout.id;
