@@ -23,6 +23,28 @@ export function followingSpeed(v,lead,gap,offset){
   return Math.max(0,lead.speed+delta);
 }
 
+// The planner must use the same steering envelope as move(). On a fast
+// change of direction a rival can still be travelling towards us at the
+// lateral speed limit when the racing line begins to sweep across.
+const lateralMax=5.65,lateralAccel=14.2;
+function parallelLane(field,c,o,gap,side,offset,parallel){
+  if(o.speed<35||c.speed<35||Math.abs(offset)>1.6)return parallel;
+  const initial=side*c.lateral;
+  let required=side*parallel;
+  for(const t of [.45,.64,.82,1,1.18,1.36]){
+    if(Math.abs(gap+(o.speed-c.speed)*t)>7.7)continue;
+    const path=field.lineAt(o.distance+o.speed*t)+offset;
+    if(side*(path-o.offset)<3.65*t)continue;
+    // Integrate bounded lateral acceleration, then constant speed. Keep
+    // the position controller's lead time when we're already moving away.
+    const build=Math.min(t,(lateralMax-initial)/lateralAccel);
+    const reach=build*(initial+.5*lateralAccel*build)+(t-build)*lateralMax;
+    const usable=reach-Math.min(t,.21)*Math.max(0,initial);
+    required=Math.max(required,side*path+3.02-usable);
+  }
+  return side*required;
+}
+
 const leftOf=p=>p.offset<0?1:-1;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const pace={club:.695,sport:.856,pro:.988};
@@ -332,7 +354,7 @@ export class RaceTraffic {
         const sweep=Math.abs(point.curvature)>.021&&Math.abs(gap)<10
           ?Math.min(1.22,Math.abs(point.curvature)*12+2.6*Math.abs(heading)):0;
         const margin=2.72+Math.max(sweep,wide?Math.min(1.36,3.5*Math.abs(heading)):Math.min(.42,1.6*Math.abs(heading)));
-        const parallel=forecast(.23)+side*margin;
+        const parallel=parallelLane(this,c,o,gap,side,offset,forecast(.23)+side*margin);
         if(side>0)min=Math.max(min,Math.min(room,parallel));
         else max=Math.min(max,Math.max(-room,parallel));
         // The other car may still be on the outside straight when our
@@ -515,8 +537,8 @@ export class RaceTraffic {
       const braking=(18.6+.0027*v*v)*(maxBrakeForce/dryMass)/(36000/800);
       c.speed=Math.max(0,Math.min(v+accel*dt*.979,approach(v,c.velocity,dt*braking)));
       if(c.velocity<v)harvest(c,v,dt);
-      const limit=Math.min(5.65,c.evading?Math.max(1.3,c.speed*.61):c.speed*.29);
-      c.lateral=approach(c.lateral,clamp((c.line-c.offset)*4.35,-limit,limit),dt*14.2);
+      const limit=Math.min(lateralMax,c.evading?Math.max(1.3,c.speed*.61):c.speed*.29);
+      c.lateral=approach(c.lateral,clamp((c.line-c.offset)*4.35,-limit,limit),dt*lateralAccel);
       c.offset+=c.lateral*dt;
       const ds=Math.sqrt(Math.max(0,c.speed**2-c.lateral**2))*dt;
       c.distance+=ds/Math.max(.54,1-c.k*c.offset);

@@ -33,6 +33,22 @@ test('观察后视镜 · 快车封住内线时走另一侧，三车并排没有�
   assert.equal(choose(),0);
 });
 
+test('连续高速换向 · 考虑横向惯性提前腾出位置，已经过车则释放车道',()=>{
+  for(const side of [-1,1]){
+    const f=field(),c=f.cars[0],p=f.player;
+    f.track.halfWidth=()=>7;
+    f.lineAt=d=>side*(-4.6+Math.max(0,Math.min(7,(d-335)*.145)));
+    Object.assign(c,{distance:310,offset:-side*.75,lateral:-side*4,speed:62});
+    Object.assign(p,{distance:310,offset:-side*4.6,speed:62,heading:0,roadHeading:0});
+    f.plan(c);
+    const reserve=c.line*side;
+    assert.ok(reserve>-.5,'steer out before the adjacent car turns');
+    p.distance=288;
+    f.plan(c);
+    assert.ok(c.line*side<-2.6,'rejoin the line once clear');
+  }
+});
+
 test('只防守一次 · 车身重叠时不横切，刹车前结束防守，不能连续封线',()=>{
   const f=field(),c=f.cars[0],p=f.player;
   Object.assign(c,{distance:558,speed:62,offset:0});
