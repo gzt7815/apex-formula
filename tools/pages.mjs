@@ -76,7 +76,7 @@ console.log('Surface worker',atlasWorker);
 const coachWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/coach-worker.js')
   .replace(/^dist\//,'./');
 console.log('Optional coaching worker',coachWorker);
-const {menuCode,studioCode,drivingCode,parents,inspectionCode,embedded}=await player({
+const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedded}=await player({
   APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
   APEX_COACH_WORKER:JSON.stringify(coachWorker),
   APEX_GHOST_MESH:JSON.stringify(ghost),
@@ -153,6 +153,12 @@ const boot=`(()=>{
       const urls=Object.fromEntries(indices.map(i=>[paths[i],paths[i]+'?retry='+index]));
       for(const name of Object.values(urls))scopes[name]=urls;
     }
+    // A failed native import is cached, even if the network recovers.
+    // A rehearsal retry must also include any failed child dependency.
+    const service=${JSON.stringify(serviceCode)};
+    const restore=Object.fromEntries(service.map(path=>[path,path+'?retry=pit']));
+    for(const url of Object.values(restore))scopes[url]=restore;
+    document.head.dataset.pitModule=restore[service[0]];
     map.type='importmap';map.textContent=JSON.stringify({imports,scopes});
     document.head.append(map);
     entry=imports[entry];
@@ -188,7 +194,13 @@ console.log('Intro car',arrivalCar.length,'bytes,',lightCar.length,'bytes on a s
 const previews={};
 for(const shot of ['pavilion','cockpit','rear','events']){
   const source=covers[shot]??await readFile('drive/art/'+shot+'.jpg');
-  const photo=await sharp(source).webp({quality:89,effort:5}).toBuffer();
+  // The first frame and the full garage photograph may finish in the same
+  // network round trip. Bound that pair without shrinking the 3D viewport.
+  let photo;
+  for(const quality of [89,85,81,77,73,69]){
+    photo=await sharp(source).webp({quality,effort:5,smartSubsample:true}).toBuffer();
+    if(shot!=='pavilion'||photo.length+arrivalCar.length<243*1024)break;
+  }
   fingerprint.update(photo);
   await writeFile('dist/art/'+shot+'.webp',photo);
   if(shot==='pavilion'||shot==='events'){

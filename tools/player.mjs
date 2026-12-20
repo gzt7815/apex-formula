@@ -26,14 +26,14 @@ async function embeddedMenu(paths){
 }
 export async function player(define,atlasPattern){
   const menu=resolve('drive/entry.js'),studio=resolve('model/viewer.js');
-  const drive=resolve('drive/main.js'),inspect=resolve('drive/inspection.js');
+  const drive=resolve('drive/main.js'),inspect=resolve('drive/inspection.js'),service=resolve('drive/service-demo.js');
   const vendor=resolve('node_modules/three')+sep;
   const path=id=>relative(process.cwd(),id).split(sep).join('/');
   const optimize={format:'esm',legalComments:'none',target:'es2022',charset:'utf8'};
   const bundle=await rollup({
     // The recovery URL uses a native import of the output file. Keep
     // the same public exports on that file as on the source entry.
-    input:{garage:menu,exhibit:studio,main:drive},preserveEntrySignatures:'allow-extension',
+    input:{garage:menu,exhibit:studio,main:drive,service},preserveEntrySignatures:'allow-extension',
     plugins:[{
       name:'player',
       resolveId(source){
@@ -129,6 +129,9 @@ export async function player(define,atlasPattern){
     if(!refresh.has(0))throw Error('Driving module is not reachable from main');
     return [...refresh].sort((a,b)=>a-b);
   });
-  return {menuCode,studioCode,drivingCode,parents,inspectionCode:extra(inspect),
+  const serviceCode=extra(service);
+  if(!byName.get(serviceCode[0].slice(7))?.exports.includes('serviceDemo'))
+    throw Error('The pit rehearsal needs a public entry point for retry');
+  return {menuCode,studioCode,drivingCode,parents,inspectionCode:extra(inspect),serviceCode,
     embedded:await embeddedMenu(menuCode)};
 }

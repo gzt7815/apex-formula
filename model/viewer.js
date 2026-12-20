@@ -81,7 +81,7 @@ async function start(){
   controls.zoomToCursor=true;
   controls.target.set(.03,.435,0);
   // yaw (from -Z towards +X), elevation, frame width, frame height.
-  const views=[[37,17.4,6.42,4.16],[0,0,6.75,2.65],[90,0,3.65,2.05],[-90,0,3.65,2.05],[180,90,6.85,3.25]];
+  const views=[[37,17.4,6.42,4.16],[0,0,6.75,2.65],[90,0,3.65,2.05],[-90,0,3.65,2.05],[180,90,6.85,3.25],[-33,15,6.73,3.13],[90,5.15,3.98,2.32]];
   const buttons=[...document.querySelectorAll('[data-view]')];
   let chosen=0,dirty=true,previous=0;
   function active(n) {
@@ -101,7 +101,8 @@ async function start(){
     const [angle,pitch,w,h]=views[n];
     const azimuth=angle*Math.PI/180, elevation=pitch*Math.PI/180;
     const frameHeight=Math.max(w*(hero.aspect<1?.95:1)/hero.aspect,h);
-    camera=n===0?hero:ortho;
+    camera=n===0||n===6?hero:ortho;
+    hero.fov=n===6?9.52:28;
     controls.object=camera;
     camera.zoom=1;
     if (camera===ortho) {
@@ -111,8 +112,9 @@ async function start(){
       ortho.left=-ortho.right;
     }
     camera.updateProjectionMatrix();
-    const d=n===0?frameHeight/(2*Math.tan(hero.fov*Math.PI/360)):8;
-    controls.target.set(n===0?.52:0,n===0?.36:.51,n===0?-.19:0);
+    const d=camera===hero?frameHeight/(2*Math.tan(hero.fov*Math.PI/360)):8;
+    const centre=(layout.tip+layout.rearEdge)/2;
+    controls.target.set(n===0?.52:centre,n===0?.36:n===6?.455:.51,n===0?-.19:0);
     camera.position.set(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),
       -Math.cos(azimuth)*Math.cos(elevation)).multiplyScalar(d).add(controls.target);
     controls.maxDistance=Math.max(14,d*1.8);
@@ -196,7 +198,7 @@ async function start(){
     if(e.code==='Space'&&e.target.tagName==='BUTTON') return;
     const id={KeyL:'light',KeyR:'reset',KeyF:'screen',Space:'turn'}[e.code];
     if(id){e.preventDefault();$(id)?.click();}
-    if(/^[1-5]$/.test(e.key)) select(Number(e.key)-1);
+    if(/^[1-7]$/.test(e.key)) select(Number(e.key)-1);
   });
   addEventListener('resize',resize);
   resize();

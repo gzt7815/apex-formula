@@ -80,13 +80,23 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
     rehearsal.setAttribute('aria-busy','true');
     const cancel=end=()=>rehearsal.removeAttribute('aria-busy');
     try{
-      const {serviceDemo}=await import('./service-demo.js');
+      const {serviceDemo}=await import('./service-demo.js').catch(async error=>{
+        const path=document.head.dataset.pitModule;
+        if(!(error instanceof TypeError)||!path||end!==cancel||!navigator.onLine)throw error;
+        await new Promise(resolve=>setTimeout(resolve,420));
+        if(end!==cancel)throw error;
+        return import(new URL(path,document.baseURI).href);
+      });
       if(end!==cancel||!rehearsal.isConnected)return;
       cancel();
+      rehearsal.removeAttribute('title');
       end=serviceDemo(current(),getTrack(),getCar());
       if(input.active)$('service-pause').focus();
     }catch(e){
-      if(end===cancel)stop();
+      if(end===cancel){
+        stop();rehearsal.textContent='重试换胎演练';
+        rehearsal.title='演练资源加载失败，请检查网络后重试';
+      }
       console.warn('换胎演示未能载入',e);
     }
   };

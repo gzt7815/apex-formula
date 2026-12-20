@@ -77,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [physics, startup, model, driving, lobby, academy, graphics, race, strategy, handover, surface, timing, season-1, season-2, season-3, season-4, audio, arrival, interface]
+        suite: [physics, startup, model, driving, lobby, academy, graphics, race, strategy, handover, surface, timing, season-1, season-2, season-3, season-4, audio, arrival, interface, chassis-1, chassis-2, chassis-3, chassis-4]
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -103,9 +103,19 @@ jobs:
         run: |
           if [[ "$SUITE" == season-* ]]; then
             npm run test:season -- "${SUITE#season-}"
+          elif [[ "$SUITE" == chassis-* ]]; then
+            node tests/collection.mjs "${SUITE#chassis-}"
           else
             npm run "test:$SUITE"
           fi
+      - name: Save the full-size showroom angles for inspection
+        if: always() && startsWith(matrix.suite, 'chassis-')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.suite }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/chassis/*.jpg
+          retention-days: 3
+          if-no-files-found: warn
       - name: Save all 24 views of the starting straight
         if: always() && startsWith(matrix.suite, 'season-')
         uses: actions/upload-artifact@v4

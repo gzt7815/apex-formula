@@ -164,8 +164,14 @@ try{
   await p.click('#race-car');await p.click('#car-apply');await p.waitForSelector('#race-event');
   await p.click('#race-distance');
   assert.match(await p.textContent('#race-distance'),/3 圈/);
+  let serviceInterrupted=false;
+  await p.route(/\/code\/service-[^/?]+\.js$/,async route=>{
+    serviceInterrupted=true;
+    await route.fulfill({status:503,body:'Temporarily unavailable'});
+  });
   await p.click('#race-rehearse');
-  await p.waitForSelector('#race-service[data-step=service]');
+  await p.waitForSelector('#race-service[data-step=service]',{timeout:60000});
+  assert.ok(serviceInterrupted,'Exercise the rehearsal recovery path on Pages');
   await p.click('#service-pause');
   const clock=await p.textContent('#service-clock');
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
