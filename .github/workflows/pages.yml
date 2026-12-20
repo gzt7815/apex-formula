@@ -79,7 +79,7 @@ jobs:
       matrix:
         suite: [physics, startup, model, driving, lobby, academy, graphics, race, strategy, handover, surface, timing, season-1, season-2, season-3, season-4, audio, arrival, interface, chassis-1, chassis-2, chassis-3, chassis-4]
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: ${{ matrix.suite == 'graphics' && contains(github.event.head_commit.message, '[stint]') && 20 || 12 }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -100,6 +100,7 @@ jobs:
       - name: Check published ${{ matrix.suite }}
         env:
           SUITE: ${{ matrix.suite }}
+          APEX_STINT: ${{ matrix.suite == 'graphics' && contains(github.event.head_commit.message, '[stint]') }}
         run: |
           if [[ "$SUITE" == season-* ]]; then
             npm run test:season -- "${SUITE#season-}"

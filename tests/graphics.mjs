@@ -2,6 +2,57 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {openSite} from './live.mjs';
 
+// Optional real-time run. Keep the standard CI smoke check short, and
+// measure this one from the published UI with no simulated frame clock.
+async function checkStint(page,opened){
+  const cdp=await page.context().newCDPSession(page);
+  const samples=[];
+  do{
+    const stats=await page.evaluate(()=>{
+      const read=id=>document.getElementById(id).textContent;
+      const canvas=document.querySelector('#road canvas');
+      return {finished:document.getElementById('measure').classList.contains('done'),
+        status:read('measure-info'),lap:read('lap'),kmh:+read('speed'),
+        canvases:document.querySelectorAll('#road canvas').length,
+        lost:canvas.getContext('webgl2').isContextLost()};
+    });
+    const heap=await cdp.send('Runtime.getHeapUsage');
+    const seconds=Math.round((Date.now()-opened)/1000);
+    const sample={seconds,...stats,usedMiB:Math.round(heap.usedSize/1048576),
+      buffersMiB:Math.round(heap.backingStorageSize/1048576)};
+    console.log('STINT sample',JSON.stringify(sample));
+    samples.push(sample);
+    assert.ok(!stats.lost&&stats.canvases===1);
+    assert.ok(seconds<760,'The continuous run did not finish');
+    if(stats.finished)break;
+    await page.waitForSelector('#measure.done',{timeout:30000}).catch(error=>{
+      if(error.name!=='TimeoutError')throw error;
+    });
+  }while(true);
+  await cdp.detach();
+  const report=await page.locator('#measure').innerText();
+  const rows=await page.locator('#measure tbody tr').evaluateAll(elements=>
+    elements.map(tr=>Array.from(tr.cells,td=>td.textContent)));
+  const title=await page.textContent('#measure-title');
+  const summary=await page.textContent('#measure-info');
+  const detail=await page.textContent('#measure-detail');
+  console.log('STINT report',report);
+  assert.match(title,/12 车座舱长测/);
+  assert.ok(Date.now()-opened>=600000);
+  assert.doesNotMatch(report,/NaN|Infinity/);
+  assert.equal(rows.length,5);
+  for(const [i,[span,fps,p95,stalls]] of rows.entries()){
+    assert.equal(span,(i*2)+'–'+(i*2+2));
+    assert.ok(+fps>0&&parseFloat(p95)>0&&Number.isInteger(+stalls));
+  }
+  const total=+summary.match(/超过 100 ms (\d+) 次/)?.[1];
+  assert.equal(total,rows.reduce((sum,row)=>sum+Number(row[3]),0),'Each long interval belongs to one segment');
+  assert.ok(+detail.match(/自动驾驶 ([\d.]+) km/)?.[1]>7,'Drive at least one lap');
+  assert.ok(new Set(samples.map(s=>s.lap)).size>=2);
+  assert.equal(await page.locator('#measure-use').isVisible(),false);
+  console.log('STINT complete, full 10 minutes in the published WebGL cockpit on the CI software renderer');
+}
+
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--enable-unsafe-swiftshader']});
 try {
   const page=await browser.newPage({viewport:{width:650,height:400}});
@@ -80,11 +131,13 @@ try {
   // Exercise the real grid and start of the endurance run. SwiftShader
   // is not representative of the speed of a physical integrated GPU.
   await page.setViewportSize({width:800,height:480});
+  const opened=Date.now();
   await openSite(page,'&benchmark=stint&mute=1');
   await page.waitForSelector('#road[data-camera=cockpit][data-grid-models="11"][data-quality=fast]',{timeout:70000});
   await page.waitForSelector('#race-overlay[data-phase=running]',{timeout:55000});
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent>12,null,{timeout:45000});
   assert.match(await page.textContent('#measure-title'),/12 车座舱/);
+  if(process.env.APEX_STINT==='true')await checkStint(page,opened);
   assert.deepEqual(await page.evaluate(()=>({...localStorage})),before);
   await page.click('#measure-back');
   await page.waitForSelector('#graphics-check',{timeout:40000});
