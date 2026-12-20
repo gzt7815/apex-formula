@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {garage} from '../src/garage.js';
 import {carLayout} from '../src/car-layout.js';
 import {cell44,deck44,engine44,cockpit44,floor44,wings44} from './parts/mp44.js';
+import {front19,radiators19,cowling19} from './parts/redbull19.js';
 import {intakes26,cowling26} from './parts/ferrari26.js';
 import {survivalCell} from './parts/survival-cell.js';
 import {radiators} from './parts/radiators.js';
@@ -57,7 +59,7 @@ export function createCar(options) {
 
 // The grid, workshop and showroom all use the same part sequence. Only
 // the idle menu spreads it over frames. A launch can finish it inline.
-export function* assembleCar({driving=false,articulated=driving,vehicle}={}) {
+export function* assembleCar({driving=false,articulated=driving,vehicle=garage[0]}={}) {
   const car = new THREE.Group();
   if(driving) car.userData.driving=true;
   car.name = 'APEX 27 - SF-26 exterior study';
@@ -72,6 +74,14 @@ export function* assembleCar({driving=false,articulated=driving,vehicle}={}) {
     car.name=vehicle.name;
     m.orange.color.setHex(vehicle.paint);
     m.ember.color.setHex(vehicle.trim);
+    if(layout.id==='mp427'){
+      m.orange.metalness=.777;
+      m.orange.roughness=.221;
+      m.orange.clearcoat=.48;
+    }else if(layout.id==='rb19'){
+      m.orange.roughness=.376;
+      m.orange.clearcoat=.214;
+    }
     if(vehicle.titanium){
       m.orange.roughness=.31;
       m.orange.metalness=.68;
@@ -82,7 +92,8 @@ export function* assembleCar({driving=false,articulated=driving,vehicle}={}) {
   }
   const stages=layout.low?
     [floor44,cell44,deck44,engine44,cockpit44,wings44]:layout.id==='sf25'?
-    [floor,monocoque,sidepods,powerUnit,cockpit,frontWing,rearWing]:
+    [floor,monocoque,sidepods,powerUnit,cockpit,frontWing,rearWing]:layout.id==='rb19'?
+    [underbody,survivalCell,radiators19,cowling19,cockpit,front19,tailPlanes]:
     [underbody,survivalCell,layout.active?intakes26:radiators,layout.active?cowling26:engineCover,
       cockpit,frontPlanes,tailPlanes];
   for(const build of stages){

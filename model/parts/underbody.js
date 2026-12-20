@@ -73,10 +73,20 @@ export function underbody(car,m,l){
       rod(top,m.titanium,[x+.035,.299,s*.852],[x-.147,.066,s*.678],.006);
       rod(top,m.carbon,[x+.083,.073,s*.854],[x+.064,.084,s*.268],.009);
     }else if(bull){
-      for(let i=0;i<4;i++){
-        const x=.281-i*.262;
-        foil(top,m.carbon,(u,v)=>[x-.236*v,.049+.038*v+.026*u,s*(rail-.022+.063*u)],.004,16);
-      }
+      // Upturned forward fence and raised outboard floor lip. Taper
+      // the slot towards the rear rather than ending in separate tabs.
+      const fence=(u,v,d=0)=>{
+        const x=mix(.69,-.294,u)-.133*v;
+        const a=.263*(1-u)**1.263;
+        return [x,.058+a*v+.025*Math.sin(Math.PI*u),s*(.683+.11*u+.064*v+d)];
+      };
+      patch(top,m.carbon,48,14,fence);
+      patch(top,m.satin,48,14,(u,v)=>fence(u,v,-.005));
+      path(top,m.carbon,Array.from({length:28},(_,i)=>fence(i/27,1)),.0063);
+      foil(top,m.carbon,(u,v)=>[.36-1.503*u-.132*v,
+        .068+.023*v+.069*Math.exp(-((u-.17)**2)/.027),s*(rail-.053+.098*v-.11*u**8)],.005,78);
+      for(const x of [.069,-.208,-.491,-.74,-.997])
+        rod(top,m.titanium,[x,.057,s*.768],[x-.061,.088,s*.802],.0032);
     }else{
       const g=id==='f2004'?.508:.574;
       patch(top,m.carbon,44,18,(u,v)=>[.667-.437*u-.107*v,.067+(.309-.112*u)*v,

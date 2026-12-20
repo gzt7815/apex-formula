@@ -54,6 +54,57 @@ function checkFlap(data,gltf){
   console.log('Flap sweep minimums (m), ground / nose envelope / tyre',min);
   assert.ok(min[0]>.043 && min[1]>.008 && min[2]>.03);
 }
+// Re-enter via the public career page with a fresh player. This exercises
+// the rolling assembly, grid atlas, steering display, mirrors and driver,
+// none of which can be checked by just looking at the static export.
+async function drive(vehicle){
+  const id=vehicle.model,errors=[];
+  const p=await browser.newPage({viewport:{width:1360,height:810}});
+  p.on('pageerror',err=>errors.push(err.message));
+  const stills=[];
+  async function photograph(which){
+    await p.waitForSelector('#hud[data-camera="'+which+'"]',{timeout:35000});
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const raw=await p.screenshot({animations:'disabled'});
+    await writeFile(join(dir,id+'-'+which+'.jpg'),await sharp(raw).jpeg({quality:94}).toBuffer());
+    const input=await sharp(raw).resize(840).toBuffer();
+    stills.push({input,top:500*stills.length,left:0});
+    return (await sharp(input).stats()).channels[0].stdev;
+  }
+  try{
+    await openSite(p,'&race=1&track=monza&size=4&grid=last&car='+id+'&mute=1');
+    await p.click('#race-launch',{timeout:50000});
+    await p.waitForSelector('#hud:not([hidden]) #race-overlay[data-phase=grid]',{timeout:75000});
+    const info=await p.locator('#road').evaluate(e=>({...e.dataset}));
+    console.log('DRIVER',id,info.chassis,info.gridChassis,info.gridModels,info.gridTriangles,info.renderer);
+    assert.equal(info.renderer,'3d');
+    assert.equal(info.chassis,id);
+    assert.equal(info.gridChassis,id);
+    assert.equal(+info.gridModels,3);
+    assert.ok(+info.gridTriangles>0);
+    const outside=await photograph('chase');
+    await p.keyboard.press('c');await p.keyboard.press('c');
+    const inside=await photograph('cockpit');
+    const pair=await sharp({create:{width:840,height:1000,channels:3,background:'#101219'}})
+      .composite(stills).jpeg({quality:86}).toBuffer();
+    console.log('FLEET',id,pair.toString('base64'));
+    assert.ok(inside>10 && outside>10 && outside!==inside);
+    await p.keyboard.down('w');
+    await p.waitForSelector('#race-overlay[data-phase=running]',{timeout:80000});
+    await p.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>=40,null,{timeout:65000});
+    await p.keyboard.up('w');
+    const speed=await p.textContent('#speed');
+    await p.keyboard.press('c');await p.keyboard.press('c');
+    await p.waitForSelector('#hud[data-moving][data-camera=chase]');
+    assert.equal(await p.getAttribute('#road','data-renderer'),'3d');
+    console.log('ROLLOUT',id,speed,'km/h',await p.textContent('#time'));
+    assert.deepEqual(errors,[]);
+  }catch(e){
+    console.log(id,errors,(await p.locator('body').innerText()).slice(-360));
+    throw e;
+  }finally{await p.close();}
+}
+
 async function inspect(vehicle){
   const id=vehicle.model,errors=[];
   const page=await browser.newPage({viewport:{width:1440,height:900}});
@@ -124,7 +175,7 @@ async function inspect(vehicle){
 try{
   const failures=[];
   for(const vehicle of garage.filter((_,i)=>i%4===n)){
-    try{await inspect(vehicle);}
+    try{await inspect(vehicle);await drive(vehicle);}
     catch(e){console.error(vehicle.name,e);failures.push(vehicle.name);}
   }
   assert.deepEqual(failures,[]);

@@ -140,9 +140,12 @@ export function deck44(car,m,l){
       const [x,y,z]=mouth(v,.236);
       return [x-.018*u,mix(y,.235,u),mix(z,.413*s,u)];
     },true);
-    patch(o,m.orange,9,96,(u,v)=>{
-      const [x,y,z]=mouth(v,0),t=v*tau;
-      const outer=[.312,.25+.186*power(Math.cos(t),.214),s*(.454+.231*power(Math.sin(t),.216))];
+    // The outer perimeter is the exact final deck section. Matching
+    // just its bounding box left open corners behind the rolled rim.
+    patch(o,m.orange,10,144,(u,v)=>{
+      const [x,y,z]=mouth(v,0);
+      const t=8*v,part=Math.min(7,Math.floor(t)),corners=[.5,1,2.5,4,4.5,5,5.5,6,6.5];
+      const outer=p(.312,mix(corners[part],corners[part+1],t-part)%6);
       return [x+Math.sin(Math.PI*u)*.0047,mix(y,outer[1],u),mix(z,outer[2],u)];
     },true);
     // The aft wall scoops in. Behind the forward jamb the throat turns

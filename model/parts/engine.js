@@ -120,13 +120,13 @@ export function powerUnit(car,m) {
         },5,.056);
       }
       joined(o,n,u=>{
-        const [a,b]=edges(t(u));
+        const [,b]=edges(t(u));
         return [b,b+.019,b+.041,b+.053,-.45,-.386,-.224];
       },[[m.pearl,2],[m.orange,2],[m.pearl,2],[m.orange,21],[m.orange,12],[m.orange,19]],face);
     }
     patch(o,no,35,22,(u,v)=>panel(-1.631+s*(u-.5)*.304,mix(3.368,1.314,v),s,.0032));
     patch(o,brand,34,23,(u,v)=>panel(-.96+s*(u-.5)*.398,mix(2.172,1.235,v),s,.0034));
-    patch(o,stripe,34,9,(u,v)=>panel(-1.658+s*(u-.5)*.362,mix(4.646,3.802,v),s,.0034));
+    patch(o,stripe,34,9,(u,v)=>panel(-1.591+s*(u-.5)*.258,mix(4.537,3.731,v),s,.0034));
     path(o,m.satin,Array.from({length:20},(_,i)=>panel(-.464,i*.249,s,.001)),.00082);
     // Flared exit around the exhaust, with a visible inner liner.
     patch(o,m.carbon,7,70,(u,v)=>{

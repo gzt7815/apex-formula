@@ -3,11 +3,8 @@ import {loop} from './body.js';
 
 // Interpolated transverse sections. Width, crown and lower rail describe
 // the outer contour. The fourth ordinate controls the undercut independently
-// of the ramp. This keeps the radiator high above the RB19 floor.
+// of the ramp.
 const pods={
-  rb19:{inlet:.208,tail:-1.759,reach:-.143,ditch:.036,
-    curves:[[0,.202,.309,.171,.154],[.18,.391,.356,.149,.241],[.36,.544,.425,.188,.317],
-    [.58,.728,.559,.236,.417],[.76,.774,.624,.315,.459],[.89,.735,.633,.406,.447],[1,.651,.621,.486,.411]]},
   rb9:{inlet:.228,tail:-1.622,reach:-.034,ditch:.01,
     curves:[[0,.194,.334,.17,.152],[.23,.313,.393,.169,.226],[.39,.542,.52,.198,.34],
     [.6,.656,.61,.193,.443],[.81,.689,.64,.228,.474],[1,.634,.622,.324,.435]]},
@@ -22,7 +19,7 @@ const pods={
     [.66,.661,.559,.168,.476],[.87,.682,.572,.195,.508],[1,.643,.551,.215,.497]]}
 };
 export function radiators(car,m,l){
-  const {id,modern}=l,bull=id==='rb19',v10=id==='f2004';
+  const {id}=l,v10=id==='f2004';
   const o=group(car,'Radiator ducts and return lips');
   const {inlet,tail,reach,ditch,curves}=pods[id],profile=spline(curves);
   const word=label((g,w,h)=>apex(g,w/2,h/2,w*.951,h*.81,m.orange.color.getHSL({}).l<.51?'#f6f7f8':'#141a20'));
@@ -40,11 +37,11 @@ export function radiators(car,m,l){
         k,bottom+h*.036,near,bottom+h*.168,inner,bottom+h*.022,
         inner*.954,bottom+h*.608
       ],t);
-      const x=mix(tail,inlet,u)+(reach*(y-bottom)/h-(modern?.11:.035)*(z-inner)/(w-inner))*u**7;
+      const x=mix(tail,inlet,u)+(reach*(y-bottom)/h-.035*(z-inner)/(w-inner))*u**7;
       return [x,y+delta*Math.cos((t-1.56)*tau/12),s*(z+delta*Math.sin((t-1.56)*tau/12))];
     };
     // Painted shoulder, pinstripe and a separate carbon return all meet
-    // at the same vertices. Keep the broad white sides on the 1988 car.
+    // at the same vertices.
     joined(o,98,u=>{
       const split=6.146+.517*Math.cos(u*Math.PI);
       return [0,split-.128,split,9.427,12];
@@ -66,20 +63,14 @@ export function radiators(car,m,l){
         rod(o,m.dark,[d,b+.046,z],[d,y-.034,z],.0026);
       }
     }
-    if(bull){
-      path(o,m.orange,Array.from({length:23},(_,i)=>flank(1,6+i*.166,.002)),.008,.66);
-      // The lower lip projects ahead of the aperture. The depth of the
-      // opening and the cable stay are visible between the wishbones.
-      rod(o,m.carbon,[inlet-.032,y-.005,s*.421],[inlet-.116,b+.006,s*.438],.004);
-    }
-    const mark=modern?.669:.726;
+    const mark=.726;
     patch(o,word,44,12,(u,v)=>flank(mark+s*(u-.5)*.317,
       mix(5.67,4.03,v),.0031));
     patch(o,code,29,6,(u,v)=>flank(.503+s*(u-.5)*.118,mix(4.95,4.23,v),.0034));
     // Recesses between the sidepod and body vent rearwards.
-    const n=modern?10:id==='mp427'?4:v10?7:5;
+    const n=id==='mp427'?4:v10?7:5;
     for(let j=0;j<n;j++){
-      const from=(modern?.587:.541)-j*.017;
+      const from=.541-j*.017;
       patch(o,m.dark,4,10,(u,v)=>flank(from-.0105*u-.018*v,.97+v*.907,.0029));
       path(o,m.satin,Array.from({length:5},(_,i)=>flank(from-i*.0045,.97+i*.227,.003)),.0019,.65);
     }

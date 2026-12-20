@@ -203,7 +203,7 @@ export function cockpit(car,m,layout) {
       const x=.068+s*(u-.5)*.126;
       return [x,.774+.026*v+.209*x,s*(.29-.008*x-.382*x*x)];
     });
-    if(layout?.active)continue; // cantilever and housing are part of the SF-26 inlet
+    if(layout?.active||layout?.id==='rb19')continue; // Integral to those cars' inlets.
     // Inboard mirror end fence and the separate lower slot.
     path(o,layout?.id==='sf25'?m.orange:m.black,[[.361,.613,s*.207],[.386,.64,s*.321],[.407,.637,s*.455]],.014,.56);
     plate(o,m.satin,[[.352,.622],[.442,.625],[.443,.699],[.384,.709],[.352,.679]],s*.471,.009);

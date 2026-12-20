@@ -16,22 +16,17 @@ const logo=()=>label((g,w,h)=>apex(g,w/2,h/2,w*.9,h*.78,'#f6f6ef'));
 
 export function frontPlanes(car,m,l){
   if(l.active)return activeWing(car,m,l);
-  const {id,span,tip,modern}=l;
+  const {id,span,tip}=l;
   const air=group(car,'Front wing · '+id),v10=id==='f2004';
   const lightPlate=id==='bgp001'||id==='mp427';
   const serial=label((g,w,h)=>title(g,m.number,w*.5,h*.5,w*.54,h*.78,lightPlate?'#21252a':'#e7e6df'));
   serial.name='Endplate serial';
   const text=logo();
   // Span, lengthwise setback, local chord, leading and trailing heights.
-  const rb19=[[0,-.061,.383,.069,.17],[.129,-.037,.401,.082,.183],
-    [.252,-.001,.449,.112,.24],[.45,.052,.478,.136,.281],
-    [.621,.089,.453,.139,.26],[.743,.136,.438,.118,.215],
-    [.874,.176,.414,.101,.19],[1,.202,.408,.097,.167]];
-  const base=id==='rb19'?rb19:null;
   const outside=span-.016;
   const rake=v10?.098:.085;
   const tipY=v10?.113:.143;
-  const section=spline(base??[[0,-.063,.341,rake,tipY],
+  const section=spline([[0,-.063,.341,rake,tipY],
     [.178,-.047,.351,rake,tipY+.021],[outside*.5,-.012,.388,rake+.036,tipY+.118],
     [outside*.722,.042,.434,rake+.025,tipY+.123],[outside*.904,.069,.448,rake+.026,tipY+.094],
     [outside,.081,.429,rake+.018,tipY+.075]]);
@@ -42,7 +37,7 @@ export function frontPlanes(car,m,l){
     const [sweep,chord,h,k]=section(Math.abs(z));
     return [tip-sweep-chord*t,mix(h,k,.34*t+.66*t*t),z];
   }
-  const gap=modern?.121:.17;
+  const gap=.17;
   const plane=foil(air,m.carbon,(u,t)=>point((u-.5)*outside*2,t*levels[1]),.0145,112);
   patch(air,m.ember,86,3,(u,v)=>plane(u,.955+v*.045,1,.0011));
   for(const s of S){
@@ -57,11 +52,7 @@ export function frontPlanes(car,m,l){
         patch(flap,text,29,7,(u,v)=>surface(.427+s*(.5-u)*.418,.196+.59*v,1,.0017));
       }
     }
-    if(modern){
-      // Pilons straddle the nose and leave the central air passage open.
-      plate(air,m.carbon,[[tip-.023,.179],[tip-.079,.086],[tip-.221,.097],[tip-.301,.231],
-        [tip-.261,.234],[tip-.191,.141],[tip-.093,.144]],s*.087,.012,.0033);
-    }else{
+    {
       const y={rb9:.441,mp427:.438,bgp001:.315,f2004:.243}[id];
       const z=v10?.073:.096;
       plate(air,m.carbon,[[tip-.026,y],[tip-.083,rake],[tip-.25,rake+.021],
@@ -69,15 +60,15 @@ export function frontPlanes(car,m,l){
     }
     // Full-width endplate and its vertical fences.
     const [x0,y0]=point(s*outside,0),[x1,y1]=point(s*outside,1);
-    const top=modern?.287:v10?.247:.285;
-    plate(air,modern?m.carbon:m.orange,
+    const top=v10?.247:.285;
+    plate(air,m.orange,
       [[x0+.006,y0-.02],[x0+.016,top-.113],[x0-.068,top-.023],[x0-.14,top],
        [x1-.047,top-.002],[x1-.064,y1-.018],[x1-.039,y0-.045],[x0-.038,y0-.045]],
       s*outside,.011,.0035);
     patch(air,serial,24,8,(u,v)=>[mix(x1-.007,x0-.095,.5+s*(u-.5)),mix(top-.101,top-.03,v),s*(outside+.0095)]);
     {
       foil(air,m.carbon,(u,t)=>[mix(x0,x1-.063,t),y0-.045+.007*Math.cos(u*tau),s*(outside-.053+.069*u)],.006,16);
-      if(!modern){
+      {
         for(const [lane,rise] of [[.109,.092],[.218,.163]]){
           const z=outside-lane;
           foil(air,lane<.2?m.orange:m.carbon,(u,t)=>[x0+.027-.204*t-.011*u,
@@ -115,7 +106,7 @@ export function tailPlanes(car,m,l){
   },.019,96);
   const flexible=l.spec.wing;
   const joint=flexible?hinge(o,'DRS hinge',x+.044,cap-.014):o;
-  const width=active?w-.009:modern?w-.132:w-.014;
+  const width=active?w-.009:modern?w-.106:w-.014;
   const startAt=x+chord*.457;
   const face=foil(joint,id==='bgp001'?m.ember:m.black,(u,t)=>{
     const z=(u-.5)*width*2,notch=modern?.012*Math.max(0,1-Math.abs(z)/.031):0;
@@ -156,11 +147,21 @@ export function tailPlanes(car,m,l){
       if(!active){
         // Rounded shoulders fold out from the mainplane. The narrower DRS
         // flap rotates in the gap between the fixed tip sections.
-        patch(o,m.orange,36,22,(u,v)=>{
+        const corner=(u,v,h=0)=>{
           const a=Math.PI*.5*v;
-          const [X,Y,Z]=base(.5+s*.377,u);
-          return [X-.064*v,Y+.09*(1-Math.cos(a)),Z+s*.145*Math.sin(a)];
-        });
+          const [X,Y,Z]=base(.5+s*.42,u),q=fence(.545+.451*(1-u),.977);
+          return [mix(X,q[0],v),mix(Y,q[1],1-Math.cos(a))+h*Math.cos(a),
+            mix(Z,q[2],Math.sin(a))+s*h*Math.sin(a)];
+        };
+        patch(o,m.orange,39,21,(u,v)=>corner(u,v));
+        patch(o,m.satin,39,21,(u,v)=>corner(u,v,-.008));
+        path(o,m.dark,Array.from({length:24},(_,i)=>corner(0,i/23)),.005);
+        const tip=foil(o,m.orange,(u,v)=>{
+          const k=Math.sin(u*Math.PI*.5);
+          const z=mix(width+.006,w-.01,k);
+          return [mix(startAt+.011*u,x+.036*u,v),mix(crown(z,1)+.015+.059*u**3,cap-.008*u,v),s*z];
+        },.012,25);
+        patch(o,m.black,6,18,(u,v)=>tip(u*.08,v,1,.0012));
         for(let j=0;j<2;j++)
           foil(o,m.carbon,(u,t)=>[rear-.217-.239*t-.029*u,.306+.134*j+.079*t+.053*u,s*(.09+.389*u)],.01,35);
       }
@@ -186,9 +187,13 @@ export function tailPlanes(car,m,l){
         [front-.078,start-.078],[rear-.224,.384],[rear-.231,.318]],z,.016,.004);
     }
   }
-  if(id==='rb19')
-    plate(o,m.carbon,[[rear-.092,.383],[front+.03,.691],[front-.083,.84],[front-.201,.838],
-      [front-.126,.774],[front-.06,.654],[rear-.169,.379]],0,.038,.005);
+  if(id==='rb19'){
+    // Fork below the swan neck keeps the turbo outlet unobstructed.
+    for(const s of S)path(o,m.carbon,[[rear-.197,.335,0],[rear-.216,.406,s*.074],
+      [rear-.235,.5,s*.09],[rear-.25,.589,s*.063],[rear-.261,.647,0]],.0175,1.03);
+    plate(o,m.carbon,[[rear-.23,.609],[front+.064,.677],[front+.024,.794],[front-.048,.856],
+      [front-.211,.846],[front-.117,.796],[front-.019,.765],[front+.019,.665],[rear-.286,.619]],0,.028,.004);
+  }
   if(flexible){
     // Hydraulic actuator, fork and end pivots.
     oval(o,m.satin,[front-.126,cap-.036,0],[.151,.022,.017]);

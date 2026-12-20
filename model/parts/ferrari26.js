@@ -257,7 +257,19 @@ export function cowling26(car,m,l){
         .876+.101*power(Math.cos(t),.724),.088*power(Math.sin(t),.691)*(1-.395*power(Math.cos(t),.724))];
       return [x+.08*u,mix(y,.69,u),s*mix(z,.189*(1-v),u)];
     });
-    patch(o,number,42,25,(u,v)=>surface(-1.216+s*(u-.5)*.257,mix(2.45,1.064,v),.0056));
+    // Space the glyph by height. The tightly curved crest consumes more
+    // surface parameters per millimetre than the nearly flat lower panel.
+    const vertical=(u,v)=>{
+      const x=-1.196+s*(u-.5)*.244;
+      const y=mix(.708,.821,v)+.214*(x+1.196);
+      let a=.79,b=2.754;
+      for(let i=0;i<10;i++){
+        const t=(a+b)/2;
+        if(surface(x,t)[1]>y)a=t;else b=t;
+      }
+      return surface(x,(a+b)/2,.0049);
+    };
+    patch(o,number,32,24,vertical);
     path(o,m.satin,Array.from({length:35},(_,i)=>surface(-.577,i*.153,.0012)),.00091);
     path(o,m.ember,Array.from({length:46},(_,i)=>surface(-1.54+i*.019,2.783,.0019)),.0037,.688);
     // Recess the rear face and line its entire outer rim, including

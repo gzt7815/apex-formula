@@ -18,9 +18,9 @@ const cuts={
     [2.594,.172,.182,.031,.762]],
   rb19:[
     [.71,.079,.649,.237,.4],[.94,.136,.634,.226,.44],[1.198,.24,.594,.19,.48],
-    [1.423,.308,.537,.163,.54],[1.59,.302,.498,.15,.54],[1.864,.259,.406,.13,.58],
-    [2.251,.159,.306,.113,.63],[2.423,.113,.259,.112,.62],[2.607,.087,.218,.109,.58],
-    [2.661,.088,.202,.101,.62],[2.695,.105,.177,.075,.73],[2.706,.129,.146,.011,.93]],
+    [1.423,.308,.537,.163,.54],[1.59,.307,.506,.15,.486],[1.864,.258,.423,.131,.501],
+    [2.251,.171,.314,.117,.533],[2.423,.141,.274,.106,.517],[2.607,.112,.222,.092,.528],
+    [2.661,.109,.202,.077,.611],[2.695,.117,.177,.051,.741],[2.706,.133,.148,.014,.918]],
   rb9:[
     [.723,.114,.663,.245,.39],[1.043,.228,.675,.226,.38],[1.23,.32,.671,.205,.38],
     [1.288,.35,.669,.196,.39],[1.332,.361,.628,.184,.47],[1.39,.37,.609,.177,.48],
@@ -76,9 +76,33 @@ export function survivalCell(car,m,l){
   patch(o,m.carbon,68,68,(u,v)=>skin(mix(aft,-.432,u),tau*v),true);
   oval(o,m.hole,[aft,.275,0],[.008,.106,.089]);
   const strip=l.active?.012:.028;
+  const bull=id==='rb19'||id==='rb9',pointed=id==='bgp001';
+  const colourAt=tip-(bull?.337:pointed?.107:.118);
   const ranges=[[-.432,-.278,16],[-.278,.358,80],[.358,.519,20],[.519,front-.218,66],
-    [front-.218,front+.08,44],[front+.08,tip-.118,74],[tip-.118,tip,38]];
+    [front-.218,front+.08,44],[front+.08,colourAt,74],[colourAt,tip,38]];
   for(const [a,b,n] of ranges){
+    if(pointed&&a>=.358){
+      // The two dark keylines converge in plan, making a rounded U
+      // around the white nose. Wrap fluorescent paint below both.
+      joined(o,n,u=>{
+        const x=mix(a,b,u),p=Math.min(1,Math.max(0,(x-.358)/(tip-.358)));
+        const fade=Math.min(1,Math.max(0,(x-.358)/.204));
+        const round=Math.min(1,Math.max(0,(x-(tip-.184))/.184));
+        const z=(.831+.169*p)*Math.sqrt(1-round**2);
+        const inner=Math.max(0,z-.393*round);
+        const line=inner+Math.min(.274,.231*fade)*(1-round**5);
+        const band=line+(.209+.317*p)*fade+.648*round;
+        return [0,inner,line,band,2.315,tau-2.315,tau-band,tau-line,tau-inner,tau];
+      },[[m.orange,23],[m.black,5],[m.ember,9],[m.orange,16],[m.carbon,25],
+        [m.orange,16],[m.ember,9],[m.black,5],[m.orange,23]],(u,t)=>skin(mix(a,b,u),t),true);
+      continue;
+    }
+    if(a===colourAt&&bull){
+      // Solid nose paint right through the tip, without an overlapping
+      // cap or a decal bridging the curved end of the crash structure.
+      patch(o,m.ember,n,86,(u,v)=>skin(mix(a,b,u),tau*v),true);
+      continue;
+    }
     joined(o,n,u=>{
       const x=mix(a,b,u),lip=cellOpening(x);
       const p=Math.max(0,Math.min(1,(x-.477)/(tip-.477)));
@@ -87,25 +111,28 @@ export function survivalCell(car,m,l){
     },[[m.orange,24],[m.ember,2],[m.carbon,46],[m.ember,2],[m.orange,24]],
     (u,t)=>skin(mix(a,b,u),t),a!==-.278);
   }
-  oval(o,m.carbon,[tip,profile(tip)[1]-.005,0],[.0015,.007,.021]);
-  const mark=label((g,w,h)=>apex(g,w*.5,h*.5,w*.94,h*.83,m.orange.color.getHSL({}).l<.51?'#f2f4f6':'#1c2126'));
+  oval(o,bull||pointed?m.ember:m.carbon,[tip,profile(tip)[1]-.005,0],[.0015,.007,.021]);
+  if(pointed){
+    oval(o,m.hole,[tip-.003,.335,0],[.004,.009,.024]);
+    oval(o,m.carbon,[tip-.313,.241,.071],[.039,.023,.023]);
+    for(const s of S)plate(o,m.orange,[[1.713,s*.11],[1.556,s*.118],[1.566,s*.214],[1.666,s*.201]],.416,.012,.003,true);
+  }
+  const mark=label((g,w,h)=>apex(g,w*.5,h*.5,w*.94,h*.83,id!=='mp427'&&m.orange.color.getHSL({}).l<.51?'#f2f4f6':'#1c2126'));
   const brand=label((g,w,h)=>title(g,'R A C I N G',w*.5,h*.5,w*.84,h*.63,'#f5f1e7',false));
-  const station=l.active?1.189:id==='rb9'?1.679:front-.103;
+  const station=l.active?1.189:id==='rb9'?1.679:id==='rb19'?1.186:front-.103;
   patch(o,badge(m,'Nose number'),34,28,(u,v)=>roof(station+.113-.226*v,(.5-u)*.227,.0032));
   const textAt=l.active?1.962:id==='rb9'?1.977:tip-.448;
   patch(o,mark,32,14,(u,v)=>roof(textAt-.082*v,(.5-u)*.165,.0027));
-  // Use the same station and camber for the coloured tip, surface panel
-  // fasteners and camera hardware, so nothing floats above the chassis.
-  if(id==='rb19'||id==='rb9'||id==='bgp001'){
-    const x0=id==='bgp001'?tip-.234:tip-.338;
-    const x1=tip;
-    patch(o,m.ember,34,38,(u,v)=>{
-      const angle=(v-.5)*3.69;
-      return skin(mix(x0+.097*Math.abs(Math.sin(angle)),x1,u),angle,.0016);
-    });
+  if(id==='rb19'){
+    oval(o,m.dark,roof(tip-.066,0,.002),[.011,.0028,.009]);
+    for(const s of S){
+      const stripe=(u,v)=>skin(.635+u*.545,s*(1.247+.133*u+.031*v),.0027);
+      patch(o,m.ember,32,4,stripe);
+    }
   }
   for(const s of S){
     const loc=modern?.819:.795;
+    if(pointed)continue;
     patch(o,brand,24,7,(u,v)=>skin(loc+s*(u-.5)*.276,s*mix(1.54,1.296,v),.0033));
     for(const x of (l.active?[.581,front+.129,tip-.216]:[.581,front-.244,front+.276,tip-.14])){
       path(o,m.satin,Array.from({length:19},(_,i)=>skin(x,s*i*.129,.0007)),l.active?.00058:.00106);
