@@ -1,11 +1,10 @@
 import * as T from 'three';
-import {CAR} from '../src/spec.js';
+import {carLayout} from '../src/car-layout.js';
 import {starterPosition,pitPose} from '../src/pit-lane.js';
 import {pitMotion} from '../src/pit-motion.js';
 import {uniform,serviceWheels} from './service-parts.js';
 
 const dark=0x1b2431,carbon=0x0e1118,steel=0xa2b1ba,white=0xf4f7f8,shoe=0x131820;
-const front=CAR.wheelbase*(1-CAR.frontFraction);
 const up=new T.Vector3(0,1,0),dir=new T.Vector3();
 const ink=new T.Color(),normal=new T.Object3D();
 const frame=new T.Object3D(),local=new T.Object3D();
@@ -23,13 +22,6 @@ function hinge(a,b,pole,upper,lower){
   const normal=pole.map((v,i)=>v-k*n[i]);
   const lift=Math.sqrt(Math.max(0,upper*upper-centre*centre))/Math.max(.001,length(...normal));
   return a.map((v,i)=>v+centre*n[i]+lift*normal[i]);
-}
-// The extra lip, radiused shoulder and rounded tread should line up with
-// the tyre coming off the car at the frame it passes to a handler.
-function carcass(){
-  const section=[[.235,-.46],[.296,-.5],[.335,-.467],[.355,-.419],
-    [.36,-.368],[.36,.368],[.355,.419],[.335,.467],[.296,.5],[.235,.46]];
-  return new T.LatheGeometry(section.map(p=>new T.Vector2(...p)),36).rotateX(pi/2);
 }
 function contactPatch(){
   const c=document.createElement('canvas');c.width=c.height=96;
@@ -58,7 +50,9 @@ function starter(scene,track){
 
 // A crouching three-person wheel team per corner with two jack operators and two chassis steadies.
 // Batch articulated parts by geometry, including when two cars double up.
-function crewKit(scene){
+function crewKit(scene,layout){
+  const {spec,axles,shift}=layout;
+  const front=layout.front+shift;
   const parts=[];
   function batch(name,g,max,gloss=8,finish=null){
     const material=finish??new T.MeshPhongMaterial({color:0xffffff,shininess:gloss,specular:gloss>20?0x636473:0x10151b});
@@ -68,14 +62,12 @@ function crewKit(scene){
     mesh.count=0;mesh.visible=false;parts.push(mesh);scene.add(mesh);
     return mesh;
   }
-  const kit=uniform(batch),tyres=serviceWheels(batch);
+  const kit=uniform(batch),tyres=serviceWheels(batch,layout);
   const cap=batch('Service • joints and gloves',new T.SphereGeometry(.5,10,7),960,14);
   const box=batch('Service • suit trim and equipment',new T.BoxGeometry(),1040);
   const tube=batch('Service • tools and couplings',new T.CylinderGeometry(.45,.5,1,12),1216);
   const alloy=batch('Service • machined alloy',new T.CylinderGeometry(.5,.5,1,24),258,58);
   const floor=batch('Service • contact',new T.PlaneGeometry().rotateX(-pi/2),160,0,contactPatch());
-  const rubber=batch('Service • wheel sets',carcass(),16);
-  const ring=batch('Service • rim lip',new T.TorusGeometry(.242,.003,5,40),32,42);
   const nut=batch('Service • splined centre lock',new T.CylinderGeometry(.5,.5,1,12),64,82);
   const rotor=batch('Service • carbon rotor',new T.RingGeometry(.082,.17,48),16,26);
   const vent=batch('Service • rotor cooling slots',new T.BoxGeometry(),416);
@@ -185,26 +177,19 @@ function crewKit(scene){
     }
   }
 
-  function spare(x,z,y,width,tyre,spin,suit){
-    shape(rubber,0x242327,x,y,z,1,1,width);
-    shape(floor,white,x,.055,z,.95,1,width+.19);
-    for(const s of [-1,1]){
-      const w=z+s*(width*.5+.002),r=s<0?pi:0;
-      shape(tyres.wall(tyre),white,x,y,w,1,1,.87,r,spin*s);
-      shape(tyres.face(suit),white,x,y,w-.005*s,1,1,1,r,spin*s);
-      shape(ring,steel,x,y,w,1,1,1,r);
-      rod(0x36383a,[x,y,w-.006*s],[x,y,w+.01*s],.099,.099,nut);
-      rod(0xc3a271,[x,y,w+.01*s],[x,y,w+.019*s],.083,.083,nut);
-      shape(cap,carbon,x,y,w+.033*s,.048,.048,.013);
-    }
+  function spare(x,z,y,axis,tyre,spin){
+    const sign=z<0?-1:1;
+    shape(floor,white,x,.055,z,axis.radius*2.64,1,axis.half*2+.19);
+    tyres(axis,tyre,item=>shape(item,white,x,y,z,1,1,1,sign<0?pi:0,spin*sign));
   }
   // The brake shroud, disc, calliper and threaded spindle stay on the hub.
   // Bring them into view while the old rim is still sliding on its axle.
   function brakes(x,y,z,s,suit){
-    const at=(a,h,d)=>[x+a,y+h,(z+d)*s];
+    const scale=layout.modern?1:.75;
+    const at=(a,h,d)=>[x+a*scale,y+h*scale,(z+d)*s];
     const toward=s<0?pi:0;
-    rod(0x15181e,at(0,0,-.169),at(0,0,-.082),.423,.423,alloy);
-    shape(rotor,0x666462,...at(0,0,-.06),1,1,1,toward);
+    rod(0x15181e,at(0,0,-.169),at(0,0,-.082),.423*scale,.423*scale,alloy);
+    shape(rotor,0x666462,...at(0,0,-.06),scale,scale,1,toward);
     rod(0x373b46,at(0,0,-.084),at(0,0,-.038),.166,.166,alloy);
     rod(steel,at(0,0,-.053),at(0,0,.068),.093,.093,alloy);
     for(let i=0;i<3;i++)
@@ -229,22 +214,24 @@ function crewKit(scene){
       last=p;
     }
   }
-  function corner(suit,x,sgn,z,width,stop,m,index){
+  function corner(suit,axis,sgn,stop,m,index){
+    const {centre:z,radius,half}=axis,x=axis.x+shift,width=half*2;
     const w=m.wheels[index];
     const rest=(1-m.inPlace)*.48+(1-m.ready)*1.25+m.gone*.49;
-    const y=.36+m.lift;
+    const y=radius+m.lift;
     const away=w.oldAway,aligned=w.newAligned;
     const off=x+w.oldX,on=x+w.newX;
     const oldZ=z+w.oldZ+rest+.38*m.clear;
     const newZ=z+w.newZ+rest;
-    const oldY=y+(.378-y)*away;
-    const newY=.379+(y-.379)*aligned;
-    if(w.oldVisible)spare(off,sgn*oldZ,oldY,width,stop.oldCompound,away*2.54,suit);
-    if(w.newVisible)spare(on,sgn*newZ,newY,width,stop.compound,(aligned-1)*2.63,suit);
+    const oldY=y+(radius+.018-y)*away;
+    const newY=radius+.019+(y-radius-.019)*aligned;
+    if(w.oldVisible)spare(off,sgn*oldZ,oldY,axis,stop.oldCompound,away*2.54);
+    if(w.newVisible)spare(on,sgn*newZ,newY,axis,stop.compound,(aligned-1)*2.63);
 
     if(w.vacant||w.slide>.019)brakes(x,y,z,sgn,suit);
     const raise=.108*w.release+.045*w.air;
-    const nose=1.004+rest+.736*w.air+.498*w.release,end=nose+.388;
+    const inset=layout.covered?0:layout.low&&!axis.front?.079:layout.modern?.043:.022;
+    const nose=z+half+.004-inset+rest+.736*w.air+.498*w.release,end=nose+.388;
     const effect=w.spinning?.003*Math.sin(m.t*443):0;
     const gun=(a,l,h=0)=>[x+a+effect,y+raise+h,l*sgn];
     rod(steel,gun(0,nose-.021),gun(0,nose+.13),.074,.074,alloy);
@@ -277,7 +264,7 @@ function crewKit(scene){
     const carry=(dir,cx,cy,cz,progress,withdraw)=>{
       const grip=(dx,h,depth)=>[cx+dir*(dx+.29*withdraw),
         cy+h-.061*withdraw,sgn*(cz+depth+.465*withdraw)];
-      const far=grip(.316,.148,width*.17),near=grip(.114,.331,-width*.12);
+      const far=grip(radius*.878,radius*.411,width*.17),near=grip(radius*.317,radius*.919,-width*.12);
       const reach=.94-.24*progress-.19*withdraw;
       const a=.71-.265*progress;
       operator(suit,-dir*a,-sgn*Math.sqrt(1-a*a),[far,near],
@@ -290,7 +277,7 @@ function crewKit(scene){
   function jack(suit,front,sign,m){
     const axis=front?1:-1,ready=front?m.frontJack:m.rearJack;
     const clear=1-(1-m.clear)*ready;
-    const base=front?3.015:-2.47;
+    const base=shift+(front?layout.tip-.15:layout.rearEdge-.08);
     const slide=-sign*((front?2.04:1.88)*clear+(1-m.ready)*.53);
     const roll=axis*(.321*clear+(front?0:Math.min(0,m.x)*-.79*ready));
     const px=base+axis*.316+roll,y=.093+m.lift;
@@ -372,7 +359,7 @@ function crewKit(scene){
           shape(box,m.wheels[j].lock===1?0x62f1bb:0xff8b37,...at(.21,1.68-j*.1,3.621),.28,.047,.01);
         }
       }
-      const hoseX=sign>0?front:front-CAR.wheelbase;
+      const hoseX=sign>0?front:front-spec.wheelbase;
       const inlet=[hoseX+.42,.084,3.2*s];
       hose(inlet,at(0,.52,3.402),-.42);
       rod(0x212632,[inlet[0],.084,-3.2*s],[sign*5.86,.084,-3.2*s],.021);
@@ -389,10 +376,10 @@ function crewKit(scene){
     frame.updateMatrix();
     for(const sign of [-1,1]){
       const index=sign>0?1:0;
-      corner(c.color,front,sign,.82,.36,stop,m,index);
-      corner(c.color,front-CAR.wheelbase,sign,.775,.45,stop,m,index+2);
+      corner(c.color,axles[0],sign,stop,m,index);
+      corner(c.color,axles[1],sign,stop,m,index+2);
       const reach=m.inPlace*(1-m.clear),hold=m.rise;
-      const brace=(x,h)=>[x,.66+m.lift+h+.14*(1-hold),sign*(.66+.93*(1-reach))];
+      const brace=(x,h)=>[x,.66-layout.drop+m.lift+h+.14*(1-hold),sign*(.66+.93*(1-reach))];
       operator(c.color,0,-sign,[brace(.005,0),brace(.399,-.016)],.84-.39*reach,.45+.45*reach,pi*(1-reach));
     }
     jack(c.color,true,stop.cfg.side,m);
@@ -414,7 +401,7 @@ function crewKit(scene){
   };
 }
 
-export function pitEquipment(scene,track,container){
+export function pitEquipment(scene,track,container,vehicle){
   const lamps=starter(scene,track);
   let crew=null,last=-1;
   return (race,player)=>{
@@ -431,7 +418,7 @@ export function pitEquipment(scene,track,container){
     // Only the two nearest teams need fully animated helmets, limbs and
     // wheels. Other cars still lift and swap compounds on their own clocks.
     if(active.length){
-      crew??=crewKit(scene);
+      crew??=crewKit(scene,carLayout(vehicle));
       active.sort((a,b)=>a.r-b.r);
     }
     if(active.length!==last){

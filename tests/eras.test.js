@@ -4,6 +4,10 @@ import {FormulaCar} from '../src/vehicle.js';
 import {platforms} from '../src/formula-specs.js';
 import {generations} from '../src/generations.js';
 import {initialGear,roadRPM} from '../src/powertrain.js';
+import {garage,lessonCar} from '../src/garage.js';
+import {carLayout} from '../src/car-layout.js';
+import {TurboSix} from '../src/v6-audio.js';
+import {hybridStep,equipDriver,harvest} from '../src/race-craft.js';
 import {DT} from '../src/spec.js';
 
 test('每款车的动力系统、齿比、轴距和前后轮距独立生效',()=>{
@@ -70,4 +74,58 @@ test('同一条直道上，主动空气动力、经典 DRS 和固定空气动力
   assert.deepEqual(fleet.map(c=>c.state.drs),[true,true,false]);
   for(const c of fleet)c.step({brake:.1},{session:'qualifying',drsZone:true});
   assert.ok(fleet.every(c=>!c.state.drs));
+});
+
+test('车库、座舱、轮组和维修枪共用尺寸，教程只在不兼容时换车',()=>{
+  assert.deepEqual(garage.map(c=>c.id),Object.keys(generations));
+  assert.equal(garage[0].name,'APEX 27');
+  for(const c of garage){
+    const l=carLayout(c),s=new FormulaCar({model:c.model}).state;
+    for(const [i,a] of l.axles.entries()){
+      const w=s.wheels[i*2];
+      assert.ok(Math.abs(a.x+l.shift-w.x)<1e-7,c.id);
+      assert.equal(a.radius,w.radius);
+      assert.ok(Math.abs(a.centre-w.y)<.025,c.id);
+    }
+    assert.equal(lessonCar(c,{id:'straight-mode'}).model,'apex');
+    const classic=lessonCar(c,{id:'classic-drs'});
+    assert.equal(platforms[classic.model].wing,'drs');
+    assert.ok(platforms[lessonCar(c,{id:'energy-deploy'}).model].motor);
+    assert.equal(lessonCar(c,{id:'stowe'}),c);
+  }
+});
+
+test('同场对手遵守本代的开翼、电机功率和回收上限',()=>{
+  for(const spec of Object.values(platforms)){
+    const c={spec,speed:52,steer:0,distance:20,fuel:13};
+    equipDriver(c,0,'pro');Object.assign(c,{drsStart:10,drsEnd:110,ersPlan:1});
+    hybridStep(c,DT,true);
+    assert.equal(c.drs,spec.wing==='active');
+    c.drsTicket=true;
+    for(let i=0;i<15/DT;i++)hybridStep(c,DT,true);
+    assert.equal(c.drs,!!spec.wing);
+    assert.ok(c.ersOut<=spec.release+.001&&c.energy>=0);
+    assert.equal(c.ersOut>0,!!spec.motor);
+    for(let i=0;i<22/DT;i++)harvest(c,53,DT);
+    assert.ok(c.energy<=spec.capacity+.01&&c.ersIn<=spec.recovery+.01);
+    assert.equal(c.ersIn>0,!!spec.motor);
+  }
+});
+
+test('六、八、十缸在目标转速产生正确的四冲程点火节拍',()=>{
+  for(const c of garage){
+    const {cylinders,induction,shiftRPM}=platforms[c.id];
+    const voice=new TurboSix(48000),output=new Float32Array(48000);
+    voice.drive({cylinders,induction,shiftRPM,rpm:shiftRPM,gear:4,throttle:1});
+    voice.render(output);
+    let fires=0;
+    const fire=voice.fire.bind(voice);
+    voice.fire=(...args)=>{fires++;fire(...args);};
+    voice.render(output);
+    assert.ok(output.every(Number.isFinite));
+    const rms=Math.sqrt(output.reduce((n,v)=>n+v*v,0)/output.length);
+    assert.ok(rms>.012&&rms<.32,c.id+' '+rms);
+    assert.ok(Math.abs(fires-shiftRPM*cylinders/120)<3,c.id+' '+fires);
+    console.log('EXHAUST',c.id,cylinders,shiftRPM,fires,rms.toFixed(4));
+  }
 });

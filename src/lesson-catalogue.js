@@ -13,7 +13,10 @@ export const controlChallenges = [
     ready:'油门起步。DRS 灯亮后点 {drs}，到标记点再制动。',result:'在许可区手动开翼，并以制动关闭实际尾翼'},
   {id:'energy-deploy',group:'controls',venue:'monza',tag:'电能释放与回收',name:'02 / 电能释放与回收',
     skill:'加速时按住 BOOST，制动前松手，观察功率和电量的变化。',
-    ready:'油门起步，按住 {boost} 释放电能。先感受加速，再练刹车回收。',result:'持续释放电能，再用制动完成电能回收'}
+    ready:'油门起步，按住 {boost} 释放电能。先感受加速，再练刹车回收。',result:'持续释放电能，再用制动完成电能回收'},
+  {id:'straight-mode',group:'controls',venue:'monza',tag:'SF-26 · 主动空气动力',name:'03 / 直道模式',
+    skill:'驾驶 APEX 27 进入许可区，同时放平前后翼。直道模式无须跟车，制动时恢复弯道下压力。',
+    ready:'油门起步，等「直道」亮起再点 {drs}。到标记点制动。',result:'开启直道模式，并通过制动让前后翼一起复位'}
 ];
 
 const make=(id,name,venue,turns,tag,skill,ready,result)=>({id,group:'iconic',name,venue,turns,tag,skill,ready,result});
@@ -135,6 +138,7 @@ export function techniqueTargets(c) {
     case 'brake':return '刹车点 · 降挡间隔 · 入弯松刹';
     case 'pass':return '借尾流 · 并排间距 · 整车超越';
     case 'draft':case 'follow':return '跟车距离 · 横向对齐 · 相对速度';
+    case 'straight-mode':return '许可区 · 前后翼联动 · 制动复位';
     case 'classic-drs':return '开翼时机 · 有效开翼 · 制动位置';
     case 'energy-deploy':return '电能输出 · 制动位置 · 电能回收';
     case 'lap':case 'race':return '弯心位置 · 轮胎滑动 · 出弯速度';

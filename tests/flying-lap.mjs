@@ -8,7 +8,8 @@ import {DT} from '../src/spec.js';
 // same published sources, saving speeds and heading without coarse HUD
 // sampling. Do not use a recorded racing line to place or move the car.
 export function flyingLap(track){
-  const car=prepareCar(garage[0],planFor(garage[0],'qualifying'));
+  const base=garage[0];
+  const car=prepareCar(base,planFor(base,'qualifying'));
   const g=new DrivingSession('beginner',track,car);
   g.setLesson('demo');
   const v=g.state,times=[],round=Math.round;
@@ -21,7 +22,7 @@ export function flyingLap(track){
     if(g.lap!==2)continue;
     const p=g.pose,kph=v.speed*3.6;
     peak=Math.max(peak,kph);
-    if(v.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+(w.front?.1525:.2025)))excursion++;
+    if(v.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+w.width*.5))excursion++;
     if(p.d>=points.length*10)points.push([round(kph),round(v.heading*180/Math.PI),
       round(p.heading*180/Math.PI),round(p.offset*10),round(p.z*10),round((g.elapsed-start)*100)]);
     if(i%3)continue;

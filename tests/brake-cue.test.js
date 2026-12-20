@@ -79,7 +79,7 @@ test('弯前投影 · 下一次拨片和最终目标分开，换挡中、转速�
 });
 
 test('弯前投影 · 学院按课程要求提示，直线操作不虚构弯道或建议挡位',()=>{
-  for(const id of ['brake','classic-drs','energy-deploy','upshift','draft']){
+  for(const id of ['brake','classic-drs','straight-mode','energy-deploy','upshift','draft']){
     const course=challengeFor(id),g=new DrivingSession('beginner',venue(course.venue),undefined,course);
     g.demonstrating=true;
     const seen=new Set();

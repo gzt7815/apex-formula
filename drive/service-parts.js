@@ -1,5 +1,7 @@
 import * as T from 'three';
-import {sidewall,hubFace} from '../model/parts/wheels.js';
+import {sidewall,spareWheel} from '../model/parts/wheels.js';
+import {palette} from '../model/parts/studio.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const tau=Math.PI*2,sgnPow=(x,n)=>Math.sign(x)*Math.abs(x)**n;
 
@@ -127,26 +129,44 @@ export function uniform(batch){
   return {torso,yoke,belt,helmet,visor,chin,boot,sleeve};
 }
 
-export function serviceWheels(batch){
-  const walls=new Map(),faces=new Map();
-  const asPhong=m=>{
-    const material=new T.MeshPhongMaterial({map:m.map,shininess:22,specular:0x22282c});
-    m.dispose();return material;
-  };
-  const flank=shell([[-.023,.34,.34],[-.009,.327,.327],[0,.301,.301],
-    [.001,.284,.284],[.002,.263,.263],[.004,.237,.237]],48,1).rotateX(Math.PI/2);
-  const {position,uv}=flank.attributes;
-  for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/.72,.5+position.getY(i)/.72);
-  return {
-    wall(type){
-      if(!walls.has(type))walls.set(type,batch('Service • '+type+' shoulder',flank,32,22,asPhong(sidewall(type,512))));
-      return walls.get(type);
-    },
-    face(color){
-      const ink=new T.Color(color),key=ink.getHex();
-      if(!faces.has(key))faces.set(key,batch('Service • machined rim '+key,new T.CircleGeometry(.244,48),32,22,
-        asPhong(hubFace({orange:{color:ink}}))));
-      return faces.get(key);
+// Keep each spare identical to the corresponding front or rear wheel on
+// the car. Only the sidewall changes when a second compound is selected.
+export function serviceWheels(batch,layout){
+  const m=palette(),walls=new Map(),parts=new Map();
+  m.orange.color.setHex(0x22292e);
+  const phong=src=>new T.MeshPhongMaterial({color:src.color,map:src.map,
+    side:T.DoubleSide,shininess:src.metalness>.25?56:14,specular:src.metalness>.25?0x555c61:0x17171b});
+  function build(axis){
+    const wheel=spareWheel(layout,axis,m),sets=new Map();
+    wheel.updateMatrixWorld(true);
+    wheel.traverse(o=>{
+      if(!o.isMesh)return;
+      if(!o.geometry.index)o.geometry.setIndex(Array.from({length:o.geometry.attributes.position.count},(_,i)=>i));
+      if(!sets.has(o.material))sets.set(o.material,[]);
+      sets.get(o.material).push(o.geometry.applyMatrix4(o.matrixWorld));
+    });
+    const groups=[],side=new Map();
+    for(const [material,buffers] of sets){
+      const g=mergeGeometries(buffers);
+      for(const b of buffers)b.dispose();
+      if(material.name==='Tyre sidewall'){
+        material.map.dispose();material.dispose();
+        groups.push(compound=>{
+          if(!side.has(compound)){
+            if(!walls.has(compound))walls.set(compound,phong(sidewall(compound,512,layout.spec.rim)));
+            side.set(compound,batch('Service • '+compound+' shoulder',g,12,22,walls.get(compound)));
+          }
+          return side.get(compound);
+        });
+      }else{
+        const item=batch('Service • '+(material.name||'wheel set'),g,12,22,phong(material));
+        groups.push(()=>item);
+      }
     }
+    return groups;
+  }
+  return (axis,tyre,draw)=>{
+    if(!parts.has(axis))parts.set(axis,build(axis));
+    for(const item of parts.get(axis))draw(item(tyre));
   };
 }

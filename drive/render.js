@@ -27,6 +27,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   }
   const {renderer,canvas,context,scene,camera,lighting,key,power}=surface;
   container.dataset.renderer='3d';
+  container.dataset.chassis=vehicle.model??'sf25';
   container.dataset.chase=chase;
   renderer.domElement.setAttribute('aria-label',vehicle.name+' · '+track.name);
   container.append(renderer.domElement);
@@ -65,7 +66,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   container.dataset.motion=activeMotion;
   scene.add(car);
   const spray=mountSpray(scene);
-  const service=track.pitLane?pitEquipment(scene,track,container):null;
+  const service=track.pitLane?pitEquipment(scene,track,container,vehicle):null;
   const line=mountLine(scene),boards=mountBoards(scene);
   const gl=renderer.getContext();
   const frames=new FrameQueue(gl);
@@ -112,7 +113,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     const seat=pose(s,p,cockpit,daylight,dt,tools);
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
     if(cars?.length&&!traffic){
-      traffic=mountRivals(scene,cars,container,lighting,lacquer,grid);
+      traffic=mountRivals(scene,cars,container,lighting,lacquer,grid,vehicle);
       grid=null;
     }
     traffic?.draw(cars,s);

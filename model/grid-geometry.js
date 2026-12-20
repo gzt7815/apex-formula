@@ -1,10 +1,9 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {CAR} from '../src/spec.js';
+import {carLayout} from '../src/car-layout.js';
 import {assembleCar} from './car.js';
 import {fitDriver} from './parts/driver.js';
 
-const shift=CAR.wheelbase*(1-CAR.frontFraction)-1.49;
 const names=['Front left','Front right','Rear left','Rear right'];
 const wheelId=['front','front','rear','rear'];
 const white=new T.Color(0xffffff);
@@ -65,22 +64,23 @@ function finish(geo,tint){
 // A single driving spec car supplies the full production mesh for every
 // entrant. The front and rear tyres have different profiles, not just widths.
 export function* gridGeometry(art,cells,vehicle={}){
-  const car=yield* assembleCar({driving:true,vehicle:{...vehicle,name:'Grid',number:'00',paint:0xffffff,
-    trim:0xffffff,nose:1,wing:1,pod:1,compound:'medium'}});
+  const layout=carLayout(vehicle);
+  const car=yield* assembleCar({driving:true,vehicle:{model:layout.id,name:'Grid',number:'00',
+    paint:0xffffff,trim:0xffffff,compound:'medium'}});
   yield;
   const controls=car.getObjectByName('Display and controls');
   const pilot=fitDriver(car,controls,0xf0f3f4,'00');
   pilot.pose({ax:0,ay:0,steerAngle:0});
-  car.position.x=shift;
+  car.position.x=layout.shift;
   car.updateMatrixWorld(true);
   const parts=new Map(),pivots=new Map(),centers={};
   function pivot(group,key,point){
     centers[key]=point;
     pivots.set(group,{key,from:offset(point)});
   }
-  for(const name of ['DRS hinge','Helmet and visor','Display and controls']){
+  for(const name of ['DRS hinge','Front flap','Helmet and visor','Display and controls']){
     const node=car.getObjectByName(name);
-    pivot(node,name,node.getWorldPosition(new T.Vector3()));
+    if(node)pivot(node,name,node.getWorldPosition(new T.Vector3()));
   }
   const hubs=names.map((name,i)=>{
     const wheel=car.getObjectByName(name),hub=wheel.getWorldPosition(new T.Vector3());
@@ -133,7 +133,7 @@ export function* gridGeometry(art,cells,vehicle={}){
   for(const {key,type,geo} of exact){
     if(type.endsWith('-decal')||type==='stencil')continue;
     const rubber=key==='front'||key==='rear';
-    const group=key==='DRS hinge'||rubber?key:'body';
+    const group=key==='DRS hinge'||key==='Front flap'||rubber?key:'body';
     const kind=type==='orange'||type==='ember'?'orange':type==='lamp'?'lamp':'hardware';
     const id=group+'/'+kind;
     if(!buckets.has(id))buckets.set(id,{key:group,type:kind,list:[]});
@@ -156,7 +156,7 @@ export function* gridGeometry(art,cells,vehicle={}){
     }
     all.dispose();
   }
-  return {hubs,centers,triangles,carbon,exact,levels};
+  return {layout,hubs,centers,triangles,carbon,exact,levels};
 }
 
 // Bake the instructor from the selected production car. Each vertex

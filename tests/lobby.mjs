@@ -78,10 +78,10 @@ try {
       await page.locator('#launch').focus();
       assert.ok(await page.locator('#launch').evaluate(b=>getComputedStyle(b).backgroundImage.includes('linear-gradient')));
       await page.click('#hub-open');await page.click('#choose-car');
-      assert.equal(await page.locator('#cars button').count(),6);
-      await page.click('[data-car=ion]');
+      assert.equal(await page.locator('#cars button').count(),8);
+      await page.click('[data-car=mp427]');
       await page.click('#tune-open');
-      assert.match(await page.textContent('#tune-identity'),/ION 72/);
+      assert.match(await page.textContent('#tune-identity'),/MP4-27/);
       const wing=await page.inputValue('#setup-frontWing');
       await page.click('[data-setup=speed]');
       const lower=await page.inputValue('#setup-frontWing');
@@ -106,7 +106,7 @@ try {
       assert.match(await page.textContent('#tune-type'),/原厂/);
       await press(1);
       await page.waitForSelector('#hub');
-      console.log('TUNE select ION, apply speed preset, adjust bias by stick, persist, restore factory');
+      console.log('TUNE select MP4-27, apply speed preset, adjust bias by stick, persist, restore factory');
       console.log('CONTROL stick, shoulders, A and B navigate drive, modes, academy and garage without pointer');
     }
     await page.click('#choose-car');

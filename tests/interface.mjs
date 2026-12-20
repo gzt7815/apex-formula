@@ -137,12 +137,12 @@ try {
   await p.click('[data-setup=stock]');await p.click('#tune-save');
   await p.waitForSelector('#hub-status:not(:empty)');
   await p.click('#car-next');await p.waitForSelector('#home[data-live] #hero:not([aria-busy]) #display[data-azimuth]');
-  assert.match(await p.textContent('#current-car'),/STRADA 08/);await photograph(p,'home-live');
+  assert.match(await p.textContent('#current-car'),/SF-25/);await photograph(p,'home-live');
   await p.click('#car-prev');assert.equal(await p.isVisible('#feature[data-still]'),true);
   await p.click('#studio-toggle');await p.waitForSelector('#home[data-live] #display');
   await photograph(p,'car-camera');
   await p.click('#choose-car');
-  await p.waitForFunction(()=>document.querySelectorAll('#cars canvas[data-finish]').length===6,null,{timeout:60000});
+  await p.waitForFunction(()=>document.querySelectorAll('#cars canvas[data-finish]').length===8,null,{timeout:60000});
   assert.equal(await p.getAttribute('#display','data-view'),'overview');
   const garage=await photograph(p,'garage',bay);
   assert.ok(garage.edges.every(e=>e.at(-1)));assert.deepEqual(garage.collisions,[]);
@@ -157,7 +157,7 @@ try {
   await p.waitForSelector('#display[data-view=overview][data-quality=detail]:not([data-moving])');
   assert.equal(await p.locator('#inspection-views [data-view=orbit]').count(),0);
   const first=await p.getAttribute('#display','data-azimuth');
-  assert.ok(await p.locator('#cars canvas').evaluateAll(list=>list.length===6&&list.every(c=>
+  assert.ok(await p.locator('#cars canvas').evaluateAll(list=>list.length===8&&list.every(c=>
     c.width===648&&c.height===288&&c.getContext('2d').getImageData(320,140,1,1).data[3]>0)));
   const cameraStep=await p.evaluate(async()=>{
     const view=document.querySelector('#display'),sensor=()=>+view.dataset.azimuth;
@@ -349,7 +349,7 @@ try {
   await touch.evaluate(()=>{
     document.getElementById('choose-car').addEventListener('click',()=>performance.mark('browse'),{once:true});
     const watch=new MutationObserver(()=>{
-      if(document.querySelectorAll('#cars canvas[data-finish]').length===6){
+      if(document.querySelectorAll('#cars canvas[data-finish]').length===8){
         performance.mark('plates-ready');watch.disconnect();
       }
     });

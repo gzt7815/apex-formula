@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { CAR, clamp } from '../src/spec.js';
+import { modelOf } from '../src/generations.js';
+import { clamp } from '../src/spec.js';
 import { pitMotion } from '../src/pit-motion.js';
 import { gridAtlas, gridArtwork } from './rival-markings.js';
 import { gridGeometry } from './grid-geometry.js';
@@ -31,6 +32,7 @@ function shadowMaterial(hubs) {
 // Wheel lettering is indexed by the *fitted* tyre, never by grid slot.
 function fleet(scene,cars,parts,art,model,lighting,lacquer,quality){
   const batches=new Map(),all=[];
+  const {spec,active}=model.layout;
   const build=({key,type,geo,map})=>{
     const wheel=key==='front'||key==='rear';
     const capacity=cars.length*(wheel?2:1);
@@ -86,8 +88,8 @@ function fleet(scene,cars,parts,art,model,lighting,lacquer,quality){
     add(car,road,tools){
       id=art.index(car);compound=art.compound(car);
       signal=car.braking?lampOn:lampOff;
-      const steer=clamp(car.steer??Math.atan((car.k||0)*CAR.wheelbase),-.54,.54);
-      const spin=car.rotation??car.distance/CAR.radius;
+      const steer=clamp(car.steer??Math.atan((car.k||0)*spec.wheelbase),-.54,.54);
+      const spin=car.rotation??car.distance/spec.radius;
       const ay=clamp((car.curve??car.k??0)*car.speed*car.speed,-43,43);
       const ax=clamp(car.acceleration??(car.braking?-12:0),-36,18);
       push('shadow',road);
@@ -95,7 +97,8 @@ function fleet(scene,cars,parts,art,model,lighting,lacquer,quality){
       local.rotation.set(-.00042*ay,0,.00054*ax,'YXZ');
       local.updateMatrix();base.multiplyMatrices(road,local.matrix);
       push('body',base);
-      joint('DRS hinge',0,0,.54*(car.drsOpening??0));
+      joint('DRS hinge',0,0,(active?.405:.54)*(car.drsOpening??0));
+      if(active)joint('Front flap',0,0,.34*(car.drsOpening??0));
       joint('Helmet and visor',-.0022*ay,.19*steer,-.0019*ax);
       joint('Display and controls',-5.3*steer,0,0);
       for(let i=0;i<4;i++){
@@ -107,7 +110,7 @@ function fleet(scene,cars,parts,art,model,lighting,lacquer,quality){
         push('hub'+i,motion);
         if(wheel?.vacant)continue;
         if(wheel?.slide)motion.multiply(rotation.makeTranslation(0,0,Math.sign(z)*wheel.slide));
-        motion.multiply(rotation.makeRotationZ(-spin));
+        motion.multiply(rotation.makeRotationZ(-spin*spec.radius/y));
         if(i%2===0)motion.multiply(mirror);
         push(i<2?'front':'rear',motion);
       }
@@ -226,17 +229,17 @@ export function mountGhost(scene,container,vehicle){
 
 // The neutral mesh has neither a roster nor a renderer. Assembly can pause
 // in the menu and resume synchronously on the first frame of an early start.
-function* neutralGrid(){
+function* neutralGrid(vehicle){
   const atlas=gridAtlas();
-  const model=yield* gridGeometry(atlas,[.039,.11]);
+  const model=yield* gridGeometry(atlas,[.039,.11],vehicle);
   model.common=atlas.common;
   return model;
 }
 
-export function stageRivals(){
-  const work=neutralGrid();
+export function stageRivals(vehicle){
+  const work=neutralGrid(vehicle);
   return {
-    model:null,
+    chassis:modelOf(vehicle),model:null,
     advance(){
       if(this.model)return true;
       const step=work.next();
@@ -266,13 +269,14 @@ function parkRivals(model,limit){
     map.dispose();
     bytes+=4*map.image.width*map.image.height;
   }
-  if(bytes>0&&bytes<=limit)return {model,bytes};
+  if(bytes>0&&bytes<=limit)return {chassis:model.layout.id,model,bytes};
 }
 
-export function mountRivals(scene,cars,container,lighting,lacquer,prepared){
+export function mountRivals(scene,cars,container,lighting,lacquer,prepared,vehicle){
+  if(prepared?.chassis!==modelOf(vehicle))prepared=null;
   const phase=!prepared?'new':prepared.bytes?'reused':prepared.model?'staged':'partial';
   const start=performance.now();
-  const slot=prepared??stageRivals();
+  const slot=prepared??stageRivals(vehicle);
   while(!slot.model)slot.advance();
   const {model}=slot;
   const art=gridArtwork(cars,model.common),pose=new T.Object3D();
@@ -282,6 +286,7 @@ export function mountRivals(scene,cars,container,lighting,lacquer,prepared){
   const [midMesh,farMesh]=model.levels;
   const close=level(model.exact,'full'),middle=level(midMesh,'mid'),far=level(farMesh,'far');
   let previous='',visible=-1;
+  container.dataset.gridChassis=model.layout.id;
   container.dataset.gridTriangles=String(model.triangles);
   container.dataset.gridModels=String(cars.length);
   container.dataset.gridBuild=phase;

@@ -5,6 +5,7 @@ import {buildScenery} from './scenery.js';
 import {raceSurface} from './race-surface.js';
 import {canRetainCourse} from './atlas-loader.js';
 import {bodyReady,stageBody} from './driving-body.js';
+import {modelOf} from '../src/generations.js';
 import {stageRivals} from '../model/opponents.js';
 
 // Take only the meshes added by buildScenery, before a vehicle, pit crew,
@@ -48,7 +49,7 @@ function keepLayout(track,background,parts,built){
 // until launch. Leaving the event also releases an unused graphics context.
 export function planCourse(track,motion,previous,vehicle,carried,career){
   let body=bodyReady(vehicle,previous?.body)?previous.body:bodyReady(vehicle,carried)?carried:null;
-  let rivals=career?previous?.rivals:null;
+  let rivals=career&&previous?.rivals?.chassis===modelOf(vehicle)?previous.rivals:null;
   const scenery=new Scene(),textures=[];
   let cancelled=false,claimed=false,complete=false,release,until=0,upload,spare;
   function mark(step){
@@ -165,7 +166,7 @@ export function planCourse(track,motion,previous,vehicle,carried,career){
       try{
         await rest();
         if(!claimed){
-          rivals=stageRivals();
+          rivals=stageRivals(vehicle);
           mark('rivals');
           while(!claimed&&!rivals.advance())await rest();
         }

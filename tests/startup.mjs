@@ -601,11 +601,11 @@ async function stalledPair(){
     release();
     await page.waitForSelector('#home[data-page=drive]:not([inert])');
     assert.match(await page.textContent('#track-name'),/马德里/);
-    assert.equal(new URL(page.url()).searchParams.get('car'),'strada');
+    assert.equal(new URL(page.url()).searchParams.get('car'),'apex');
     assert.equal(await page.getAttribute('meta[name=revision]','content'),process.env.GITHUB_SHA);
     await page.tap('#launch');
     await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
-    assert.match(await page.getAttribute('#road canvas','aria-label'),/STRADA.*马德里/);
+    assert.match(await page.getAttribute('#road canvas','aria-label'),/APEX 27.*马德里/);
     console.log('RETRY manual',held.length,await page.getAttribute('#road canvas','aria-label'));
   }finally{
     release();

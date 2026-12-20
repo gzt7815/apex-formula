@@ -134,8 +134,8 @@ export function preferences(input,profile,onChange) {
   add('aids','gearChoice','gearbox','默认换挡',['auto','manual'],labels({auto:'自动',manual:'手动'}));
   add('aids','lineChoice','guide','动态赛车线',Object.keys(guides),labels(guides));
   add('aids','projectionChoice','projection','弯前投影',bool,onOff,'在前方显示刹车点和目标挡位');
-  add('aids','wingChoice','drs','自动开翼 DRS',bool,onOff);
-  add('aids','energyChoice','ers','自动用电 ERS',bool,onOff);
+  add('aids','wingChoice','drs','自动开翼 / 直道模式',bool,onOff);
+  add('aids','energyChoice','ers','自动释放电能',bool,onOff);
   add('pad-settings','control-response','response','操控响应',['smooth','direct'],labels({smooth:'顺滑',direct:'直接'}),'转向与踏板响应');
   add('pad-settings','steeringAid','steering','转向幅度',[1,1.1,1.2],percent);
   add('pad-settings','pad-center','deadzone','左摇杆死区',stickDeadzones,percent);
@@ -186,7 +186,7 @@ export function preferences(input,profile,onChange) {
     $('gearChoice').hidden=$('hud-pref').hidden=input.touch;
     $('control-map').replaceChildren();
     const bindings=input.touch?
-      [['转向','体感 / 屏幕方向键'],['刹车','左手'],['油门','右手'],['换挡','随车速自动'],['开翼 / 超车','DRS / BOOST'],['预约进站','进站按钮']]:
+      [['转向','体感 / 屏幕方向键'],['刹车','左手'],['油门','右手'],['换挡','随车速自动'],['开翼 / 超车','开翼 / 电能'],['预约进站','进站按钮']]:
       [['加速 / 制动',k.gas+' / '+k.brake],['转向',k.steer],['降挡 / 升挡',k.down+' / '+k.up],
        ['开翼 / 超车',k.drs+' / '+k.boost],['视角 / 复位',k.camera+' / '+k.reset],['暂停',k.pause]];
     if(!input.touch)bindings.push(['预约 / 取消进站',input.active?'按右摇杆 R3':'I'],['圈数 / 胎型',input.active?'右摇杆 ↔ / ↕':'[ ] / T'],

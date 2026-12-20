@@ -1,4 +1,4 @@
-// One lazy sheet for the six cards and the alternate paint. Keep the
+// One lazy sheet for the eight cards and the alternate paint. Keep the
 // 900 px source for the flat hero even on devices with a small card strip.
 import {overview} from '../model/studio-pixels.js';
 const {full,small,rows,portraits}=APEX_PLATES;

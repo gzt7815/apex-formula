@@ -52,8 +52,8 @@ export class RaceSession extends DrivingSession {
     // free set of tyres, a fuel refill, a repair or an energy quota reset.
     const safe=this.track.at(q.d);
     Object.assign(s,{x:safe.x,y:safe.y,heading:safe.heading,gear:1,speed:0,u:0,v:0,
-      yawRate:0,ax:0,ay:0,sideslip:0,rpm:3500,shiftRemaining:0,steerAngle:0,
-      drs:false,drsOpening:0,throttle:0,brake:0,transferX:0,transferY:0,roll:0,pitch:0});
+      yawRate:0,ax:0,ay:0,sideslip:0,rpm:this.spec.idle,shiftRemaining:0,steerAngle:0,
+      drs:false,drsOpening:0,frontOpening:0,throttle:0,brake:0,transferX:0,transferY:0,roll:0,pitch:0});
     s.downQueue.length=0;
     for(const w of s.wheels)Object.assign(w,{omega:0,slip:0,angle:0,steer:0});
     this.invalid=this.lapData.invalid=true;

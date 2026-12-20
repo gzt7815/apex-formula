@@ -268,8 +268,8 @@ export function evaluateRun(run,m,ref=null) {
     check('入弯松刹',b.entryBrake==null?'未到弯口':pct(b.entryBrake),'入弯余量 ≤ 35%',b.entryBrake<=.35 && m.brakeAt!=null,
       '主要减速放在直道，开始转向前把重刹松到三成左右。',b.entry);
     steady();
-  }else if(id==='classic-drs'||id==='energy-deploy'){
-    if(id==='classic-drs'){
+  }else if(id==='classic-drs'||id==='straight-mode'||id==='energy-deploy'){
+    if(id!=='energy-deploy'){
       const pos=m.wingAt!=null?m.wingAt-p.zoneStart:null;
       check('首次开翼',pos==null?'未开翼':metres(pos),'进区后 25 m 内',pos!=null&&pos>=0&&pos<=25,
         '先等许可灯，再尽早开翼，给翼片留出展开时间。',m.wingAt);

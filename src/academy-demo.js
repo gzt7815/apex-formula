@@ -40,6 +40,8 @@ function cueFor(session) {
     case 'pass': return t.clear ? '整车已超过，侧向空间还要留一拍。' : t.drawn ?
       '并排时各留一条车道，车身超过后也别马上并回。' : t.draft>.58 ?
         '已经借到尾流，确认侧边有空间，再平顺抽头。' : '先对正前车车尾，安全地借尾流接近。';
+    case 'straight-mode': return t.closedByBrake?'制动后前后翼都恢复弯道位置。':s.drs?
+      '前后翼已经打开，保持方向，到标记点再制动。':'等「直道」亮起，点一下开翼键。';
     case 'classic-drs': return t.closedByBrake ? '制动把尾翼合上，观察翼片归位。' : s.drs ?
       '尾翼已开。保持直线，到标记点松油门并制动。' : '等 DRS 灯亮，再手动点一下开翼。';
     case 'energy-deploy': return !t.boostQualified ? '保持油门并按住 BOOST，观察电机输出。' :
@@ -100,7 +102,7 @@ export function academyDemoControls(session) {
     if(c.group==='controls')session.car.setAssists({drs:false,ers:false});
     return {...idle,throttle:.3};
   }
-  if (c.id==='classic-drs') {
+  if (c.id==='classic-drs'||c.id==='straight-mode') {
     // A single deliberately early tap is rejected. Press again only when
     // the chassis reports availability; close with braking, not the toggle.
     if (!t.denied && !s.drsAvailable) return {...idle,throttle:.65,drs:true};

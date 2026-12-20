@@ -1,7 +1,7 @@
 export {controlChallenges} from './lesson-catalogue.js';
 
 export function controlPlan(track,id) {
-  if(id==='classic-drs'){
+  if(id==='classic-drs'||id==='straight-mode'){
     const [zoneStart,zoneEnd]=track.zones.find(([start,end])=>start>65 && end-start>=250)??[];
     if(zoneStart==null)throw RangeError('This DRS lesson needs a full straight with an approach outside the DRS zone');
     return {start:zoneStart-65,length:250,speed:36,timeLimit:18,zoneStart,zoneEnd,brakeAt:zoneStart+80};
@@ -12,17 +12,18 @@ export function controlPlan(track,id) {
 
 export function stepControl(run,{station,state:s,input,dt,priorDrs,drsPressed,autoWing}) {
   const p=run.plan, t=run.trace, brake=(input.brake??0)>.14;
-  if(run.challenge.id==='classic-drs'){
+  const active=run.challenge.id==='straight-mode';
+  if(run.challenge.id==='classic-drs'||active){
     if(drsPressed && !s.inZone && !s.drs)t.denied=true;
     if(drsPressed && s.inZone && s.drs && (!priorDrs||autoWing)){
       t.manualWing=true;
       t.autoConfirm=!!(priorDrs && autoWing);
     }
-    if(t.manualWing && s.drs && s.drsOpening>.75)t.wingTime+=dt;
+    if(t.manualWing && s.drs && s.drsOpening>.75&&(!active||s.frontOpening>.75))t.wingTime+=dt;
     else if(!t.wingQualified && !s.drs)t.wingTime=0;
     t.wingQualified ||= t.wingTime>=.60;
     if(t.wingQualified && priorDrs && !s.drs && s.inZone && brake && station>=p.brakeAt-8)t.closedByBrake=true;
-    const done=t.closedByBrake && s.drsOpening<=.08 && s.brake>.04;
+    const done=t.closedByBrake && s.drsOpening<=.08 && (!active||s.frontOpening<=.08) && s.brake>.04;
     const toZone=Math.max(0,Math.ceil((p.zoneStart-station)/5)*5);
     const toBrake=Math.max(0,Math.ceil((p.brakeAt-station)/5)*5);
     run.stage=t.closedByBrake?'尾翼合拢':s.drs?(toBrake>8?'尾翼打开':'现在制动'):
@@ -35,6 +36,13 @@ export function stepControl(run,{station,state:s,input,dt,priorDrs,drsPressed,au
     if(autoWing && s.inZone && s.drs && !t.manualWing){
       run.stage='已自动开翼';
       run.cue='点 {drs} 确认已开翼，再等制动提示。';
+    }
+    if(active){
+      run.stage=t.closedByBrake?'恢复弯道模式':s.drs?'前后翼联动':s.inZone?'直道模式可用':'等候直道模式';
+      run.cue=!t.manualWing?s.inZone?'点 {drs} 确认直道模式。':'距许可区 '+toZone+' m，等「直道」亮起。':
+        t.closedByBrake?'前后翼已复位。':toBrake>8?'稳住方向，距制动标记 '+toBrake+' m。':'松油门，按 {brake} 制动恢复下压力。';
+      return {done,fail:!t.manualWing?'进入许可区后按直道模式键。':!t.wingQualified?
+        '前后翼还没充分打开。直线加速，保持 0.6 秒。':'在标记点制动，直到前后翼都归位。'};
     }
     return {done,fail:!t.manualWing && autoWing?'在许可区看 DRS 灯，按开翼键确认，再用制动关翼。':!t.manualWing?'许可区里没有真正开翼。等 DRS 灯亮再按一次。':
       !t.wingQualified?'尾翼打开时间太短。进区就开翼，留出制动距离。':'需要在许可区内用制动关闭尾翼。靠近标记点时松油门制动。'};

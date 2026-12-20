@@ -12,8 +12,9 @@ const strategy={grid:'就位',pass:'进攻',defend:'防守',save:'保胎',box:'�
 function status(c,session){
   if(c.pit)return '进站';
   if(c.finished!=null)return '完赛';
-  if(c.player)return session.state.drs?'DRS':c.requested?'准备进站':'—';
-  if(c.drs)return 'DRS';
+  const aero=session.spec.wing==='active'?'直道':'DRS';
+  if(c.player)return session.state.drs?aero:c.requested?'准备进站':'—';
+  if(c.drs)return aero;
   return strategy[c.intent]??'—';
 }
 function gapTo(race,a,b){

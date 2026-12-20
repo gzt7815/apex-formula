@@ -6,7 +6,8 @@ import { telemetryCar } from './telemetry-car.js';
 import { groundShadow } from './shadow.js';
 import { cockpitSeat } from './cockpit.js';
 import { fitDriver } from '../model/parts/driver.js';
-import { clamp, CAR } from '../src/spec.js';
+import {carLayout} from '../src/car-layout.js';
+import { clamp } from '../src/spec.js';
 
 // Merge fixed meshes across assemblies, never across a moving pivot.
 function batchFixed(root,pivots) {
@@ -39,13 +40,13 @@ function batchFixed(root,pivots) {
 function treadShader(band,wall,ink) {
   const motion={value:0},dirt={value:0};
   const contact={value:new T.Vector4()},damage={value:new T.Vector4()};
-  const compound={value:new T.Color(ink)};
+  const compound={value:new T.Color(ink)},radius={value:.36};
   const deform=`
     vec3 transformed=vec3(position);
     float height=dot(position.xy,contact.xy);
-    float patchLoad=smoothstep(.25,.35,-height);
+    float patchLoad=smoothstep(.69*tyreRadius,.973*tyreRadius,-height);
     transformed.xy+=contact.xy*max(0.,-height-contact.z);
-    transformed.z+=patchLoad*(contact.w+sign(position.z)*(.36-contact.z)*.32);
+    transformed.z+=patchLoad*(contact.w+sign(position.z)*(tyreRadius-contact.z)*.32);
   `;
   const crown=`
     vec4 texel=texture2D(map,vMapUv);
@@ -77,8 +78,8 @@ function treadShader(band,wall,ink) {
     mesh.material=mesh.material.clone();
     mesh.material.customProgramCacheKey=()=>isWall?'wheel-wall':'wheel-crown';
     mesh.material.onBeforeCompile=shader=>{
-      Object.assign(shader.uniforms,{motion,dirt,contact,damage,tyreInk:compound});
-      shader.vertexShader='uniform vec4 contact;\n'+shader.vertexShader.replace('#include <begin_vertex>',deform);
+      Object.assign(shader.uniforms,{motion,dirt,contact,damage,tyreInk:compound,tyreRadius:radius});
+      shader.vertexShader='uniform vec4 contact;uniform float tyreRadius;\n'+shader.vertexShader.replace('#include <begin_vertex>',deform);
       shader.fragmentShader='uniform float motion, dirt; uniform vec4 damage; uniform vec3 tyreInk;\n'+
         shader.fragmentShader.replace('#include <map_fragment>',isWall?side:crown);
     };
@@ -86,7 +87,8 @@ function treadShader(band,wall,ink) {
   return (w,compression,tyre)=>{
     if(tyre)compound.value.set(compoundInk[tyre]);
     const sign=w.y>0?1:-1,spin=sign*w.rotation;
-    contact.value.set(Math.sin(spin),Math.cos(spin),CAR.radius-compression,
+    radius.value=w.radius;
+    contact.value.set(Math.sin(spin),Math.cos(spin),w.radius-compression,
       sign*clamp(w.fy/600000,-.014,.014));
     motion.value=clamp((Math.abs(w.omega)-8)/78,0,1);
     damage.value.set(w.wear,w.blister,w.flatSpot,.75-sign*w.flatAngle/(2*Math.PI));
@@ -120,12 +122,12 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
   // Keep suspension and wheel pivots for the loaded pose in the garage,
   // but use the exhibition surfaces, perforated rims and steering links.
   const base=new T.Group(),body=preparedBody??createCar({driving:lighting!=='workshop',articulated:true,vehicle});
-  const shadow=groundShadow(),shade=shadow.mesh;
+  const layout=carLayout(vehicle),{shift,spec}=layout;
+  const shadow=groundShadow(layout),shade=shadow.mesh;
   scene.add(base);
   base.add(body,shade);
   // Align the CG to the physics wheelbase. Keep independent rolling hubs
   // in the road frame so that sprung heave and pitch don't lift the tyres.
-  const shift=CAR.wheelbase*(1-CAR.frontFraction)-1.49;
   shade.position.x=body.position.x=shift;
   const wheels=['Front left','Front right','Rear left','Rear right'].map(name=>{
     const wheel=body.getObjectByName(name), upright=body.getObjectByName(name+' upright');
@@ -141,6 +143,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
     return {steer,roll,wall,band:wheel.getObjectByName('Contact band')};
   });
   const flap=body.getObjectByName('DRS hinge');
+  const frontFlap=body.getObjectByName('Front flap');
   const controls=body.getObjectByName('Display and controls');
   const pilot=fitDriver(body,controls,vehicle.paint,vehicle.number);
   // Static studio PBR materials share a lighter shader on track.
@@ -168,7 +171,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
   });
   const pillar=body.getObjectByName('Halo centre pillar');
   const bolsters=body.getObjectByName('Outer headrest pads');
-  batchFixed(body,new Set([flap,controls,pilot.driver,pillar,bolsters]));
+  batchFixed(body,new Set([flap,frontFlap,controls,pilot.driver,pillar,bolsters]));
   batchFixed(bolsters,new Set());
   // Keep moving joints independent, but submit a single batch per finish
   // on each assembly. Draw the nearby opaque shell before the landscape.
@@ -183,7 +186,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
   controls.rotation.order='ZXY';
   let seat=null,inside=false;
   const cover=[];
-  pillar.traverse(node=>{
+  pillar?.traverse(node=>{
     if(!node.material)return;
     const original=node.material;
     const soft=original.clone();
@@ -203,7 +206,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
     if(s.compound&&s.compound!==fitted){
       tyre=fitted=s.compound;
       if(!maps.has(fitted)){
-        const material=sidewall(fitted);
+        const material=sidewall(fitted,1536,spec.rim);
         maps.set(fitted,material.map);material.dispose();
       }
       for(const {roll} of wheels)roll.traverse(m=>{
@@ -234,13 +237,14 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
     const compression=s.wheels.reduce((total,w)=>total+w.staticTravel*.25,0);
     body.position.y=s.suspension.heave-compression;
     body.rotation.set(s.roll,0,s.pitch);
-    flap.rotation.z=.54*s.drsOpening;
+    if(flap)flap.rotation.z=(layout.active?.405:.54)*s.drsOpening;
+    if(frontFlap)frontFlap.rotation.z=.34*s.frontOpening;
     controls.rotation.x=-s.steerAngle*5.3;
     pilot.pose(s);
     wheels.forEach((wheel,i)=>{
       const w=s.wheels[i];
       const crush=w.grounded?clamp(w.load/(w.tireRate||310000),0,.019):0;
-      wheel.steer.position.y=CAR.radius+(w.grounded?w.roadHeight-crush:w.hubHeight);
+      wheel.steer.position.y=w.radius+(w.grounded?w.roadHeight-crush:w.hubHeight);
       wheel.steer.rotation.y=w.steer;
       wheel.roll.rotation.z=-w.rotation-w.omega*dt;
       const work=tools?.wheels[i];

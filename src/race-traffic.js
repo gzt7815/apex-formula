@@ -1,6 +1,7 @@
 import {angle,wrap} from './circuit.js';
 import {raceContact} from './race-contact.js';
-import {CAR,clamp,approach,unit} from './spec.js';
+import {specFor} from './formula-specs.js';
+import {clamp,approach,unit} from './spec.js';
 import {paceCurve,reachable,demandAt} from './pace.js';
 import {activeLane,gridSlot,station} from './pit-lane.js';
 import {compounds,PitStop,tyreWear} from './pit-service.js';
@@ -28,7 +29,7 @@ const smoothStep=(x,a,b)=>{const t=unit((x-a)/(b-a));return t*t*(3-2*t);};
 
 function placeBot(track,c) {
   const q=c.pit?.pose??track.at(c.distance,c.offset);
-  const steer=c.pit?.steer??Math.atan(CAR.wheelbase*c.curve);
+  const steer=c.pit?.steer??Math.atan(c.spec.wheelbase*c.curve);
   const yaw=c.pit?0:Math.atan2(c.lateral,Math.max(3,c.speed));
   c.x=q.x;c.y=q.y;c.z=q.z;c.d=q.d;c.k=q.k;
   c.slope=q.slope;c.cross=q.cross;c.steer=steer;
@@ -40,7 +41,7 @@ function entry(track,slot,player,index,opts,vehicle) {
   const [name,color,compound,number]=player?
     ['你',vehicle.accent,vehicle.compound??'medium',vehicle.number??'27']:drivers[index];
   const {distance,offset}=gridSlot(track,slot),id=player?'player':'bot'+index;
-  const car={id,grid:slot,name,color,number,compound,player,distance,offset,initial:offset,start:distance,
+  const car={id,spec:specFor(vehicle),grid:slot,name,color,number,compound,player,distance,offset,initial:offset,start:distance,
     completed:0,best:null,last:null,lapStart:0,order:slot+1,finished:null,stops:0,
     pit:null,lastStop:null,requested:0,next:compound==='medium'?'hard':'medium',
     speed:0,lateral:0,braking:false,wear:0,fuel:opts.fuel,tread:0,rotation:0,
@@ -70,7 +71,8 @@ export class RaceTraffic {
     this.cars=this.entries.filter(c=>!c.player);
     this.player=this.entries[opts.slot];
     this.order=this.entries.slice();
-    this.reference=reachable(line,track,paceCurve(line,{},{lateral:.99,braking:1.23,smoothing:19}),{},false);
+    const field={model:vehicle.model,fuel:opts.fuel};
+    this.reference=reachable(line,track,paceCurve(line,field,{lateral:.99,braking:1.23,smoothing:19}),field,false);
     this.elapsed=0;this.tick=0;
     this.contacts=0;this.ghostUntil=0;this.passes=0;
     this.leader=null;
@@ -490,9 +492,12 @@ export class RaceTraffic {
     if(c.pit)this.service(c,dt);
     else{
       const v=c.speed;
-      const accel=clamp(610/Math.max(2,v)-.0008*v*v,1.28,13.4)*(1-.00073*c.fuel);
-      const power=c.ersPower/120000;
-      const rate=c.velocity>v?accel*(.961+.095*c.tow+.079*power+.046*c.drsOpening):18.6+.0027*v*v;
+      const {power:peak,drag,dryMass,mu,maxBrakeForce}=c.spec;
+      const efficiency=c.spec.induction==='twin'?.84:.936;
+      const accel=clamp((peak*efficiency/Math.max(2,v)-drag*v*v)/(dryMass+c.fuel),1.28,13.4*mu/1.82);
+      const power=c.ersPower/Math.max(120000,c.spec.motor);
+      const rate=c.velocity>v?accel*(.961+.095*c.tow+.079*power+.046*c.drsOpening):
+        (18.6+.0027*v*v)*(maxBrakeForce/dryMass)/(36000/800);
       c.speed=approach(v,c.velocity,dt*rate);
       harvest(c,v,dt);
       const limit=Math.min(5.65,c.evading?Math.max(1.3,c.speed*.61):c.speed*.29);
@@ -507,7 +512,7 @@ export class RaceTraffic {
         (.83+.42*load+.35*(c.speed<prev-.012)+.23*c.attack));
     }
     if(!c.pit)this.protect(c);
-    c.rotation=(c.rotation+c.speed*dt/CAR.radius)%(2*Math.PI);
+    c.rotation=(c.rotation+c.speed*dt/c.spec.radius)%(2*Math.PI);
     c.braking=c.speed<prev-.009;
     c.acceleration+=(clamp((c.speed-prev)/dt,-42,17)-c.acceleration)*Math.min(1,dt*14);
     c.elapsed=this.elapsed;
@@ -563,7 +568,7 @@ export class RaceTraffic {
         if(c.player){
           this.detection=true;this.gapSeconds=interval;
         }else{
-          c.drsTicket=c.completed>=1&&interval<1;
+          c.drsTicket=c.spec.wing==='drs'&&c.completed>=1&&interval<1;
           c.drsStart=c.distance-dx+95;
           c.drsEnd=c.drsStart+this.permissions[j].length;
         }

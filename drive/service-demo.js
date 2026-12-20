@@ -4,7 +4,8 @@ import {pitEquipment} from './pit-crew.js';
 import {pitMotion} from '../src/pit-motion.js';
 import {pitBox,pitPose} from '../src/pit-lane.js';
 import {compoundLabel,PitStop,changeSeconds} from '../src/pit-service.js';
-import {CAR,DT} from '../src/spec.js';
+import {DT} from '../src/spec.js';
+import {carLayout} from '../src/car-layout.js';
 import {FormulaCar} from '../src/vehicle.js';
 import {compoundInk} from '../model/parts/wheels.js';
 
@@ -59,7 +60,8 @@ function studio(canvas,track,car,anchor) {
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(40,1,.1,55);
   const pose=mountCar(scene,car);
-  const service=pitEquipment(scene,track,$('race-service'));
+  const {axles,shift}=carLayout(car);
+  const service=pitEquipment(scene,track,$('race-service'),car);
   const stage=new T.Group();
   stage.position.set(anchor.x,anchor.z,-anchor.y);
   stage.rotation.set(Math.atan(anchor.cross??0),anchor.heading,Math.atan(anchor.slope),'YZX');
@@ -94,11 +96,11 @@ function studio(canvas,track,car,anchor) {
         // Look across the leading tyre shoulder, above the gunner's wrist
         // and between the two carriers. No camera shake or depth blur.
         eye.set(2.46,2.14,3.14*sign);
-        target.set(1.98,.53,1.06*sign);
+        target.set(shift+axles[0].x,axles[0].radius+.17,(axles[0].centre+.24)*sign);
         vertical=Math.max(.818,1.38/camera.aspect);
       }else if(angle==='rail'){
         eye.set(-4.39,2.28,3.84*sign);
-        target.set(-1.59,.58,.94*sign);
+        target.set(shift+axles[1].x,axles[1].radius+.22,(axles[1].centre+.165)*sign);
         vertical=Math.max(1.10,2.02/camera.aspect);
       }else{
         eye.set(Math.sin(yaw)*r+pan,5.39+.71*Math.sin(Math.PI*t)**2,Math.cos(yaw)*r*sign+across);
@@ -167,7 +169,7 @@ export function serviceDemo(config,track,car){
   const x=pitBox(player.grid),anchor=pitPose(track,x,x);
   const next=player.compound==='medium'?'hard':'medium';
   const field={player,entries:[player],lights:0};
-  const vehicle=new FormulaCar({compound:player.compound});
+  const vehicle=new FormulaCar({model:car.model,compound:player.compound});
   let handle=0,stop=null,previous=0,debt=0,paused=false,finished=false;
   $('race-track').hidden=true;root.hidden=false;
   toggle.textContent='返回地图';toggle.setAttribute('aria-pressed','true');
@@ -238,7 +240,7 @@ export function serviceDemo(config,track,car){
       s.steerAngle=stop.steer;
       if(stop.changed)vehicle.changeTires({compound:stop.compound,tireTemp:78});
       for(const wheel of s.wheels){
-        wheel.omega=s.speed/CAR.radius;
+        wheel.omega=s.speed/wheel.radius;
         wheel.rotation+=DT*wheel.omega;
         wheel.steer=wheel.front?stop.steer:0;
       }

@@ -1,22 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {garage} from '../src/garage.js';
+import {garage,packages} from '../src/garage.js';
 import {presets,baseline,planFor,prepareCar,saveTune,loadTune,fields,groups} from '../src/setup.js';
 import {FormulaCar} from '../src/vehicle.js';
 import {DrivingSession} from '../src/session.js';
 import {venue} from '../src/venues.js';
 
-test('原厂值无损往返，六车各预设都改变实际气动力或机械响应',()=>{
-  assert.equal(garage.length,6);
+test('原厂值无损往返，八车各预设都改变实际气动力或机械响应',()=>{
+  assert.equal(garage.length,8);
   assert.deepEqual(groups.flatMap(g=>g.keys).sort(),Object.keys(fields).sort());
   const aero=new Set();
   for(const car of garage){
-    const stock=new FormulaCar({speed:58,setup:car.setup,brakeBias:car.bias});
+    const stock=new FormulaCar({model:car.model,speed:58,setup:car.setup,brakeBias:car.bias});
     const s=stock.step();
     aero.add(s.dragX);
     for(const name of Object.keys(presets)){
       const variant=prepareCar(car,planFor(car,name));
-      const model=new FormulaCar({speed:58,setup:variant.setup,brakeBias:variant.bias});
+      const model=new FormulaCar({model:car.model,speed:58,setup:variant.setup,brakeBias:variant.bias});
       const q=model.step();
       if(name==='stock'){
         assert.equal(variant,car);assert.deepEqual(model.setup,stock.setup);
@@ -27,7 +27,22 @@ test('原厂值无损往返，六车各预设都改变实际气动力或机械�
       if(name==='kerbs')assert.ok(q.setup.rideFront>s.setup.rideFront&&q.setup.spring<s.setup.spring);
     }
   }
-  assert.equal(aero.size,6);
+  assert.equal(aero.size,8);
+});
+
+test('APEX 快捷调校只改变设定，沿用石墨银和 SF-26 动力',()=>{
+  const car=garage[0];
+  assert.equal(car.model,'apex');assert.equal(car.titanium,true);
+  assert.equal(packages.length,6);
+  const set=new Set();
+  for(const sheet of packages){
+    const tuned=prepareCar(car,baseline(sheet));
+    assert.equal(tuned.paint,car.paint);assert.equal(tuned.model,car.model);
+    assert.equal(tuned.bias,sheet.bias);
+    for(const [key,v] of Object.entries(sheet.setup))assert.equal(tuned.setup[key],v);
+    set.add(JSON.stringify([tuned.setup,tuned.bias]));
+  }
+  assert.equal(set.size,6);
 });
 
 test('轻油软胎和长距离设置进入同一台车的质量、抓地与重开状态',()=>{
@@ -35,8 +50,8 @@ test('轻油软胎和长距离设置进入同一台车的质量、抓地与重�
   const fast=prepareCar(base,planFor(base,'qualifying'));
   const race=prepareCar(base,{compound:2,fuel:62});
   const a=new DrivingSession('manual',t,fast),b=new DrivingSession('manual',t,race);
-  assert.equal(a.state.mass,808);
-  assert.equal(b.state.mass,862);
+  assert.equal(a.state.mass,778);
+  assert.equal(b.state.mass,832);
   assert.equal(a.state.compound,'soft');
   assert.equal(b.state.compound,'hard');
   assert.ok(a.state.wheels[0].tireGrip>b.state.wheels[0].tireGrip);

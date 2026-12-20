@@ -16,7 +16,7 @@ function watch(){
   new MutationObserver(()=>{
     if(document.querySelector('#bay-card:not([hidden])'))mark('fallback');
     if(document.querySelector('#bay-photo[src]:not([hidden])'))mark('portrait');
-    if(document.querySelectorAll('#cars [data-finish]').length===6)mark('cards');
+    if(document.querySelectorAll('#cars [data-finish]').length===8)mark('cards');
     if(document.querySelector('#display[data-triangles]'))mark('rig');
     if(document.querySelector('#display[data-azimuth]'))mark('submitted');
   }).observe(document,{subtree:true,attributes:true,attributeFilter:['hidden','data-finish','data-triangles','data-azimuth']});
@@ -95,10 +95,10 @@ async function delayedModel(browser){
     await page.route('**/art/bay-*.webp',r=>r.abort());
     await page.click('#choose-car');
     await page.waitForSelector('#bay-card:not([hidden])');
-    await page.click('#cars [data-car=strada]');
+    await page.click('#cars [data-car=sf25]');
     await page.waitForFunction(()=>document.querySelector('#bay-card').dataset.finish===
-      document.querySelector('[data-car=strada] canvas').dataset.finish);
-    assert.equal(await page.textContent('#modelName'),'STRADA 08');
+      document.querySelector('[data-car=sf25] canvas').dataset.finish);
+    assert.equal(await page.textContent('#modelName'),'SF-25');
     const clip=await page.locator('#hero').boundingBox();
     async function measure(name){
       const jpeg=await page.screenshot({clip,type:'jpeg',quality:94});

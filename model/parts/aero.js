@@ -3,7 +3,7 @@ import {S, tau, mix, spline, patch, plate, rod, path, box, oval, group, label, a
 // Profiles are visual fits to the 2025 launch views, in metres. Each section
 // has a rounded nose and a thin trailing edge. Decals and fasteners use the
 // same surface function, so they track the spanwise twist and camber.
-function foil(o, mat, section, thickness, spans = 64) {
+export function foil(o, mat, section, thickness, spans = 64) {
   const face = (u,t,side=1,offset=0) => {
     const p = section(u,t);
     p[1] += side*(thickness*2*Math.sqrt(t*(1-t))*(1-.76*t)+offset);

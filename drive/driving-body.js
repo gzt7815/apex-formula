@@ -4,8 +4,7 @@ import {assembleCar,createCar} from '../model/car.js';
 // Only the unposed factory body is parked with the circuit. It has never
 // been attached to a renderer, driver, suspension or tyre wear uniforms.
 function bodyKey(v){
-  return JSON.stringify([v.id,v.name,v.number,v.paint,v.trim,!!v.titanium,
-    v.nose??1,v.wing,v.pod,v.compound??'medium']);
+  return JSON.stringify([v.model,v.id,v.name,v.number,v.paint,v.trim,!!v.titanium,v.compound??'medium']);
 }
 
 export function bodyReady(vehicle,slot){

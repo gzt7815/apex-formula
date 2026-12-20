@@ -11,7 +11,7 @@ export function release(root){
   for(const obj of [...meshes,...materials,...maps])obj.dispose();
 }
 
-// The six cards and the interactive inspection share the complete mesh,
+// The vehicle cards and the interactive inspection share the complete mesh,
 // setup, tyre loads, paint and film lighting.
 export function mountExhibit(rig,car,renderer){
   const pose=mountCar(rig,car,'workshop');
@@ -30,6 +30,6 @@ export function mountExhibit(rig,car,renderer){
     if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   });
   renderer.shadowMap.needsUpdate=true;
-  pose(new FormulaCar({compound:car.compound,setup:car.setup}).state,{z:0,slope:0,heading:0},false,0);
+  pose(new FormulaCar({model:car.model,compound:car.compound,setup:car.setup}).state,{z:0,slope:0,heading:0},false,0);
   return triangles;
 }

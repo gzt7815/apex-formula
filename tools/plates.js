@@ -1,8 +1,8 @@
-// Asset compiler for the Pages job. Draw only the seven isolated
+// Asset compiler for the Pages job. Draw only the isolated
 // liveries into a detached canvas. Never open or initialise the game.
 import * as T from 'three';
 import {overview} from '../model/studio-pixels.js';
-import {garage,silver} from '../src/garage.js';
+import {garage,orangeFinish} from '../src/garage.js';
 import {lightRig} from '../drive/workshop-room.js';
 import {mountExhibit,release} from '../drive/exhibit-car.js';
 import {referenceShell} from '../model/grid-geometry.js';
@@ -46,7 +46,7 @@ export function plates(){
   const close=lightRig(scene,renderer);
   camera.position.set(...eye);
   camera.lookAt(...aim);
-  const cars=[{...garage[0],...silver},...garage];
+  const cars=[{...garage[0],...orangeFinish},...garage];
   try{
     return cars.map(car=>{
       const rig=new T.Group();

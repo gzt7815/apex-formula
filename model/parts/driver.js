@@ -6,6 +6,7 @@ import {helmet,racingKit,wristSocket} from './racewear.js';
 // even when the wheel is over 90 degrees from centre.
 export function fitDriver(body,controls,color,number='27') {
   const driver=group(body,'Driver');
+  driver.position.y=controls.parent.position.y;
   const suit=material(0x192330,.86,0),belt=material(color,.76,.05);
   const head=helmet(driver,color,number);
   const sleeve=racingKit(controls,driver,color);

@@ -11,7 +11,7 @@ import { mapPath, cycle } from './home.js';
 import { setDriver,guides,cameraNames,qualityNames } from '../src/preferences.js';
 import { levels } from '../src/garage.js';
 import { tyreName } from '../src/setup.js';
-import { CAR } from '../src/spec.js';
+import {wingName,energyName} from '../src/formula-specs.js';
 import { entrySpeed } from '../src/assists.js';
 import { apex } from '../model/parts/studio.js';
 import { createView } from './render.js';
@@ -43,7 +43,21 @@ function stamp(seconds){
 }
 
 function instruments(session,input) {
-  const {track}=session;
+  const {track,spec}=session;
+  const mode=wingName(spec),energy=energyName(spec),active=spec.wing==='active';
+  const wingKey=$('touch-systems').querySelector('[data-input=KeyX]');
+  const motorKey=$('touch-systems').querySelector('[data-input=ShiftLeft]');
+  wingKey.textContent=active?'直道':mode;wingKey.title='切换'+mode;
+  motorKey.textContent=energy;
+  wingKey.hidden=$('drs').hidden=!spec.wing;
+  $('drs').textContent=active?'直道':mode;
+  motorKey.hidden=$('charge').hidden=$('power').hidden=!spec.hybrid;
+  $('touch-systems').hidden=$('drs').parentElement.hidden=!spec.wing&&!spec.hybrid;
+  const touchHelp=$('touch-help');
+  touchHelp.textContent='横握手机，左手制动，右手加油。'+
+    (spec.hybrid?'从油门上滑至 '+energy+' 持续加速，滑回停止。':'')+
+    (spec.wing?'点「'+wingKey.textContent+'」切换'+mode+'，制动时自动关闭。':'本车使用固定翼。')+
+    '升降挡专项练习使用 − / ＋。';
   const updateRace=raceHUD(session,input);
   const setClock=mountClock($('time'));
   const strip=$('projection').querySelector('.signal-glass'),cue=$('cue');
@@ -66,7 +80,8 @@ function instruments(session,input) {
     labels();update();
   });
   const layout=track.layoutId?track.layoutId+'.':'';
-  const prefix='apex.'+track.id+'.'+layout+(session.vehicle.id==='apex'?'':session.vehicle.id+'.')+'best.';
+  const bank=session.spec.model==='sf25'?'':session.spec.model==='apex'?'apex-26.':session.spec.model+'.';
+  const prefix='apex.'+track.id+'.'+layout+bank+'best.';
   const key=()=>{
     const aids=session.studentAids??session.car.assists;
     return prefix+session.mode+'.'+[aids.braking,aids.abs,aids.traction,aids.stability].join('.');
@@ -79,7 +94,8 @@ function instruments(session,input) {
     const pairs=[[k.gas,'加速'],[k.brake,'制动'],[k.steer,'转向'],[k.down+' / '+k.up,'降 / 升挡'],[k.camera,'视角']];
     $('bindings').innerHTML=pairs.map(([a,t])=>'<kbd>'+a+'</kbd>'+t).join(' ');
     write('keyHelp',pairs.map(([a,t])=>a+' '+t).join('　')+'\n'+
-      k.reset+' 复位　'+k.gear+' 换挡模式　'+k.drs+' 开翼　'+k.boost+' 超车\n'+
+      k.reset+' 复位　'+k.gear+' 换挡模式'+(spec.wing?'　'+k.drs+' '+mode:'')+
+      (spec.hybrid?'　'+k.boost+' '+energy:'')+'\n'+
       k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(session.paddock?
         (input.active?'按右摇杆 R3 预约 / 取消　左右改圈数　上下换胎':'I 预约 / 取消　[ ] 改圈数　T 换胎')+'\n'+
           (input.active?'十字键 ↑ 赛车状态':'V 赛车状态')+(session.race?'':input.active?'　↓ 幽灵车':'　J 幽灵车'):
@@ -145,7 +161,7 @@ function instruments(session,input) {
     write('rpm',Math.round(s.rpm));
     write('gearbox',manual?'本次切回自动挡':'本次用手动挡');
     write('shiftMode',manual?'手动':'自动');
-    $('dash').classList.toggle('shift',s.gear<8 && s.rpm>=CAR.shiftRPM-280);
+    $('dash').classList.toggle('shift',s.gear<spec.gearKph.length && s.rpm>=spec.shiftRPM-280);
     $('incident').hidden=!session.feedback.last;
     if(session.feedback.last) write('incident','最近提示　'+explain(session.feedback.last));
     $('stability').hidden=!s.aids.stabilizing;
@@ -160,9 +176,9 @@ function instruments(session,input) {
     if(drsButton.dataset.drs!==wing){
       drsButton.dataset.drs=wing;
       drsButton.setAttribute('aria-pressed',String(s.drs));
-      drsButton.setAttribute('aria-label',s.drs?'DRS 已打开':s.drsAvailable?'DRS 可开启':'DRS 当前不可开启');
+      drsButton.setAttribute('aria-label',mode+(s.drs?' 已打开':s.drsAvailable?' 可开启':' 当前不可开启'));
     }
-    lamps.forEach((el,i)=>el.style.background=s.rpm>6400+i*(CAR.shiftRPM-6400)/16 ?
+    lamps.forEach((el,i)=>el.style.background=s.rpm>spec.shiftRPM*(.51+.49*i/16) ?
       (i<6?'#49e9b4':i<12?'#ff5e36':'#928dff'):'');
     const current=track.next(p.d);
     const b=!session.assisted&&session.mode==='beginner'?linkedTurn(track,current,p.d,s.speed)??current:current;
@@ -544,7 +560,7 @@ export async function start(input,config,returnToMenu){
     if(!session.training)return;
     const run=session.training;
     const report=run.result;
-    const key=input.touch?{gas:'油门',brake:'刹车',up:'＋',down:'−',drs:'DRS',boost:'BOOST'}:input.keys;
+    const key=input.touch?{gas:'油门',brake:'刹车',up:'＋',down:'−',drs:session.spec.wing==='active'?'直道':'DRS',boost:energyName(session.spec)}:input.keys;
     $('academy-coach').hidden=!!report&&!academyDemo;
     $('academy-demo').hidden=!academyDemo;
     road.dataset.rivals=String(session.rivals?.cars.length??0);
@@ -845,8 +861,8 @@ export async function start(input,config,returnToMenu){
       keyMask:(held('KeyQ')?16:0)|(held('KeyE')?32:0)|(held('KeyX')?1:0),
       throttle:held('KeyW','ArrowUp')?1:usePad?pad.throttle:0,
       brake:held('KeyS','ArrowDown','Space')?1:usePad?pad.brake:0,
-      overtake:(usePad&&pad.overtake)||held('ShiftLeft','ShiftRight'),
-      drs:drs||(usePad&&pad.drs),
+      overtake:!!session.spec.hybrid&&((usePad&&pad.overtake)||held('ShiftLeft','ShiftRight')),
+      drs:!!session.spec.wing&&(drs||(usePad&&pad.drs)),
       upshift:upshift||(usePad&&pad.upshift),
       downshift:downshift||(usePad&&pad.downshift),
     };

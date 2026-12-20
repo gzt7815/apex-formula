@@ -93,7 +93,7 @@
     <article id="race-event" data-screen="race" class="full-page" hidden>
       <div class="race-left">
         <div class="race-toolbar">
-          <div class="eyebrow"><i></i>CAREER　 /　 2027 赛历 · 经典 DRS</div>
+          <div class="eyebrow"><i></i>CAREER　 /　 2027 赛历 · <span id="race-wing"></span></div>
           <button id="grid-open" aria-controls="scouting" aria-pressed="false">发车阵容</button>
           <button id="race-rehearse" aria-controls="race-service" aria-pressed="false">换胎演示</button>
         </div>
@@ -242,7 +242,7 @@
       </div>
       <div id="tune-layout">
         <div id="tune-side">
-          <div id="tune-count"></div>
+          <div class="tune-summary"><div id="tune-count"></div><button id="tune-sheets" hidden aria-pressed="false" aria-controls="tune-presets">APEX 快捷调校　↔</button></div>
           <div id="tune-groups" aria-label="调校分类"></div>
           <figure id="mechanics"><div id="tune-section" role="img" aria-label="所选部件的调校示意"></div>
             <figcaption>机械示意　·　角度及间距已放大</figcaption></figure>
@@ -625,7 +625,7 @@
       <button id="controls-open">操作说明 <span>＋</span></button>
       <div id="session-keys" hidden>
         <p id="keyHelp" class="desktop"></p>
-        <p class="mobile">横握手机，略微抬起屏幕，点「体感转向」。向左转动手机就左转，摆正后点「回正」可重新校准。左手刹车，右手按住油门，可直接上滑至 BOOST 持续加速或 DRS 开关尾翼。滑回油门即停止加力。车速决定挡位，只有升降挡专项练习需要点 − / ＋。</p>
+        <p class="mobile">略微抬起屏幕，点「体感转向」。向左转动手机就左转，摆正后点「回正」可重新校准。<span id="touch-help"></span></p>
         <button id="gearbox">自动换挡</button>
         <button id="full">全屏</button>
       </div>

@@ -15,7 +15,7 @@ try {
   assert.deepEqual(trackIds,['bahrain','jeddah','melbourne','suzuka','shanghai','miami','montreal','monaco',
     'portimao','silverstone','spielberg','spa','hungary','monza','madrid','baku','istanbul','singapore',
     'austin','mexico','interlagos','vegas','lusail','abudhabi']);
-  assert.equal(await page.locator('#cars button').count(),6);
+  assert.equal(await page.locator('#cars button').count(),8);
   assert.ok(await page.locator('#launch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
   const ivory=async selector=>{
     const target=page.locator(selector);
@@ -350,7 +350,7 @@ try {
   await plan.tap('#choose-car');
   await plan.waitForSelector('#display.flat[data-finish]');
   const firstPaint=await plan.getAttribute('#display','data-finish');
-  await plan.tap('[data-car=strada]');
+  await plan.tap('[data-car=sf25]');
   await plan.waitForFunction(before=>document.getElementById('display').dataset.finish!==before,firstPaint);
   assert.ok(await plan.locator('#display').evaluate(canvas=>{
     const ctx=canvas.getContext('2d');

@@ -337,7 +337,7 @@ export function inspection(canvas,flat,presented){
     },
     show(car,values){
       tune=values;
-      const key=[car.id,car.paint,car.wing,car.nose,car.compound].join('/');
+      const key=[car.model,car.paint,car.compound].join('/');
       if(appearance!==key){
         appearance=key;
         render.reset();release(rig);rig.clear();

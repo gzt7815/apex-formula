@@ -1,7 +1,7 @@
 import { FormulaCar, steerRack } from './vehicle.js';
 import { DT, clamp, unit, PRESETS } from './spec.js';
 import {specFor} from './formula-specs.js';
-import { garage } from './garage.js';
+import {garage,lessonCar} from './garage.js';
 import { racingLine } from './racing-line.js';
 import { venue } from './venues.js';
 import { wrap, HALF } from './circuit.js';
@@ -25,6 +25,7 @@ export const offTrack=s=>s.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+w
 export class DrivingSession {
   constructor(mode='beginner',track=venue(),vehicle=garage[0],challenge=null) {
     this.track=track;
+    vehicle=lessonCar(vehicle,challenge);
     this.spec=specFor(vehicle);
     this.line=racingLine(track,vehicle);
     this.challenge=challenge;

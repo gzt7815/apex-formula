@@ -45,7 +45,9 @@ export function soundEngine() {
     last=s.tick;
     const grit=Math.min(1,.16*s.haptics.weak+.38*s.haptics.strong+Math.min(1,(s.surfaceDrag||0)*3)*.64);
     current={rpm:s.rpm,gear:s.gear,throttle:s.throttle,brake:s.brake,speed:s.speed,grit,
-      enginePower:s.enginePower,tc:s.aids.tcActive};
+      enginePower:s.enginePower,tc:s.aids.tcActive,
+      cylinders:s.spec.cylinders,induction:s.spec.induction,shiftRPM:s.spec.shiftRPM,
+      shiftTime:Math.max(.018,s.spec.upTime*(s.spec.induction==='twin'?.657:.305))};
     node?.port.postMessage(current);
     voice?.drive(current);
   }

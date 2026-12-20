@@ -23,7 +23,7 @@ export function brakeCue(game){
   if(controls){
     // The control exercises ask for brake pressure to close DRS or start
     // regeneration. They have no target corner speed or gear.
-    if(c.id==='classic-drs'?!run.trace.wingQualified:!run.trace.boostQualified)return null;
+    if(c.id!=='energy-deploy'?!run.trace.wingQualified:!run.trace.boostQualified)return null;
     // The wing exercise accepts braking up to eight metres before the
     // stripe. Its coach already starts to squeeze the pedal in that window.
     if(!gap || gap<=8&&braking)phase='brake';

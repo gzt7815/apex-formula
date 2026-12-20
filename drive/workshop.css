@@ -63,7 +63,7 @@
 #tune-status{color:var(--ready);font-size:.92em;letter-spacing:.065em}
 #home #car-apply{margin:0;min-height:clamp(48px,7.2vh,112px);font-size:clamp(16px,1.24vw,27px)}
 #fleet{grid-column:1/-1;min-width:0;min-height:0}
-#cars{display:grid;height:100%;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,.78vw,28px)}
+#cars{display:grid;height:100%;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(6px,.78vw,28px)}
 #home #cars button{display:grid;align-content:stretch;justify-items:center;align-items:center;grid-template-rows:minmax(0,1fr) auto;
   gap:.4em;overflow:hidden;min-width:0;min-height:0;border:1px solid #f7f5ef2e;
   padding:4px .45em clamp(7px,1.2vh,20px);
@@ -137,7 +137,7 @@
     min-height:max-content;gap:13px;padding-top:14px
   }
   #home #fleet{grid-row:2}
-  #home #cars{height:100%;grid-template-columns:repeat(6,minmax(114px,31%));overflow-x:auto;
+  #home #cars{height:100%;grid-template-columns:repeat(8,minmax(114px,31%));overflow-x:auto;
     scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#b6b3ad5c transparent;gap:7px;padding-bottom:4px;touch-action:pan-x}
   #home #cars button{scroll-snap-align:center;touch-action:pan-x;outline-offset:-3px}
   #home .hero-actions button{font-size:11px;min-height:37px;padding:6px;letter-spacing:0}

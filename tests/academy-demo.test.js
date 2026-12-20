@@ -51,7 +51,11 @@ function drive(c, place=c.venue??'monza', vehicle=garage[0]) {
   if(c.id==='upshift')assert.ok(game.training.trace.up>=2,diagnostic);
   if(c.id==='esses')assert.ok(left>.012 && right>.012,diagnostic);
   if(c.id==='energy-deploy')assert.ok(boost>2500 && regen>1500 && game.state.ersOut>0 && game.state.ersIn>0,diagnostic);
-  if(c.id==='classic-drs')assert.ok(wing>.75 && game.state.drsOpening<=.08 && game.training.trace.denied,diagnostic);
+  if(c.id==='straight-mode'){
+    assert.equal(game.spec.model,'apex');
+    assert.ok(game.state.frontOpening<=.08&&game.training.trace.wingQualified,diagnostic);
+  }
+  if(c.id==='classic-drs'||c.id==='straight-mode')assert.ok(wing>.75 && game.state.drsOpening<=.08 && game.training.trace.denied,diagnostic);
   if(c.id==='pass')assert.ok(game.training.trace.drawn && game.training.trace.clear,diagnostic);
   const data=game.telemetry;
   assert.ok(data.samples.length>=25 && data.samples.length<=Math.ceil(data.length/data.spacing)+3);

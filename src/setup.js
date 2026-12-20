@@ -93,7 +93,5 @@ export function prepareCar(car,values){
     setup[k]=v/fields[k][4];
   }
   if(!changed && fuel===base.fuel && compound===base.compound)return car;
-  return {...car,custom:true,modifiedChassis:changed,fuel,compound:compounds[compound],bias:bias/100,setup:setupFor(setup),
-    wing:car.wing+(tune.rearWing-base.rearWing)*.006,
-    nose:(car.nose??1)+(tune.frontWing-base.frontWing)*.0025};
+  return {...car,custom:true,modifiedChassis:changed,fuel,compound:compounds[compound],bias:bias/100,setup:setupFor(setup)};
 }

@@ -66,7 +66,7 @@ function stint(name,vehicle,track,laps=2){
         if(s.brake>.1)brake+=4*DT;
       }
       if(Math.abs(p.offset)>track.halfWidth(p.d)||
-          s.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+(w.front?.1525:.2025))){
+          s.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+w.width*.5)){
         first||=round(p.d);out++;
       }
       if(lap>1||p.d>80){
@@ -103,10 +103,10 @@ function stint(name,vehicle,track,laps=2){
   return results;
 }
 straight();
-const stock=garage[0],qualifying=prepareCar(stock,planFor(stock,'qualifying'));
+const stock=garage.find(v=>v.model==='sf25'),qualifying=prepareCar(stock,planFor(stock,'qualifying'));
 const demo=stint('instructor',stock,track,7);
 const quali=stint('qualifying',qualifying,track,3);
-for(const car of garage.slice(1))stint(car.id,car,track,3);
+for(const car of garage.filter(v=>v!==stock))stint(car.id,car,track,3);
 for(const compound of ['medium','hard'])stint(compound,{...stock,compound,fuel:8},track);
 for(const name of ['speed','grip','stable','kerbs'])
   stint(name,prepareCar(stock,planFor(stock,name)),track);

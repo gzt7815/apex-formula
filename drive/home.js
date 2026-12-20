@@ -7,7 +7,7 @@ import {activeLane} from '../src/pit-lane.js';
 import {raceLight} from '../src/event-light.js';
 import {apex} from '../model/parts/wordmark.js';
 import {catalogue,paintCar,paintCards,portrait} from './plates.js';
-import {garage,levels,silver} from '../src/garage.js';
+import {garage,levels,silver,orangeFinish,packages,lessonCar} from '../src/garage.js';
 import {defaultVenue,venues,venue,rounds,outline,origins} from '../src/venues.js';
 import {compoundLabel} from '../src/setup.js';
 import {challengeFor,challenges,groups,lessons,lessonNotes,techniqueTargets} from '../src/lesson-catalogue.js';
@@ -208,7 +208,7 @@ export function lobby(input,start,warmGrid) {
   const paintKey='apex.27.finish';
   let orange=false;
   try{orange=localStorage.getItem(paintKey)==='orange';}catch{}
-  const setPaint=()=>Object.assign(collection[0],orange?{...garage[0],titanium:false}:silver);
+  const setPaint=()=>Object.assign(collection[0],orange?orangeFinish:silver);
   setPaint();
   let car=collection.find(v=>v.id===params.get('car'))??collection[0];
   const season=loadCareer();
@@ -234,6 +234,12 @@ export function lobby(input,start,warmGrid) {
     $('tune-status').hidden=false;
     $('tune-status').textContent=saved?'调校已保存到本机，已选用此车':'未能保存到浏览器，调校仅本次有效';
   });
+  if(packages.some(p=>p.id===params.get('car')&&p.id!=='apex')){
+    desk.fromLegacy(collection[0],params.get('car'),track);
+    const url=new URL(location.href);
+    url.searchParams.set('car','apex');
+    history.replaceState(null,'',url);
+  }
   const ride=params.get('drive')==='1';
   if(params.has('drive')){
     const clean=new URL(location.href);
@@ -242,7 +248,8 @@ export function lobby(input,start,warmGrid) {
   }
   function depart(challenge,course,handoff=false,race=null,ranked=null){
     home.remove();
-    const configured=desk.configured(car,course);
+    const use=lessonCar(car,challenge);
+    const configured=desk.configured(collection.find(v=>v.id===use.id)??use,course);
     start({car:race?{...configured,compound:race.compound}:configured,track:course,freeTrack:track.id,
       mode:profile.mode,profile,challenge,race,ranked,lesson:challenge?'coach':race||ranked?'free':lesson,activity:lesson,handoff});
   }
@@ -324,6 +331,7 @@ export function lobby(input,start,warmGrid) {
     $('cal-tyre').textContent=compoundLabel(spec.compound)+' · '+spec.fuel+' kg';
     $('cal-tyre').dataset.compound=spec.compound;
     $('cal-state').textContent=tuned.custom?'自定义调校':'原厂调校';
+    $('race-wing').textContent=car.id==='apex'?'主动前后翼':['bgp001','f2004','mp44'].includes(car.id)?'固定翼':'经典 DRS';
     $('current-car').textContent=car.name;
     $('car-index').textContent=numbered(collection.indexOf(car)+1)+'　/　'+numbered(collection.length);
     $('car-type').textContent=car.role+(car===collection[0]?'　·　'+(orange?'竞速橙':'石墨银'):'');
@@ -418,6 +426,8 @@ export function lobby(input,start,warmGrid) {
     }else $('academy-route').innerHTML=route(layout.id);
     $('academy-venue').textContent=layout.name+'  ·  '+(item.tag??'滚动出发');
     $('academy-name').textContent=item.name.replace(/^\d+ \/ /,'');
+    const trainingCar=lessonCar(car,item);
+    $('school-car').textContent=(trainingCar===car?'':'本关配车 · ')+trainingCar.name+'　更换赛车 ↗';
     $('academy-goal').textContent=item.skill;
     $('academy-criteria').textContent=techniqueTargets(item);
     const k=input.keys;

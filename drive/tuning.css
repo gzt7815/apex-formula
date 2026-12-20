@@ -3,6 +3,10 @@
 #tune-layout{display:grid;grid-template-columns:minmax(242px,27.5%) minmax(0,1fr);gap:clamp(20px,3.3vw,78px)}
 #tune-groups,#tune-fields,#tune-main{display:grid;gap:8px;align-content:start}
 #tune-count{color:var(--team);margin-bottom:12px;font:700 15px/1.6 system-ui}
+.tune-summary{display:flex;align-items:center;gap:7px;justify-content:space-between;margin-bottom:9px;flex-wrap:wrap}
+#tune-side .tune-summary #tune-count{margin:0;font-size:13px}
+#tune-side #tune-sheets{padding:4px 8px;min-height:28px;font-size:12px;color:#e3d3b2;letter-spacing:.04em}
+#tune-side #tune-sheets[aria-pressed=true]{border-color:#ddc49d;color:#f8f3e9}
 #tune-side button{display:flex;justify-content:space-between;align-items:center}
 #tune-groups button[aria-pressed=true],#tune-presets button[aria-pressed=true]{border-color:var(--team);background:color-mix(in srgb,var(--team) 12%,#17191a)}
 #tune-groups span{color:var(--team);font:700 13px Raj,system-ui}

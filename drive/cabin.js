@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {group,texture,patch,rod,path,oval,box,mix,S} from '../model/parts/studio.js';
+import {carLayout} from '../src/car-layout.js';
 import {haloLine,rimPoint} from '../model/parts/body.js';
 
 const finish=(color,shine=24,specular=0x252c36,map=null)=>new T.MeshPhongMaterial({
@@ -36,6 +37,8 @@ function scaled(mesh,x,y){
 
 export function fitCabin(body,hardware,vehicle){
   const cabin=group(body,'Cockpit liner');
+  const {modern,low,drop}=carLayout(vehicle);
+  cabin.position.y=-drop;
   cabin.userData.driving=hardware.userData.driving=false;
   const carbon=finish(0xffffff,43,0x313640,weave());
   const padMap=texture(128,128,(g,w,h)=>{
@@ -56,38 +59,40 @@ export function fitCabin(body,hardware,vehicle){
     rod(o,inset,[x-.0013,y,z],[x-.0016,y,z],.51*r,.49*r,6);
   };
 
-  // Swept inward-facing shell. Build a transverse frame from the rail's
-  // tangent instead of twisting the fibres through the centre joint.
-  const hoop=new T.CatmullRomCurve3(haloLine().map(p=>new T.Vector3(...p)));
-  function arc(u,a,r){
-    const p=hoop.getPointAt(u),t=hoop.getTangentAt(u);
-    const side=new T.Vector3(-t.z,0,t.x).normalize();
-    const up=new T.Vector3().crossVectors(side,t).normalize();
-    return p.addScaledVector(side,r*Math.cos(a)).addScaledVector(up,r*Math.sin(a)).toArray();
-  }
-  const band=(mat,from,to,r)=>scaled(patch(cabin,mat,112,14,(u,v)=>
-    arc(.09+.82*u,mix(from,to,v),r)),7.5,Math.abs(to-from)*.208);
-  band(carbon,-1.93,1.28,.0284);
-  band(rubber,-1.44,-1.21,.0289);
-  band(paint,.77,.865,.02893);
-  for(const side of S){
-    for(const u of [.037,.23]){
-      const row=Array.from({length:13},(_,i)=>arc(.5+side*u,-1.19+.142*i,.029));
-      path(cabin,rubber,row,.0009,1,6);
+  if(modern){
+    // Swept inward-facing shell. Build a transverse frame from the rail's
+    // tangent instead of twisting the fibres through the centre joint.
+    const hoop=new T.CatmullRomCurve3(haloLine().map(p=>new T.Vector3(...p)));
+    function arc(u,a,r){
+      const p=hoop.getPointAt(u),t=hoop.getTangentAt(u);
+      const side=new T.Vector3(-t.z,0,t.x).normalize();
+      const up=new T.Vector3().crossVectors(side,t).normalize();
+      return p.addScaledVector(side,r*Math.cos(a)).addScaledVector(up,r*Math.sin(a)).toArray();
     }
-    // The V-shaped shoulders join the upper support, clear of the vanishing point.
-    scaled(patch(cabin,carbon,18,10,(u,v)=>{
-      const width=.011+.091*u*u;
-      return [.371+.023*(1-u)-.03*v-.023*u*u*v,.785+.057*u+.017*v,side*(width*v)];
-    }),.7,.8);
-    const [x,y,z]=arc(.5+side*.057,-.59,.0288);
-    bolt(cabin,x-.0008,y,z,.0039);
+    const band=(mat,from,to,r)=>scaled(patch(cabin,mat,112,14,(u,v)=>
+      arc(.09+.82*u,mix(from,to,v),r)),7.5,Math.abs(to-from)*.208);
+    band(carbon,-1.93,1.28,.0284);
+    band(rubber,-1.44,-1.21,.0289);
+    band(paint,.77,.865,.02893);
+    for(const side of S){
+      for(const u of [.037,.23]){
+        const row=Array.from({length:13},(_,i)=>arc(.5+side*u,-1.19+.142*i,.029));
+        path(cabin,rubber,row,.0009,1,6);
+      }
+      // The V-shaped shoulders join the upper support, clear of the vanishing point.
+      scaled(patch(cabin,carbon,18,10,(u,v)=>{
+        const width=.011+.091*u*u;
+        return [.371+.023*(1-u)-.03*v-.023*u*u*v,.785+.057*u+.017*v,side*(width*v)];
+      }),.7,.8);
+      const [x,y,z]=arc(.5+side*.057,-.59,.0288);
+      bolt(cabin,x-.0008,y,z,.0039);
+    }
+    // Small alignment paint on the hoop, plus a machined foot where the
+    // centre pillar meets the nose. The line of sight between stays open.
+    scaled(patch(cabin,paint,3,16,(u,v)=>arc(.496+.008*u,-1.18+.94*v,.0292)),1,1);
+    oval(cabin,carbon,[.448,.678,0],[.061,.015,.041]);
+    for(const s of S)bolt(cabin,.408,.683,.024*s,.0032);
   }
-  // Small alignment paint on the hoop, plus a machined foot where the
-  // centre pillar meets the nose. The line of sight between stays open.
-  scaled(patch(cabin,paint,3,16,(u,v)=>arc(.496+.008*u,-1.18+.94*v,.0292)),1,1);
-  oval(cabin,carbon,[.448,.678,0],[.061,.015,.041]);
-  for(const s of S)bolt(cabin,.408,.683,.024*s,.0032);
 
   // Replace the hard ends of the lateral pads with moulded, rolled edges.
   // The soft surface and its seam follow the same section all the way into
@@ -126,6 +131,7 @@ export function fitCabin(body,hardware,vehicle){
       rod(cabin,inset,[x,y+.011,z],[x,y+.0115,z],.0022,.002,6);
     }
 
+    if(low)continue;
     // Raised guards, milled collars and thumb wheels around the existing
     // controls. Rotation and the driver's hands use the same column pivot.
     for(const level of [1,0,-1]){
@@ -146,6 +152,7 @@ export function fitCabin(body,hardware,vehicle){
       box(hardware,j<2?light:paint,[-.020,y,side*.072],[.002,.003,.006]);
     }
   }
+  if(low)return cabin;
   box(hardware,rubber,[-.026,.016,0],[.005,.079,.128]);
   box(hardware,alloy,[-.027,.055,0],[.003,.0018,.128]);
   for(let i=-1;i<=1;i++){

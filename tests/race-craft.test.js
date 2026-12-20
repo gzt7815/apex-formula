@@ -9,7 +9,7 @@ import {passingLane,coverLane,hybridStep,harvest,energyPlan,pitDecision,detectio
 
 function field(level='pro'){
   const track=venue('monza');
-  const f=new RaceTraffic(track,racingLine(track),raceOptions(track,{level,grid:'mid',distance:10,size:4}),garage[0]);
+  const f=new RaceTraffic(track,racingLine(track),raceOptions(track,{level,grid:'mid',distance:10,size:4}),garage.find(v=>v.model==='sf25'));
   f.elapsed=81;
   return f;
 }

@@ -8,8 +8,8 @@ import {sun} from '../src/lighting.js';
 
 // This mask is identical across liveries. Only the sun and the pose
 // change. Give each renderer a new texture over the same source pixels.
-let silhouette;
-function masks() {
+let silhouette,identity;
+function masks({axles,tip,rearEdge,tailSpan,span,spec}) {
   const out=document.createElement('canvas'),layer=document.createElement('canvas');
   out.width=layer.width=1024;out.height=layer.height=512;
   const dst=out.getContext('2d'),g=layer.getContext('2d');
@@ -36,12 +36,12 @@ function masks() {
   function box(x,z,w,h,r){
     g.beginPath();g.roundRect(x-w/2,z-h/2,w,h,r);g.fill();
   }
-  const tyres=[[1.49,.82,.18],[-2.09,.775,.225]];
-  ellipse(-.28,0,3.58,1.57,.53);
+  const tyres=axles.map(a=>[a.x,a.centre,a.half,a.radius]);
+  ellipse(-.28,0,spec.wheelbase,1.57,.53);
   ellipse(-.5,0,2.68,1.04,.92);
   ellipse(1.72,0,1.22,.48,.36);
-  ellipse(2.42,0,.58,1.32,.68);
-  ellipse(-2.37,0,.86,.74,.63);
+  ellipse(tip-.28,0,.58,span*1.32,.68);
+  ellipse(rearEdge+.39,0,.86,tailSpan*1.2,.63);
   for(const s of [-1,1])for(const [x,z,r] of tyres){
     ellipse(x,s*z,.59,.52,.48);
     ellipse(x,s*z,.29,r*1.67,.95);
@@ -50,30 +50,34 @@ function masks() {
   finish(1.2);
   g.fillStyle='#0f0';
   for(const s of [-1,1]){
-    shape([[-2.7,0],[-2.7,s*.38],[-2,s*.46],[-1.62,s*.41],
-      [-1.48,s*.77],[.23,s*.80],[.54,s*.46],[1.1,s*.23],[2.63,s*.11],[2.69,0]]);
-    shape([[2.21,0],[2.03,s*.98],[2.45,s*.98],[2.75,s*.24],[2.78,0]]);
-    for(const [x,z,r] of tyres){
-      box(x,s*z,.74,2*r,.071);
+    shape([[rearEdge,0],[rearEdge,s*.38],[axles[1].x,s*.46],[axles[1].x+.47,s*.41],
+      [axles[1].x+.61,s*.77],[.23,s*.80],[.54,s*.46],[1.1,s*.23],[tip-.075,s*.11],[tip,0]]);
+    shape([[tip-.495,0],[tip-.675,s*span],[tip-.255,s*span],[tip+.045,s*.24],[tip+.075,0]]);
+    for(const [x,z,r,radius] of tyres){
+      box(x,s*z,2*radius,2*r,.071);
       for(const sign of [-1,1]){
         g.strokeStyle='#0f0';g.lineWidth=.055;
         g.beginPath();g.moveTo(x+sign*.36,s*.15);g.lineTo(x,s*z);g.stroke();
       }
     }
-    box(-2.48,s*.58,.3,.098,.025);
+    box(rearEdge+.24,s*(tailSpan-.04),.3,.098,.025);
   }
   finish(2.6);
   g.fillStyle='#00f';
-  box(-2.5,0,.48,1.26,.083);
+  box(rearEdge+.24,0,.48,tailSpan*2,.083);
   box(-1.12,0,2.54,.37,.165);
   box(-.24,0,.84,.63,.28);
   finish(5);
   return out;
 }
 
-export function groundShadow() {
+export function groundShadow(layout) {
+  if(identity!==layout.id){
+    identity=layout.id;
+    silhouette=masks(layout);
+  }
   const shift={value:new T.Vector2()},light={value:1};
-  const map=new T.CanvasTexture(silhouette??=masks());
+  const map=new T.CanvasTexture(silhouette);
   map.anisotropy=2;
   const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,
     toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});

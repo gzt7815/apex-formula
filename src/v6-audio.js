@@ -11,15 +11,16 @@ function pipe(rate,hz,q) {
   };
 }
 
-// One pressure front per 120 degrees of crank rotation. Cylinder-to-cylinder
+// Four strokes per combustion cycle. Cylinder-to-cylinder
 // differences in the runners affect arrival at the collector, not crank speed.
-const runner=[.000016,.000113,.000046,.000081,.000025,.000097];
-const charge=[1.12,.91,.94,.82,1,.98];
+const runner=[.000016,.000113,.000046,.000081,.000025,.000097,.000058,.000084,.000018,.000069];
+const charge=[1.12,.91,.94,.82,1,.98,1.05,.93,1.07,.96];
 const clamp=x=>Math.min(1,Math.max(0,x));
 
 export class TurboSix {
   constructor(rate){
-    this.rate=rate;
+    this.rate=rate;this.cylinders=6;this.twin=false;
+    this.runnerScale=1;this.shiftRPM=12200;this.shiftTime=.025;
     const lp=hz=>1-Math.exp(-2*Math.PI*hz/rate);
     const decay=seconds=>Math.exp(-1/(seconds*rate));
     this.k={
@@ -51,16 +52,26 @@ export class TurboSix {
     this.turbine=pipe(this.rate,3020,1.15);
     this.firingEdge=pipe(this.rate,3140,1.28);
   }
-  drive({rpm,throttle,gear,speed=0,grit=0,brake=0,enginePower,tc=false}){
+  drive({rpm,throttle,gear,speed=0,grit=0,brake=0,enginePower,tc=false,
+    cylinders=6,induction='turbo',shiftRPM=12200,shiftTime=.025}){
+    const twin=induction==='twin';
+    if(this.cylinders!==cylinders||this.twin!==twin){
+      this.cylinders=cylinders;this.twin=twin;this.cylinder=0;
+      this.runnerScale=cylinders===10?.414:cylinders===8?.569:twin?1.16:1;
+      this.header=pipe(this.rate,cylinders===10?1550:cylinders===8?1310:twin?865:1070,1.45);
+      this.collector=pipe(this.rate,cylinders===10?798:cylinders===8?666:twin?409:518,1.14);
+      this.firingEdge=pipe(this.rate,cylinders===10?3840:cylinders===8?3590:3140,1.28);
+    }
+    this.shiftRPM=shiftRPM;this.shiftTime=shiftTime;
     if(this.gear && gear!==this.gear){
       if(gear>this.gear){
-        this.cut=1;this.hold=Math.round(this.rate*.025);
+        this.cut=1;this.hold=Math.round(this.rate*this.shiftTime);
         this.blip=0;this.pop=.25+.65*this.load;
       }else{
         this.blip=1;this.hold=this.cut=0;this.pop=.28;
       }
     }
-    this.aim=Math.min(13500,Math.max(2600,rpm));
+    this.aim=Math.min(shiftRPM*1.11,Math.max(2600,rpm));
     // Audio continues while a slow renderer holds the main thread. On
     // sparse updates sweep toward the new measured RPM over the expected
     // gap. No extrapolation, no delayed throttle cut, no glide across gears.
@@ -98,14 +109,16 @@ export class TurboSix {
     this.bank+=(i%2?-1:1)*burn*Math.exp(-age/.00068);
     // A small first-order response through the engine mounts adds body
     // below the collector note. Excite it from the actual combustion events.
-    this.mount+=(i%3===0?1:-.5)*burn*Math.exp(-age/.0011);
+    this.mount+=(i%(this.cylinders/2)===0?1:-2/(this.cylinders-2))*burn*Math.exp(-age/.0011);
     this.puff=burn;
     if(this.lift>.12 && n>.85)this.pop=Math.max(this.pop,this.lift*.48);
-    this.cylinder=(i+1)%6;
-    this.delay=runner[this.cylinder]+.000007*n;
+    this.cylinder=(i+1)%this.cylinders;
+    this.delay=(runner[this.cylinder]+.000007*n)*this.runnerScale;
   }
   render(out){
     const dt=1/this.rate,k=this.k,tube=this.tube;
+    const firing=this.cylinders/120,na=this.cylinders>6;
+    const speed=1/this.shiftRPM,ambient=na?.56:this.twin?.95:1;
     this.elapsed+=out.length;
     for(let i=0;i<out.length;i++){
       this.random=(Math.imul(this.random,1664525)+1013904223)>>>0;
@@ -113,9 +126,9 @@ export class TurboSix {
       this.load+=k.throttle*(this.power-this.load);
       if(this.sweep>0)this.pitch=--this.sweep?this.pitch+this.increment:this.aim;
       this.rpm+=k.rev*(this.pitch+380*this.blip-this.rpm);
-      this.spool+=k.spool*(this.rpm/12200*this.load-this.spool);
+      this.spool+=k.spool*(this.rpm*speed*this.load-this.spool);
       this.drift+=k.drift*(air-this.drift);
-      const hz=this.rpm/20*(1+.018*this.drift);
+      const hz=this.rpm*firing*(1+.018*this.drift);
       this.clock+=hz*dt;
       if(this.clock>=this.delay*hz){
         this.fire(this.clock/hz-this.delay,n);
@@ -126,7 +139,7 @@ export class TurboSix {
       this.flow+=k.treble*(air-this.flow);
       const turbulent=this.rasp-this.grain,edge=this.flow-this.rasp;
       const pulse=1.45*this.hot-this.attack-.45*this.tail;
-      const blast=pulse+this.puff*(.23*turbulent+.17*edge);
+      const blast=pulse+this.puff*ambient*(.2*turbulent+.144*edge);
       const j=this.head;
       const reflected=tube[(j+tube.length-this.reflection)%tube.length];
       const tail=blast+.22*reflected-.16*tube[(j+1)%tube.length];
@@ -140,16 +153,16 @@ export class TurboSix {
       const rasp=this.turbine(blast+.052*this.puff*edge);
       // The longer gaps between pulses at launch leave more room for the
       // individual banks. Open up the high bands as the exhaust flow rises.
-      const low=clamp((10800-this.rpm)/5300);
+      const low=clamp((.885-this.rpm*speed)*2.30);
       // Bring back the leading edge of each firing event without
       // amplifying the air-flow noise in the exhaust or wind channels.
       const edgeTone=this.firingEdge(pulse);
       const exhaust=(.73+.28*low)*edgeTone+.73*tail+(.37+.47*low)*body+.56*bark+.36*rasp+
         (.37+.16*low)*growl+.17*valves+.27*this.block(this.mount);
-      const dump=this.lift*(.096*edge+.13*turbulent)+this.spool*.012*edge;
+      const dump=na?0:this.lift*(.081*edge+.11*turbulent)+this.spool*(this.twin?.019:.01)*edge;
       const shift=this.pop*(1.12*this.grain+.70*turbulent+.22*edge);
       const road=this.wind*(.16*this.grain+.023*this.rasp)+this.slip*(.21*this.rasp+.39*this.grain);
-      const signal=exhaust+dump+shift+road;
+      const signal=exhaust*(na?.92:1)+(na?.14*edgeTone:0)+dump+shift+road;
       const shaped=signal/(1+.78*Math.abs(signal));
       this.dc+=k.dc*(shaped-this.dc);
       this.filtered+=k.out*(shaped-this.dc-this.filtered);

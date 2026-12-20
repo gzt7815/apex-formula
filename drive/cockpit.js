@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { CAR,clamp } from '../src/spec.js';
+import {carLayout} from '../src/car-layout.js';
+import { clamp } from '../src/spec.js';
 import { group,texture } from '../model/parts/studio.js';
 import { fitCabin } from './cabin.js';
 
@@ -12,7 +13,46 @@ const panel=(parent,map,w,h,x,y=0,z=0)=>{
   return face;
 };
 
+// The turbo car has a fixed instrument pack behind the round wheel.
+// Pre-hybrid V8s use compact shift lamps and a segmented wheel display.
+function periodDisplay(cabin,hardware,layout){
+  const {low,spec}=layout;
+  const map=texture(640,256,()=>{});
+  map.generateMipmaps=false;map.minFilter=T.LinearFilter;
+  const screen=low?panel(cabin,map,.266,.099,.308,.662):panel(hardware,map,.124,.071,-.030,.017);
+  const g=map.image.getContext('2d');
+  const row=(text,x,y,size,colour)=>{
+    g.font='bold '+size+'px "Courier New",monospace';g.textAlign='center';
+    g.fillStyle=colour;g.fillText(text,x,y);
+  };
+  let last='';
+  return s=>{
+    const rpm=Math.round(s.rpm/100),v=Math.round(s.speed*3.6),charge=Math.round(s.charge*100);
+    const key=[rpm,s.gear,v,charge,s.drs,s.drsAvailable].join('/');
+    if(key===last)return;
+    last=key;
+    g.fillStyle='#0e1010';g.fillRect(0,0,640,256);
+    const warn=s.rpm>spec.shiftRPM*.977;
+    for(let i=0;i<17;i++){
+      const active=s.rpm/spec.shiftRPM>.5+i*.029;
+      g.fillStyle=!active?'#343638':i>13?'#f14524':i>9?'#ffc735':'#79df75';
+      g.fillRect(59+i*31,8,24,16);
+    }
+    const digits=low?'#eb9b53':'#b9cfad';
+    const ink=low?'#eead67':'#17211d';
+    if(!low){g.fillStyle=digits;g.fillRect(7,34,626,210);}
+    row('KM/H',122,86,40,ink);row(v,122,192,90,ink);
+    row(s.gear,318,202,184,warn?'#e04b24':ink);
+    row('RPM',509,77,34,ink);row(rpm*100,509,146,65,ink);
+    if(low)row('TURBO',508,211,39,digits);
+    else if(spec.hybrid)row(s.drs?'DRS':'KERS '+charge,512,211,39,ink);
+    else row('V'+spec.cylinders,510,209,39,ink);
+    map.needsUpdate=true;
+  };
+}
+
 function instruments(controls,vehicle){
+  const {spec}=carLayout(vehicle);
   const canvas=document.createElement('canvas');
   canvas.width=512;canvas.height=288;
   const g=canvas.getContext('2d',{alpha:false});
@@ -67,7 +107,7 @@ function instruments(controls,vehicle){
     }
   };
   return (s,session)=>{
-    const lights=clamp(Math.floor((s.rpm-6100)/(CAR.shiftRPM-6100)*15),0,15);
+    const lights=clamp(Math.floor((s.rpm/spec.shiftRPM-.5)*2*15),0,15);
     strip.offset.y=((15-lights)*48+.5)/indicators.height;
     if(s.time>=updated&&s.time-updated<1/30&&lastGear===s.gear)return;
     updated=s.time;lastGear=s.gear;
@@ -84,7 +124,7 @@ function instruments(controls,vehicle){
     g.fillStyle='#1c303e';g.fillRect(0,157,158,3);g.fillRect(348,157,164,3);
     text('ERS',80,42,37,'#86d4e7');text(battery+'%',81,106,63);
     bars(11,121,143,14,battery,'#38edc0',12);
-    text('DRS',80,220,58,s.drs?'#5fffc1':s.drsAvailable?'#ffda5b':'#657887');
+    text(spec.wing==='active'?(s.drs?'STR':'TURN'):'DRS',80,220,51,s.drs?'#5fffc1':s.drsAvailable?'#ffda5b':'#657887');
     text(s.gear,254,180,196,lights>=14?'#ff7852':'#fcfdff');
     text(flag,254,222,38,session.guided?'#ffd067':session.invalid?'#ff876b':'#9beed7');
     text('KM/H',429,42,37,'#9ce3ef');text(speed,429,134,87);
@@ -171,8 +211,9 @@ function rearView(mirrors,base){
 export function cockpitSeat(base,body,controls,vehicle){
   const hardware=group(controls,'Driver controls');
   const cabin=fitCabin(body,hardware,vehicle);
-  legends(hardware);
-  const display=instruments(hardware,vehicle);
+  const layout=carLayout(vehicle);
+  if(!layout.low)legends(hardware);
+  const display=layout.modern?instruments(hardware,vehicle):periodDisplay(cabin,hardware,layout);
   const mirrors=[];
   body.traverse(node=>{if(node.name==='Mirror with lower aero slat')mirrors.push(node);});
   const rear=rearView(mirrors,base);
@@ -189,7 +230,7 @@ export function cockpitSeat(base,body,controls,vehicle){
       // Both front tyres and the inboard portions of both mirrors fit on
       // a 16:9 display. A portrait screen leaves room for the whole wheel.
       const narrow=clamp((1.25-camera.aspect)*1.6,0,1);
-      eye.set(-.128-.025*narrow,.777,0);
+      eye.set(-.128-.025*narrow,.777-layout.drop,0);
       body.localToWorld(eye);
       camera.position.copy(eye);
       // The camera rides with the chassis. The view follows the track's

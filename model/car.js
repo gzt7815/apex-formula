@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {carLayout} from '../src/car-layout.js';
+import {survivalCell} from './parts/survival-cell.js';
+import {radiators} from './parts/radiators.js';
+import {engineCover} from './parts/bonnets.js';
+import {underbody} from './parts/underbody.js';
+import {frontPlanes,tailPlanes} from './parts/planes.js';
 import { palette } from './parts/studio.js';
 import { runningGear } from './parts/wheels.js';
 import { monocoque, cockpit, sidepods } from './parts/body.js';
@@ -36,7 +42,7 @@ function* batchParts(root) {
 }
 
 /**
- * Independent SF-25 exterior study with an original livery. Coordinates in metres, nose +X, up +Y.
+ * Independent exterior studies with original liveries. Coordinates in metres, nose +X, up +Y.
  * Canvas-generated markings need a DOM. The model owns no lights, camera,
  * runtime or dynamics state and can be inspected independently.
  */
@@ -53,7 +59,8 @@ export function* assembleCar({driving=false,articulated=driving,vehicle}={}) {
   const car = new THREE.Group();
   if(driving) car.userData.driving=true;
   car.name = 'APEX 27 - SF-25 exterior study';
-  const m = palette();
+  const m = palette(),layout=carLayout(vehicle);
+  car.userData.model=layout.id;
   // Stable part roles also let the race grid batch different liveries
   // without relying on the colour or the order of the meshes.
   for(const role of ['orange','ember','lamp','carbon'])m[role].name=role;
@@ -71,22 +78,15 @@ export function* assembleCar({driving=false,articulated=driving,vehicle}={}) {
       m.black.color.setHex(0x171715);
     }
   }
-  for(const build of [floor,monocoque,sidepods,powerUnit,cockpit,frontWing,rearWing]){
+  const stages=layout.id==='sf25'?
+    [floor,monocoque,sidepods,powerUnit,cockpit,frontWing,rearWing]:
+    [underbody,survivalCell,radiators,engineCover,cockpit,frontPlanes,tailPlanes];
+  for(const build of stages){
     yield;
-    build(car,m);
+    build(car,m,layout);
   }
   yield;
-  yield* runningGear(car,m,articulated);
-  if(vehicle) {
-    const rear=car.getObjectByName('Single-pylon rear wing & DRS');
-    // Change chord around the pylon, keeping the wheelbase unchanged.
-    const front=car.getObjectByName('Swept front wing & adjusters');
-    front.scale.x=vehicle.nose??1;
-    front.position.x=2.38*(1-front.scale.x);
-    rear.scale.x=vehicle.wing;
-    rear.position.x=-2.52*(1-vehicle.wing);
-    car.getObjectByName('Overbite sidepod intakes and downwash channels').scale.z=vehicle.pod;
-  }
+  yield* runningGear(car,m,articulated,layout);
   yield* batchParts(car);
   return car;
 }

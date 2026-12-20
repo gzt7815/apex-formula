@@ -12,11 +12,11 @@ const sample=(run,extra={})=>run.step({state:{speed:62,gear:3,tow:.5},input:{thr
 
 test('分组、滚动起点、长度及适用赛道合理',()=>{
   assert.equal(challenges.filter(c=>c.group==='solo').length,5);
-  assert.equal(challenges.filter(c=>c.group==='controls').length,2);
+  assert.equal(challenges.filter(c=>c.group==='controls').length,3);
   const courses=challenges.filter(c=>c.group==='iconic');
   assert.equal(courses.length,24);
   assert.deepEqual(courses.map(c=>c.venue).sort(),venues.map(t=>t.id).sort());
-  assert.equal(challenges.length,35);
+  assert.equal(challenges.length,36);
   assert.ok(groups.every(g=>challenges.some(c=>c.group===g.id)));
   assert.equal(new Set(challenges.map(c=>c.id)).size,challenges.length);
   assert.equal(challenges.filter(c=>c.group==='race').length,4);
@@ -135,7 +135,8 @@ test('飞驰圈可一键转入首场竞赛，但各项练习仍可独立选择',
   assert.equal(nextChallenge('follow').id,'draft');
   assert.equal(nextChallenge('race'),null);
   assert.equal(nextChallenge('classic-drs').id,'energy-deploy');
-  assert.equal(nextChallenge('energy-deploy'),null);
+  assert.equal(nextChallenge('energy-deploy').id,'straight-mode');
+  assert.equal(nextChallenge('straight-mode'),null);
   assert.equal(nextChallenge('stowe').id,'senna-s');
   assert.equal(nextChallenge('shanghai-spiral').id,'sakhir-ten');
   assert.equal(nextChallenge('north-hairpin'),null);

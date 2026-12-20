@@ -1,3 +1,4 @@
+import {packages} from '../src/garage.js';
 import {sectionView} from './tune-diagram.js';
 import { groups,fields,presets,baseline,planFor,prepareCar,loadTune,saveTune,compoundLabel } from '../src/setup.js';
 
@@ -12,13 +13,39 @@ export function setupDesk(apply){
   let base,selected,venue,current,starting,group,items=[];
   const read=(car,t)=>transient.get(keyFor(car,t))??loadTune(car,t);
   const configured=(car,t)=>prepareCar(car,read(car,t));
+  const toggle=$('tune-sheets');
+  const packFor=value=>packages.find(p=>{
+    const plan=baseline(p);
+    return Object.keys(plan).every(k=>k==='fuel'||k==='compound'||value[k]===plan[k]);
+  });
+  function switchSets(team){
+    toggle.setAttribute('aria-pressed',String(team));
+    toggle.textContent=team?'通用预设　↔':'APEX 快捷调校　↔';
+    const items=$('tune-presets');
+    items.replaceChildren();
+    const choices=team?packages.map(p=>[p.id,p]):Object.entries(presets);
+    for(const [id,p] of choices){
+      const b=document.createElement('button');
+      b.dataset[team?'sheet':'setup']=id;
+      b.textContent=p.name;
+      if(team)b.title=id.toUpperCase()+' · 保持燃油和轮胎选择';
+      b.onclick=()=>{
+        current=team?{...baseline(p),fuel:current.fuel,compound:current.compound}:planFor(selected,id);
+        if(id==='qualifying')display(groups.find(g=>g.id==='stint'));else update();
+      };
+      items.append(b);
+    }
+  }
+  toggle.onclick=()=>{switchSets(toggle.getAttribute('aria-pressed')!=='true');update();};
   function update(){
     section(group,current,selected.accent);
     const changed=Object.keys(current).filter(k=>current[k]!==base[k]);
     const preset=Object.entries(presets).find(([k])=>same(current,planFor(selected,k)));
-    for(const b of $('tune-presets').children)press(b,b.dataset.setup===preset?.[0]);
+    const pack=selected.id==='apex'?packFor(current):null;
+    for(const b of $('tune-presets').children)
+      press(b,b.dataset.sheet?b.dataset.sheet===pack?.id:b.dataset.setup===preset?.[0]);
     $('tune-identity').textContent=selected.name+'  /  '+venue.name;
-    $('tune-count').textContent=(preset?.[1].name??'自定义')+'　·　'+(changed.length?'已调 '+changed.length+' 项':'车辆出厂值');
+    $('tune-count').textContent=(preset?.[1].name??(pack&&pack.id!=='apex'?pack.name:'自定义'))+'　·　'+(changed.length?'已调 '+changed.length+' 项':'车辆出厂值');
     $('tune-save-state').textContent=same(current,starting)?'按车辆和赛道保存':'有未应用的调整';
     $('tune-undo').disabled=same(current,starting);
     for(const b of $('tune-groups').children){
@@ -72,15 +99,6 @@ export function setupDesk(apply){
     b.onclick=()=>display(g);
     $('tune-groups').append(b);
   }
-  for(const [id,p] of Object.entries(presets)){
-    const b=document.createElement('button');
-    b.dataset.setup=id;b.textContent=p.name;
-    b.onclick=()=>{
-      current=planFor(selected,id);
-      if(id==='qualifying')display(groups.find(g=>g.id==='stint'));else update();
-    };
-    $('tune-presets').append(b);
-  }
   $('tune-undo').onclick=()=>{current={...starting};update();};
   $('tune-save').onclick=()=>{
     const saved=saveTune(selected,venue,current);
@@ -91,6 +109,10 @@ export function setupDesk(apply){
   };
   return {
     configured,values:read,
+    fromLegacy(car,oldId,track){
+      const old=packages.find(p=>p.id===oldId&&p.id!=='apex');
+      if(old)transient.set(keyFor(car,track),loadTune(old,track));
+    },
     page(step){
       const index=(groups.indexOf(group)+groups.length+step)%groups.length;
       display(groups[index]);items[0].slider.focus();
@@ -98,6 +120,9 @@ export function setupDesk(apply){
     open(car,track,category='aero'){
       selected=car;venue=track;base=baseline(car);
       starting=read(car,track);current={...starting};
+      toggle.hidden=car.id!=='apex';
+      const pack=packFor(current);
+      switchSets(car.id==='apex'&&!!pack&&pack.id!=='apex');
       display(groups.find(g=>g.id===category)??groups[0]);
     }
   };
