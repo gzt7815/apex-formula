@@ -1,3 +1,4 @@
+import {modelOf} from './generations.js';
 import {shortCompoundLabel as compoundLabel} from './setup.js';
 
 const origin='https://apex-formula-timing.gongzhentao7815.chatgpt.site';
@@ -17,9 +18,11 @@ function driverKey(){
 export function timingService(track,probe=null){
   const url=new URL('/v1/'+encodeURIComponent(track),origin);
   if(probe)url.searchParams.set('probe',probe);
-  async function call(body,offset){
+  async function call(body,offset,board,model){
     const target=new URL(url);
     if(offset)target.searchParams.set('offset',offset);
+    if(board)target.searchParams.set('board',board);
+    if(model)target.searchParams.set('model',model);
     const response=await fetch(target,{method:body?'POST':'GET',credentials:'omit',
       referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(11000),
       body:body?JSON.stringify({...body,key:driverKey()}):undefined,keepalive:!!body});
@@ -28,34 +31,38 @@ export function timingService(track,probe=null){
   }
   return {
     page:offset=>call(null,offset),
-    start:()=>call({action:'start'}).then(data=>data.ticket),
-    finish:(ticket,name,splits,compound)=>call({action:'finish',ticket,name,ms:splits.at(-1),splits,compound})
+    board:(part='lap',model='',offset=0)=>call(null,offset,part,model),
+    start:model=>call({action:'start',model}).then(data=>data.ticket),
+    finish:(ticket,name,splits,compound,model,sectors)=>call({action:'finish',ticket,name,ms:splits.at(-1),splits,compound,model,sectors})
   };
 }
 
 // Sample the actual unwrapped distance on simulation ticks. Record twelve
 // successive passages and close only on the session's own valid finish.
 export function qualify(game,name,notify,service=timingService(game.track.id)){
+  const model=modelOf(game.vehicle);
   let ticket=null,lap=game.lap,splits=[],attempt=0,stint=0;
   function begin(){
     const id=++attempt;
     splits=[];
-    ticket=service.start().catch(()=>{
+    ticket=service.start(model).catch(()=>{
       if(attempt===id)notify('计时服务未连接 · 本圈无法上传');
       return null;
     });
   }
-  function post(promise,times,compound){
+  function post(promise,times,compound,sectors){
     const run=stint;
     // A valid finish can still save after a restart, but its delayed
     // acknowledgement must not overwrite the new lap's timing message.
     const status=text=>{if(run===stint)notify(text);};
     promise.then(token=>{
       if(!token)return status('本圈未上传 · 计时服务未连接');
-      return service.finish(token,name,times,compound).then(data=>{
+      return service.finish(token,name,times,compound,model,sectors).then(data=>{
         const bestTyre=data.compound??(data.improved?compound:null);
         const tyre=Object.hasOwn(compoundLabel,bestTyre)?' · '+compoundLabel[bestTyre]:'';
-        status((data.improved?'个人最快 · 已上榜 ':'本站个人最佳 ')+formatLap(data.best)+tyre);
+        const gains=data.segments?.flatMap((changed,i)=>changed?['S'+(i+1)]:[])??[];
+        status((data.improved?'本车个人最快 · 已上榜 ':'本车个人最佳 ')+formatLap(data.best)+tyre+
+          (!data.improved&&gains.length?' · 刷新 '+gains.join(' '):''));
       });
     }).catch(()=>status('成绩未上传 · 请检查网络或重新跑圈'));
   }
@@ -73,7 +80,14 @@ export function qualify(game,name,notify,service=timingService(game.track.id)){
         const ms=Math.round(game.last.time*1000);
         notify('上传中 · '+formatLap(ms));
         // Capture the tyres at the line before waiting on the network.
-        post(ticket,[...splits,ms],game.state.compound);
+        // Use the exact same 240 Hz control-line crossings as the debrief.
+        // Round cumulative times before subtraction so no millisecond is lost.
+        const gates=game.lastData?.splits??[];
+        const s1=Math.round(gates[0]?.elapsed*1000),s2=Math.round(gates[1]?.elapsed*1000);
+        const sectors=[s1,s2-s1,ms-s2];
+        if(game.lastData&&(gates.length!==3||!sectors.every(t=>Number.isInteger(t)&&t>0)||
+           game.lastData.tracedAssists||game.lastData.resets?.length))notify('计时段不完整 · 本圈未上传');
+        else post(ticket,[...splits,ms],game.state.compound,sectors);
       }else notify('无效圈 · 下圈重新计时');
       lap=game.lap;
       begin();

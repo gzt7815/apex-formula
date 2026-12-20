@@ -8,6 +8,7 @@ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mut
 try{
   const run=randomBytes(16).toString('hex');
   const origin='https://apex-formula-timing.gongzhentao7815.chatgpt.site/';
+  const classes=randomBytes(16).toString('hex');
   const driver=async()=>{
     const p=await browser.newPage();
     p.on('pageerror',e=>console.error('Runtime error',e.message,e.stack?.slice(0,360)));
@@ -25,6 +26,11 @@ try{
   await Promise.all([a,b].map(p=>p.evaluate(async()=>{
     window.starts=await Promise.all([client.start(),client.start()]);
   })));
+  const entries=await Promise.all([a,b].map(p=>p.evaluate(async({run,sha})=>{
+    const {timingService}=await import('./src/timing.js?revision='+sha);
+    const timings=timingService('monaco',run);
+    return Promise.all(['apex','apex','rb19'].map(car=>timings.start(car)));
+  },{run:classes,sha:process.env.GITHUB_SHA})));
   const finish=(page,index,name,ms,tyre)=>page.evaluate(({index,name,ms,tyre})=>client.finish(starts[index],name,
     Array.from({length:12},(_,i)=>Math.round(ms*(i+1)/12)),tyre),{index,name,ms,tyre});
   assert.deepEqual(await a.evaluate(()=>client.page().then(p=>p.rows)),[]);
@@ -111,7 +117,11 @@ try{
   // Direct only the board read to the live diagnostic partition. No result
   // is synthesised in the browser or written to the public ranking.
   for(const page of drivers){
-    await page.route(origin+'v1/monaco',route=>route.continue({url:origin+'v1/monaco?probe='+run}));
+    await page.route(origin+'v1/monaco**',route=>{
+      const url=new URL(route.request().url());
+      url.searchParams.set('probe',run);
+      return route.continue({url:url.href});
+    });
     await openSite(page,'&rank=1&track=monaco');
     await page.waitForSelector('#rank-list .rank-tyre');
     assert.deepEqual(await page.locator('#rank-list .rank-tyre').allTextContents(),['中胎','软胎']);
@@ -123,6 +133,51 @@ try{
     assert.ok(widths.every(([client,scroll])=>scroll<=client+1));
   }
   console.log('Two players saw the same times and PB tyres on desktop and narrow screens. Circuit isolation and replay checks passed.');
+  // Bind tickets to the car and reject partial, impossible or unsummed
+  // sector times. Every write goes to a separate expiring partition.
+  for(const p of drivers)await p.evaluate(async({run,sha})=>{
+    const {timingService}=await import('./src/timing.js?revision='+sha);
+    window.field=timingService('monaco',run);
+  },{run:classes,sha:process.env.GITHUB_SHA});
+  const split=(who,n,ms,tyre,model,sectors)=>drivers[who].evaluate(({key,who,ms,tyre,model,sectors})=>
+    field.finish(key,who?'计时乙':'计时甲',Array.from({length:12},(_,i)=>Math.round(ms*(i+1)/12)),tyre,model,sectors),
+    {key:entries[who][n],who,ms,tyre,model,sectors});
+  await assert.rejects(split(0,0,60000,'soft','rb19',[19100,24900,16000]),/HTTP 409/);
+  for(const invalid of [[1,39999,20000],[19100,24900],[19100,24900,16001],[10500,22500,27000]])
+    await assert.rejects(split(0,0,60000,'soft','apex',invalid),/HTTP 400/);
+  assert.deepEqual((await split(0,0,60000,'soft','apex',[19100,24900,16000])).segments,[true,true,true]);
+  const slower=await split(0,1,62000,'hard','apex',[17900,27700,16400]);
+  assert.deepEqual(slower.segments,[true,false,false]);
+  assert.equal(slower.best,60000);assert.equal(slower.compound,'soft');
+  await split(1,0,59000,'medium','apex',[18500,23750,16750]);
+  await split(0,2,58000,'soft','rb19',[18600,24700,14700]);
+  for(const page of drivers){
+    await page.unroute(origin+'v1/monaco**');
+    await page.route(origin+'v1/monaco**',route=>{
+      const url=new URL(route.request().url());url.searchParams.set('probe',classes);
+      return route.continue({url:url.href});
+    });
+    await page.click('#rank-refresh');
+    await page.waitForFunction(()=>document.querySelector('#rank-parts b').textContent==='0:58.000');
+    assert.deepEqual(await page.locator('#rank-parts em').allTextContents(),['计时甲','计时甲','计时乙','计时甲']);
+    assert.equal(await page.locator('#rank-list li').count(),2);
+    assert.match(await page.textContent('#rank-summary'),/0:56.350/);
+    for(const [part,value] of [['s1','17.900'],['s2','23.750'],['s3','14.700']]){
+      await page.click('[data-board='+part+']');
+      await page.waitForFunction(v=>document.querySelector('#rank-list strong')?.textContent===v,value);
+      if(part==='s1')assert.equal(await page.textContent('#rank-list li:first-child .rank-tyre'),'硬胎');
+    }
+    await page.click('#rank-scope');await page.click('#rank-models [data-model=apex]');
+    await page.waitForFunction(()=>document.querySelector('#rank-list strong')?.textContent==='16.000');
+    assert.deepEqual(await page.locator('#rank-parts b').allTextContents(),['0:59.000','17.900','23.750','16.000']);
+    await page.click('#rank-scope');await page.click('#rank-models [data-model=rb19]');
+    await page.waitForFunction(()=>document.querySelector('#rank-list strong')?.textContent==='14.700');
+    assert.equal(await page.locator('#rank-list li').count(),1);
+    assert.ok(await page.evaluate(()=>document.querySelector('#home').scrollWidth<=innerWidth));
+    const panel=await page.locator('.rank-board').screenshot({type:'jpeg',quality:90});
+    console.log('RANK_PREVIEW',page.viewportSize().width,panel.toString('base64'));
+  }
+  console.log('New valid laps can set distinct sector records. Overall and filtered times verified by two drivers.');
   await Promise.all(drivers.map(p=>p.close()));
   await rankedLap(browser,origin);
 }finally{await browser.close();}

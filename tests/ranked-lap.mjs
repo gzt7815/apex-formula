@@ -20,8 +20,8 @@ export async function rankedLap(browser,origin){
         errors.push('Unexpected timing route');return route.abort();
       }
       if(req.method()==='POST'){
-        const {action,compound,ms,splits}=JSON.parse(req.postData());
-        actions.push({action,compound,ms,splits});
+        const {action,compound,ms,splits,sectors,model}=JSON.parse(req.postData());
+        actions.push({action,compound,ms,splits,sectors,model});
       }
       url.searchParams.set('probe',probe);
       return route.continue({url:url.href});
@@ -95,7 +95,9 @@ export async function rankedLap(browser,origin){
     assert.match(result,/已上榜.*软胎/);
     const finishes=actions.filter(a=>a.action==='finish');
     assert.equal(finishes.length,1);
-    const [{ms,compound,splits}]=finishes;
+    const [{ms,compound,splits,sectors,model}]=finishes;
+    assert.equal(sectors.length,3);assert.equal(sectors.reduce((t,s)=>t+s,0),ms);
+    assert.ok(model);console.log('Real lap, timed at control lines',model,ms,sectors);
     assert.equal(compound,'soft');assert.equal(splits.length,12);assert.equal(splits.at(-1),ms);
     assert.ok(result.includes(formatLap(ms)));
     assert.ok((await driver.textContent('#reference-time')).includes(formatLap(ms)));
@@ -107,6 +109,8 @@ export async function rankedLap(browser,origin){
       const row=page.locator('#rank-list li');
       assert.match(await row.textContent(),/街道圈速/);
       assert.equal(await row.locator('strong').textContent(),formatLap(ms));
+      assert.deepEqual(await page.locator('#rank-parts b').allTextContents(),
+        [formatLap(ms),...sectors.map(t=>t>=60000?formatLap(t):(t/1000).toFixed(3))]);
       assert.equal(await row.locator('.rank-tyre').textContent(),'软胎');
       assert.equal(await row.locator('.rank-tyre').getAttribute('data-compound'),'soft');
     }

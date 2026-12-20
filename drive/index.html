@@ -67,13 +67,19 @@
         <input type="text" id="rank-driver" maxlength="32" enterkeyhint="go" autocomplete="nickname" spellcheck="false"
           aria-describedby="rank-hint rank-error" placeholder="输入昵称，最多 16 个字">
         <p id="rank-error" role="alert" hidden>用文字或数字开头，可加空格、点、短横线和下划线，共 1–16 个字。</p>
-        <p id="rank-hint">每条赛道保留此浏览器的最快有效圈，公开显示昵称、轮胎和圈速。请勿使用真实姓名。</p>
+        <p id="rank-hint">有效圈按车型分别记录整圈和三个分段，公开昵称、赛车、轮胎和成绩。请勿使用真实姓名。</p>
         <button id="rank-launch" class="ignite">开始排位 <span id="rank-key"></span></button>
       </div>
       <section class="rank-board" aria-label="全服圈速排行">
-        <div class="pit-meta"><div><div class="eyebrow">LIVE TIMING　 /　 排位赛</div><h3>全服圈速排行</h3></div>
+        <div class="pit-meta"><div><div class="eyebrow">LIVE TIMING　 /　 排位赛</div><h3 id="rank-title">全服圈速排行</h3></div>
           <button id="rank-refresh">刷新 ↻</button></div>
-        <div class="rank-head"><span>名次</span><span>车手</span><span>轮胎</span><span>最快圈</span><span>差距</span></div>
+        <div class="rank-scope-row">
+          <button id="rank-scope" aria-expanded="false" aria-controls="rank-models">全部车型</button>
+          <span id="rank-summary"></span>
+        </div>
+        <div id="rank-models" role="group" aria-label="按车型筛选" hidden></div>
+        <div id="rank-parts" role="group" aria-label="选择排行榜"></div>
+        <div class="rank-head"><span>名次</span><span>车手</span><span>轮胎</span><span id="rank-label">最快圈</span><span>差距</span></div>
         <p id="rank-notice" role="status"></p>
         <div id="rank-scroll"><ol id="rank-list"></ol></div>
         <div class="rank-pages"><small id="rank-updated"></small><button id="rank-prev" aria-label="上一页">←</button>

@@ -44,7 +44,7 @@ async function photograph(p,name,required=[]){
   },required);
   console.log('VIEW',name,JSON.stringify(metrics));
   const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|live|camera|orange/.test(name)?96:85,path:join(folder,name+'.jpg'),
-    mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)')]:[]});
+    mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)'),p.locator('#rank-parts em')]:[]});
   if(['home','service','grid','phone','landscape','garage','phone-garage'].includes(name))
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;

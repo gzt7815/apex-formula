@@ -7,6 +7,62 @@ const lengths={
   hungary:4381,monza:5793,madrid:5414,baku:6003,istanbul:5338,singapore:4927,
   austin:5513,mexico:4304,interlagos:4309,vegas:6201,lusail:5419,abudhabi:5281
 };
+// Sector lines in metres, from the same 24 deployed layouts as the HUD.
+// Twelve equal-distance checks are for validation only, never the splits.
+const gates={
+  bahrain:[1769.39,3984.08],jeddah:[2134.22,4148.81],melbourne:[1753.00,3166.00],
+  suzuka:[2184.00,4710.00],shanghai:[1430.00,2999.00],miami:[1866.00,3596.00],
+  montreal:[1092.00,2488.00],monaco:[1072.73,2470.66],portimao:[1446.28,3101.92],
+  silverstone:[1823.00,4287.00],spielberg:[1215.00,2912.00],spa:[2254.00,5074.00],
+  hungary:[1736.00,3278.00],monza:[1909.00,3732.00],madrid:[1839.00,3888.00],
+  baku:[2033.00,4058.00],istanbul:[1984.27,4011.51],singapore:[1639.00,3421.00],
+  austin:[1658.00,3924.55],mexico:[1914.00,3408.00],interlagos:[1236.00,3179.00],
+  vegas:[1693.00,3428.00],lusail:[2073.00,3667.00],abudhabi:[1203.00,3552.00]
+};
+const models=['apex','sf25','rb19','rb9','mp427','bgp001','f2004','mp44'];
+const boards=['lap','s1','s2','s3'];
+const legacy='sf25';
+function validSectors(id,ms,times,splits){
+  if(!Array.isArray(times)||times.length!==3||!times.every(Number.isSafeInteger)||
+    times[0]+times[1]+times[2]!==ms)return false;
+  const line=[0,...gates[id],lengths[id]];
+  if(times.some((t,i)=>t<(line[i+1]-line[i])*9))return false;
+  return gates[id].every((d,i)=>{
+    const pos=d/lengths[id]*12,lo=Math.floor(pos);
+    const cumulative=times[0]+(i?times[1]:0);
+    // Near-coincident lines can land on the same simulation step. Allow
+    // for frame-sampled checkpoints used by previous mobile clients.
+    return cumulative>=(splits[lo-1]??0)-150&&cumulative<=splits[lo]+150;
+  });
+}
+
+// Older clients knew only one generation and stored no sectors. Keep
+// their times in the original table without inventing any splits.
+function candidates(course,model,part,driver=null){
+  const terms=['course=?','part=?'],args=[course,part];
+  if(model){terms.push('model=?');args.push(model);}
+  if(driver){terms.push('driver=?');args.push(driver);}
+  let sql='SELECT driver,name,ms,compound,model,lap_ms,achieved FROM records WHERE '+terms.join(' AND ');
+  if(part===0&&(!model||model===legacy)){
+    sql+=" UNION ALL SELECT driver,name,ms,compound,'sf25',ms,achieved FROM laps WHERE course=?";
+    args.push(course);
+    if(driver){sql+=' AND driver=?';args.push(driver);}
+  }
+  return {sql,args};
+}
+const order='ms,achieved,driver,model';
+function ranking(db,course,model,part,offset){
+  const {sql,args}=candidates(course,model,part);
+  // One row per driver in the combined classification, even when a driver
+  // sets records with several different cars. Stable order for equal times.
+  return db.prepare(`SELECT name,ms,compound,model,lap_ms FROM (
+    SELECT *,ROW_NUMBER() OVER(PARTITION BY driver ORDER BY ${order}) AS pos FROM (${sql})
+  ) WHERE pos=1 ORDER BY ${order} LIMIT 51 OFFSET ?`).bind(...args,offset);
+}
+function best(db,course,model,part,driver){
+  const {sql,args}=candidates(course,model,part,driver);
+  return db.prepare(`SELECT name,ms,compound,model,lap_ms FROM (${sql}) ORDER BY ${order} LIMIT 1`).bind(...args);
+}
 const headers={
   'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store',
@@ -37,9 +93,16 @@ async function handle(request,db) {
   if(request.method==='GET'){
     const offset=Number(url.searchParams.get('offset')??0);
     if(!Number.isSafeInteger(offset)||offset<0||offset>1000000)return reject('invalid_offset');
-    const result=await db.prepare('SELECT name, ms, compound FROM laps WHERE course=? ORDER BY ms, achieved, driver LIMIT 51 OFFSET ?')
-      .bind(course,offset).all();
-    return reply({track:id,rows:result.results.slice(0,50),more:result.results.length>50});
+    const board=url.searchParams.get('board'),model=url.searchParams.get('model');
+    const part=board===null?0:boards.indexOf(board);
+    if(part<0||model!==null&&!models.includes(model))return reject('invalid_board');
+    const summary=board!==null||model!==null;
+    const queries=[ranking(db,course,model,part,offset)];
+    if(summary)for(let s=0;s<4;s++)queries.push(best(db,course,model,s));
+    const [result,...top]=await db.batch(queries);
+    const rows=result.results.slice(0,50),more=result.results.length>50;
+    if(!summary)return reply({track:id,rows:rows.map(({name,ms,compound})=>({name,ms,compound})),more});
+    return reply({track:id,board:boards[part],model,rows,more,leaders:top.map(r=>r.results[0]??null)});
   }
   if(request.method!=='POST')return reject('method',405);
   if(request.headers.get('Origin')!==origin)return reject('origin',403);
@@ -53,12 +116,16 @@ async function handle(request,db) {
   }catch{return reject('bad_json');}
   if(typeof data?.key!=='string'||!/^[a-f0-9]{64}$/.test(data.key))return reject('driver_key');
   const driver=await hash(data.key);
+  const model=data.model===undefined?legacy:data.model;
+  if(!models.includes(model))return reject('invalid_model');
+  const startCourse=model===legacy?course:course+'/'+model;
   if(data.action==='start'){
     const ticket=crypto.randomUUID();
     await db.batch([
       db.prepare('DELETE FROM starts WHERE opened < ?').bind(now-ttl),
       db.prepare("DELETE FROM laps WHERE course >= '~' AND achieved < ?").bind(now-ttl),
-      db.prepare('INSERT INTO starts VALUES(?,?,?,?)').bind(ticket,course,driver,now)
+      db.prepare("DELETE FROM records WHERE course >= '~' AND achieved < ?").bind(now-ttl),
+      db.prepare('INSERT INTO starts VALUES(?,?,?,?)').bind(ticket,startCourse,driver,now)
     ]);
     return reply({ticket});
   }
@@ -71,20 +138,30 @@ async function handle(request,db) {
   const compound=data.compound??null;
   if(compound!==null&&!['soft','medium','hard'].includes(compound))return reject('invalid_compound');
   if(!validTime(ms,splits,lengths[id]))return reject('invalid_lap');
-  // Validate and consume the one-time start, compare and save atomically.
-  // Tolerate transient latency on launch. A slower lap never replaces a PB.
-  const [saved,used,personal]=await db.batch([
-    db.prepare(`INSERT INTO laps (course,driver,name,ms,achieved,compound)
-      SELECT course,driver,?,?,?,? FROM starts WHERE ticket=? AND course=? AND driver=? AND opened BETWEEN ? AND ?
-      ON CONFLICT(course,driver) DO UPDATE SET ms=excluded.ms, name=excluded.name,
-        achieved=excluded.achieved, compound=excluded.compound
-      WHERE excluded.ms < laps.ms`).bind(name,ms,now,compound,ticket,course,driver,now-ttl,now-ms+3200),
-    db.prepare('DELETE FROM starts WHERE ticket=? AND course=? AND driver=? AND opened BETWEEN ? AND ?')
-      .bind(ticket,course,driver,now-ttl,now-ms+3200),
-    db.prepare('SELECT ms,compound FROM laps WHERE course=? AND driver=?').bind(course,driver)
+  const modern=data.model!==undefined||data.sectors!==undefined;
+  if(modern&&!validSectors(id,ms,data.sectors,splits))return reject('invalid_sectors');
+  const marks=modern?[ms,...data.sectors]:[ms];
+  const claim=[ticket,startCourse,driver,now-ttl,now-ms+3200];
+  const valid='ticket=? AND course=? AND driver=? AND opened BETWEEN ? AND ?';
+  // All four comparisons and ticket consumption share one transaction.
+  // A slower valid lap can improve individual sectors, with the correct
+  // tyre, name and source lap retained for each of them.
+  const writes=marks.map((time,part)=>db.prepare(`INSERT INTO records
+    (course,driver,model,part,name,ms,lap_ms,compound,achieved)
+    SELECT ?,driver,?,?,?,?,?,?,? FROM starts WHERE ${valid}
+    ON CONFLICT(course,driver,model,part) DO UPDATE SET ms=excluded.ms,
+      name=excluded.name, achieved=excluded.achieved, compound=excluded.compound, lap_ms=excluded.lap_ms
+    WHERE excluded.ms < records.ms`).bind(course,model,part,name,time,ms,compound,now,...claim));
+  const [before,...results]=await db.batch([
+    best(db,course,model,0,driver),...writes,
+    db.prepare('DELETE FROM starts WHERE '+valid).bind(...claim),
+    best(db,course,model,0,driver)
   ]);
+  const personal=results.pop().results[0],used=results.pop();
   if(!used.meta.changes)return reject('invalid_start',409);
-  return reply({improved:!!saved.meta.changes,best:personal.results[0].ms,compound:personal.results[0].compound});
+  const improved=ms<(before.results[0]?.ms??Infinity);
+  return reply({improved,best:personal.ms,compound:personal.compound,
+    ...(modern?{model,segments:results.slice(1).map(r=>!!r.meta.changes)}:{})});
 }
 export default {async fetch(request,env) {
   try{return await handle(request,env.DB);}catch{return reject('timing_unavailable',503);}

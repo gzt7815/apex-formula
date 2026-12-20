@@ -520,3 +520,33 @@
 }
 @keyframes row-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @keyframes tick-line{from{transform:scale(.15,1)}to{transform:scale(1,1.55)}}
+/* The four records are the board selector. Keep each leader visible even
+   when another sector, model or page is selected. */
+#home .rank-scope-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:18px 0 10px}
+#home #rank-scope{display:flex;align-items:center;justify-content:space-between;gap:14px;font-weight:600}
+#rank-scope:after{content:"";width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:0 1px 1px 0;margin-bottom:4px}
+#rank-scope[aria-expanded=true]:after{transform:rotate(225deg);margin:4px 0 0}
+#rank-summary{color:#bcc5cc;font:500 13px system-ui;font-variant-numeric:tabular-nums}
+#rank-models:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:4px;margin:0 0 10px}
+#home #rank-models button{font-size:13px;padding-inline:5px;text-align:left}
+#home #rank-models button[aria-pressed=true],#home #rank-models button:hover{border-color:var(--orange);color:white}
+#rank-parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+#home #rank-parts button{display:grid;align-content:start;gap:4px;padding:11px clamp(5px,2cqi,14px);min-width:0;text-align:left;background:#15181b;border:0;border-top:2px solid #515760;transition:background .16s,border-color .16s}
+#home #rank-parts button:hover{background:#272b30}
+#home #rank-parts [aria-pressed=true]{background:linear-gradient(#303435,#1b1f21);border-color:#ecdabe}
+#rank-parts span{font:650 14px system-ui;color:#e2d6bf}
+#rank-parts button:not(:first-child) span{color:#cca2f7}
+#rank-parts b{font:600 clamp(14px,3.95cqi,24px)/1.2 Raj,system-ui;font-variant-numeric:tabular-nums;color:#fcfcfd;letter-spacing:0}
+#rank-parts em,#rank-list .rank-identity em{display:block;font:500 13px/1.4 system-ui;color:#afb8c0}
+#rank-parts em{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+#rank-list .rank-identity{min-width:0;padding-block:6px}
+#rank-list .rank-identity em{font-size:12px;letter-spacing:0}
+#rank-list:not([data-part=lap]) .fastest strong{color:#d3a8fc}
+@container(width < 394px){
+  #rank-parts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #home #rank-parts button{grid-template-columns:auto 1fr;align-items:center;padding:6px}
+  #rank-parts b{font-size:16px;text-align:right}
+  #rank-parts em{grid-column:1/-1}
+  #rank-models{max-height:174px;overflow:auto}
+  #rank-list .rank-identity em{font-size:11px}
+}
