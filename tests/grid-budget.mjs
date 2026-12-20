@@ -25,7 +25,26 @@ async function measure(browser,quality){
           return original.apply(this,args);
         };
       };
-      observe('vertexAttribPointer',(gl,[,size,type,normalized])=>{
+      // Link an indexed instanced draw to its actual mat4 buffer. A
+      // 12-car event has 11 opponents and two wheels per axle per car.
+      const layout=new WeakMap(),allocated=new WeakMap(),written=new WeakMap(),seen=new Set();
+      let array,vao,draws=0,uploads=0,bytes=0,reserved=0,invalid=0;
+      observe('bindVertexArray',(_, [id])=>{vao=id;});
+      observe('bindBuffer',(gl,[target,id])=>{if(target===gl.ARRAY_BUFFER)array=id;});
+      observe('bufferData',(gl,[target,data,usage])=>{
+        if(target===gl.ARRAY_BUFFER&&usage===gl.DYNAMIC_DRAW&&
+            data instanceof Float32Array&&[176,352].includes(data.length)){
+          allocated.set(array,data.byteLength);written.set(array,data.byteLength);
+        }
+      });
+      observe('bufferSubData',(gl,[target,offset,data,start=0,count])=>{
+        if(target!==gl.ARRAY_BUFFER||!allocated.has(array))return;
+        const size=(count||data.length-start)*data.BYTES_PER_ELEMENT;
+        written.set(array,size);uploads++;bytes+=size;reserved+=allocated.get(array);
+        if(offset!==0||size%64||size>allocated.get(array))invalid++;
+      });
+      observe('vertexAttribPointer',(gl,[,size,type,normalized,stride,offset])=>{
+        if(vao&&size===4&&stride===64&&offset===0&&allocated.has(array))layout.set(vao,array);
         if(size===3&&type===gl.HALF_FLOAT)half=true;
         if(size===2&&type===gl.UNSIGNED_SHORT&&normalized)light=true;
       });
@@ -36,10 +55,17 @@ async function measure(browser,quality){
       observe('drawArrays',(gl,[mode,,n])=>{if(mode===gl.TRIANGLES)total+=n/3;});
       observe('drawElementsInstanced',(gl,[mode,n,,,count])=>{
         if(mode===gl.TRIANGLES){grid+=n/3*count;total+=n/3*count;}
+        const matrix=layout.get(vao);
+        if(matrix){
+          seen.add(matrix);draws++;
+          if(written.get(matrix)<count*64)invalid++;
+        }
       });
       observe('fenceSync',()=>{
-        if(total)frames.push({total,grid,trimmed,half,light,mirror,lcd});
-        total=grid=trimmed=0;
+        if(total)frames.push({total,grid,trimmed,half,light,mirror,lcd,
+          draws,buffers:seen.size,uploads,bytes,reserved,invalid});
+        total=grid=trimmed=draws=uploads=bytes=reserved=0;
+        seen.clear();
       });
       window.budgetFrames=frames;
     },quality);
@@ -56,6 +82,8 @@ async function measure(browser,quality){
     assert.equal(data.size,11);
     assert.ok(data.half&&data.light);
     assert.ok(data.grid>0&&data.total>data.grid);
+    assert.ok(data.buffers>0&&data.buffers<data.draws,'Reuse each moving assembly across its finishes');
+    assert.equal(data.invalid,0);
     assert.ok(data.levels.reduce((a,b)=>a+b,0)>0);
     await page.keyboard.press('c');
     await page.keyboard.press('c');
@@ -65,6 +93,17 @@ async function measure(browser,quality){
     assert.equal(rear.mirror,quality==='fast'?560:896);
     assert.equal(rear.lcd,quality==='fast'?320:512);
     assert.equal(await page.textContent('#time'),'00:00.000');
+    await page.keyboard.down('w');
+    await page.waitForSelector('#race-overlay[data-phase=running]',{timeout:50000});
+    await page.waitForFunction(()=>+document.getElementById('speed').textContent>12,null,{timeout:30000});
+    await page.keyboard.up('w');
+    const sample=await page.evaluate(()=>window.budgetFrames.filter(f=>f.uploads>0).slice(-5));
+    assert.ok(sample.length>0);
+    assert.ok(sample.every(f=>!f.invalid&&f.bytes>0&&f.bytes<=f.reserved));
+    assert.ok(sample.some(f=>f.bytes<f.reserved),'Leave unused transformation slots on the GPU untouched');
+    const sum=key=>sample.reduce((n,f)=>n+f[key],0);
+    console.log('GRID MATRICES',JSON.stringify({quality,frames:sample.length,uploads:sum('uploads'),
+      bytes:sum('bytes'),capacity:sum('reserved'),draws:sum('draws')}));
     assert.deepEqual(errors,[]);
     console.log('GRID BUDGET',JSON.stringify({chase:data,cockpit:rear}));
     return data;

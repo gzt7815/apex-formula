@@ -90,13 +90,7 @@ jobs:
       - run: npm ci
       - name: Render Chinese labels in the captured frames
         if: matrix.suite == 'interface' || matrix.suite == 'startup' || matrix.suite == 'arrival' || matrix.suite == 'timing' || matrix.suite == 'strategy' || startsWith(matrix.suite, 'season-') || startsWith(matrix.suite, 'chassis-')
-        run: |
-          if [ -z "$(fc-list :lang=zh)" ]; then
-            sudo apt-get install -y --no-install-recommends fonts-noto-cjk || {
-              sudo apt-get -qq update
-              sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-            }
-          fi
+        run: bash tools/ci-fonts.sh
       - name: Check published ${{ matrix.suite }}
         env:
           SUITE: ${{ matrix.suite }}
@@ -177,13 +171,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - name: Render the cockpit labels in Chinese
-        run: |
-          if [ -z "$(fc-list :lang=zh)" ]; then
-            sudo apt-get install -y --no-install-recommends fonts-noto-cjk || {
-              sudo apt-get -qq update
-              sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-            }
-          fi
+        run: bash tools/ci-fonts.sh
       - name: Drive to LAP 02 using W at the published revision
         run: node tests/onboard.mjs ${{ matrix.pair }}
       - name: Drive through the Yas Marina pit tunnel using R3 and RT
