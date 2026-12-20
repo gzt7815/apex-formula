@@ -1,18 +1,19 @@
-import {tau,mix,S,power,spline,group,plate,patch,joined,path,box,rod,oval,label,title} from './studio.js';
+import {tau,mix,S,power,spline,group,plate,patch,joined,path,box,rod,oval,label,title,apex} from './studio.js';
+import {cascade} from './cooling.js';
 
-// SF-25 launch profile: the spine is part of the cover, not a separate fin.
+// The SF-25 high-cooling cowling includes the centre ridge in the shell.
 // From the centre ridge outward each section rolls onto a broad shoulder,
 // then back to a narrower waist just above the floor.
 const skin=spline([
   // x, crest, first turn z/y, shoulder z/y, base z/y
-  [-2.069,.645, .079,.634, .198,.593, .196,.388],
+  [-2.069,.652, .069,.634, .211,.579, .209,.364],
   [-1.942,.68,  .058,.654, .207,.601, .201,.345],
   [-1.711,.735, .05,.687,  .237,.581, .213,.284],
-  [-1.507,.78,  .049,.681, .264,.582, .254,.237],
-  [-1.275,.825, .052,.659, .294,.566, .314,.206],
-  [-1.06,.864,  .057,.68,  .326,.562, .368,.224],
-  [-.833,.913,  .062,.723, .354,.596, .396,.264],
-  [-.692,.941,  .068,.764, .347,.64,  .403,.279],
+  [-1.507,.782, .047,.689, .282,.563, .262,.224],
+  [-1.275,.825, .052,.689, .322,.554, .312,.193],
+  [-1.06,.864,  .056,.704, .35,.57, .368,.191],
+  [-.833,.913,  .062,.737, .379,.604, .396,.218],
+  [-.692,.941,  .068,.761, .391,.63,  .41,.251],
   [-.567,.958,  .089,.792, .332,.665, .4,.317],
   [-.467,.955,  .106,.777, .32,.693,  .351,.377],
   [-.432,.728,  .112,.716, .316,.698, .341,.417],
@@ -27,10 +28,10 @@ function panel(x,t,s,offset=0) {
   const top=.011+.013*round;
   const points=[
     [0,0,h],[1,top,h-.006],[2,a,b],[3,a+(c-a)*.335,b-(b-d)*.691],
-    [4,c,d],[5,Math.max(e,c)+.031,d-.053],[6,e,f],[7,.098,f-.042],[8,0,f-.06]
+    [4,c,d],[5,Math.max(e,c)+.041,d-.105],[6,e,f],[7,.098,f-.042],[8,0,f-.06]
   ];
   const [z,y]=spline(points)(t);
-  const angle=Math.PI*t/8;
+  const angle=t<2.25?t*.623:t<4.62?1.402-(t-2.25)*.338:.6+(t-4.62)*.752;
   return [x,y+Math.cos(angle)*offset,s*(z+Math.sin(angle)*offset)];
 }
 
@@ -81,52 +82,79 @@ function induction(o,m) {
 }
 
 export function powerUnit(car,m) {
-  const o=group(car,'Integral engine cover and triangular intake');
-  const no=label((g,w,h)=>title(g,m.number,w/2,h/2,w*.829,h*.84,'#ffffff'),512,368);
+  const o=group(car,'SF-25 · engine cover and triangular intake');
+  const no=label((g,w,h)=>title(g,m.number,w/2,h/2,w*.882,h*.836,'#ffffff'),512,368);
   no.name='Fin number';
-  const brand=label((g,w,h)=>title(g,'S T R A T A',w/2,h/2,w*.977,h*.724,'#16181c'));
+  const brand=label((g,w,h)=>apex(g,w/2,h/2,w*.92,h*.737,'#1a2437'));
+  const stripe=label((g,w,h)=>title(g,'S T R A T A',w/2,h/2,w*.958,h*.746,'#fcfbf5',false));
   for(const s of S) {
-    // Split the cover along the colour breaks. All stations sample the
-    // same sweep across the ridge including the return to the undercut.
-    for(const [start,stop,n] of [[0,5.17,49],[5.17,8,22]]){
-      const lower=start>0;
-      const bands=[[m.orange,9],[m.black,60],[m.orange,4],[m.pearl,3],[m.orange,103]];
+    // The white band around the induction trunk flows all the way to
+    // the shoulder. Its lower half is open between the two jambs.
+    const edges=t=>{
+      const v=Math.min(1,Math.max(0,(t-2.26)/2.35));
+      const bend=Math.sin(v*Math.PI);
+      const a=-1.327-.105*v+.047*bend+.172*Math.max(0,1-t/2.26);
+      const b=-.704+.079*v+.036*bend+.162*Math.max(0,1-t/2.26);
+      return [a,b];
+    };
+    for(const [start,stop,n,cut] of [[0,2.26,31,false],[2.26,4.61,36,true],
+      [4.61,4.97,9,false],[4.97,8,23,false]]){
+      const t=u=>mix(start,stop,u);
+      const face=(u,x)=>panel(x,t(u),s);
+      if(start>=4.97){
+        patch(o,m.carbon,112,n,(v,u)=>face(u,mix(-2.069,-.224,v)));
+        continue;
+      }
       joined(o,n,u=>{
-        const edge=-1.153-.289*mix(start,stop,u)/4.766;
-        return [-2.069,-1.987,edge,edge+.048,edge+.085,-.224];
-      },lower?bands.map(([,k])=>[m.carbon,k]):bands,(u,x)=>panel(x,mix(start,stop,u),s));
+        const [a]=edges(t(u));
+        return [-2.069,-1.967,a-.051,a];
+      },[[m.carbon,8],[m.orange,50],[m.pearl,6]],face);
+      if(!cut){
+        patch(o,m.pearl,n,54,(u,v)=>{
+          const [a,b]=edges(t(u));return face(u,mix(a,b,v));
+        });
+      }else{
+        cascade(o,m,'SF-25 · five engine cover outlets',(u,v,d)=>{
+          const a=t(v),[back,fore]=edges(a);
+          return panel(mix(back,fore,u),a,s,d);
+        },5,.056);
+      }
+      joined(o,n,u=>{
+        const [a,b]=edges(t(u));
+        return [b,b+.019,b+.041,b+.053,-.45,-.386,-.224];
+      },[[m.pearl,2],[m.orange,2],[m.pearl,2],[m.orange,21],[m.orange,12],[m.orange,19]],face);
     }
-    patch(o,no,22,20,(u,v)=>{
-      const x=-1.602+s*(u-.5)*.309;
-      return panel(x,mix(3.906,1.278,v),s,.0045);
-    });
-    patch(o,brand,27,18,(u,v)=>{
-      const x=-.817+s*(u-.5)*.443;
-      return panel(x,mix(3.613,1.913,v),s,.0046);
-    });
-    // Pair of swept outlets just aft of the high shoulders.
-    patch(o,m.hole,18,12,(u,v)=>{
-      const x=-1.349+.061*Math.sin(Math.PI*u)*v-.043*u;
-      return panel(x,2.148+1.745*u,s,.005);
-    });
-    path(o,m.orange,Array.from({length:12},(_,i)=>{
-      const t=i/11;
-      return panel(-1.349+.061*Math.sin(Math.PI*t)-.043*t,2.148+1.745*t,s,.005);
-    }),.006);
-    path(o,m.satin,Array.from({length:18},(_,i)=>panel(-.589,i*.297,s,.0013)),.0013);
-    // Recessed black aft cooling exit around the central exhaust mounting.
-    patch(o,m.hole,9,41,(u,v)=>{
+    patch(o,no,35,22,(u,v)=>panel(-1.631+s*(u-.5)*.304,mix(3.368,1.314,v),s,.0032));
+    patch(o,brand,34,23,(u,v)=>panel(-.96+s*(u-.5)*.398,mix(2.172,1.235,v),s,.0034));
+    patch(o,stripe,34,9,(u,v)=>panel(-1.658+s*(u-.5)*.362,mix(4.646,3.802,v),s,.0034));
+    path(o,m.satin,Array.from({length:20},(_,i)=>panel(-.464,i*.249,s,.001)),.00082);
+    // Flared exit around the exhaust, with a visible inner liner.
+    patch(o,m.carbon,7,70,(u,v)=>{
       const p=panel(-2.069,v*8,s);
-      return [p[0]+.004*u,mix(p[1],.489,u),p[2]*(1-u)];
+      return [p[0]+.127*u,mix(p[1],.481,.282*u),p[2]*(1-.19*u)];
     });
-    path(o,m.carbon,Array.from({length:23},(_,i)=>panel(-2.068,i*8/22,s)),.006);
+    patch(o,m.hole,6,70,(u,v)=>{
+      const p=panel(-2.069,v*8,s);
+      return [p[0]+.127,mix(p[1],.481,.282+.718*u),p[2]*(1-u)*.81];
+    });
+    path(o,m.carbon,Array.from({length:41},(_,i)=>panel(-2.068,i/5,s)),.0048);
+    // Small airstream guide beside the driver's head. The nose of the
+    // vane turns inwards, keeping the exit clear of the halo attachment.
+    const cobra=(u,v)=>{
+      const z=.365+.051*u-.091*u**4+.024*u*v;
+      return [-.176-.089*v+.007*Math.sin(u*Math.PI),.63+.13*u-.016*v,s*z];
+    };
+    patch(o,m.orange,22,16,cobra);
+    patch(o,m.carbon,22,12,(u,v)=>{
+      const [x,y,z]=cobra(u,v);return [x,y,z-s*.011*Math.sin(v*Math.PI)];
+    });
+    path(o,m.black,Array.from({length:11},(_,i)=>cobra(1,i/10)),.003);
   }
-  // Centreline bleed slots, kept close to the surface rather than raised fins.
-  for(let i=0;i<8;i++) {
-    const x=-.708-i*.038;
-    const h=skin(x)[0];
-    const slit=oval(o,m.dark,[x,h+.0008,0],[.009,.002,.013]);
-    slit.rotation.z=.203;
+  // Short bleed vents across the spine have raised trailing lips.
+  for(let i=0;i<7;i++) {
+    const x=-.7-i*.041,h=skin(x)[0];
+    oval(o,m.hole,[x,h-.001,0],[.012,.004,.018]).rotation.z=.196;
+    path(o,m.orange,[[x-.001,h-.003,-.018],[x-.008,h+.003,0],[x-.001,h-.003,.018]],.0025);
   }
   induction(o,m);
 }

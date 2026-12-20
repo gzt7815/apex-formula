@@ -69,9 +69,9 @@ async function inspect(vehicle){
     [5,0,138,1440,624,660,0,660],
     [1,24,270,1392,355,0,286,1320],
     [4,24,203,1392,494,0,623,1320],
-    [2,310,209,820,486,0,1091,660],
-    [3,310,209,820,486,660,1091,660],
-    [6,262,135,916,630,203,1482,916]
+    [2,272,185,896,530,0,1091,660],
+    [3,272,185,896,530,660,1091,660],
+    [6,221,112,998,704,161,1482,998]
   ];
   const hashes=new Set();
   for(const [v,left,top,width,height,x,y,w] of bounds){
@@ -93,7 +93,7 @@ async function inspect(vehicle){
     sheets.push({input,left:x,top:y});
   }
   assert.equal(hashes.size,bounds.length);
-  const sheet=await sharp({create:{width:1320,height:2112,channels:3,background:'#d5d8db'}})
+  const sheet=await sharp({create:{width:1320,height:2186,channels:3,background:'#d5d8db'}})
     .composite(sheets).jpeg({quality:89,chromaSubsampling:'4:4:4'}).toBuffer();
   await writeFile(join(dir,id+'.jpg'),sheet);
   console.log('CHASSIS',id,(await sharp(sheet).resize(1100).jpeg({quality:84}).toBuffer()).toString('base64'));

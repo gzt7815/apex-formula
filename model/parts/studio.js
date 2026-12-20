@@ -47,7 +47,10 @@ export function title(g, str, x,y,w,h,col='#f6f7f8',italic=true) {
   g.translate(x,y);
   g.scale(w/m.width,h/(m.actualBoundingBoxAscent||144));
   if (italic) g.transform(1,0,-0.22,1,0,0);
-  g.fillText(str,italic?-16:0,(m.actualBoundingBoxAscent||144)/2);
+  // Compensate the shear about the centre of the cap height. Subtracting
+  // this shift clipped the left digit on the small number stencils.
+  const mid=(m.actualBoundingBoxAscent||144)/2;
+  g.fillText(str,italic?.22*mid:0,mid);
   g.restore();
 }
 

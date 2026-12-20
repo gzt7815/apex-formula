@@ -53,7 +53,7 @@ export function frontWing(car,m) {
       const tip=blend**3*(.101-.017*i);
       return [x,camber+(i?.011*(1-t):0)-.005*Math.sin(Math.PI*t)+tip,z];
     };
-    blades.push(foil(o,[m.carbon,m.black,m.orange,m.orange][i],section,[.012,.011,.007,.006][i],128));
+    blades.push(foil(o,[m.carbon,m.black,m.pearl,m.pearl][i],section,[.012,.011,.007,.006][i],128));
   }
   // Leave dark exposed tips and a narrow chordwise break between both flaps.
   for(const i of [2,3]) for(const s of S) {
@@ -151,14 +151,14 @@ function swanNeck(o,m) {
 
 export function rearWing(car,m) {
   const o=group(car,'Single-pylon rear wing & DRS');
-  const sponsor=wordmark(), number=label((g,w,h)=>title(g,m.number,w*.5,h*.5,w*.86,h*.85),384,256);
+  const sponsor=wordmark('#25354e'), number=label((g,w,h)=>title(g,m.number,w*.5,h*.5,w*.86,h*.85),384,256);
   number.name='Endplate number';
   sponsor.name='Rear identity';
   const crown=spline([
     [0,.715,.768],[.12,.718,.773],[.26,.739,.793],[.392,.776,.827],
     [.475,.797,.849],[.513,.801,.847],[.572,.809,.833],[.603,.804,.805],
   ]);
-  const main=foil(o,m.orange,(u,t)=>{
+  const main=foil(o,m.carbon,(u,t)=>{
     const z=(u-.5)*1.206, k=Math.abs(z);
     const [a,b]=crown(k);
     return [mix(-2.274+.029*k,-2.506-.049*k,t),mix(a,b,t*t)-.005*Math.sin(Math.PI*t),z];
@@ -167,7 +167,7 @@ export function rearWing(car,m) {
   pivot.position.set(-2.65,.92,0);
   const wing=group(pivot,'Movable upper flap');
   wing.position.copy(pivot.position).negate();
-  const flap=foil(wing,m.black,(u,t)=>{
+  const flap=foil(wing,m.pearl,(u,t)=>{
     const z=(u-.5)*.93;
     const start=crown(Math.abs(z))[1]+.018;
     const notch=.009*Math.max(0,1-Math.abs(z)/.014);
@@ -191,10 +191,10 @@ export function rearWing(car,m) {
       patch(o,m.satin,18,2,(u,v)=>edge(k,u,.008*v-.004));
       patch(o,m.satin,18,2,(u,v)=>edge(u,k,.008*v-.004));
     }
-    patch(o,m.orange,20,9,(u,v)=>edge(.015+.965*u,.51+.46*v+.02*u,.0056));
+    patch(o,m.black,20,9,(u,v)=>edge(.015+.965*u,.51+.46*v+.02*u,.0056));
     patch(o,number,13,9,(u,v)=>edge(.474-s*(u-.5)*.337,.559+.305*v,.0074));
     path(o,m.black,Array.from({length:12},(_,i)=>edge(i/11,.994)),.006);
-    const tip=foil(o,m.orange,(u,t)=>{
+    const tip=foil(o,m.black,(u,t)=>{
       const blend=u*u;
       const x=mix(-2.509+.082*blend,-2.684,t);
       const y=mix(.861-.052*blend,.949,t)-.013*Math.sin(Math.PI*t);

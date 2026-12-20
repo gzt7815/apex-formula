@@ -133,7 +133,7 @@ export function uniform(batch){
 // the car. Only the sidewall changes when a second compound is selected.
 export function serviceWheels(batch,layout){
   const m=palette(),walls=new Map(),parts=new Map();
-  m.orange.color.setHex(0x22292e);
+  m.orange.color.setHex(layout.id==='sf25'?0xa41632:0x22292e);
   const phong=src=>new T.MeshPhongMaterial({color:src.color,map:src.map,
     side:T.DoubleSide,shininess:src.metalness>.25?56:14,specular:src.metalness>.25?0x555c61:0x17171b});
   function build(axis){

@@ -193,7 +193,7 @@ function rubber(driving) {
 
 // A radial material carries the small vents and machined rings in the
 // driving LOD. Keep a faceted centre lock proud of the recessed dish.
-export function hubFace(m) {
+export function hubFace(m,id) {
   return material(0xffffff,.45,.26,{map:texture(512,512,(g,w,h)=>{
     g.translate(w/2,h/2);
     const ring=(r,c,width)=>{
@@ -208,13 +208,13 @@ export function hubFace(m) {
       [228,paint,3],[210,'#06080c',6],[206,'#525659',2]])ring(r,c,w);
     // Graphite aero cover. A team-colour pinstripe leaves the machined
     // edge, valve, centre lock and air holes visible under floodlights.
-    disc(203,'#232630');
-    ring(197,paint,8);ring(187,'#0e1015',4);
+    disc(203,id==='sf25'?paint:'#151820');
+    ring(197,id==='rb19'?'#bd3625':paint,8);ring(187,'#0e1015',2);
     for(let j=0;j<90;j++){
       g.save();g.rotate(j*tau/90);
       g.fillStyle=j%2?'#bccad311':'#01030531';g.fillRect(-1,113,1.45,71);g.restore();
     }
-    ring(110,paint,5);
+    ring(110,id==='rb19'?'#d0df37':paint,5);
     const light=g.createRadialGradient(0,0,60,0,0,206);
     for(const [f,c] of [[0,'#000000be'],[.16,'#0000008d'],[.29,'#ffffff22'],[.83,'#ffffff00'],[1,'#17080055']])
       light.addColorStop(f,c);
@@ -269,10 +269,10 @@ function tyre(o,{half:w,tread:t,bead:b},tread,wall) {
 
 // A recessed wheel cover with through-holes, return flanges, a tapered centre
 // recess and a separate centrelock. All distances are relative to the wheel.
-function cover(o,m,{bead:b}) {
+function cover(o,m,{bead:b},id) {
   const z=b+.002;
   if(o.userData.driving) {
-    m.face??=hubFace(m);
+    m.face??=hubFace(m,id);
     m.face.name='Rim cover';
     rod(o,m.dark,[0,0,-b],[0,0,z-.006],.244,.242,80);
     solid(o,new T.CircleGeometry(.243,56),m.face,[0,0,z-.005]);
@@ -302,8 +302,8 @@ function cover(o,m,{bead:b}) {
   bore(0,-.163,.021);
   solid(o,new T.ExtrudeGeometry(disk,{
     depth:.004,bevelSize:.001,bevelThickness:.0009,bevelSegments:o.userData.driving?1:2,curveSegments:o.userData.driving?5:24
-  }),m.satin,[0,0,z-.006]);
-  ring(o,m.orange,.192,.004,z-.001);
+  }),id==='sf25'?m.orange:m.satin,[0,0,z-.006]);
+  ring(o,id==='rb19'?material(0xb22e25,.346,.323):m.orange,.192,.004,z-.001);
   revolved(o,m.orange,[[.095,z-.002],[.088,z-.004],[.082,z-.011],[.078,z-.021],
     [.073,z-.029],[.067,z-.034],[.054,z-.035]]);
   ring(o,m.pearl,.093,.005,z-.0012);
@@ -581,6 +581,13 @@ function periodSuspension(o,carrier,m,l,a,at){
     if(old)rod(o,m.satin,root,outer,.0134*f,.0112*f,14);
     else link(o,m,root,outer,.078*scale*f,.015*scale*f);
   }
+  // The tie rod terminates on a steering arm behind the upright.
+  // Bridge the wishbone pickup points to the bearing and the clevis.
+  const clevis=at(front?-.118:-.135,r-.012,q);
+  const boss=at(0,r,k+.009);
+  rod(carrier,m.satin,clevis,boss,.013*scale,.027*scale,14);
+  oval(carrier,m.titanium,clevis,[.018*scale,.014*scale,.013*scale]);
+  for(const y of [h,b])rod(carrier,m.satin,boss,at(0,y,q),.032*scale,.017*scale,16);
   const push=act==='push';
   link(o,m,at(front?-.175:.186,push?upper+.017:lower-.018,w),at(0,push?b:h,q-.009),.036*scale,.011*scale);
   if(!front){
@@ -621,7 +628,7 @@ export function spareWheel(layout,a,m){
   const rubberBand=rubber(false),wall=sidewall('medium',512,layout.spec.rim,layout.id);
   if(layout.covered){
     tyre(wheel,a,rubberBand,wall);
-    cover(wheel,m,a);
+    cover(wheel,m,a,layout.id);
   }else{
     periodTyre(wheel,a,layout,rubberBand,wall);
     alloy(wheel,m,a,layout);
@@ -652,7 +659,7 @@ export function* runningGear(car,m,articulated=car.userData.driving,layout=carLa
     if(s<0) wheel.rotation.y=Math.PI;
     if(covered){
       tyre(wheel,a,tread,wall);
-      cover(wheel,m,a);
+      cover(wheel,m,a,layout.id);
     }else{
       periodTyre(wheel,a,layout,tread,wall);
       alloy(wheel,m,a,layout);

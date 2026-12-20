@@ -19,7 +19,7 @@ function periodDisplay(cabin,hardware,layout){
   const {low,spec}=layout;
   const map=texture(640,256,()=>{});
   map.generateMipmaps=false;map.minFilter=T.LinearFilter;
-  const screen=low?panel(cabin,map,.19,.062,.301,.66):panel(hardware,map,.124,.071,-.030,.017);
+  const screen=low?panel(cabin,map,.179,.056,.301,.652):panel(hardware,map,.124,.071,-.030,.017);
   const g=map.image.getContext('2d');
   const row=(text,x,y,size,colour)=>{
     g.font='bold '+size+'px "Courier New",monospace';g.textAlign='center';

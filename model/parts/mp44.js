@@ -264,11 +264,11 @@ export function cockpit44(car,m,l){
   for(const v of [0,1])path(o,v?m.titanium:m.dark,Array.from({length:31},(_,i)=>glass(i/30,v)),v?.0014:.0031);
   for(let i=0;i<7;i++)oval(o,m.steel,glass(.09+.138*i,.048),[.0029,.0021,.0028]);
   // Instrument pack and tachometer stay fixed when the wheel turns.
-  box(o,m.dark,[.344,.64,0],[.06,.147,.287]);
-  box(o,m.satin,[.319,.659,0],[.014,.106,.245]);
-  box(o,m.hole,[.311,.658,0],[.007,.092,.238]);
-  box(o,material(0x8e8267,.43,.19),[.306,.663,0],[.004,.04,.146]);
-  const arc=(u,v)=>[.307,.712+.012*Math.cos(Math.PI*(u-.5))+.015*v,.265*(u-.5)];
+  box(o,m.dark,[.344,.634,0],[.06,.131,.268]);
+  box(o,m.satin,[.319,.65,0],[.014,.094,.235]);
+  box(o,m.hole,[.311,.649,0],[.007,.083,.222]);
+  box(o,material(0x8e8267,.43,.19),[.306,.651,0],[.004,.04,.146]);
+  const arc=(u,v)=>[.307,.69+.01*Math.cos(Math.PI*(u-.5))+.011*v,.242*(u-.5)];
   patch(o,m.hole,38,5,arc);
   for(let i=0;i<=36;i++){
     const [x,y,z]=arc(i/36,.15);
@@ -379,7 +379,7 @@ export function wings44(car,m,l){
   const flap=foil(r,m.orange,(u,t)=>[x+.153-.15*t,.845+.085*t,
     (2*u-1)*(w-.004)],.009,78);
   patch(r,m.black,60,3,(u,v)=>top(u,.955+.045*v,1,.0007));
-  patch(r,brand,76,16,(u,v)=>flap(.025+.95*u,.033+.942*v,1,.0018));
+  patch(r,brand,76,16,(u,v)=>flap(.975-.95*u,.033+.942*v,1,.0018));
   patch(r,m.ember,76,4,(u,v)=>flap(u,.917+.083*v,-1,.0009));
   for(const s of S){
     const outline=[[x,.938],[x+.465,.938],[x+.479,.929],[x+.481,.548],

@@ -65,3 +65,36 @@ export function tCamera(o,m,x,h,span=.142,paint=m.black){
   }
   rod(pod,m.satin,[x,h+.055,0],[x-.003,h+.103,0],.004,.0017);
 }
+
+// A continuous vent panel with N openings separated by N-1 free blades.
+// Used for a high-temperature race configuration. The two curved returns
+// are structural edges of the cut in the parent shell.
+export function cascade(parent,m,name,point,count,depth){
+  const o=group(parent,name);
+  patch(o,m.hole,36,32,(u,v)=>point(u,v,-depth));
+  for(const side of S){
+    const edge=(side+1)/2;
+    patch(o,m.carbon,34,4,(u,v)=>point(u,edge,-v*depth));
+    patch(o,m.dark,6,30,(u,v)=>point(edge,v,-u*depth));
+    path(o,m.black,Array.from({length:29},(_,j)=>point(j/28,edge,.0008)),.0018);
+    if(!o.userData.driving)for(let j=0;j<=count;j++){
+      const p=point((j+.31)/(count+.62),edge,.0016);
+      oval(o,m.titanium,p,[.0033,.0024,.0033]);
+    }
+  }
+  for(let j=1;j<count;j++){
+    // The leading end sinks inside the duct. The trailing edge turns
+    // upwards with a small rolled carbon lip and a shaded underside.
+    const vane=(u,v,e=0)=>{
+      const bend=.118*Math.sin(Math.PI*v);
+      const k=(j+.656-.962*u+bend)/count;
+      const h=depth*(.18-.99*(1-u)**1.83)*(.73+.27*Math.sin(v*Math.PI));
+      return point(k,v,h+e);
+    };
+    const blade=group(o,'Outlet vane '+j);
+    patch(blade,m.carbon,16,26,vane);
+    patch(blade,m.hole,9,26,(u,v)=>vane(u,v,-.003));
+    patch(blade,m.satin,3,26,(u,v)=>vane(1,v,-.003*u));
+    path(blade,m.satin,Array.from({length:17},(_,i)=>vane(1,i/16)),.0011);
+  }
+}

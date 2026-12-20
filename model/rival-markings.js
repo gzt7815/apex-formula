@@ -19,7 +19,7 @@ const shortName=name=>name==='林澈'?'LIN':name==='卢昱'?'LU':name||'APEX';
 const accent=['#f3fdff','#ffdb92','#cdeeff','#ed452f','#323537','#efbefe',
   '#ffeded','#14364b','#1e3652','#ecff73','#741d4f'];
 
-function drawEntry(g,car,i){
+function drawEntry(g,car,i,id){
   const number=String(car.number??i+1).padStart(2,'0'),paint=car.color??'#d9e3e9';
   const ink=new T.Color(paint),dark='#10151d',white='#fcfcfa';
   const contrast=.213*ink.r+.715*ink.g+.072*ink.b>.41?dark:white;
@@ -50,7 +50,7 @@ function drawEntry(g,car,i){
     g.drawImage(map.image,0,0,w,h);map.dispose();
   });
   block('Rim cover',(w,h)=>{
-    const face=hubFace({orange:{color:ink}});
+    const face=hubFace({orange:{color:ink}},id);
     g.drawImage(face.map.image,0,0,w,h);face.map.dispose();face.dispose();
   });
   g.restore();
@@ -91,7 +91,7 @@ export function gridAtlas(){
 export function gridArtwork(cars,common,layout){
   const ids=new Map(cars.map((c,i)=>[c.id,i]));
   const rows=cars.length;
-  const entries=texture(width,height*rows,g=>cars.forEach((car,i)=>drawEntry(g,car,i)));
+  const entries=texture(width,height*rows,g=>cars.forEach((car,i)=>drawEntry(g,car,i,layout.id)));
   const walls=texture(512,512*tyres.length,g=>tyres.forEach((compound,i)=>{
     const mat=sidewall(compound,512,layout.spec.rim,layout.id);
     g.drawImage(mat.map.image,0,512*i);mat.map.dispose();mat.dispose();

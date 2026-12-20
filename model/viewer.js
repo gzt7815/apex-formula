@@ -81,7 +81,7 @@ async function start(){
   controls.zoomToCursor=true;
   controls.target.set(.03,.435,0);
   // yaw (from -Z towards +X), elevation, frame width, frame height.
-  const views=[[37,17.4,6.42,4.16],[0,0,6.75,2.65],[90,0,3.65,2.05],[-90,0,3.65,2.05],[180,90,6.85,3.25],[-33,15,6.73,3.13],[90,5.67,3.99,2.36]];
+  const views=[[37,17.4,6.42,4.16],[0,0,6.75,2.65],[90,0,3.65,2.05],[-90,0,3.65,2.05],[180,90,6.85,3.25],[-33,15,6.73,3.13],[90,5.67,4.09,2.49]];
   const buttons=[...document.querySelectorAll('[data-view]')];
   let chosen=0,dirty=true,previous=0;
   function active(n) {
@@ -114,7 +114,7 @@ async function start(){
     camera.updateProjectionMatrix();
     const d=camera===hero?frameHeight/(2*Math.tan(hero.fov*Math.PI/360)):8;
     const centre=(layout.tip+layout.rearEdge)/2;
-    controls.target.set(n===0?.52:centre,n===0?.36:n===6?.52:.51,n===0?-.19:0);
+    controls.target.set(n===0?.52:centre,n===0?.36:n===6?.46:.51,n===0?-.19:0);
     camera.position.set(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),
       -Math.cos(azimuth)*Math.cos(elevation)).multiplyScalar(d).add(controls.target);
     controls.maxDistance=Math.max(14,d*1.8);

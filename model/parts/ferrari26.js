@@ -104,8 +104,10 @@ export function activeWing(car,m,l){
 // as a vertical grille from the front. Z and height in each section.
 const sections=spline([
   // x    inner  crest  width  outer    belt   sill   throat  low    base
-  [-1.53,.152,   .416,   .264, .374,   .302,   .229, .204,    .178,  .126],
-  [-1.35,.155,   .478,   .404, .405,   .344,   .242, .231,    .176,  .126],
+  [-1.825,.108,  .342,   .135, .32,    .305,   .277, .126,    .254,  .248],
+  [-1.682,.124,  .378,   .194, .308,   .26,    .215, .169,    .17,   .141],
+  [-1.53,.152,   .403,   .26,  .341,   .278,   .207, .204,    .16,   .116],
+  [-1.35,.155,   .467,   .391, .393,   .321,   .201, .231,    .152,  .103],
   [-1.10,.187,   .543,   .549, .484,   .383,   .254, .274,    .184,  .132],
   [-.85, .208,   .592,   .628, .555,   .414,   .277, .305,    .194,  .133],
   [-.56, .239,   .631,   .692, .623,   .461,   .313, .321,    .201,  .14],
@@ -162,7 +164,7 @@ export function intakes26(car,m){
   const o=group(car,'SF-26 · undercut intakes and mirrors');
   const mark=label((g,w,h)=>apex(g,w*.5,h*.5,w*.92,h*.73,m.orange.color.getHSL({}).l<.52?'#f7f5f0':'#101316'));
   for(const s of S){
-    const skin=(u,v,d=0)=>body(mix(-1.53,.338,u),v,s,d);
+    const skin=(u,v,d=0)=>body(mix(-1.825,.338,u),v,s,d);
     joined(o,146,u=>{
       const edge=6.075-.914*u**2+.185*Math.sin(u*Math.PI);
       return [0,edge-.07,edge,9.047,12];
@@ -178,7 +180,7 @@ export function intakes26(car,m){
     // across the opening or invented bars at the lower edge.
     patch(o,m.dark,34,18,(u,v)=>[.182-.161*v-.043*u,.411+.133*Math.sin(u*1.38)+.009*v,s*(.272+.321*u)]);
     path(o,m.carbon,Array.from({length:19},(_,i)=>skin(1,.05+i*.18,.002)),.0068,.818);
-    patch(o,mark,64,19,(u,v)=>skin(.65+s*(u-.5)*.395,mix(5.561,4.356,v),.0032));
+    patch(o,mark,64,19,(u,v)=>skin(.694+s*(u-.5)*.341,mix(5.561,4.356,v),.0032));
     if(!o.userData.driving){
       path(o,m.satin,Array.from({length:38},(_,i)=>body(.028,i*.167,s,.001)),.00094);
       for(let j=0;j<7;j++)oval(o,m.titanium,body(-.845+j*.111,1.655,s,.001),[.003,.0016,.003]);
@@ -255,7 +257,7 @@ export function cowling26(car,m,l){
         .876+.101*power(Math.cos(t),.724),.088*power(Math.sin(t),.691)*(1-.395*power(Math.cos(t),.724))];
       return [x+.08*u,mix(y,.69,u),s*mix(z,.189*(1-v),u)];
     });
-    patch(o,number,42,25,(u,v)=>surface(-1.27+s*(u-.5)*.259,mix(2.37,1.037,v),.0047));
+    patch(o,number,42,25,(u,v)=>surface(-1.216+s*(u-.5)*.257,mix(2.45,1.064,v),.0056));
     path(o,m.satin,Array.from({length:35},(_,i)=>surface(-.577,i*.153,.0012)),.00091);
     path(o,m.ember,Array.from({length:46},(_,i)=>surface(-1.54+i*.019,2.783,.0019)),.0037,.688);
     // Recess the rear face and line its entire outer rim, including

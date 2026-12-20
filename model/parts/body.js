@@ -1,5 +1,7 @@
 import {tau,mix,S,power,spline,group,plate,patch,joined,path,box,rod,oval,label,apex,title} from './studio.js';
 
+import {cascade} from './cooling.js';
+
 // Launch-car side and plan silhouettes, rescaled against the wheel centres.
 // X points toward the front wing. All sections are in metres, not CAD data.
 const sections = spline([
@@ -12,11 +14,11 @@ const sections = spline([
   [.366,.061,.663,.272,.46],[.518,.062,.668,.249,.42],
   [.733,.083,.654,.238,.4],[.955,.121,.643,.218,.41],
   [1.132,.181,.609,.208,.46],[1.216,.224,.583,.205,.49],
-  [1.356,.276,.553,.178,.55],[1.488,.308,.531,.158,.55],
-  [1.668,.283,.493,.142,.53],[1.947,.239,.432,.134,.57],
-  [2.231,.19,.356,.128,.59],[2.416,.162,.303,.125,.58],
-  [2.567,.146,.262,.122,.6],[2.63,.141,.238,.117,.64],
-  [2.672,.145,.224,.096,.75],[2.697,.158,.206,.052,.89],
+  [1.356,.276,.553,.176,.49],[1.488,.308,.531,.161,.49],
+  [1.668,.283,.51,.143,.48],[1.947,.239,.448,.137,.49],
+  [2.231,.19,.378,.135,.5],[2.416,.159,.328,.13,.52],
+  [2.567,.134,.274,.127,.539],[2.63,.128,.236,.118,.586],
+  [2.672,.136,.219,.096,.67],[2.697,.153,.204,.052,.84],
   [2.705,.174,.185,.012,.96]
 ]);
 const opening=spline([
@@ -51,7 +53,7 @@ export function monocoque(car,m) {
   const o=group(car,'Tapered nose and survival cell');
   patch(o,m.carbon,64,64,(u,v)=>skin(mix(-2.278,-.433,u),tau*v),true);
   const key=spline([[-.36,1.63],[.11,1.27],[.46,1.106],[.911,1.074],
-    [1.346,1.45],[1.85,1.821],[2.184,2.268],[2.599,2.016],[2.683,1.936]]);
+    [1.346,1.45],[1.85,1.821],[2.184,2.268],[2.599,2.174],[2.683,2.068]]);
   for(const [a,b,n] of [[-.433,-.278,12],[-.278,.358,72],[.358,1.359,64],
     [1.359,2.566,68],[2.566,2.705,28]]){
     joined(o,n,u=>{
@@ -63,7 +65,7 @@ export function monocoque(car,m) {
   }
   oval(o,m.orange,[2.704,.179,0],[.0016,.006,.015]);
   oval(o,m.dark,[-2.277,.291,0],[.008,.114,.091]);
-  const mark=label((g,w,h)=>apex(g,w/2,h/2,w*.96,h*.86,'#181a1b'));
+  const mark=label((g,w,h)=>apex(g,w/2,h/2,w*.96,h*.86,'#faf9f6'));
   const partners=label((g,w,h)=>title(g,'V O L T A',w/2,h/2,w*.921,h*.78,'#f3f4f7'));
   for (const s of S) {
     patch(o,mark,30,7,(u,v)=>{
@@ -91,11 +93,11 @@ export function monocoque(car,m) {
     oval(o,m.gold,[1.684,.411,s*.141],[.012,.012,.004]);
   }
   const no=label((g,w,h)=>{
-    title(g,m.number,w*.51,h*.526,w*.825,h*.861,'#fff');
-    title(g,m.number,w*.48,h*.475,w*.825,h*.859,'#11151b');
+    title(g,m.number,w*.509,h*.513,w*.832,h*.841,'#621724');
+    title(g,m.number,w*.5,h*.493,w*.829,h*.843,'#fffaf2');
   },512,576);
   no.name='Nose number';
-  patch(o,no,20,24,(u,v)=>bonnet(1.618-v*.264,(.5-u)*.264,.0027));
+  patch(o,no,20,24,(u,v)=>bonnet(1.374-v*.216,(.5-u)*.332,.0032));
   patch(o,mark,18,7,(u,v)=>bonnet(2.538-.073*v,(.5-u)*.163,.0026));
   const logo=label((g,w,h)=>{
     g.fillStyle='#15161a';g.beginPath();g.moveTo(7,12);g.lineTo(w-7,12);
@@ -103,12 +105,12 @@ export function monocoque(car,m) {
     g.fillStyle='#ff641b';g.beginPath();g.moveTo(w*.5,h*.17);g.lineTo(w*.8,h*.65);
     g.lineTo(w*.51,h*.447);g.lineTo(w*.19,h*.65);g.fill();
   },256,256);
-  patch(o,logo,16,16,(u,v)=>bonnet(1.914-.204*v,(.5-u)*.168,.002));
+  patch(o,logo,16,16,(u,v)=>bonnet(1.957-.164*v,(.5-u)*.168,.002));
   const crest=label((g,w,h)=>{
-    title(g,'N O V A',w/2,h*.325,w*.94,h*.489,'#13171c');
-    title(g,'E N E R G Y',w/2,h*.804,w*.797,h*.218,'#121519',false);
+    title(g,'N O V A',w/2,h*.325,w*.94,h*.489,'#fffaf4');
+    title(g,'E N E R G Y',w/2,h*.804,w*.797,h*.218,'#fffaf4',false);
   });
-  patch(o,crest,16,15,(u,v)=>bonnet(1.211-.212*v,(.5-u)*.287,.0027));
+  patch(o,crest,16,15,(u,v)=>bonnet(1.052-.172*v,(.5-u)*.309,.0027));
   patch(o,crest,22,14,(u,v)=>bonnet(2.233-.136*v,(.5-u)*.165,.0024));
   // The forward pitot is a slim U-bracket rather than a solid mast.
   path(o,m.titanium,[[1.578,.511,0],[1.571,.67,0],[1.593,.688,0],[1.634,.688,0]],.0037);
@@ -203,10 +205,10 @@ export function cockpit(car,m,layout) {
     });
     if(layout?.active)continue; // cantilever and housing are part of the SF-26 inlet
     // Inboard mirror end fence and the separate lower slot.
-    path(o,m.black,[[.361,.613,s*.207],[.386,.64,s*.321],[.407,.637,s*.455]],.014,.56);
+    path(o,layout?.id==='sf25'?m.orange:m.black,[[.361,.613,s*.207],[.386,.64,s*.321],[.407,.637,s*.455]],.014,.56);
     plate(o,m.satin,[[.352,.622],[.442,.625],[.443,.699],[.384,.709],[.352,.679]],s*.471,.009);
     const frame=group(o,'Mirror with lower aero slat');
-    frame.position.set(.397,.668,s*.586);
+    frame.position.set(.397,layout?.id==='sf25'?.685:.668,s*.586);
     frame.rotation.y=s*.13;
     box(frame,m.satin,[-.006,-.041,0],[.082,.009,.237]);
     box(frame,m.orange,[.002,.004,0],[.067,.046,.22]);
@@ -215,7 +217,7 @@ export function cockpit(car,m,layout) {
     box(frame,m.steel,[-.04,.003,0],[.003,.035,.199]);
     box(frame,m.carbon,[-.008,-.016,s*.11],[.072,.057,.008]);
     patch(frame,inset,12,4,(u,v)=>[.019-.04*v,.028,(.5-u)*.139]);
-    path(o,m.carbon,[[.388,.575,s*.596],[.398,.604,s*.602],[.39,.63,s*.599]],.008);
+    path(o,m.carbon,[[.388,.575,s*.596],[.398,.604,s*.602],[.39,layout?.id==='sf25'?.647:.63,s*.599]],.008);
   }
   oval(o,m.hole,[.046,.204,0],[.37,.091,.209]);
   box(padding,m.dark,[-.178,.461,0],[.044,.389,.233]).rotation.z=.32;
@@ -259,16 +261,16 @@ export function cockpit(car,m,layout) {
 // Its X coordinate varies around the perimeter, giving the overhanging upper lip.
 const radiator=spline([
   // x         inboard     channel    crown       shoulder     side         lower rail   undercut      throat       stem         return       heel         root
-  [-1.711, .116,.303, .166,.311, .196,.306, .217,.291, .224,.267, .221,.245, .211,.229, .203,.212, .193,.199, .179,.182, .124,.162, .106,.239],
-  [-1.524, .128,.378, .214,.377, .294,.375, .337,.341, .348,.291, .335,.227, .306,.195, .273,.177, .259,.163, .236,.141, .158,.126, .124,.231],
-  [-1.309, .147,.464, .261,.428, .376,.433, .446,.403, .468,.336, .453,.241, .403,.207, .334,.18, .292,.146, .258,.123, .166,.11, .152,.233],
-  [-1.055, .173,.528, .303,.451, .47,.469, .554,.447, .597,.385, .582,.277, .532,.229, .417,.19, .332,.15, .293,.13, .194,.112, .17,.242],
-  [-.838, .182,.571, .332,.493, .536,.533, .635,.521, .681,.459, .671,.336, .604,.269, .445,.21, .362,.173, .327,.137, .211,.107, .179,.259],
-  [-.56, .193,.653, .392,.551, .605,.594, .716,.589, .772,.525, .77,.39, .71,.308, .509,.237, .371,.192, .336,.143, .222,.123, .177,.323],
-  [-.339, .21,.669, .417,.586, .634,.623, .743,.606, .784,.547, .775,.423, .701,.351, .484,.282, .369,.216, .333,.176, .223,.141, .197,.317],
-  [-.129, .227,.659, .438,.598, .622,.633, .725,.616, .773,.556, .751,.461, .646,.402, .441,.345, .348,.254, .31,.178, .221,.166, .197,.354],
-  [.064, .239,.631, .436,.608, .613,.619, .697,.594, .728,.545, .695,.479, .592,.445, .406,.407, .332,.331, .302,.209, .239,.205, .213,.385],
-  [.181, .254,.601, .429,.605, .56,.61, .618,.599, .639,.552, .609,.513, .548,.498, .409,.488, .374,.433, .351,.307, .297,.298, .264,.441]
+  [-1.711, .116,.301, .166,.204, .196,.172, .217,.151, .224,.137, .221,.13, .211,.125, .203,.121, .193,.118, .179,.117, .124,.111, .106,.196],
+  [-1.524, .128,.378, .214,.317, .294,.222, .337,.193, .348,.166, .335,.135, .306,.115, .273,.099, .259,.093, .236,.086, .158,.082, .124,.231],
+  [-1.309, .147,.464, .261,.347, .376,.315, .446,.274, .468,.225, .453,.162, .403,.128, .334,.097, .292,.084, .258,.074, .166,.066, .152,.233],
+  [-1.055, .173,.528, .303,.432, .47,.427, .554,.392, .597,.337, .573,.219, .526,.167, .417,.127, .332,.103, .293,.083, .194,.068, .17,.242],
+  [-.838, .182,.571, .332,.485, .536,.518, .635,.501, .681,.437, .663,.28, .604,.213, .445,.152, .362,.118, .327,.085, .211,.076, .179,.259],
+  [-.56, .193,.653, .392,.562, .612,.594, .713,.584, .772,.516, .766,.344, .681,.257, .509,.211, .371,.142, .336,.099, .222,.08, .177,.323],
+  [-.339, .21,.669, .417,.608, .634,.625, .741,.616, .784,.54, .775,.408, .701,.322, .484,.263, .369,.185, .333,.132, .223,.1, .197,.317],
+  [-.129, .227,.659, .438,.598, .622,.633, .725,.616, .773,.556, .751,.461, .646,.402, .441,.345, .348,.254, .31,.149, .221,.166, .197,.354],
+  [.064, .239,.631, .436,.617, .613,.625, .693,.616, .732,.562, .698,.465, .581,.431, .408,.369, .33,.283, .302,.194, .239,.205, .213,.385],
+  [.181, .254,.601, .426,.607, .547,.605, .604,.599, .619,.562, .601,.519, .549,.49, .419,.466, .371,.391, .344,.298, .297,.298, .264,.441]
 ]);
 
 export function loop(values,t) {
@@ -298,7 +300,7 @@ function duct(o,m,s) {
     const h=Math.max(0,1-Math.abs(t-9.2)*.63);
     return [x+depth,mix(y,.545-.177*h,thin),mix(z,s*(.451-.126*h),thin)];
   };
-  patch(o,m.orange,9,96,(u,v)=>inlet(v*12,.063*u,.006*Math.sin(u*2.8)),true);
+  patch(o,m.carbon,9,96,(u,v)=>inlet(v*12,.063*u,.006*Math.sin(u*2.8)),true);
   patch(o,m.carbon,9,96,(u,v)=>inlet(v*12,.06+u*.111,.002-.054*u),true);
   patch(o,m.hole,14,96,(u,v)=>{
     const [x,y,z]=inlet(v*12,.168,-.052);
@@ -316,7 +318,7 @@ function duct(o,m,s) {
   patch(o,m.carbon,32,14,(u,v)=>{
     const p=shelf(u,v);p[1]-=.016*Math.sin(v*Math.PI)**.58;return p;
   });
-  path(o,m.ember,Array.from({length:12},(_,i)=>shelf(i/11,1)),.0036);
+  path(o,m.black,Array.from({length:12},(_,i)=>shelf(i/11,1)),.0036);
   plate(o,m.black,[[.22,.536],[.232,.569],[.427,.569],[.393,.553],[.269,.529]],
     s*.694,.005,.0015);
   path(o,m.satin,[[.258,.502,s*.655],[.231,.557,s*.688],[.233,.569,s*.693]],.009);
@@ -325,24 +327,35 @@ function duct(o,m,s) {
 
 export function sidepods(car,m) {
   const o=group(car,'Overbite sidepod intakes and downwash channels');
-  const mark=label((g,w,h)=>apex(g,w/2,h/2,w*.94,h*.856,'#101319'));
-  const alt=label((g,w,h)=>title(g,'V O L T A',w/2,h/2,w*.923,h*.817,'#16181d'));
+  const mark=label((g,w,h)=>apex(g,w/2,h/2,w*.94,h*.856,'#f9f7f2'));
+  const alt=label((g,w,h)=>title(g,'V O L T A',w/2,h/2,w*.923,h*.817,'#fafbf7'));
   for(const s of S) {
-    joined(o,128,u=>{
-      const x=mix(-1.711,.181,u);
-      const rise=4.62+1.39/(1+Math.exp(-(x+1.051)*7));
-      const fade=Math.max(0,Math.min(1,(-x-.52)/.33,(x+1.706)/.27));
-      return [0,1.05-.48*fade,1.061+.69*fade,rise-.024-.099*Math.sin(u*Math.PI),rise,12];
-    },[[m.orange,13],[m.carbon,15],[m.orange,44],[m.pearl,2],[m.carbon,52]],
-      (u,t)=>flank(mix(-1.711,.181,u),t,s),true);
-    patch(o,mark,48,14,(u,v)=>{
-      const x=-.417+(u-.5)*.731*s;
-      return flank(x,mix(5.271,3.311,v),s,.0031);
+    // Keep the rear channel in bare composite. The rectangular window
+    // ahead of it is cut from the top of the pod, inboard of the crest.
+    for(const [a,b,n] of [[-1.711,-1.47,17],[-1.47,-.678,64],[-.678,-.461,15],
+      [-.461,-.061,36],[-.061,.181,24]]){
+      const slot=a===-.461,channel=a===-1.47;
+      const here=u=>mix(a,b,u);
+      const top=slot?2.479:channel?1.507:0;
+      joined(o,n,u=>{
+        const x=here(u),rise=4.817+1.143/(1+Math.exp(-(x+1.043)*9));
+        return [top,3.213,rise,12];
+      },[[m.orange,24],[m.orange,26],[m.carbon,65]],(u,t)=>flank(here(u),t,s),top===0);
+      if(channel)patch(o,m.carbon,n,16,(u,v)=>flank(here(u),v*top,s));
+      if(slot){
+        patch(o,m.orange,n,15,(u,v)=>flank(here(u),v*1.338,s));
+        cascade(o,m,'SF-25 · four upper sidepod outlets',(u,v,d)=>{
+          const q=flank(here(u),mix(1.338,top,v),s);
+          q[1]+=d;
+          return q;
+        },4,.038);
+      }
+    }
+    patch(o,mark,52,18,(u,v)=>{
+      const x=-.678+(u-.5)*.661*s;
+      return flank(x,mix(5.176,3.736,v),s,.004);
     });
-    patch(o,alt,31,8,(u,v)=>{
-      const x=-.31+(u-.5)*.357*s;
-      return flank(x,mix(2.734,2.044,v),s,.0036);
-    });
+    patch(o,alt,38,11,(u,v)=>flank(-.179+(u-.5)*.225*s,mix(4.989,3.762,v),s,.0037));
     duct(o,m,s);
   }
 }
