@@ -1,5 +1,6 @@
 import {operatingTemperature} from '../src/thermal.js';
 import {saveProfile} from '../src/preferences.js';
+import {prepareGhost} from '../model/ghost-outline.js';
 import {PersonalGhost} from '../src/ghost.js';
 import {ghostStore,coachService} from './ghost-store.js';
 
@@ -100,7 +101,11 @@ export function mountDisplays(session,profile,hud,stamp,signal){
   function switchDisplays(){
     if(solo&&profile.ghost&&!session.ghost){
       session.ghost=new PersonalGhost(session,ghostStore);
-      session.ghost.ready.then(refresh);
+      session.ghost.ready.then(()=>{
+        if(signal.aborted)return;
+        if(profile.ghost&&(session.ghost.best||profile.ghostSource==='coach'))prepareGhost(session.vehicle);
+        refresh();
+      });
     }
     select(profile.ghost&&solo,profile.ghostSource);
     put(source,profile.ghostSource==='coach'?'教练':'个人最佳');

@@ -1,6 +1,6 @@
 import {BufferAttribute,BufferGeometry,Vector3} from 'three';
 import {modelOf} from '../src/generations.js';
-import {referenceShell} from './grid-geometry.js';
+import {stageReference} from './grid-geometry.js';
 
 // Cache only neutral arrays. Each WebGL context owns its own geometry.
 const assets=new Map(),pending=new Map();
@@ -18,22 +18,42 @@ function decode(buffer){
   return {hubs,positions,normals,parts,faces};
 }
 
+// A slow, valid download must not trigger a second complete car build
+// on the racing thread. Schedule the same generator in short slices only
+// if the network or decoding fails. Keep neutral buffers keyed by model.
+export function ghostReady(vehicle){
+  const id=modelOf(vehicle);
+  return assets.has(id);
+}
+async function recover(vehicle,id){
+  const work=stageReference(vehicle);
+  for(;;){
+    await new Promise(done=>setTimeout(done,0));
+    const end=performance.now()+4;
+    do{
+      const state=work.next();
+      if(state.done){assets.set(id,state.value);return;}
+    }while(performance.now()<end);
+  }
+}
+
 export function prepareGhost(vehicle){
   const id=modelOf(vehicle);
-  if(assets.has(id)||pending.has(id))return;
+  if(ghostReady(vehicle)||pending.has(id))return;
   const controller=new AbortController();
   const expiry=setTimeout(()=>controller.abort(),8000);
   const file=APEX_GHOST_MESH[id];
-  pending.set(id,fetch(file,{priority:'low',signal:controller.signal})
-    .then(res=>res.ok?res.arrayBuffer():null)
-    .then(data=>{if(data)assets.set(id,decode(data));})
-    .catch(()=>{/* A blocked optional file must never prevent a lap. */})
+  pending.set(id,fetch(file,{signal:controller.signal})
+    .then(res=>{if(!res.ok)throw Error('Mesh unavailable');return res.arrayBuffer();})
+    .then(data=>assets.set(id,decode(data)))
+    .catch(()=>recover(vehicle,id))
+    .catch(e=>console.warn('幽灵车外观无法载入，继续显示圈速差',e))
     .finally(()=>{clearTimeout(expiry);pending.delete(id);}));
 }
 
 export function ghostParts(vehicle){
   const data=assets.get(modelOf(vehicle));
-  if(!data)return {...referenceShell(vehicle),source:'generated'};
+  if(data.shell)return {shell:data.shell.clone(),hubs:data.hubs,source:'generated'};
   const shell=new BufferGeometry()
     .setAttribute('position',new BufferAttribute(data.positions,3))
     .setAttribute('normal',new BufferAttribute(data.normals,3,true))

@@ -163,10 +163,15 @@ export function* gridGeometry(art,cells,vehicle={}){
 // retains the original surface normal, coating class and wheel pivot.
 // The same neutral data also supplies the network-free fallback.
 export function referenceShell(vehicle){
-  const work=gridGeometry(null,[.038],vehicle),shapes=[];
+  const work=stageReference(vehicle);
   let step;
   do{step=work.next();}while(!step.done);
-  const {levels,hubs,centers,exact}=step.value;
+  return step.value;
+}
+
+export function* stageReference(vehicle){
+  const shapes=[];
+  const {levels,hubs,centers,exact}=yield* gridGeometry(null,[.038],vehicle);
   for(const {key,geo,type} of levels[0]){
     const add=(g,v,wheel=-1)=>{
       if(v)g.translate(v.x,v.y,v.z);

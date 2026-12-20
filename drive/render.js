@@ -14,7 +14,7 @@ import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
 import { speedBlur } from './motion.js';
 import { clamp } from '../src/spec.js';
 import { mountGhost,mountRivals } from '../model/opponents.js';
-import {prepareGhost} from '../model/ghost-outline.js';
+import {prepareGhost,ghostReady} from '../model/ghost-outline.js';
 import {mountCar,lacquer} from './vehicle-view.js';
 
 export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard',planned,spareBody) {
@@ -124,10 +124,10 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
       requestedGhost=true;
       prepareGhost(vehicle);
     }
-    if(ghost?.fade)reference??=mountGhost(scene,container,vehicle);
+    if(ghost?.fade&&!reference&&ghostReady(vehicle))reference=mountGhost(scene,container,vehicle);
     reference?.draw(ghost);
-    container.toggleAttribute('data-ghost',!!ghost?.fade);
-    container.toggleAttribute('data-ghost-clear',ghost?.fade>.84);
+    container.toggleAttribute('data-ghost',!!reference&&!!ghost?.fade);
+    container.toggleAttribute('data-ghost-clear',!!reference&&ghost?.fade>.84);
     updateWalls(session);
     spray(session,canvas.height);
     line(session);

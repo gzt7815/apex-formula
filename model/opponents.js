@@ -182,11 +182,11 @@ const ghostFragment=`
     float shell=1.0-step(.35,abs(role-2.0));
     float lamp=1.0-step(.35,abs(role-3.0));
     float rim=step(3.6,role);
-    vec3 tint=mix(vec3(.085,.115,.14),coat,.16+.69*shell+.21*rim);
+    vec3 tint=mix(vec3(.072,.091,.111),coat,.19+.71*shell+.23*rim);
     vec3 rgb=tint*light*(1.0-.59*tyre);
-    rgb+=coat*edge*(.27+.39*shell)+vec3(.38)*gloss*(1.0-.84*tyre);
+    rgb+=coat*(.088+.14*shell+edge*(.44+.33*shell))+vec3(.42)*gloss*(1.0-.84*tyre);
     rgb=mix(rgb,vec3(1.0,.12,.055)*(.34+brake),lamp);
-    gl_FragColor=vec4(rgb,fade*(.48+.14*shell+.12*edge+.15*lamp));
+    gl_FragColor=vec4(rgb,fade*(.53+.17*shell+.16*edge+.18*lamp));
     #include <colorspace_fragment>
   }`;
 
