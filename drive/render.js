@@ -37,7 +37,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   // Submit the vehicle programs and maps to the same GL context that
   // will draw the grid. The CPU can construct the circuit while the GPU
   // processes this work. Keep the rig outside the static survey batches.
-  const pending=planned&&mountCourse(scene,track,route,renderer,planned);
+  const pending=planned&&mountCourse(scene,track,route,renderer,detail,planned);
   const shellStart=performance.now();
   const {body,phase,parked}=drivingBody(vehicle,planned?.body??spareBody,track.pitLane&&canRetainCourse(),detail.compact);
   spareBody=null;
@@ -50,7 +50,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   for(const map of maps)renderer.initTexture(map);
   context.flush();
   const courseStart=performance.now();
-  const {sky,updateWalls,sunlight,brakeBoards,fence,park}=await (pending??mountCourse(scene,track,route,renderer));
+  const {sky,updateWalls,sunlight,brakeBoards,fence,park}=await (pending??mountCourse(scene,track,route,renderer,detail));
   const finishStart=performance.now();
   // A device can lose the context while the worker hands over a map,
   // before the live-session recovery listener has been installed.

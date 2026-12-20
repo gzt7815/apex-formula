@@ -12,6 +12,9 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
   document.title='APEX Formula · 性能检测';
   document.body.classList.add('measuring');
   const stint=scope==='stint',full=stint||scope==='screen';
+  // An explicit comparison never changes the saved profile or offers
+  // to apply an estimate obtained with a different effects setting.
+  const motion=new URLSearchParams(location.search).get('blur')==='off'?'off':profile.motion;
   const trials=stint?[{quality:'fast',camera:2}]:comparisons;
   const windowMs=stint?600000:8200;
   const road=$('road'),inCar=$('hud');
@@ -30,7 +33,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
   const target=()=>[full?screen.width:innerWidth,full?screen.height:innerHeight];
   const exit=()=>{
     const url=new URL(location.href);
-    url.searchParams.delete('benchmark');url.searchParams.delete('drive');
+    url.searchParams.delete('blur');url.searchParams.delete('benchmark');url.searchParams.delete('drive');
     url.searchParams.set('settings','display');
     location.replace(url);
   };
@@ -65,7 +68,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     if(input.active)input.navigate(dialog,back,exit);
   };
   setInterval(poll,20);
-  const build=quality=>createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line,quality,profile.motion);
+  const build=quality=>createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line,quality,motion);
   let lightweight=trials[0].quality==='fast',switching=false;
   let view=await build(trials[0].quality);
   if(!view.graphicsInfo)return unavailable();
@@ -145,7 +148,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
       '　·　动态模糊 '+motionNames[view.motion];
     $('measure-detail').textContent='斯帕起步至 1 号弯 · '+(full?'按屏幕像素渲染，窗口显示':'按当前窗口渲染')+
       ' · 每项预热 1.8 秒，采样约 8 秒。统计 GPU 完成的主画面，95% 的帧间隔不超过 P95。结果仅在本页显示。';
-    if(choice&&choice.quality!==profile.quality){
+    if(motion===profile.motion&&choice&&choice.quality!==profile.quality){
       apply.hidden=false;apply.textContent='应用'+qualityNames[choice.quality]+'画质';
       apply.onclick=()=>{
         if(saveProfile({...profile,quality:choice.quality}))exit();

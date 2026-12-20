@@ -155,6 +155,12 @@ test('自适应 · 反复过载时限制回升频率，只有两个机位都流�
 test('流畅 · 高分屏不超过 115.2 万像素，持续慢帧降档且不放大低分辨率窗口',()=>{
   const detail=detailFor('fast');
   assert.equal(detail.antialias,false);
+  assert.equal(detail.landscape,2);
+  assert.equal(detail.asphalt,4);
+  for(const mode of ['auto','native','fine']){
+    assert.equal(detailFor(mode).asphalt,8);
+    assert.equal(detailFor(mode).landscape,8);
+  }
   assert.ok(detail.compact&&detail.displayWidth===320);
   assert.ok(!detailFor('auto').compact&&detailFor('auto').displayWidth===512);
   assert.ok(detail.mirrors%7===0&&detail.mirrors<detailFor('auto').mirrors);

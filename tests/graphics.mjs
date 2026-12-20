@@ -141,6 +141,26 @@ try {
   // Exercise the real grid and start of the endurance run. SwiftShader
   // is not representative of the speed of a physical integrated GPU.
   await page.setViewportSize({width:800,height:480});
+  await openSite(page,'&benchmark=stint&mute=1&blur=off');
+  await page.waitForSelector('#road[data-camera=cockpit][data-quality=fast][data-motion=off]',{timeout:70000});
+  assert.deepEqual(await page.evaluate(()=>({...localStorage})),before);
+  await page.click('#measure-back');
+  await page.waitForSelector('#graphics-check',{timeout:40000});
+  assert.equal(new URL(page.url()).searchParams.has('blur'),false);
+  await page.addInitScript(()=>{
+    const gl=WebGL2RenderingContext.prototype;
+    const sheets=new WeakSet(),ctx=CanvasRenderingContext2D.prototype;
+    const paint=ctx.fillText,upload=gl.texSubImage2D;
+    window.sheetUploads=0;
+    ctx.fillText=function(value,...args){
+      if(value==='KM/H'&&this.canvas.width===320&&this.canvas.height===180)sheets.add(this.canvas);
+      return paint.call(this,value,...args);
+    };
+    gl.texSubImage2D=function(...args){
+      if(sheets.has(args.at(-1)))window.sheetUploads++;
+      return upload.apply(this,args);
+    };
+  });
   const opened=Date.now();
   await openSite(page,'&benchmark=stint&mute=1');
   await page.waitForSelector('#road[data-camera=cockpit][data-grid-models="11"][data-quality=fast]',{timeout:70000});
@@ -148,6 +168,8 @@ try {
   await page.waitForFunction(()=>+document.querySelector('#speed').textContent>12,null,{timeout:45000});
   assert.match(await page.textContent('#measure-title'),/12 车座舱/);
   if(process.env.APEX_STINT==='true')await checkStint(page,opened);
+  assert.equal(await page.evaluate(()=>window.sheetUploads),1,'Upload just one wheel sheet for a smooth cockpit run');
+  console.log('SMOOTH LCD uploads',await page.evaluate(()=>window.sheetUploads));
   assert.deepEqual(await page.evaluate(()=>({...localStorage})),before);
   await page.click('#measure-back');
   await page.waitForSelector('#graphics-check',{timeout:40000});

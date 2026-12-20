@@ -58,10 +58,16 @@ try {
   await page.evaluate(()=>{
     const gl=WebGL2RenderingContext.prototype,names=new WeakMap();
     window.rubber={contact:0,wear:0,invalid:0};
+    window.wheelReadings={count:0,uploads:0,speeds:[],invalid:false,lights:0};
+    const upload=gl.texSubImage2D;
+    gl.texSubImage2D=function(...args){
+      if(args.at(-1)===window.wheelGlyphs&&window.wheelGlyphs)window.wheelReadings.uploads++;
+      return upload.apply(this,args);
+    };
     const location=gl.getUniformLocation,vector=gl.uniform4f,matrix=gl.uniformMatrix4fv;
     gl.getUniformLocation=function(program,name){
       const key=location.call(this,program,name);
-      if(key && (name==='contact'||name==='damage'||name==='viewMatrix'))names.set(key,name);
+      if(key && (name==='contact'||name==='damage'||name==='viewMatrix'||name.startsWith('wheel')))names.set(key,name);
       return key;
     };
     gl.uniformMatrix4fv=function(key,transpose,v,...rest){
@@ -75,6 +81,14 @@ try {
         if(!Number.isFinite(x+y+z+w))window.rubber.invalid++;
         if(name==='contact' && z>.34 && z<.36)window.rubber.contact++;
         if(name==='damage' && x>0)window.rubber.wear++;
+        if(name==='wheelValues'){
+          window.wheelReadings.count++;
+          if(window.wheelReadings.speeds.length<120)window.wheelReadings.speeds.push(x);
+        }
+        if(name==='wheelStatus'){
+          window.wheelReadings.invalid||=y===-1;
+          window.wheelReadings.lights=Math.max(window.wheelReadings.lights,x);
+        }
       }
       return vector.call(this,key,x,y,z,w);
     };
@@ -136,7 +150,10 @@ try {
     };
     const fill=CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText=function(value,...args){
-      if(this.canvas.width===512&&this.canvas.height===288)window.cockpitLCD.push(value);
+      if(this.canvas.width===512&&this.canvas.height===288){
+        window.cockpitLCD.push(value);
+        if(value==='KM/H')window.wheelGlyphs=this.canvas;
+      }
       if(this.canvas.width===1024&&this.canvas.height===640)window.switches.push(value);
       return fill.call(this,value,...args);
     };
@@ -144,10 +161,15 @@ try {
   await page.keyboard.press('c');
   await page.waitForSelector('#road[data-camera="cockpit"]');
   await page.waitForFunction(()=>window.cockpitLCD.includes('ERS')&&window.cockpitLCD.includes('KM/H'));
-  assert.ok(await page.evaluate(()=>window.cockpitLCD.includes('INV')),'A reset invalidates the current lap on the wheel too');
+  await page.waitForFunction(()=>window.wheelReadings.invalid);
+  assert.ok(await page.evaluate(()=>['INV','PIT','OVT','FIX','STR','TURN'].every(v=>window.cockpitLCD.includes(v))));
   assert.ok(await page.evaluate(()=>['BB','MODE','DIFF','DRS','OT'].every(k=>window.switches.includes(k))));
   await page.keyboard.down('w');
-  await page.waitForFunction(()=>window.cockpitLCD.some(v=>typeof v==='number'&&v>=12&&v<100));
+  await page.waitForFunction(()=>window.wheelReadings.speeds.some(v=>v>=12&&v<100));
+  const readings=await page.evaluate(()=>window.wheelReadings);
+  assert.ok(readings.count>1&&new Set(readings.speeds).size>1);
+  assert.equal(readings.uploads,1,'Upload the LCD once while the displayed speed changes');
+  console.log('WHEEL LCD',JSON.stringify(readings));
   await page.keyboard.up('w');
   assert.match(await page.getAttribute('#camera','aria-label'),/座舱/);
   await page.click('#camera');

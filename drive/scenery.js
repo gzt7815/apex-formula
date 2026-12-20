@@ -224,7 +224,7 @@ export async function buildScenery(scene,track,route,prime,rest) {
     if(item?.seed!=null)rng=randomSource(item.seed);
     const image=item?.image??painters[name](track,rng);
     const map=new T.CanvasTexture(image);
-    map.anisotropy=8;
+    map.userData.courseLayer=name;
     map.colorSpace=T.SRGBColorSpace;
     if(repeat)map.wrapS=map.wrapT=T.RepeatWrapping;
     return map;

@@ -2,6 +2,7 @@ import * as T from 'three';
 import {carLayout} from '../src/car-layout.js';
 import { clamp } from '../src/spec.js';
 import { group,texture } from '../model/parts/studio.js';
+import { wheelDisplay } from './wheel-display.js';
 import { fitCabin } from './cabin.js';
 
 // The cockpit is mounted on the very same column, mirrors and chassis as
@@ -56,94 +57,6 @@ function periodDisplay(cabin,hardware,layout){
     if(spec.hybrid)row(s.drs?'DRS':'KERS '+charge,512,211,39,ink);
     else row('V'+spec.cylinders,510,209,39,ink);
     map.needsUpdate=true;
-  };
-}
-
-function instruments(controls,vehicle,width){
-  const {spec}=carLayout(vehicle);
-  const canvas=document.createElement('canvas');
-  canvas.width=width;canvas.height=width*9/16;
-  const g=canvas.getContext('2d',{alpha:false});
-  g.scale(width/512,width/512);
-  const texture=new T.CanvasTexture(canvas);
-  texture.colorSpace=T.SRGBColorSpace;
-  texture.generateMipmaps=false;
-  texture.minFilter=T.LinearFilter;
-  const screen=panel(controls,texture,.123,.071,-.030,.017);
-  screen.name='Wheel LCD';
-  const indicators=document.createElement('canvas');
-  // Keep every shift-light state in one GPU texture. A change in RPM
-  // moves the UV window without repainting 15 halos or uploading a canvas.
-  indicators.width=768;indicators.height=48*16;
-  const leds=indicators.getContext('2d');
-  function light(i,on){
-    const c=i<5?'#42ff95':i<10?'#ff3b24':'#907cff';
-    const x=27+i*51;
-    leds.shadowBlur=0;
-    leds.beginPath();leds.arc(x,24,20,0,2*Math.PI);leds.fillStyle='#343945';leds.fill();
-    leds.shadowBlur=on?13:0;leds.shadowColor=c;
-    leds.beginPath();leds.arc(x,24,16,0,2*Math.PI);
-    leds.fillStyle=on?c:'#121925';leds.fill();
-    leds.fillStyle=on?'#f9ffff':'#ffffff22';
-    leds.beginPath();leds.arc(x-1,21,on?8:5,0,2*Math.PI);leds.fill();
-  }
-  // Start with all lamps dark. Each following row adds one more light.
-  leds.fillStyle='#05080c';leds.fillRect(0,0,768,48);
-  for(let i=0;i<15;i++)light(i,false);
-  for(let i=0;i<15;i++){
-    const y=(i+1)*48;
-    leds.drawImage(indicators,0,y-48,768,48,0,y,768,48);
-    leds.save();leds.translate(0,y);
-    leds.beginPath();leds.rect(0,0,768,48);leds.clip();
-    light(i,true);
-    leds.restore();
-  }
-  const strip=new T.CanvasTexture(indicators);
-  strip.colorSpace=T.SRGBColorSpace;
-  strip.generateMipmaps=false;strip.minFilter=T.LinearFilter;
-  strip.repeat.y=47/indicators.height;
-  panel(controls,strip,.151,.011,-.023,.065);
-  const text=(value,x,y,size,color='#fbffff',align='center')=>{
-    g.fillStyle=color;g.textAlign=align;
-    g.font='900 '+size+'px Raj, Arial, sans-serif';g.fillText(value,x,y);
-  };
-  let before='',updated=-1,lastGear=-1;
-  const bars=(x,y,w,h,amount,color,segments)=>{
-    const d=w/segments;
-    for(let i=0;i<segments;i++){
-      g.fillStyle=i<Math.round(segments*amount/100)?color:'#263344';
-      g.fillRect(x+i*d,y,d-2,h);
-    }
-  };
-  return (s,session)=>{
-    const lights=clamp(Math.floor((s.rpm/spec.shiftRPM-.5)*2*15),0,15);
-    strip.offset.y=((15-lights)*48+.5)/indicators.height;
-    if(s.time>=updated&&s.time-updated<1/30&&lastGear===s.gear)return;
-    updated=s.time;lastGear=s.gear;
-    const speed=Math.round(s.speed*3.6),battery=Math.round(s.charge*100);
-    const rpm=Math.round(s.rpm/50)*50;
-    const gas=Math.round(s.throttle*100),brake=Math.round(s.brake*100);
-    const flag=session.guided?'PIT':session.invalid?'INV':'L'+String(session.lap).padStart(2,'0');
-    const key=[s.gear,speed,battery,rpm,gas,brake,s.drs,s.drsAvailable,s.overtakeActive,s.aids.stabilizing,flag,document.fonts.status].join('/');
-    if(key===before)return;
-    before=key;
-    g.fillStyle='#03070d';g.fillRect(0,0,512,288);
-    g.fillStyle='#112231';g.fillRect(166,7,175,224);
-    g.fillStyle=vehicle.accent;g.fillRect(166,6,175,7);
-    g.fillStyle='#1c303e';g.fillRect(0,157,158,3);g.fillRect(348,157,164,3);
-    text(s.overtakeActive?'OVT':'ERS',80,42,37,s.overtakeActive?'#5fffc1':'#86d4e7');text(battery+'%',81,106,63);
-    bars(11,121,143,14,battery,'#38edc0',12);
-    text(spec.wing==='active'?(s.powerMap?.fixedWing?'FIX':s.drs?'STR':'TURN'):'DRS',80,220,51,s.drs?'#5fffc1':s.drsAvailable?'#ffda5b':'#657887');
-    text(s.gear,254,180,196,lights>=14?'#ff7852':'#fcfdff');
-    text(flag,254,222,38,session.guided?'#ffd067':session.invalid?'#ff876b':'#9beed7');
-    text('KM/H',429,42,37,'#9ce3ef');text(speed,429,134,87);
-    text(rpm,429,218,56,lights>=14?'#ff9477':'#c0d9ed');
-    bars(10,247,243,25,brake,'#ff613f',16);
-    bars(261,247,243,25,gas,'#38f7ba',16);
-    const glass=g.createLinearGradient(0,0,92,287);
-    glass.addColorStop(0,'#a0d4ff16');glass.addColorStop(.51,'#9baad00b');glass.addColorStop(.52,'#00000000');
-    g.fillStyle=glass;g.fillRect(0,0,512,288);
-    texture.needsUpdate=true;
   };
 }
 
@@ -223,7 +136,7 @@ export function cockpitSeat(base,body,controls,vehicle,detail){
   const cabin=fitCabin(body,hardware,vehicle);
   const layout=carLayout(vehicle);
   if(!layout.low)legends(hardware);
-  const display=layout.modern?instruments(hardware,vehicle,detail.displayWidth):periodDisplay(cabin,hardware,layout);
+  const display=layout.modern?wheelDisplay(hardware,vehicle,detail.displayWidth,panel):periodDisplay(cabin,hardware,layout);
   const mirrors=[];
   body.traverse(node=>{if(node.name==='Mirror with lower aero slat')mirrors.push(node);});
   const rear=rearView(mirrors,base,detail);

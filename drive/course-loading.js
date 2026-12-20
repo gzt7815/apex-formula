@@ -8,6 +8,15 @@ import {bodyReady,stageBody} from './driving-body.js';
 import {detailFor} from '../src/graphics.js';
 import {gridMatches,stageRivals} from '../model/opponents.js';
 
+// Set sampling on upload, including when reusing a parked course with
+// a different preset. Keep the sky, braking signs and light maps intact.
+function uploadMap(renderer,map,detail){
+  const layer=map.userData.courseLayer;
+  if(layer==='asphalt')map.anisotropy=detail.asphalt;
+  else if(layer==='grass'||layer==='crowd'||layer==='leaves')map.anisotropy=detail.landscape;
+  renderer.initTexture(map);
+}
+
 // Take only the meshes added by buildScenery, before a vehicle, pit crew,
 // mirrors or racing guide enter the scene. Release the old GL resources and
 // their renderer listeners, leaving the CPU attributes and pixels intact.
@@ -48,7 +57,7 @@ function keepLayout(track,background,parts,built){
 // One settled event at a time. No driving frame, input, physics or sound
 // until launch. Leaving the event also releases an unused graphics context.
 export function planCourse(track,motion,previous,vehicle,carried,career,quality){
-  const {compact}=detailFor(quality);
+  const detail=detailFor(quality),{compact}=detail;
   let body=bodyReady(vehicle,previous?.body,compact)?previous.body:bodyReady(vehicle,carried,compact)?carried:null;
   let rivals=career&&gridMatches(vehicle,previous?.rivals,compact)?previous.rivals:null;
   const scenery=new Scene(),textures=[];
@@ -104,7 +113,7 @@ export function planCourse(track,motion,previous,vehicle,carried,career,quality)
     for(const map of maps){
       await rest();
       if(claimed)return;
-      renderer.initTexture(map);
+      uploadMap(renderer,map,detail);
     }
     context.flush();
     for(const part of scenery.children){
@@ -220,9 +229,9 @@ export function planCourse(track,motion,previous,vehicle,carried,career,quality)
 
 // Both paths upload the same maps and use the same car and camera. An
 // early click promotes work already in flight without waiting for an idle turn.
-export async function mountCourse(scene,track,line,renderer,planned){
+export async function mountCourse(scene,track,line,renderer,detail,planned){
   function prime(...maps){
-    for(const map of maps)renderer.initTexture(map);
+    for(const map of maps)uploadMap(renderer,map,detail);
     renderer.getContext().flush();
   }
   const first=scene.children.length;
