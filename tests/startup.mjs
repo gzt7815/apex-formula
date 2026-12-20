@@ -147,6 +147,7 @@ async function roundTrips(page){
   const navigations=[];
   page.on('request',r=>{if(r.isNavigationRequest())navigations.push(r.url());});
   const names={monza:/蒙扎/,madrid:/马德里/,spa:/斯帕/,bahrain:/巴林/,suzuka:/铃鹿/};
+  const places={monza:'意大利 · 蒙扎',madrid:'西班牙 · 马德里',spa:'比利时 · 阿登',bahrain:'巴林 · 萨基尔',suzuka:'日本 · 三重'};
   for(const [index,course] of ['monza','madrid','spa','bahrain','suzuka','monza'].entries()){
     if(index){
       await page.click('#track-open');
@@ -204,7 +205,9 @@ async function roundTrips(page){
     assert.ok(Math.abs(breakdown.rows.reduce((s,v)=>s+v,0)-breakdown.total*1000)<=6);
     assert.match(breakdown.display,names[course]);
     assert.equal(new URL(page.url()).searchParams.get('track'),course);
-    assert.match(result.venue,names[course]);
+    assert.match(await page.textContent('#track-name'),names[course]);
+    assert.equal(await page.textContent('#track-place'),places[course]);
+    assert.ok(result.venue.includes(places[course]));
     assert.equal(await page.locator('meta[name=revision]').getAttribute('content'),process.env.GITHUB_SHA);
     report.push('',result.venue+'，返回菜单到下一次绘制 '+result.elapsed+' ms，未重新请求页面。');
   }
@@ -706,9 +709,9 @@ async function slowCompositor(prepared){
       ' ms，显卡完成首帧后才显示仪表。');
   }finally{await page.close();}
 }
-const quick=[];
+const quick=[],smooth=[];
 try{
-  for(const mode of ['cold','10M-cold','10M-2-cold','10M-3-cold','2M-cold','10M-serial','10M-retry','10M-compatibility']){
+  for(const mode of ['cold','10M-cold','fast-10M-cold','10M-2-cold','fast-10M-2-cold','10M-3-cold','fast-10M-3-cold','2M-cold','10M-serial','10M-retry','10M-compatibility']){
     const shaped=mode!=='cold';
     const errors=[];
     const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
@@ -721,6 +724,9 @@ try{
       await link.send('Network.emulateNetworkConditions',{offline:false,
         latency:slow?320:80,downloadThroughput:slow?250000:1250000,uploadThroughput:slow?80000:400000});
     }
+    if(mode.startsWith('fast-'))await page.addInitScript(()=>{
+      localStorage.setItem('apex.driver',JSON.stringify({quality:'fast'}));
+    });
     if(mode==='10M-compatibility')await page.addInitScript(()=>{
       // Older engines lack import maps and need the normal module graph.
       const native=HTMLScriptElement.supports.bind(HTMLScriptElement);
@@ -739,6 +745,10 @@ try{
     }
     if(mode==='cold'||mode==='10M-cold')await sample(page,shaped?'10M-warm':'warm');
     if(mode.startsWith('10M-')&&mode.endsWith('cold'))quick.push(data);
+    if(mode.startsWith('fast-')){
+      assert.equal(await page.getAttribute('#road','data-quality'),'fast');
+      smooth.push(data);
+    }
     if(mode==='10M-cold'){
       await sample(page,'10M-read-3s',3000);
       await roundTrips(page);
@@ -746,8 +756,15 @@ try{
     await page.close();
     assert.deepEqual(errors,[]);
   }
-  const median=key=>quick.map(r=>r[key]).sort((a,b)=>a-b)[1];
-  const results=Object.fromEntries(['first','garage','readyToDrive','hud','total','toHud'].map(k=>[k,median(k)]));
+  const medians=group=>{
+    assert.equal(group.length,3);
+    const median=key=>group.map(r=>r[key]).sort((a,b)=>a-b)[1];
+    return Object.fromEntries(['first','garage','readyToDrive','hud','total','toHud'].map(k=>[k,median(k)]));
+  };
+  const results=medians(quick),fast=medians(smooth);
+  console.log('SMOOTH_MEDIAN',JSON.stringify(fast));
+  report.push('', '流畅画质三次独立冷启动的中位数，菜单 '+fast.garage+' ms，出发到可驾驶 '+fast.readyToDrive+
+    ' ms，全程 '+fast.hud+' ms，累计接收 '+fast.toHud+' KiB。');
   const duration=(a,b)=>quick.map(sample=>sample[b]-sample[a]).sort((x,y)=>x-y)[1];
   const split={network:duration('launch','scene'),construction:duration('scene','frame'),
     drawing:duration('frame','fence'),gpu:duration('fence','ready'),fade:duration('ready','hud')};
