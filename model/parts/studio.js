@@ -77,7 +77,7 @@ export function palette() {
     color, roughness:.26, metalness:.22, clearcoat:.5, clearcoatRoughness:.22, side:T.DoubleSide
   });
   return {
-    orange:paint(0xff6108), ember:paint(0xff3604), pearl:paint(0xf5f6ef),
+    orange:paint(0xff6108), ember:paint(0xff3604), pearl:paint(0xf5f6ef), red:paint(0xcc1322),
     black:paint(0x101419), carbon:material(0xffffff,.4,.31,{map:weave}),
     satin:material(0x24272c,.38,.5), dark:material(0x101214,.68,.05),
     hole:material(0x040509,.95,0), steel:material(0xbec3cb,.29,.85),
@@ -188,8 +188,9 @@ export function rod(o,m,a,b,r,rb=r,n=16) {
 }
 
 // Extrude an aero fence in the XY plane or a floor in the XZ plane.
-export function plate(o,m,points,z,h,bevel=.003,horizontal=false) {
+export function plate(o,m,points,z,h,bevel=.003,horizontal=false,openings=[]) {
   const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));
+  for(const cut of openings)shape.holes.push(new T.Path(cut.map(([x,y])=>new T.Vector2(x,y))));
   const geo=new T.ExtrudeGeometry(shape,{
     depth:h,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:o.userData.driving?1:3
   });

@@ -57,7 +57,7 @@ export function frontPlanes(car,m,l){
     const [a,b,y,q]=profile(Math.abs(z));
     return [mix(a,b,t),mix(y,q,t*(.39+.61*t)),z];
   }
-  const plane=foil(air,white?m.pearl:m.carbon,(u,t)=>wing((2*u-1)*outside,t*stops[1]),.0137,124);
+  const plane=foil(air,brawn?m.pearl:m.carbon,(u,t)=>wing((2*u-1)*outside,t*stops[1]),.0137,124);
   // Neutral centre section. It extends rearwards to the pylons between
   // the two adjustable stacks, rather than ending in an open step.
   foil(air,white?m.pearl:m.dark,(u,t)=>{
@@ -66,15 +66,20 @@ export function frontPlanes(car,m,l){
     return [x+.011-.146*t,y+.011*t+.002,z];
   },.007,44);
   if(!white)patch(air,mp?m.ember:m.orange,108,3,(u,v)=>plane(u,.104+.084*v,1,.0011));
+  if(v10)patch(air,m.pearl,109,12,(u,v)=>plane(u,.223+.774*v,1,.0017));
   for(const s of S){
     const point=(z,t)=>wing(s*z,t);
     const layers=[(u,t,d)=>plane(.5+s*mix(gap,outside,u)/(2*outside),t,1,d)];
     for(let j=1;j<stops.length-1;j++){
-      const blade=foil(air,white?m.pearl:j===stops.length-2?m.orange:m.carbon,(u,t)=>{
+      const blade=foil(air,white?m.pearl:mp&&j>1?m.ember:j===stops.length-2?m.orange:m.carbon,(u,t)=>{
         const z=mix(gap,outside,u),q=point(z,mix(stops[j]-.032,stops[j+1],t));
         q[0]+=.006*(1-t);
         q[1]+=.011+.004*j-.003*t;
         if(brawn&&j===2)q[0]-=.039*Math.min(1,Math.max(0,(u-.279)*65))*t;
+        if(mp||id==='rb9'){
+          q[0]+=.08*(j/(stops.length-2))*Math.sin(u*Math.PI)**2*t;
+          q[1]-=.047*(j/(stops.length-2))*Math.sin(u*Math.PI)**2*t;
+        }
         return q;
       },.008,71);
       layers.push((u,t,d)=>blade(u,t,1,d));
@@ -90,9 +95,9 @@ export function frontPlanes(car,m,l){
       }
     }
     const y={rb9:.441,mp427:.436,bgp001:.321,f2004:.258}[id];
-    const z=v10?.064:mp?.088:.103;
+    const z=v10?.086:mp?.128:.124;
     const heel=point(z,.268);
-    plate(air,white?m.pearl:m.carbon,[[tip-.063,y],[heel[0],heel[1]-.004],
+    plate(air,v10||mp?m.orange:brawn?m.pearl:m.carbon,[[tip-.063,y],[heel[0],heel[1]-.004],
       [heel[0]-.133,heel[1]+.006],[tip-.296,y+.033],[tip-.223,y+.036],[tip-.147,y-.006]],
       s*z,.014,.0038);
     const [x0,y0]=point(outside,0),[x1,y1]=point(outside,1);
@@ -108,12 +113,12 @@ export function frontPlanes(car,m,l){
       foil(air,m.orange,(u,v)=>[x0-.372*v,.086+.086*v*v+.006*u,s*(outside+.021*u)],.006,12);
       patch(air,serial,23,9,(u,v)=>[1.848+s*(u-.5)*.138,.113+.078*v,s*(outside+.009)]);
     }else{
-      const panel=mp?m.orange:rim;
+      const panel=mp?m.orange:brawn?rim:m.red;
       // Split the endplate behind the cascade to release the tip vortex.
       plate(air,panel,[[x0+.028,y0-.039],[x0+.032,.177],[x0-.011,top-.042],
         [x0-.059,top],[x0-.094,top],[x0-.161,.201],[x0-.192,.062],
         [x0-.16,.044]],s*outside,.008,.002);
-      plate(air,white?m.pearl:m.orange,[[x0-.177,.049],[x0-.164,.173],[x0-.122,top-.031],
+      plate(air,brawn?m.pearl:mp?m.orange:m.red,[[x0-.177,.049],[x0-.164,.173],[x0-.122,top-.031],
         [x1+.089,top],[x1-.039,top],[x1-.035,.064],[x1+.031,.051]],
         s*(outside-.013),.007,.0018);
       patch(air,serial,24,9,(u,v)=>[x1+.103+s*(u-.5)*.173,top-.141+.094*v,s*(outside-.006)]);
@@ -121,16 +126,34 @@ export function frontPlanes(car,m,l){
         s*(outside-.079+.093*u)],.0065,18);
       // Triangular inner fence and a small stack of independent outwash
       // devices. The 2009 wing has two short, white tiers.
-      const tips=brawn?[[.173,.163,.126],[.202,.248,.151]]:
+      const tips=brawn?[[.173,.163,.126],[.202,.228,.151]]:
         mp?[[.17,.159,.131],[.196,.214,.162],[.234,.269,.18]]:
           [[.116,.128,.148],[.174,.183,.148],[.201,.238,.134],[.298,.281,.129]];
       for(const [lane,rise,width] of tips){
         const z=outside-lane;
         const a=x0+(brawn?.011:mp?.038:.017);
-        foil(air,brawn?m.pearl:mp&&rise>.24?m.ember:m.carbon,(u,t)=>
-          [a-width*t-.022*u,rise+.049*t*t+.009*u,s*(z+lane*u)],.0064,20);
+        foil(air,brawn?m.pearl:mp?m.orange:rise>.194?m.orange:m.carbon,(u,t)=>{
+          const arch=(brawn?.015:mp?.044:.031)*Math.sin(u*Math.PI);
+          return [a-width*t-.022*u,rise+.039*t*t+.009*u+arch,s*(z+lane*u)];
+        },.0064,24);
         plate(air,rim,[[a+.003,rise],[a-.044,rise+.021],[a-width,rise+.049],
           [a-width-.023,.178],[a-.051,.094]],s*z,.0056,.0017);
+      }
+      if(!brawn){
+        const outsideMount=mp?.601:.542;
+        // An elevated cascade above the two inboard flaps. Its span
+        // is not one rectangular fence. Open air remains underneath.
+        for(let j=0;j<(mp?3:2);j++){
+          const x=mp?2.296:2.269;
+          foil(air,mp?m.orange:m.carbon,(u,t)=>[x+.042*u-.066*t-.059*j,
+            .203+.024*j+.043*Math.sin(u*Math.PI)+.02*t+.019*u,
+            s*(outsideMount-(mp?.181:.158)*u)],.0041,22);
+        }
+        const z=outsideMount-(mp?.18:.157);
+        plate(air,m.carbon,[[2.313,.219],[2.251,.264],[2.171,.282],
+          [2.095,.266],[2.223,.229],[2.269,.204]],s*z,.004,.001);
+        rod(air,m.satin,[2.281,.113,s*z],[2.281,.227,s*z],.0049);
+        rod(air,m.satin,[2.201,.171,s*outsideMount],[2.193,.269,s*outsideMount],.0039);
       }
       if(brawn){
         plate(air,m.pearl,[[2.21,.091],[2.007,.286],[1.96,.296],[1.938,.114]],s*.321,.006,.002);
@@ -142,12 +165,70 @@ export function frontPlanes(car,m,l){
   }
 }
 
+// Rear-wing fences. The closed louvres are perforations in the actual
+// endplate. Their rolled lower edges remain visible from both faces.
+function periodFence(o,m,l,s,x,cap,w,chord,number){
+  const ten=l.id==='f2004',brawn=l.id==='bgp001',mp=l.id==='mp427';
+  const front=x+chord,heel=ten?.281:brawn?.261:.237;
+  const edge=ten?[
+    [x,cap+.009],[front-.025,cap+.009],[front-.008,cap+.006],[front+.002,cap-.014],
+    [front+.002,cap-.238],[front-.021,.507],[front-.057,.427],[front-.122,heel],[x,heel]
+  ]:brawn?[
+    [x,cap-.087],[x+.061,cap-.085],[x+.099,cap-.08],[x+.123,cap-.065],
+    [x+.138,cap-.024],[x+.138,cap+.006],[front+.003,cap+.006],
+    [front+.017,.736],[front+.011,.66],[front-.018,.611],[front-.081,.582],
+    [front-.119,.579],[front-.145,.541],[front-.141,.493],
+    [front-.091,.345],[front-.104,heel],[x+.012,heel],[x,.331]
+  ]:[
+    [x,cap+.008],[front-.008,cap+.008],[front+.003,cap-.011],[front+.003,cap-.17],
+    [front-.021,cap-.221],[front-.089,cap-.277],[front-.178,cap-.333],
+    [front-.204,cap-.381],[front-.191,cap-.44],[front-.165,.445],
+    [front-.169,.343],[front-.187,heel],[x+.025,heel],[x,heel+.042]
+  ];
+  const slots=[];
+  const count=ten?0:brawn?4:mp?5:3;
+  for(let i=0;i<count;i++){
+    const lip=u=>{
+      const r=brawn?.142:mp?.193:.182;
+      return [front-.021-r*u,cap-.018-i*.026-(brawn?.07:mp?.046:.019)*(1-(1-u)**1.62)];
+    };
+    const cut=Array.from({length:9},(_,i)=>lip(i/8));
+    const lower=cut.map(([x,y],j)=>[x,y-.008-.003*Math.sin(Math.PI*j/8)]);
+    slots.push([...cut,...lower.slice().reverse()]);
+    path(o,mp?m.steel:m.orange,lower.map(([x,y])=>[x,y-.001,s*(w+.006)]),.0028,.864);
+  }
+  plate(o,m.orange,edge,s*(w-.006),.009,.00135,false,slots);
+  plate(o,m.carbon,edge,s*(w-.011),.001,0,false,slots);
+  if(!ten&&!mp&&!brawn){
+    plate(o,m.red,[[x+.001,.837],[front-.003,.837],[front-.024,.742],
+      [front-.099,.68],[front-.191,.624],[front-.213,.558],
+      [front-.178,.449],[x+.001,.477]],s*(w+.0008),.002,0);
+  }
+  const mid=x+chord*(ten?.428:brawn?.434:.317);
+  patch(o,number,26,16,(u,v)=>[mid+s*(u-.5)*(ten?.201:brawn?.184:.161),
+    cap-(ten?.229:brawn?.344:.313)+v*(ten?.163:.122),s*(w+.004)]);
+  if(ten)plate(o,m.pearl,[[x,cap+.007],[front-.029,cap+.007],[front-.009,cap-.005],
+    [front-.006,cap-.069],[x,cap-.069]],s*(w+.0004),.001,0);
+  // A separate beam, with supports terminating inside the rear crash box.
+  const beam=foil(o,ten?m.orange:m.carbon,(u,t)=>[x+.279+.034*(1-u)-(.233+.013*u)*t,
+    .321+.036*t+.021*t*t+.026*Math.sin(Math.PI*u),s*mix(.043,w-.012,u)],.016,41);
+  for(const t of [.192,.777])rod(o,m.carbon,[l.rear-.392,.315,s*.053],beam(.102,t),.012);
+  if(mp||l.id==='rb9'){
+    for(let j=0;j<3;j++){
+      const a=x+.042+.043*j;
+      plate(o,m.carbon,[[a,heel+.039],[a+.019,heel+.03],[a+.025,.159],
+        [a+.012,.124],[a-.009,.128]],s*(w-.012),.006,.0012);
+    }
+  }
+}
+
 export function tailPlanes(car,m,l){
   const {modern,active,id,rear,rearEdge:x,tailSpan:w}=l;
   const o=group(car,'Rear wing · '+id);
-  const high=!modern&&id!=='f2004';
+  const ten=id==='f2004',mp=id==='mp427',brawn=id==='bgp001';
+  const high=!modern&&!ten;
   const cap=active?.938:modern?.943:high?.952:.795;
-  const chord=active?.557:modern?.456:.336;
+  const chord=active?.557:modern?.456:ten?.442:mp?.385:brawn?.354:.402;
   const front=x+chord;
   const inner=active?w-.006:modern?w-.013:w-.009;
   const start=active?cap-.163:modern?cap-.211:cap-.224;
@@ -156,22 +237,35 @@ export function tailPlanes(car,m,l){
     if(active)return start+.059*Math.sin(k*Math.PI*.5)**2+(.067-.022*k*k)*t**1.66;
     return start+(modern?.059*k*k:0)+(.072-.022*k*k)*t*t;
   };
-  const base=foil(o,active?m.carbon:m.orange,(u,t)=>{
+  const base=foil(o,active?m.carbon:ten?m.pearl:mp?m.ember:m.orange,(u,t)=>{
     const z=(u-.5)*2*inner;
     return [front-.604*chord*t,crown(z,t),z];
   },.019,96);
   const flexible=l.spec.wing;
   const joint=flexible?hinge(o,'DRS hinge',x+.044,cap-.014):o;
-  const width=active?w-.009:modern?w-.106:w-.014;
+  const width=active?w-.009:modern?w-.106:w-.013;
   const startAt=x+chord*.457;
-  const face=foil(joint,id==='bgp001'?m.ember:m.black,(u,t)=>{
+  const face=foil(joint,brawn||ten?m.pearl:mp?m.ember:id==='rb9'?m.orange:m.black,(u,t)=>{
     const z=(u-.5)*width*2,notch=modern?.012*Math.max(0,1-Math.abs(z)/.031):0;
     return [mix(startAt,x+notch,t),mix(crown(z,1)+.017,cap-notch,t*(.781+.219*t)),z];
   },.012,94);
-  patch(joint,m.orange,74,3,(u,v)=>face(u,.937+.063*v,1,.0014));
-  const mark=logo();
+  if(brawn){
+    for(const side of [-1,1]){
+      patch(joint,m.black,74,3,(u,v)=>face(u,.147*v,side,.0016));
+      patch(joint,m.ember,74,3,(u,v)=>face(u,.147+.096*v,side,.0016));
+    }
+  }else if(!ten)patch(joint,mp?m.black:m.orange,74,3,(u,v)=>face(u,.948+.052*v,1,.0014));
+  const mark=brawn||ten?label((g,w,h)=>apex(g,w/2,h/2,w*.88,h*.73,'#15181c')):logo();
   mark.name='Rear identity';
   patch(joint,mark,72,18,(u,v)=>face(active?.271+.458*u:.103+.794*u,.103+.767*v,-1,.0021));
+  if(!modern){
+    patch(joint,mark,72,18,(u,v)=>face(.913-.826*u,brawn?.256+.725*v:.066+.884*v,1,.0023));
+    for(const z of [-.23,.23]){
+      if(!brawn)continue;
+      const root=base(.5+z/(2*inner),.806);
+      rod(o,m.pearl,root,face(.5+z/(2*width),.4),.0056);
+    }
+  }
   const number=badge(m,'Endplate number');
   for(const s of S){
     if(active)patch(joint,m.ember,26,2,(u,v)=>face(.5+s*(.326+.165*u),.81+.023*v,1,.0021));
@@ -221,26 +315,22 @@ export function tailPlanes(car,m,l){
         for(let j=0;j<2;j++)
           foil(o,m.carbon,(u,t)=>[rear-.217-.239*t-.029*u,.306+.134*j+.079*t+.053*u,s*(.09+.389*u)],.01,35);
       }
-      patch(o,number,28,18,(u,v)=>fence(.48+s*(u-.5)*.436,(active?.705:.502)+v*(active?.247:.286),.003));
+      patch(o,number,28,18,(u,v)=>fence(.48+s*(u-.5)*.436,(active?.705:.488)+v*(active?.247:.229),.005));
     }else{
-      const lower=.292;
-      const edge=high?.14:.054;
-      plate(o,m.orange,[[x-.006,cap+.013],[front+.014,cap+.013],[front+.034,cap-.147],
-        [front-.023,cap-.317],[front-.042,lower],[x+.013,lower],[x+.015,cap-.351],
-        [x+edge,cap-.281],[x-.006,cap-.234]],s*w,.011,.003);
-      patch(o,number,22,18,(u,v)=>[x+chord*(.5+s*(u-.5)*.674),cap-.204+.186*v,s*(w+.010)]);
-      for(let j=0;j<(high?5:2);j++)
-        path(o,m.dark,[[front-.112,cap-.047-.025*j,s*(w+.009)],[front+.006,cap-.048-.025*j,s*(w+.009)]],.0031);
-      foil(o,m.carbon,(u,t)=>[x+.345-.334*t,.315+.055*t+.038*u,s*(.051+(w-.059)*u)],.011,33);
+      periodFence(o,m,l,s,x,cap,w,chord,number);
     }
     if(active){
       const z=s*.097;
       plate(o,m.carbon,[[rear-.089,.338],[rear-.061,.437],[front-.021,start+.028],
         [front-.213,start+.022],[front-.114,.495],[rear-.222,.384],[rear-.23,.328]],z,.009,.002);
     }else if(!modern){
-      const z=s*.07;
-      plate(o,m.carbon,[[rear-.068,.335],[rear-.132,.43],[front-.017,start+.042],[startAt+.026,start+.031],
-        [front-.078,start-.078],[rear-.224,.384],[rear-.231,.318]],z,.016,.004);
+      const z=s*.059;
+      if(ten){
+        plate(o,m.orange,[[rear-.157,.322],[front-.012,start+.004],[front-.093,start+.005],
+          [rear-.24,.327]],z,.012,.003);
+      }else{
+        rod(o,m.carbon,[rear-.32,.334,z],[front-.066,.365,s*(w-.02)],.011,.008);
+      }
     }
   }
   if(id==='rb19'){

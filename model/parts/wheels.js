@@ -468,20 +468,57 @@ function periodTyre(o,a,l,tread,wall){
   }
 }
 
+// The paint on the radial vanes sits outside the spokes. The crescent
+// cut-out belongs to the front brake duct. It steers with the upright but
+// never spins with the tyre. The full rear fairing rotates with the rim.
+function fairing09(o,m,at,front){
+  const fan=group(o,front?'BGP 001 · fixed brake shroud':'BGP 001 · rotating wheel fairing');
+  const n=front?15:14,phi=(i,t)=>tau*(i+t)/n;
+  const point=(a,r,d)=>at(r*Math.cos(a),r*Math.sin(a),d+.009*(1-((r-.054)/.105)**2));
+  function sector(i,u,v,h=0){
+    const inset=(front?.022:.079)*(1+.39*(1-v));
+    const a=phi(i,mix(inset,1-inset,u));
+    const r0=front?.049:.064;
+    const radius=mix(r0,.147,v);
+    // A single bottom exit reveals the spokes from the side.
+    const k=front?Math.min(radius,.069/Math.max(.001,-Math.sin(a))):radius;
+    return point(a,k,h);
+  }
+  for(let j=0;j<n;j++){
+    patch(fan,m.ember,7,11,(u,v)=>sector(j,u,v));
+    if(!o.userData.driving)for(const u of [0,1])
+      patch(fan,m.satin,9,2,(v,d)=>sector(j,u,v,-.003*d));
+  }
+  patch(fan,m.dark,105,8,(u,v)=>{
+    const a=u*tau,r=mix(.047,.151,v);
+    return point(a,front?Math.min(r,.066/Math.max(.001,-Math.sin(a))):r,-.002);
+  });
+  path(fan,m.steel,Array.from({length:73},(_,i)=>point(i*tau/72,.151,0)),.0027);
+  path(fan,front?m.steel:m.satin,Array.from({length:49},(_,i)=>point(i*tau/48,.053,.001)),.0036);
+}
+
 function alloy(o,m,a,l){
   const r=l.modern?.243:.18,b=a.bead;
-  const ten=l.id==='f2004',gold=l.id==='rb9'||ten;
-  const painted=l.active?m.dark:l.low?material(0x0d0e10,.33,.52):gold?m.titanium:m.satin;
-  const spoke=l.id==='mp427'||ten?m.steel:painted;
-  const count=l.low?6:l.modern?18:l.id==='bgp001'?8:10;
+  const ten=l.id==='f2004',mp=l.id==='mp427',brawn=l.id==='bgp001',rb=l.id==='rb9';
+  const painted=l.active?m.dark:l.low||mp?material(0x0d0e10,.33,.52):ten||brawn||rb?m.steel:m.satin;
+  const spoke=brawn?m.titanium:painted;
+  const lock=l.low||brawn?m.titanium:ten&&a.front?material(0x1a4e7c,.271,.51):mp||ten?m.red:m.gold;
+  const count=l.low?6:l.modern?18:ten?12:brawn?15:mp?8:11;
   const race=o.userData.driving;
-  const face=b-(l.low?(a.front?.061:.109):l.modern?.043:.022);
+  const face=b-(l.low?(a.front?.061:.109):ten?(a.front?.041:.071):brawn?.033:l.modern?.043:.022);
   for(const s of S){
     revolved(o,painted,[[r-.009,0],[r-.01,b-.02],[r-.005,b],[r-.002,b+.002],[r,b],[r,b-.009]]
       .map(([q,z])=>[q,s*z]),96);
-    ring(o,l.low?m.dark:l.modern?m.satin:m.steel,r-.003,l.low?.003:.0019,s*(b+.002));
+    ring(o,l.low||mp?m.dark:l.modern?m.satin:m.steel,r-.003,l.low?.003:.0019,s*(b+.002));
   }
   ring(o,l.low?painted:l.active?m.black:m.titanium,r-.016,.004,face+.005);
+  if(ten||brawn||rb){
+    revolved(o,m.steel,[[.14,face-.003],[.141,face+.004],[.143,face+.008],
+      [.148,b-.013],[.154,b-.007],[.174,b-.003],[.18,b-.002]],96);
+    ring(o,m.steel,.157,.0025,b-.005);
+    ring(o,m.titanium,.173,.0013,b-.0007);
+    if(brawn&&!a.front)fairing09(o,m,(x,y,d)=>[x,y,b-.007+d],false);
+  }
   if(l.low){
     revolved(o,painted,[[.137,face-.003],[.151,face+.007],[.161,face+.014],
       [.163,b-.021],[.165,b-.012],[.17,b-.006],[.177,b-.001],[.18,b-.003]],144);
@@ -499,7 +536,8 @@ function alloy(o,m,a,l){
     const t=i*tau/count;
     const arc=(u,v)=>{
       const k=mix(.035,r-.008,u),d=power(Math.cos(v*tau),.49);
-      const f=t+(l.low?.021:.064)*Math.sin(Math.PI*u)+d*(l.low?.025:l.modern?.009:.012)*(1-.22*u)/k;
+      const width=ten?.0056+.014*(1-u)**6+.005*u**6:brawn?.0045:rb?.0062:l.low?.025:l.modern?.009:.012;
+      const f=t+(ten||brawn||rb?0:l.low?.021:.064)*Math.sin(Math.PI*u)+d*width*(1-.22*u)/k;
       return [k*Math.cos(f),k*Math.sin(f),face-dish*(1-u)**2+.012*power(Math.sin(v*tau),.52)];
     };
     patch(hub,spoke,12,20,arc,true);
@@ -520,7 +558,7 @@ function alloy(o,m,a,l){
   }
   for(const [z0,z1,r0,r1,mat,n] of [
     [-.124,-.022,.053,.066,painted,36],[-.022,-.015,.066,.058,m.titanium,36],
-    [-.015,-.008,.057,.051,m.dark,32],[-.008,.015,.042,.038,l.low?m.titanium:m.gold,l.low?6:12],
+    [-.015,-.008,.057,.051,m.dark,32],[-.008,.015,.042,.038,lock,l.low?6:12],
     [.015,.018,.027,.025,m.titanium,24],[.018,.019,.023,.022,m.hole,24]
   ])rod(hub,mat,[0,0,face+z0],[0,0,face+z1],r0,r1,n);
   ring(o,m.satin,.045,.002,face-.006);
@@ -536,7 +574,7 @@ function alloy(o,m,a,l){
     const retainer=group(hub,'Centre lock · retaining collar');
     const section=[[.038,.002],[.04,.003],[.04,.008],[.039,.011],[.038,.012],
       [.037,.014],[.028,.014],[.026,.013],[.025,.011],[.025,.007]];
-    patch(retainer,l.low?m.titanium:m.gold,section.length-1,192,(u,v)=>{
+    patch(retainer,lock,section.length-1,192,(u,v)=>{
       const [radial,depth]=section[Math.round(u*(section.length-1))];
       const k=radial+(radial>.035?.0018*power(Math.cos(v*tau*12),.65):0);
       return [k*Math.cos(v*tau),k*Math.sin(v*tau),face+.006+depth];
@@ -605,6 +643,7 @@ function periodSuspension(o,carrier,m,l,a,at){
   if(l.modern){
     brakes(carrier,m,(x,y,d)=>at(x,r+y-R,k-d),front);
   }else{
+    if(l.id==='bgp001'&&front)fairing09(carrier,m,(x,y,d)=>at(x,y+r,centre+a.bead-.007+d),true);
     const disc=centre+a.bead-(l.low?(front?.141:.191):.113);
     rod(carrier,m.dark,at(0,r,k-.019),at(0,r,disc-.014),.087,.076,42);
     rod(carrier,m.titanium,at(0,r,disc-.016),at(0,r,disc+.012),.141,.141,72);

@@ -70,26 +70,34 @@ export function engineCover(car,m,l){
     return [x,p+e*Math.cos(theta),s*(w+e*Math.sin(theta))];
   };
   const fin=badge(m,'Fin number');
-  const ink=mp||brawn?'#14181d':'#f8f6f1';
+  const ink=ten||mp||brawn?'#14181d':'#f8f6f1';
   const titlePanel=label((g,w,h)=>apex(g,w*.5,h*.5,w*.926,h*.684,ink));
   const gear=label((g,w,h)=>title(g,ten?'V10':'V8',w*.5,h*.5,w*.82,h*.771,ink,false));
   const lip=(a,k)=>{
-    const c=power(Math.cos(a),mp?.591:brawn?.899:.911);
-    const q=power(Math.sin(a),mp?.676:brawn?.742:.88);
-    const b=mp?.095:brawn?.086:renault?.079:.075;
-    const y=mp?.069:brawn?.084:renault?.103:.093;
-    const shape=mp?.043:brawn?.495:renault?.507:.627;
+    const c=power(Math.cos(a),mp?.816:brawn?.899:.911);
+    const q=power(Math.sin(a),mp?.859:brawn?.742:.88);
+    const b=mp?.082:brawn?.086:renault?.088:.075;
+    const y=mp?.089:brawn?.084:renault?.106:.093;
+    const shape=mp?.343:brawn?.495:renault?.06:.509;
     return [start+.114-(mp?.003:.017)*c,h-y+y*c*k,b*q*(1-shape*c)*k];
   };
   for(const s of S){
     const p=(x,t,d)=>point(x,t,s,d);
-    for(const [a,b,n] of [[end,end+.296,33],[end+.296,-1.019,57],[-1.019,-.683,37],[-.683,start,22]]){
+    const panels=ten?[[end,-1.451,26],[-1.451,-1.019,42],[-1.019,-.62,41],[-.62,start,23]]:
+      [[end,end+.296,33],[end+.296,-1.019,57],[-1.019,-.683,37],[-.683,start,22]];
+    for(const [a,b,n] of panels){
       const x=u=>mix(a,b,u);
       if(brawn){
         joined(o,n,u=>{
           const stripe=3.711-.716*Math.sin(Math.PI*(x(u)-end)/(start-end));
           return [0,stripe,stripe+.233,stripe+.562,5.66,8];
         },[[m.orange,45],[m.black,4],[m.ember,5],[m.orange,25],[m.carbon,20]],(u,v)=>p(x(u),v));
+      }else if(ten){
+        const stripe=a>=-1.451&&b<=-.62;
+        joined(o,n,u=>{
+          const k=(x(u)+1.451)/.831;
+          return [0,2.149+.743*k,5.96,8];
+        },[[stripe?m.pearl:m.orange,41],[m.orange,41],[m.carbon,17]],(u,v)=>p(x(u),v));
       }else{
         joined(o,n,()=>[0,3.884,4.785,5.873,8],
           [[m.orange,52],[m.orange,17],[ten?m.orange:m.black,12],[m.carbon,22]],(u,v)=>p(x(u),v));
@@ -115,9 +123,9 @@ export function engineCover(car,m,l){
     }
     // Keep the text above the exhaust exit and away from the tyre.
     const pos=ten?-1.212:brawn?-1.142:-1.33;
-    patch(o,fin,32,23,(u,v)=>p(pos+s*(u-.5)*(ten?.176:.208),mix(2.387,1.096,v),.0046));
-    patch(o,titlePanel,39,19,(u,v)=>p((ten?-.743:-.826)+s*(u-.5)*(ten?.345:.411),mix(2.288,1.136,v),.0043));
-    if(!brawn)patch(o,gear,22,14,(u,v)=>p(-.806+s*(u-.5)*.151,mix(3.223,2.587,v),.0048));
+    if(!ten)patch(o,fin,32,23,(u,v)=>p(pos+s*(u-.5)*(ten?.176:.208),mix(2.387,1.096,v),.0046));
+    patch(o,titlePanel,39,19,(u,v)=>p((ten?-.911:-.826)+s*(u-.5)*(ten?.419:.411),mix(ten?2.134:2.288,1.136,v),.0043));
+    if(!brawn&&!ten)patch(o,gear,22,14,(u,v)=>p(-.806+s*(u-.5)*.151,mix(3.223,2.587,v),.0048));
     path(o,m.satin,Array.from({length:22},(_,i)=>p(start-.078,i*.212,.001)),.00093);
     if(renault||mp){
       // A thin spine blends into the painted bodywork at both ends.
@@ -132,9 +140,9 @@ export function engineCover(car,m,l){
     if(ten||brawn){
       // Paired upward-facing exhausts. The titanium inner wall and the
       // black core sit inside a separate heat shield on the engine flank.
-      const x=ten?-1.229:-1.186,z=ten?.221:.244;
-      const exit=[x-.103,ten?.439:.467,s*(z+.011)];
-      const down=[x+.113,ten?.301:.328,s*(z-.007)];
+      const x=ten?-1.247:-1.186,z=ten?.221:.244;
+      const exit=[x-.103,ten?.487:.467,s*(z+.011)];
+      const down=[x+.113,ten?.314:.328,s*(z-.007)];
       rod(o,m.titanium,down,exit,.044,.043,36);
       const lip=[exit[0]-.006,exit[1]+.004,exit[2]];
       rod(o,m.hole,exit,lip,.037,.037,38);
@@ -143,7 +151,7 @@ export function engineCover(car,m,l){
         return [mix(x+.283,x-.056,u),mix(ten?.416:.443,exit[1]-.028,u)+(.083-.032*u)*Math.cos(a),
           s*(mix(z-.038,z+.01,u)+(.091-.02*u)*Math.sin(a))];
       };
-      patch(o,m.orange,36,38,cowl,true);
+      patch(o,ten?m.titanium:m.orange,36,38,cowl,true);
       patch(o,m.carbon,8,38,(u,v)=>{
         const [xx,y,k]=cowl(1,v);
         return [xx,mix(y,exit[1]-.028,u),mix(k,exit[2],u)];
@@ -168,6 +176,11 @@ export function engineCover(car,m,l){
     }),.0058);
   }else if(renault){
     foil(o,m.black,(u,v)=>[start+.015-.089*v,.794+.012*v,.253*(u-.5)],.005,38);
+  }
+  if(ten){
+    // Low transverse airfoil behind the intake, with a white fillet.
+    foil(o,m.pearl,(u,v)=>[-.629-.117*v+.051*(u-.5)**2,.886+.019*v+.015*Math.sin(u*Math.PI),
+      (u-.5)*.361],.0075,38);
   }
   tCamera(o,m,start+.015,h-.007,ten?.127:.143,brawn?m.black:m.orange);
 }

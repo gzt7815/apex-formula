@@ -11,22 +11,23 @@ const tau=Math.PI*2;
 const label=(text,point)=>({text,point});
 function viewsFor(l){
   const [a,b]=l.axles,F=a.x+l.shift,R=b.x+l.shift,A=l.tip+l.shift,B=l.rearEdge+l.shift;
+  const center=(A+B)*.5,frame=(A-B)*.564+.093;
   const tail=l.active?.872:l.id==='f2004'?.77:.92;
   const width=q=>Math.round(q*1000);
   return {
     overview:{...overview,
       parts:t=>[label('尾翼负载  '+t.rearWing+'%',[B+.107,tail,l.tailSpan*.66]),
         label('前翼负载  '+t.frontWing+'%',[A-.308,l.low?.164:.215,l.span*.49])]},
-    side:{eye:[.32,1.21,10],aim:[.32,.45,0],wide:3.36,tall:1.38,
+    side:{eye:[center,.568,17],aim:[center,.45,0],wide:frame,tall:1.04,
       parts:t=>[label('后部离地  '+t.rideRear+' mm',[R,.044,b.centre]),
         label('前部离地  '+t.rideFront+' mm',[F,.044,a.centre])]},
-    front:{eye:[F+3.89,1.07,2.5],aim:[F,.36,.04],wide:1.73,tall:.83,
+    front:{eye:[F+9,1.33,0],aim:[F,.415,0],wide:l.low?1.316:1.242,tall:.767,
       parts:t=>[label('前轮外倾  −'+t.camberFront.toFixed(1)+'°',[F,1.94*a.radius,a.centre]),
         label('前部离地  '+t.rideFront+' mm',[A-.204,.118,-l.span*.62])]},
-    rear:{eye:[R-4.04,1.48,-2.14],aim:[R,.46,0],wide:1.79,tall:.89,
+    rear:{eye:[R-9.6,1.221,0],aim:[R,.427,0],wide:l.low?1.31:1.212,tall:.743,
       parts:t=>[label('后轮外倾  −'+t.camberRear.toFixed(1)+'°',[R,1.94*b.radius,-b.centre]),
         label('尾翼负载  '+t.rearWing+'%',[B+.106,tail,l.tailSpan*.63])]},
-    plan:{eye:[.34,10,.001],aim:[.34,.34,0],wide:3.24,tall:1.45,
+    plan:{eye:[center,16,.001],aim:[center,.34,0],wide:frame,tall:l.low?1.297:1.224,
       parts:()=>[label('后轮  '+width(l.spec.rearWidth)+' mm',[R,b.radius*2,-b.centre]),
         label('前轮  '+width(l.spec.frontWidth)+' mm',[F,a.radius*2,-a.centre])]}
   };

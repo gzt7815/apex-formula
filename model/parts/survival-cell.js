@@ -24,12 +24,12 @@ const cuts={
   rb9:[
     [.723,.114,.663,.245,.39],[1.043,.228,.675,.226,.38],[1.23,.32,.671,.205,.38],
     [1.288,.35,.669,.196,.39],[1.332,.361,.628,.184,.47],[1.39,.37,.609,.177,.48],
-    [1.552,.372,.604,.163,.53],[1.84,.359,.595,.148,.53],[2.169,.372,.575,.139,.51],
-    [2.342,.39,.54,.135,.53],[2.398,.411,.504,.1,.75],[2.412,.45,.478,.028,.92]],
+    [1.552,.372,.604,.163,.53],[1.84,.373,.595,.148,.53],[2.169,.402,.575,.139,.51],
+    [2.342,.427,.526,.138,.79],[2.398,.441,.488,.123,.81],[2.412,.458,.471,.035,.94]],
   mp427:[
     [.74,.116,.647,.227,.37],[1.053,.251,.632,.22,.39],[1.312,.329,.611,.197,.47],
-    [1.538,.359,.598,.18,.49],[1.824,.383,.584,.163,.53],[2.118,.382,.556,.147,.58],
-    [2.301,.382,.532,.141,.56],[2.393,.402,.509,.124,.59],[2.415,.428,.481,.066,.83],
+    [1.538,.359,.598,.18,.49],[1.824,.383,.571,.163,.53],[2.118,.391,.537,.147,.58],
+    [2.301,.404,.494,.141,.56],[2.393,.418,.472,.124,.59],[2.415,.434,.466,.066,.83],
     [2.421,.449,.461,.014,.92]],
   bgp001:[
     [.765,.105,.615,.212,.39],[.998,.177,.607,.202,.42],[1.296,.297,.576,.169,.51],
@@ -89,12 +89,28 @@ export function survivalCell(car,m,l){
         const fade=Math.min(1,Math.max(0,(x-.358)/.204));
         const round=Math.min(1,Math.max(0,(x-(tip-.184))/.184));
         const z=(.831+.169*p)*Math.sqrt(1-round**2);
-        const inner=Math.max(0,z-.393*round);
-        const line=inner+Math.min(.274,.231*fade)*(1-round**5);
-        const band=line+(.209+.317*p)*fade+.648*round;
+        const inner=Math.max(.001,z-.299*round);
+        const line=inner+Math.min(.161,.143*fade)*(1-round**5);
+        const band=line+(.253+.551*p)*fade+1.26*round;
         return [0,inner,line,band,2.315,tau-2.315,tau-band,tau-line,tau-inner,tau];
       },[[m.orange,23],[m.black,5],[m.ember,9],[m.orange,16],[m.carbon,25],
         [m.orange,16],[m.ember,9],[m.black,5],[m.orange,23]],(u,t)=>skin(mix(a,b,u),t),true);
+      continue;
+    }
+    if(id==='mp427'&&a>=.519){
+      // The red lip wraps up and around the tip to meet the underside.
+      joined(o,n,u=>{
+        const x=mix(a,b,u),p=(x-.519)/(tip-.519);
+        const around=Math.max(0,Math.min(1,(x-tip+.182)/.154));
+        const limit=(1.423+.287*p)*(1-around**3);
+        const width=.091+.174*p+.979*around;
+        return [0,limit,limit+width,tau-limit-width,tau-limit,tau];
+      },[[m.orange,24],[m.ember,11],[m.carbon,38],[m.ember,11],[m.orange,24]],
+        (u,t)=>skin(mix(a,b,u),t),true);
+      continue;
+    }
+    if(id==='f2004'&&a>=.519){
+      patch(o,m.orange,n,85,(u,v)=>skin(mix(a,b,u),tau*v),true);
       continue;
     }
     if(a===colourAt&&bull){
@@ -111,10 +127,17 @@ export function survivalCell(car,m,l){
     },[[m.orange,24],[m.ember,2],[m.carbon,46],[m.ember,2],[m.orange,24]],
     (u,t)=>skin(mix(a,b,u),t),a!==-.278);
   }
-  oval(o,bull||pointed?m.ember:m.carbon,[tip,profile(tip)[1]-.005,0],[.0015,.007,.021]);
+  const cap=bull||pointed||id==='mp427'?m.ember:m.orange;
+  // Close each terminal ring with its own section rather than a
+  // generic black sphere on the painted crash structure.
+  patch(o,cap,5,62,(u,v)=>{
+    const [x,y,z]=skin(tip,v*tau),[bottom,top]=profile(tip);
+    return [x+.0016*(1-u*u),mix((bottom+top)/2,y,u),z*u];
+  },true);
+  if(id==='mp427')oval(o,m.dark,[tip+.001,.456,0],[.003,.006,.019]);
   if(pointed){
     oval(o,m.hole,[tip-.003,.335,0],[.004,.009,.024]);
-    oval(o,m.carbon,[tip-.313,.241,.071],[.039,.023,.023]);
+    for(const s of S)oval(o,m.carbon,[tip-.313,.241,s*.071],[.039,.023,.023]);
     for(const s of S)plate(o,m.orange,[[1.713,s*.11],[1.556,s*.118],[1.566,s*.214],[1.666,s*.201]],.416,.012,.003,true);
   }
   const mark=label((g,w,h)=>apex(g,w*.5,h*.5,w*.94,h*.83,id!=='mp427'&&m.orange.color.getHSL({}).l<.51?'#f2f4f6':'#1c2126'));
@@ -133,7 +156,10 @@ export function survivalCell(car,m,l){
   for(const s of S){
     const loc=modern?.819:.795;
     if(pointed)continue;
-    patch(o,brand,24,7,(u,v)=>skin(loc+s*(u-.5)*.276,s*mix(1.54,1.296,v),.0033));
+    if(id==='rb9'){
+      patch(o,m.red,54,7,(u,v)=>skin(.526+1.565*u,s*(1.42+.165*v+.134*u),.0023));
+      patch(o,m.steel,54,5,(u,v)=>skin(.526+1.565*u,s*(1.586+.062*v+.134*u),.0025));
+    }else patch(o,brand,24,7,(u,v)=>skin(loc+s*(u-.5)*.276,s*mix(1.44,1.209,v),.0033));
     for(const x of (l.active?[.581,front+.129,tip-.216]:[.581,front-.244,front+.276,tip-.14])){
       path(o,m.satin,Array.from({length:19},(_,i)=>skin(x,s*i*.129,.0007)),l.active?.00058:.00106);
       oval(o,m.titanium,skin(x-.016,s*.374,.0016),[.0037,.0021,.0039]);
