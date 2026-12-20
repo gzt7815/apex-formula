@@ -32,14 +32,14 @@ const periodPlanes={
   mp427:{
     gap:.25,stops:[0,.429,.672,.858,1],sections:[
       [0,2.455,2.109,.072,.145],[.233,2.455,2.111,.072,.145],
-      [.3,2.447,2.072,.078,.222],[.437,2.434,1.995,.085,.281],
-      [.597,2.407,1.96,.081,.276],[.749,2.374,1.911,.073,.237],
-      [.888,2.348,1.911,.091,.21]]},
+      [.3,2.447,2.072,.078,.168],[.437,2.434,1.995,.085,.238],
+      [.597,2.407,1.96,.081,.245],[.749,2.374,1.911,.073,.229],
+      [.888,2.348,1.911,.091,.192]]},
   rb9:{
     gap:.25,stops:[0,.372,.568,.747,.881,1],sections:[
       [0,2.47,2.13,.077,.136],[.226,2.461,2.13,.077,.136],
-      [.294,2.456,2.094,.084,.249],[.401,2.448,2.011,.104,.283],
-      [.553,2.41,1.964,.098,.271],[.73,2.384,1.925,.069,.215],
+      [.294,2.456,2.094,.084,.203],[.401,2.448,2.011,.093,.239],
+      [.553,2.41,1.964,.089,.257],[.73,2.384,1.925,.069,.215],
       [.887,2.36,1.902,.083,.17]]}
 };
 export function frontPlanes(car,m,l){
@@ -95,13 +95,20 @@ export function frontPlanes(car,m,l){
       }
     }
     const y={rb9:.441,mp427:.436,bgp001:.321,f2004:.258}[id];
-    const z=v10?.086:mp?.128:.124;
+    const z=v10?.094:mp?.151:brawn?.117:.156;
     const heel=point(z,.268);
-    plate(air,v10||mp?m.orange:brawn?m.pearl:m.carbon,[[tip-.063,y],[heel[0],heel[1]-.004],
+    const stayZ=v10?.094:mp?.126:brawn?.098:.123;
+    const stay=plate(air,v10||mp?m.orange:brawn?m.pearl:m.carbon,[[tip-.063,y],[heel[0],heel[1]-.004],
       [heel[0]-.133,heel[1]+.006],[tip-.296,y+.033],[tip-.223,y+.036],[tip-.147,y-.006]],
       s*z,.014,.0038);
+    const pos=stay.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const r=Math.max(0,Math.min(1,(pos.getY(i)-heel[1])/(y-heel[1])));
+      pos.setZ(i,pos.getZ(i)+s*(stayZ-z)*r*r);
+    }
+    stay.geometry.computeVertexNormals();
     const [x0,y0]=point(outside,0),[x1,y1]=point(outside,1);
-    const top=v10?.243:brawn?.284:mp?.312:.318;
+    const top=v10?.246:brawn?.286:mp?.272:.287;
     const rim=white?m.pearl:m.carbon;
     if(v10){
       // The 2004 tip is a shallow vertical plate with a separate outer
@@ -110,6 +117,10 @@ export function frontPlanes(car,m,l){
         [x0-.057,.216],[x1+.091,top],[x1-.036,top],[x1-.057,.184],
         [x1-.041,.086],[x1+.092,.067]],s*outside,.009,.003);
       plate(air,m.orange,[[x0+.047,.059],[x0+.013,.083],[x1-.028,.068],[x1-.061,.052]],s*(outside+.01),.026,.002);
+      foil(air,m.orange,(u,v)=>[mix(x0+.045,x1-.056,v),.073+.016*u*u+.014*v,
+        s*mix(outside-.061,outside+.022,u)],.006,18);
+      foil(air,m.pearl,(u,t)=>[x0-.337*t,.156+.037*t+.022*t*t,s*(outside-.052+.068*u)],.005,16);
+      patch(air,m.orange,22,4,(u,v)=>layers[1](.608+.366*u,.477+.468*v,.0016));
       foil(air,m.orange,(u,v)=>[x0-.372*v,.086+.086*v*v+.006*u,s*(outside+.021*u)],.006,12);
       patch(air,serial,23,9,(u,v)=>[1.848+s*(u-.5)*.138,.113+.078*v,s*(outside+.009)]);
     }else{
@@ -123,17 +134,17 @@ export function frontPlanes(car,m,l){
         s*(outside-.013),.007,.0018);
       patch(air,serial,24,9,(u,v)=>[x1+.103+s*(u-.5)*.173,top-.141+.094*v,s*(outside-.006)]);
       foil(air,rim,(u,v)=>[mix(x0+.028,x1-.042,v),.048+.006*Math.cos(u*tau)+.008*v,
-        s*(outside-.079+.093*u)],.0065,18);
+        s*mix(outside-.079,.8996,u)],.0065,18);
       // Triangular inner fence and a small stack of independent outwash
       // devices. The 2009 wing has two short, white tiers.
-      const tips=brawn?[[.173,.163,.126],[.202,.228,.151]]:
-        mp?[[.17,.159,.131],[.196,.214,.162],[.234,.269,.18]]:
-          [[.116,.128,.148],[.174,.183,.148],[.201,.238,.134],[.298,.281,.129]];
+      const tips=brawn?[[.173,.163,.126],[.202,.223,.151]]:
+        mp?[[.17,.136,.131],[.196,.171,.162],[.234,.209,.18]]:
+          [[.116,.107,.148],[.174,.142,.148],[.201,.177,.134],[.274,.211,.129]];
       for(const [lane,rise,width] of tips){
         const z=outside-lane;
         const a=x0+(brawn?.011:mp?.038:.017);
         foil(air,brawn?m.pearl:mp?m.orange:rise>.194?m.orange:m.carbon,(u,t)=>{
-          const arch=(brawn?.015:mp?.044:.031)*Math.sin(u*Math.PI);
+          const arch=(brawn?.009:mp?.018:.012)*Math.sin(u*Math.PI);
           return [a-width*t-.022*u,rise+.039*t*t+.009*u+arch,s*(z+lane*u)];
         },.0064,24);
         plate(air,rim,[[a+.003,rise],[a-.044,rise+.021],[a-width,rise+.049],
@@ -146,17 +157,23 @@ export function frontPlanes(car,m,l){
         for(let j=0;j<(mp?3:2);j++){
           const x=mp?2.296:2.269;
           foil(air,mp?m.orange:m.carbon,(u,t)=>[x+.042*u-.066*t-.059*j,
-            .203+.024*j+.043*Math.sin(u*Math.PI)+.02*t+.019*u,
+            .176+.022*j+.017*Math.sin(u*Math.PI)+.014*t+.008*u,
             s*(outsideMount-(mp?.181:.158)*u)],.0041,22);
         }
         const z=outsideMount-(mp?.18:.157);
-        plate(air,m.carbon,[[2.313,.219],[2.251,.264],[2.171,.282],
-          [2.095,.266],[2.223,.229],[2.269,.204]],s*z,.004,.001);
-        rod(air,m.satin,[2.281,.113,s*z],[2.281,.227,s*z],.0049);
-        rod(air,m.satin,[2.201,.171,s*outsideMount],[2.193,.269,s*outsideMount],.0039);
+        plate(air,m.carbon,[[2.337,.184],[2.251,.225],[2.171,.246],
+          [2.095,.229],[2.223,.193],[2.269,.169]],s*z,.004,.001);
+        rod(air,m.satin,[2.281,.113,s*z],[2.281,.208,s*z],.0049);
+        rod(air,m.satin,[2.201,.171,s*outsideMount],[2.193,.218,s*outsideMount],.0039);
       }
       if(brawn){
         plate(air,m.pearl,[[2.21,.091],[2.007,.286],[1.96,.296],[1.938,.114]],s*.321,.006,.002);
+        for(const t of [.319,.594,.859]){
+          const a=point(mix(gap,outside,t),.51);
+          rod(air,m.satin,a,point(mix(gap,outside,t),.865),.0027);
+        }
+        path(air,m.ember,[[x0+.022,.086,s*(outside-.005)],
+          [x0+.028,.168,s*(outside-.01)],[x0-.031,.229,s*(outside-.021)]],.0082);
         plate(air,m.ember,[[x0+.023,.063],[x0+.022,.171],[x0-.123,.139],[x0-.139,.066]],
           s*(outside-.005),.002,.0006);
         for(const v of [.13,.34,.54,.71])oval(air,m.steel,[2.056-.092*v,.182,s*.326],[.0022,.0022,.0017]);
@@ -214,11 +231,14 @@ function periodFence(o,m,l,s,x,cap,w,chord,number){
     .321+.036*t+.021*t*t+.026*Math.sin(Math.PI*u),s*mix(.043,w-.012,u)],.016,41);
   for(const t of [.192,.777])rod(o,m.carbon,[l.rear-.392,.315,s*.053],beam(.102,t),.012);
   if(mp||l.id==='rb9'){
-    for(let j=0;j<3;j++){
-      const a=x+.042+.043*j;
-      plate(o,m.carbon,[[a,heel+.039],[a+.019,heel+.03],[a+.025,.159],
-        [a+.012,.124],[a-.009,.128]],s*(w-.012),.006,.0012);
+    // The lower fin array fans backwards from a shared inner lip.
+    for(let j=0;j<(mp?3:4);j++){
+      const a=x+.015+(mp?.051:.036)*j;
+      const depth=mp?.063+j*.012:.091+j*.009;
+      plate(o,m.carbon,[[a+.024,heel+.033],[a+.066,heel+.052],[a+.04,depth+.028],
+        [a+.016,depth],[a-.017,depth-.003],[a+.003,heel-.026]],s*(w-.012),.005,.0012);
     }
+    path(o,m.carbon,[[x+.022,heel,s*(w-.012)],[x+.187,heel,s*(w-.012)]],.0056);
   }
 }
 
@@ -227,7 +247,7 @@ export function tailPlanes(car,m,l){
   const o=group(car,'Rear wing · '+id);
   const ten=id==='f2004',mp=id==='mp427',brawn=id==='bgp001';
   const high=!modern&&!ten;
-  const cap=active?.938:modern?.943:high?.952:.795;
+  const cap=active?.938:modern?.943:brawn?.942:high?.952:.795;
   const chord=active?.557:modern?.456:ten?.442:mp?.385:brawn?.354:.402;
   const front=x+chord;
   const inner=active?w-.006:modern?w-.013:w-.009;
@@ -247,7 +267,10 @@ export function tailPlanes(car,m,l){
   const startAt=x+chord*.457;
   const face=foil(joint,brawn||ten?m.pearl:mp?m.ember:id==='rb9'?m.orange:m.black,(u,t)=>{
     const z=(u-.5)*width*2,notch=modern?.012*Math.max(0,1-Math.abs(z)/.031):0;
-    return [mix(startAt,x+notch,t),mix(crown(z,1)+.017,cap-notch,t*(.781+.219*t)),z];
+    // On the BGP the tips step forward over the notch in the endplate.
+    const trim=brawn?Math.max(0,(Math.abs(z)/width-.804)/.196)**2:0;
+    return [mix(startAt,x+notch+.138*trim,t),
+      mix(crown(z,1)+.017,cap-notch-.023*trim,t*(.781+.219*t)),z];
   },.012,94);
   if(brawn){
     for(const side of [-1,1]){
@@ -257,9 +280,9 @@ export function tailPlanes(car,m,l){
   }else if(!ten)patch(joint,mp?m.black:m.orange,74,3,(u,v)=>face(u,.948+.052*v,1,.0014));
   const mark=brawn||ten?label((g,w,h)=>apex(g,w/2,h/2,w*.88,h*.73,'#15181c')):logo();
   mark.name='Rear identity';
-  patch(joint,mark,72,18,(u,v)=>face(active?.271+.458*u:.103+.794*u,.103+.767*v,-1,.0021));
+  patch(joint,mark,72,18,(u,v)=>face(active?.271+.458*u:brawn?.156+.688*u:.103+.794*u,brawn?.269+.714*v:.103+.767*v,-1,.0021));
   if(!modern){
-    patch(joint,mark,72,18,(u,v)=>face(.913-.826*u,brawn?.256+.725*v:.066+.884*v,1,.0023));
+    patch(joint,mark,72,18,(u,v)=>face(brawn?.86-.72*u:.913-.826*u,brawn?.256+.725*v:.066+.884*v,1,.0023));
     for(const z of [-.23,.23]){
       if(!brawn)continue;
       const root=base(.5+z/(2*inner),.806);
@@ -353,6 +376,17 @@ export function tailPlanes(car,m,l){
   // Rear crash structure, perimeter light and jacking pad.
   box(o,m.carbon,[rear-.283,.289,0],[.523,.139,.139]);
   box(o,m.satin,[rear-.551,.288,0],[.053,.156,.136]);
+  if(!modern){
+    // The metal jack picks up beneath the rain light, with the beam
+    // connecting the slender lower endplates to the crash structure.
+    const level=ten?.158:.134;
+    foil(o,m.black,(u,t)=>[rear-.413-.159*t,level+.019*t+.024*Math.abs(u-.5),2*(u-.5)*(w-.019)],.0095,68);
+    for(const side of S){
+      rod(o,m.satin,[rear-.413,.316,side*.062],[rear-.444,level+.015,side*(w-.062)],.009,.007);
+      rod(o,m.carbon,[rear-.413,.297,side*(w-.012)],[rear-.502,level+.019,side*(w-.021)],.006);
+    }
+    box(o,m.black,[rear-.491,.185,0],[.081,.103,.058]);
+  }
   if(active){
     path(o,m.lamp,Array.from({length:33},(_,i)=>[rear-.583,.289+.052*Math.cos(tau*i/32),.041*Math.sin(tau*i/32)]),.0112,1,10);
   }else{

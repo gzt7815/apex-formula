@@ -8,11 +8,11 @@ const pods={
   rb9:{inlet:.241,tail:-1.669,reach:-.039,sweep:.053,ditch:.013,
     curves:[[0,.169,.307,.141,.139],[.18,.284,.394,.115,.232],[.28,.428,.443,.138,.302],
     [.405,.574,.523,.164,.391],[.594,.665,.614,.177,.442],[.772,.712,.655,.203,.453],
-    [.901,.711,.659,.262,.441],[1,.658,.63,.331,.426]]},
+    [.901,.711,.639,.285,.441],[1,.645,.598,.367,.418]]},
   mp427:{inlet:.215,tail:-1.627,reach:.024,sweep:.082,ditch:.025,
     curves:[[0,.168,.304,.13,.134],[.155,.279,.341,.123,.193],[.282,.433,.437,.135,.276],
     [.43,.591,.549,.152,.365],[.623,.682,.611,.165,.436],[.835,.701,.627,.219,.442],
-    [.93,.677,.626,.285,.428],[1,.629,.607,.343,.412]]},
+    [.93,.679,.612,.301,.432],[1,.636,.571,.377,.396]]},
   bgp001:{inlet:.17,tail:-1.565,reach:-.014,sweep:.028,ditch:.005,
     curves:[[0,.156,.301,.117,.121],[.212,.247,.357,.106,.159],[.371,.384,.429,.118,.242],
     [.518,.511,.51,.131,.318],[.687,.626,.591,.174,.341],[.801,.675,.622,.216,.357],
@@ -116,9 +116,9 @@ export function radiators(car,m,l){
       const [w,top,bottom,k]=profile(u),h=top-bottom;
       const inner=Math.min(w*.535,.135+.124*u);
       const channel=ditch*Math.sin(Math.PI*u);
-      const roll=brawn?.073:v10?.025:mp?.061:.048;
+      const roll=brawn?.056:v10?.025:mp?.021:.045;
       const inletFace=Math.max(0,Math.min(1,(u-.791)/.209));
-      const toe=(brawn?.061:v10?.018:mp?.049:.027)*inletFace;
+      const toe=(brawn?.061:v10?.018:mp?.008:.027)*inletFace;
       const [z,y]=loop([
         inner,top-.008, mix(inner,w,.351),top-channel, mix(inner,w,.74),top,
         w-roll,top-h*.043,w,top-h*.254, w-.004-toe*.33,top-h*.576,
@@ -138,14 +138,20 @@ export function radiators(car,m,l){
       if(window)patch(o,m.orange,n,31,(u,v)=>f(u,v*2.379));
       if(mp){
         joined(o,n,u=>{
-          const t=mix(a,b,u),stripe=3.951+1.246*Math.max(0,Math.min(1,(.625-t)/.225));
-          return [start,Math.max(start,stripe),6.798,8.089,12];
+          const t=mix(a,b,u),fade=Math.max(0,Math.min(1,(.816-t)/.53));
+          const end=6.829-.424*(1-t);
+          const stripe=3.267+(end-3.29)*fade**1.46;
+          return [start,Math.max(start,stripe),end,8.089,12];
         },[[m.orange,41],[m.ember,22],[m.carbon,16],[m.orange,30]],f,!window);
       }else if(brawn){
         joined(o,n,u=>{
-          const t=mix(a,b,u),r=5.186+.779*Math.cos(2.38*Math.PI*t-.314);
-          return [0,r,r+.295,r+.512,7.381,9.77,12];
-        },[[m.orange,48],[m.black,5],[m.ember,4],[m.orange,15],[m.carbon,22],[m.orange,22]],f,true);
+          const t=mix(a,b,u),k=1-t;
+          // In plan the paired arcs leave the cockpit rim, broaden
+          // above the radiator, then come together at the exhaust.
+          const r=.019+.91*k+.463*Math.sin(k*Math.PI);
+          const width=.084+.868*Math.sin(Math.PI*(.021+.979*k))**2;
+          return [0,r,r+width*.44,r+width,7.381,9.77,12];
+        },[[m.orange,17],[m.ember,8],[m.black,9],[m.orange,48],[m.carbon,22],[m.orange,22]],f,true);
       }else{
         joined(o,n,u=>{
           const t=6.427+.287*Math.cos(Math.PI*mix(a,b,u));
@@ -159,7 +165,7 @@ export function radiators(car,m,l){
       const [x,h,z]=flank(1,v*12);
       return [x-depth,mix(height,h,k),mix(mid*s,z,k)];
     };
-    const aperture=brawn?.808:v10?.839:mp?.862:.885;
+    const aperture=brawn?.724:v10?.778:mp?.777:.817;
     patch(o,m.orange,12,108,(u,v)=>rim(v,.012*u-.016*Math.sin(Math.PI*u),mix(1,aperture,u)),true);
     patch(o,m.satin,6,108,(u,v)=>rim(v,.012+.009*u,aperture-.029*u),true);
     patch(o,m.dark,18,108,(u,v)=>rim(v,.021+.184*u,aperture-.029-.14*u),true);
@@ -175,11 +181,11 @@ export function radiators(car,m,l){
     }
     patch(o,word,48,18,(u,v)=>{
       const t=(v10?.701:brawn?.698:.716)+s*(u-.5)*(v10?.319:.346);
-      const bottom=brawn?4.932+.521*Math.cos(t*Math.PI*2.38-.314):mp?6.147:5.697;
+      const bottom=brawn?5.669:mp?6.163:5.697;
       const top=brawn?3.291:mp?4.433:3.812;
       return flank(t,mix(bottom,top,v),.0041);
     });
-    if(!v10)patch(o,code,29,9,(u,v)=>flank(.723+s*(u-.5)*.14,mix(2.648,1.693,v),.0027));
+    if(!v10&&!brawn)patch(o,code,29,9,(u,v)=>flank(.723+s*(u-.5)*.14,mix(2.648,1.693,v),.0027));
     if(v10)shoulder04(o,m,s);
   }
 }

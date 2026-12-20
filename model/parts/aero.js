@@ -21,23 +21,23 @@ const wordmark = (ink='#fffdf7')=>label((g,w,h)=>apex(g,w/2,h/2,w*.94,h*.84,ink)
 // The centre is dished below the nose, the shoulders crest inboard of the
 // tyres, and the outboard sections lose incidence near the endplates.
 const front = spline([
-  [0,    2.790,2.357, .128,.138,.187,.226,.266],
-  [.062, 2.779,2.356, .128,.139,.19, .229,.268],
-  [.155, 2.748,2.351, .142,.153,.202,.242,.28 ],
+  [0,    2.790,2.357, .112,.134,.164,.201,.236],
+  [.062, 2.779,2.356, .114,.137,.172,.206,.241],
+  [.155, 2.748,2.351, .133,.153,.199,.234,.267],
   [.226, 2.731,2.337, .15, .157,.208,.251,.292],
   [.316, 2.697,2.311, .152,.159,.221,.27, .317],
   [.441, 2.649,2.240, .15, .167,.238,.287,.344],
   [.526, 2.617,2.183, .149,.17, .237,.284,.336],
   [.663, 2.564,2.066, .145,.166,.219,.257,.294],
   [.792, 2.510,1.977, .14, .16, .201,.231,.258],
-  [.849, 2.489,1.972, .137,.156,.189,.213,.235],
-  [.914, 2.463,1.981, .135,.153,.181,.204,.222],
-  [.975, 2.438,2.007, .135,.154,.18, .202,.219],
+  [.849, 2.489,1.972, .13,.152,.185,.207,.22],
+  [.914, 2.463,1.981, .126,.141,.158,.172,.184],
+  [.975, 2.438,2.007, .125,.139,.15, .166,.174],
 ]);
 
 export function frontWing(car,m) {
   const o=group(car,'Swept front wing & adjusters');
-  const sponsor=wordmark(), serial=label((g,w,h)=>title(g,'A / '+m.number,w/2,h/2,w*.89,h*.75,'#111317'));
+  const sponsor=wordmark(), serial=label((g,w,h)=>title(g,'A / '+m.number,w/2,h/2,w*.89,h*.75,'#fafafa'));
   serial.name='Endplate serial';
   const chord=[0,.347,.683,.849,1];
   const span=[.97,.951,.931,.914];
@@ -86,7 +86,7 @@ export function frontWing(car,m) {
       [2.383,.337],[2.345,.383],[2.293,.422],[2.232,.448],
       [2.148,.472],[2.068,.485],[2.008,.493],[1.987,.493],[1.98,.357]];
     const endZ=y=>.97-(y-.15)*.134;
-    const panel=plate(o,m.orange,fin,0,.009,.003);
+    const panel=plate(o,m.carbon,fin,0,.009,.003);
     const pos=panel.geometry.attributes.position;
     for(let j=0;j<pos.count;j++) pos.setZ(j,pos.getZ(j)+s*endZ(pos.getY(j)));
     panel.geometry.computeVertexNormals();

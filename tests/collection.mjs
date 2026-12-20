@@ -20,13 +20,14 @@ assert.ok(Number.isInteger(n)&&n>=0&&n<4);
 // min/max. Work in the unrotated car frame, not the active viewer camera.
 function measureCar(data,gltf,layout){
   const start=28+data.readUInt32LE(12),p=new Vector3(),all=new Box3();
-  const wheels=new Map(),outside=new Box3();
+  const wheels=new Map(),outside=new Box3(),structure=new Box3();
   let vertices=0;
-  function visit(i,parent,running){
+  function visit(i,parent,running,camera=false){
     const node=gltf.nodes[i],matrix=node.matrix?new Matrix4().fromArray(node.matrix):
       new Matrix4().compose(new Vector3(...(node.translation??[0,0,0])),
         new Quaternion(...(node.rotation??[0,0,0,1])),new Vector3(...(node.scale??[1,1,1])));
     matrix.premultiply(parent);
+    camera||=node.name==='Onboard camera';
     if(/^(Front|Rear) (left|right)$/.test(node.name)){
       running=new Box3();
       wheels.set(node.name,running);
@@ -38,17 +39,18 @@ function measureCar(data,gltf,layout){
         const at=start+(view.byteOffset??0)+(a.byteOffset??0)+j*(view.byteStride??12);
         p.set(data.readFloatLE(at),data.readFloatLE(at+4),data.readFloatLE(at+8)).applyMatrix4(matrix);
         all.expandByPoint(p);
+        if(!camera)structure.expandByPoint(p);
         (running??outside).expandByPoint(p);
         vertices++;
       }
     }
-    for(const j of node.children??[])visit(j,matrix,running);
+    for(const j of node.children??[])visit(j,matrix,running,camera);
   }
   for(const i of gltf.scenes[gltf.scene??0].nodes)visit(i,new Matrix4(),null);
   const size=b=>b.getSize(new Vector3());
   const mm=b=>size(b).toArray().map(q=>Math.round(q*1000));
   const id=layout.id;
-  const stats={vertices,mm:mm(all),body:mm(outside),floor:Math.round(outside.min.y*1000),
+  const stats={vertices,mm:mm(all),structure:mm(structure),body:mm(outside),floor:Math.round(outside.min.y*1000),
     tyres:Array.from(wheels.values(),mm)};
   console.log('DIMENSIONS',id,JSON.stringify(stats));
   assert.equal(wheels.size,4);
@@ -56,6 +58,18 @@ function measureCar(data,gltf,layout){
   assert.ok(total.x>4.15&&total.x<5.95&&total.z>1.73&&total.z<2.17&&total.y>.85&&total.y<1.26,id);
   assert.ok(Math.abs(all.max.z+all.min.z)<.009,id+' width symmetry');
   assert.ok(outside.min.y>=-.003,id+' underfloor');
+  // Width includes all outer winglets and tyre shoulders. A centre-only
+  // check passes even when the two footplates overhang equally.
+  const width={apex:1900,sf25:2000,rb19:2000,rb9:1800,mp427:1800,bgp001:1800,f2004:1796,mp44:2134};
+  assert.ok(total.z*1000<=width[id]+.25 && total.z*1000>=width[id]-4,id+' outer width');
+  // The published 2004 and 2009 heights do not include the removable
+  // broadcast camera and aerial. Log both boxes to make this explicit.
+  const target={f2004:[4545,959],bgp001:[4700,950],mp44:[4394,940]}[id];
+  if(target){
+    const [length,height]=stats.structure;
+    assert.ok(Math.abs(length-target[0])<=5,id+' overall length '+length);
+    assert.ok(Math.abs(height-target[1])<=6,id+' structural height '+height);
+  }
   for(const a of layout.axles){
     const name=a.front?'Front ':'Rear ';
     const left=wheels.get(name+'left'),right=wheels.get(name+'right');

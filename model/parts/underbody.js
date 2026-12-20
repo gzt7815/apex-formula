@@ -8,8 +8,8 @@ function turningVanes(o,m,l,s){
   const mat=ten?m.pearl:brawn||mp?m.orange:m.carbon;
   // Length, height and lateral offset of the curved bargeboard.
   const table=ten?[
-    [0,1.041,.321,.222],[.184,1.018,.367,.254],[.439,.821,.363,.341],
-    [.658,.619,.309,.415],[.884,.459,.16,.515],[1,.302,.112,.546]
+    [0,.792,.341,.246],[.105,.762,.379,.28],[.362,.632,.376,.354],
+    [.589,.477,.305,.403],[.817,.334,.206,.493],[1,.174,.128,.554]
   ]:brawn?[
     [0,.849,.304,.21],[.165,.836,.315,.232],[.347,.699,.321,.278],
     [.56,.554,.238,.317],[.869,.417,.205,.418],[1,.309,.181,.498]
@@ -36,7 +36,7 @@ function turningVanes(o,m,l,s){
     return [x-.029*v,y+.003*v*v,z-s*(.148+.078*u)*v];
   });
   if(!ten){
-    const x=l.front-.101;
+    const x=l.front-.133;
     const fins=brawn?1:mp?2:3;
     for(let j=0;j<fins;j++){
       const p=x-j*.124,z=.123+.031*j;
@@ -49,9 +49,9 @@ function turningVanes(o,m,l,s){
     const post=brawn?[
       [0,.49,.124,.479],[.38,.491,.203,.495],[.74,.429,.307,.479],[1,.422,.327,.375]
     ]:mp?[
-      [0,.374,.072,.653],[.304,.339,.153,.698],[.691,.223,.384,.695],[1,.128,.597,.63]
+      [0,.287,.072,.625],[.304,.279,.153,.672],[.691,.238,.383,.673],[1,.147,.574,.616]
     ]:[
-      [0,.406,.076,.663],[.414,.351,.162,.691],[.796,.269,.48,.706],[1,.193,.621,.627]
+      [0,.347,.076,.637],[.414,.335,.162,.689],[.796,.294,.48,.707],[1,.19,.612,.612]
     ];
     const rail=spline(post);
     const upright=(u,v,d=0)=>{
@@ -65,10 +65,22 @@ function turningVanes(o,m,l,s){
     if(!brawn){
       foil(o,mp?m.orange:m.carbon,(u,t)=>[.177-.145*t-.042*u,
         .582+.031*u+.023*t,s*(.475+.205*u)],.005,22);
-      if(!mp)patch(o,m.carbon,27,9,(u,v)=>{
-        const [x,y,z]=upright(.78*u,.836*v);
-        return [x+.071,y+.016*v,z+s*.022];
+      const heel=u=>upright(0,u);
+      patch(o,m.carbon,21,7,(u,v)=>{
+        const [x,y,z]=heel(u);
+        return [x+.092*(1-v),mix(y,.067,v),mix(z,s*.493,v)];
       });
+      if(!mp){
+        const slot=(u,v)=>{
+          const [x,y,z]=upright(.78*u,.836*v);
+          return [x+.071,y+.016*v,z+s*.022];
+        };
+        patch(o,m.carbon,27,9,slot);
+        for(const u of [.014,.942])patch(o,m.carbon,13,6,(v,t)=>{
+          const a=slot(u,v),b=upright(.78*u,.836*v);
+          return a.map((x,i)=>mix(x,b[i],t));
+        });
+      }
     }
   }
 }
@@ -82,9 +94,11 @@ export function underbody(car,m,l){
   const end=rear-(modern?.54:.348);
   const mouth=active?.728:bull?.831:.486;
   const rail=active?.718:bull?.803:.686;
-  const outline=[[front-.295,.14],[mouth,.324],[mouth-.089,rail*.842],
+  const keel=bull?.987:active?.971:high?.941:double?.893:.867;
+  const exit=modern?(bull?.416:.379):high?.445:.381;
+  const outline=[[keel,.14],[mouth,.324],[mouth-.089,rail*.842],
     [mouth-.277,rail],[-.736,rail],[rear+.458,rail],[rear+.342,rail-.154],[rear+.216,.397],
-    [rear-.016,.396],[end,.335]];
+    [rear-.016,.396],[end,exit]];
   const w=spline(outline.slice().reverse());
   const rise=active?.192:bull?.289:double?.175:.135;
   const diffuser=rear+(bull?.97:active?.672:high?.319:.305);
@@ -97,16 +111,33 @@ export function underbody(car,m,l){
     const channel=bull?.036*Math.cos(2*f*Math.PI)*inlet:0;
     return [x,shape+channel+(bull?.026:.008)*Math.sin(f*Math.PI),mix(.113,z,f)];
   };
-  plate(top,m.satin,[[front-.237,.139],[front-.256,-.139],[end,-.159],[end,.159]],.039,.026,.006,true);
+  // The wooden skid block stops before the tunnel rises. A raised
+  // central splitter above its leading edge joins the lower monocoque.
+  const heel=modern?rear+.075:rear-.035;
+  const nose=keel+.029;
+  plate(top,m.satin,[[nose,.112],[nose,-.112],[heel,-.149],[heel,.149]],.039,.026,.003,true);
+  const chin=bull?.183:active?.161:high?.218:.176;
+  plate(top,m.carbon,[[nose-.001,.049],[nose+.004,.072],[keel-.021,.087],
+      [keel-.137,.09],[keel-.24,chin],[.426,chin],[.339,.056]],0,.215,.005);
+  for(const s of S){
+    rod(top,m.satin,[keel-.046,.074,s*.073],[keel-.076,chin,s*.082],.009,.006);
+    // Close the centre of the floor above the plank and lift it into
+    // the diffuser. Leaving the plank flat out to the tail sealed the
+    // centre of the exit and made the strakes appear to hang in space.
+    patch(top,m.dark,58,9,(u,v)=>{
+      const x=mix(end,keel,u),[,,z]=floor(x,0);
+      return [x,floor(x,0)[1],s*v*z];
+    });
+  }
   for(const s of S){
     for(const side of [0,1]){
       patch(top,side?m.carbon:m.dark,112,29,(u,v)=>{
-        const [x,y,z]=floor(mix(end,front-.295,u),v);
+        const [x,y,z]=floor(mix(end,keel,u),v);
         return [x,y+.018*side,z*s];
       });
     }
     for(const a of [0,1])patch(top,m.satin,96,3,(u,v)=>{
-      const [x,y,z]=floor(mix(end,front-.295,u),a);
+      const [x,y,z]=floor(mix(end,keel,u),a);
       return [x,y+.018*v,z*s];
     });
     // A secondary channel above the diffuser exits through the free
@@ -119,10 +150,24 @@ export function underbody(car,m,l){
       for(const z of [.171,.277])plate(top,m.carbon,[[end+.296,.161],[end+.025,.289],
         [end,.294],[end,.193],[end+.242,.112]],s*z,.005,.001);
     }
-    for(const z of [.156,.263,.346]){
-      plate(top,m.carbon,[[diffuser-.013,.059],[end,.047+rise],[end-.047,.086],[end-.029,.046],
-        [rear-.018,.043]],s*z,.007,.0023);
+    // The outer walls meet the crown of the tunnel. Tall ground-effect
+    // exits retain the clear central throat seen from the rear.
+    const ribs=modern?[exit-.008]:[.161,.271,exit-.009];
+    for(const z of ribs){
+      const wall=(u,t,d=0)=>{
+        const x=mix(end+.007,diffuser,u);
+        const f=Math.min(1,(z-.113)/(w(x)[0]-.113));
+        const [,y,q]=floor(x,f);
+        return [x,mix(.044+.018*(1-u)**3,y+.007,t),s*(q+d)];
+      };
+      for(const d of [0,-.006])patch(top,m.carbon,44,8,(u,t)=>wall(u,t,d));
+      patch(top,m.dark,24,2,(u,t)=>wall(u,0,-.006*t));
+      patch(top,m.satin,16,2,(v,t)=>wall(0,v,-.006*t));
     }
+    patch(top,m.carbon,39,3,(u,t)=>{
+      const [x,y,z]=floor(end,u);
+      return [x-.003*Math.sin(Math.PI*t),y+.018*t,s*z];
+    });
     for(let j=0;j<(bull?4:active?2:0);j++){
       const z=rail*(.417+j*.167);
       const lip=mouth-.047*j;

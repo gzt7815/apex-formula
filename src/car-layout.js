@@ -10,8 +10,9 @@ const drawings={
   rb19:       [1.49, 2.706, .615,1,    0,    'pull','push'],
   rb9:        [1.44, 2.412, .375,.90, .025, 'push','pull'],
   mp427:      [1.46, 2.421, .375,.90, .027, 'push','pull'],
-  bgp001:     [1.32, 2.328, .375,.90, .041, 'push','push'],
-  f2004:      [1.25, 2.158, .50, .70, .065, 'push','push'],
+  // Longitudinal datum fitted to overall length including both wings.
+  bgp001:     [1.429, 2.328, .375,.90, .041, 'push','push'],
+  f2004:      [1.257, 2.158, .50, .70, .065, 'push','push'],
   mp44:       [1.11, 1.967, .50, .779,.135, 'pull','push']
 };
 

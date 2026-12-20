@@ -27,7 +27,7 @@ const covers={
     [-1.69,.449,.043,.119,.388,.247,.093],[-1.482,.501,.052,.132,.407,.204,.111],
     [-1.32,.59,.061,.155,.427,.156,.138],[-1.031,.743,.069,.192,.493,.146,.167],
     [-.846,.816,.073,.226,.534,.156,.205],[-.698,.878,.079,.256,.576,.211,.224],
-    [-.539,.933,.083,.277,.632,.276,.239],[-.458,.939,.086,.294,.641,.343,.244]]
+    [-.539,.953,.083,.277,.632,.276,.239],[-.458,.959,.086,.294,.641,.343,.244]]
 };
 // Cross-section of the keyhole outlet at the gearbox, from the small
 // raised opening at the top around the large circular exhaust of hot air.
@@ -89,9 +89,11 @@ export function engineCover(car,m,l){
       const x=u=>mix(a,b,u);
       if(brawn){
         joined(o,n,u=>{
-          const stripe=3.711-.716*Math.sin(Math.PI*(x(u)-end)/(start-end));
-          return [0,stripe,stripe+.233,stripe+.562,5.66,8];
-        },[[m.orange,45],[m.black,4],[m.ember,5],[m.orange,25],[m.carbon,20]],(u,v)=>p(x(u),v));
+          const t=(x(u)-end)/(start-end);
+          const stripe=4.66-.59*Math.sin(Math.PI*t);
+          const reveal=.064+.729*Math.sin(Math.PI*Math.min(1,t*1.94))**2;
+          return [0,stripe,stripe+reveal*.46,stripe+reveal,5.95,8];
+        },[[m.orange,55],[m.ember,5],[m.black,6],[m.orange,13],[m.carbon,20]],(u,v)=>p(x(u),v));
       }else if(ten){
         const stripe=a>=-1.451&&b<=-.62;
         joined(o,n,u=>{
@@ -182,5 +184,5 @@ export function engineCover(car,m,l){
     foil(o,m.pearl,(u,v)=>[-.629-.117*v+.051*(u-.5)**2,.886+.019*v+.015*Math.sin(u*Math.PI),
       (u-.5)*.361],.0075,38);
   }
-  tCamera(o,m,start+.015,h-.007,ten?.127:.143,brawn?m.black:m.orange);
+  tCamera(o,m,start+.015,h-.007,ten?.127:.143,brawn?m.ember:m.orange);
 }

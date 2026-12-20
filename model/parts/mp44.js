@@ -47,11 +47,17 @@ const letters=(text,color='#141314',slant=false)=>label((g,w,h)=>title(g,text,w/
 export function cell44(car,m,l){
   const o=group(car,'MP4/4 · tapered lower monocoque');
   for(const s of S){
-    for(const [a,b,n] of [[-.513,-.245,32],[-.245,.359,94],[.359,.394,8]]) {
+    for(const [a,b,n] of [[-.513,-.245,32],[-.245,.303,86]]) {
       patch(o,m.orange,n,78,(u,v)=>{
         const x=mix(a,b,u);
         return surface(x,mix(rim(x),Math.PI,v),s);
       });
+    }
+    // Share the same vertices at the painted return. An overlapping dark
+    // patch on this tight radius left white slivers in a grazing view.
+    for(const [a,b,n] of [[.303,.359,16],[.359,.394,10]]){
+      joined(o,n,u=>[rim(mix(a,b,u)),.499*Math.PI,Math.PI],
+        [[m.orange,41],[m.satin,41]],(u,t)=>surface(mix(a,b,u),t,s));
     }
     // Paint the red cowl and the white arrow on adjacent bands of the
     // same shell. Its outer edge runs diagonally down the flank.
@@ -69,7 +75,6 @@ export function cell44(car,m,l){
         [m.orange,31],[m.orange,40],[m.orange,19],[m.orange,21]],
         (u,x)=>surface(x,bend(u),s));
     }
-    patch(o,m.satin,14,37,(u,v)=>surface(mix(.303,.394,u),mix(.499,1,v)*pi,s,.00052));
     for(const x of [.42,1.217,1.583]){
       path(o,m.satin,Array.from({length:25},(_,i)=>surface(x,i*.102,s,.00037)),.00069);
       oval(o,m.steel,surface(x-.018,.414,s,.0006),[.0033,.0021,.0035]);
@@ -133,14 +138,14 @@ export function deck44(car,m,l){
         const edge=-1.367+.299*Math.min(t,1)+.066*Math.max(0,Math.min(1,t-1))
           +.247*Math.max(0,Math.min(1,t-2));
         return [-2.004,-1.432,edge,-.417,-.23];
-      },[[m.ember,38],[m.ember,35],[m.orange,41],[m.orange,14]],face);
+      },[[t0>=2?m.carbon:m.ember,38],[m.ember,35],[m.orange,41],[m.orange,14]],face);
       if(t0!==2)patch(o,m.orange,n,24,(u,v)=>face(u,mix(-.23,.111,v)));
       patch(o,m.orange,n,15,(u,v)=>face(u,mix(.111,.312,v)));
     }
     const mouth=(v,u)=>{
       // Quarter-round returns at the top corners of a rectangular inlet.
       const t=tau*v,k=.245,z=power(Math.sin(t),k),y=power(Math.cos(t),k);
-      return [.312-u,.235+y*(.161-.014*u),s*(.413+(.188-.027*u)*z)];
+      return [.312-u,.227+y*(.148-.014*u),s*(.413+(.172-.027*u)*z)];
     };
     patch(o,m.dark,24,84,(u,v)=>mouth(v,.236*u),true);
     patch(o,m.hole,4,84,(u,v)=>{
@@ -335,6 +340,19 @@ export function floor44(car,m,l){
     path(o,m.dark,half.slice(3).map(([x,z])=>[x,.055,s*z]),.0042);
     plate(o,m.carbon,[[-1.235,.053],[-1.455,.142],[-1.887,.168],[-2.285,.059],[-2.285,.043]],
       s*.263,.008,.0017);
+    // The floor widens beneath the rear of the sidepods. Two short
+    // ramps end in the shadow of the brake ducts and exhaust outlets.
+    const ramp=(u,v)=>[mix(-1.144,-1.722,v),.057+.116*v*v+.011*u,
+      s*mix(.262,.589-.086*v,u)];
+    patch(o,m.carbon,22,33,ramp);
+    patch(o,m.dark,22,33,(u,v)=>{
+      const [x,y,z]=ramp(u,v);return [x,y-.009,z];
+    });
+    for(const u of [0,.97]){
+      patch(o,m.satin,24,6,(v,k)=>{
+        const [x,y,z]=ramp(u,v);return [x,mix(.052,y,k),z];
+      });
+    }
     // Slot for the rear links to exit the body and two thin black stays.
     box(o,m.hole,[-1.864,.297,s*.249],[.269,.114,.018]);
     for(const [x,h] of [[-1.694,.39],[-1.815,.235]]){
@@ -437,10 +455,11 @@ export function wings44(car,m,l){
   patch(r,m.black,60,3,(u,v)=>top(u,.955+.045*v,1,.0007));
   patch(r,brand,76,16,(u,v)=>flap(.975-.95*u,.033+.942*v,1,.0018));
   patch(r,m.ember,76,4,(u,v)=>flap(u,.917+.083*v,-1,.0009));
+  patch(r,brand,76,18,(u,v)=>flap(.025+.95*u,.046+.811*v,-1,.0019));
   for(const s of S){
     const outline=[[x,.938],[x+.44,.938],[x+.469,.929],[x+.481,.904],
-      [x+.481,.486],[x+.441,.438],[x+.358,.397],[x+.327,.369],
-      [x+.318,.308],[x+.283,.308],[x+.264,.356],[x+.23,.37],[x+.026,.374]];
+      [x+.481,.463],[x+.449,.431],[x+.358,.404],[x+.327,.391],
+      [x+.318,.375],[x+.283,.376],[x+.264,.378],[x+.23,.379],[x+.026,.382]];
     plate(r,m.ember,outline,s*w,.007,.0019);
     plate(r,m.black,outline,s*(w-.005),.002,.00074);
     patch(r,serial,23,18,(u,v)=>[x+.117+s*(u-.5)*.172,.564+.19*v,s*(w+.0058)]);

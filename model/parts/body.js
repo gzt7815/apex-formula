@@ -53,12 +53,15 @@ export function monocoque(car,m) {
   const o=group(car,'Tapered nose and survival cell');
   patch(o,m.carbon,64,64,(u,v)=>skin(mix(-2.278,-.433,u),tau*v),true);
   const key=spline([[-.36,1.63],[.11,1.27],[.46,1.106],[.911,1.074],
-    [1.346,1.45],[1.85,1.821],[2.184,2.268],[2.599,2.174],[2.683,2.068]]);
+    [1.346,1.45],[1.85,1.821],[2.184,2.268],[2.459,2.239],[2.526,2.427],[2.573,2.923],[2.61,3.131],[2.705,3.138]]);
   for(const [a,b,n] of [[-.433,-.278,12],[-.278,.358,72],[.358,1.359,64],
     [1.359,2.566,68],[2.566,2.705,28]]){
     joined(o,n,u=>{
       const x=mix(a,b,u),cut=lip(x),edge=key(x)[0];
-      const stripe=.011+.034*Math.sin(Math.max(0,Math.min(1,(x-.224)/2.48))*Math.PI);
+      // The painted cap continues below the nose. Fade the keyline
+      // into the carbon seam before it reaches the rounded face.
+      const stripe=(.011+.034*Math.sin(Math.max(0,Math.min(1,(x-.224)/2.48))*Math.PI))*
+        Math.max(.02,Math.min(1,(2.579-x)/.061));
       return [cut,edge-stripe,edge,tau-edge,tau-edge+stripe,tau-cut];
     },[[m.orange,25],[m.pearl,2],[m.carbon,44],[m.pearl,2],[m.orange,25]],
       (u,a0)=>skin(mix(a,b,u),a0),a!==-.278);
@@ -238,7 +241,7 @@ export function cockpit(car,m,layout) {
   // to meet with twisted tube normals right in the driver's field of view.
   const rail=group(o,'Continuous halo fairing');
   const hoop=haloLine();
-  path(rail,m.black,hoop,.027,1,18);
+  path(rail,layout?.id==='sf25'?m.orange:m.black,hoop,.027,1,18);
   if(layout?.active){
     const arc=hoop.slice(2,-2);
     path(rail,m.carbon,arc.map(([x,y,z])=>[x+.006,y+.025,z*1.025]),.021,.38,12);
@@ -250,7 +253,7 @@ export function cockpit(car,m,layout) {
   }else path(rail,m.orange,hoop.map(([x,y,z])=>[x+.004,y+.015,z*1.045]),.013,.94,10);
   path(rail,m.carbon,hoop.slice(1,-1).map(([x,y,z])=>[x+.011,y-.018,z*1.056]),.008,.59,8);
   const pillar=group(o,'Halo centre pillar');
-  path(pillar,m.carbon,[[.489,.665,0],[.428,.746,0],[.375,.857,0]],.016);
+  path(pillar,layout?.id==='sf25'?m.orange:m.carbon,[[.489,.665,0],[.428,.746,0],[.375,.857,0]],.016);
   path(pillar,layout?.active?m.black:m.orange,[[.501,.664,0],[.439,.758,0],[.389,.863,0]],.011);
   oval(o,m.orange,[.463,.669,0],[.084,.019,.067]);
 }
