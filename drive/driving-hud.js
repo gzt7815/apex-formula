@@ -144,13 +144,13 @@ export function instruments(session,input) {
     write('gearbox',manual?'本次切回自动挡':'本次用手动挡');
     write('shiftMode',manual?'手动':'自动');
     $('dash').classList.toggle('shift',s.gear<spec.gearKph.length && s.rpm>=spec.shiftRPM-280);
-    $('incident').hidden=!session.feedback.last;
+    $('incident').toggleAttribute('hidden',!session.feedback.last);
     if(session.feedback.last) write('incident','最近提示　'+explain(session.feedback.last));
-    $('stability').hidden=!s.aids.stabilizing;
     write('charge',turbo?(s.richMix?'PWR':'ECO'):Math.round(s.charge*100)+'%');
     if(active){
       $('charge').classList.toggle('pass',s.overtakeActive);
-      $('charge').title=s.overtakeActive?'超车模式生效 · 可用更高的高速电功率':'电池余量';
+      const title=s.overtakeActive?'超车模式生效 · 可用更高的高速电功率':'电池余量';
+      if($('charge').title!==title)$('charge').title=title;
     }
     $('power').firstElementChild.style.transform='scaleX('+s.charge+')';
     $('brake').style.transform='scaleX('+s.brake+')';
@@ -190,18 +190,21 @@ export function instruments(session,input) {
       release?'松开方向':b.side>0?'按住左转':'按住右转');
     const focus=$('hud').hasAttribute('data-focus');
     const early=focus && session.projection && !steering && !slow && gap>Math.max(48,s.speed*1.75);
-    $('call').hidden=!!recovering || (!release && (gap>370 || early));
+    const outside=!!recovering||(!release&&(gap>370||early));
     write('arrow',release?'↑':b.side>0?'↰':'↱');
     write('bend',release?'出弯':'T'+b.label+'   '+(gap?Math.ceil(gap/5)*5+' M':(b.side>0?'左弯':'右弯')));
     write('advice',release?'回正方向':(s.aids.autoBrake>.01?'辅助制动':slow?(input.active?input.keys.brake+' 制动':'减速'):'建议')+'  '+target+' km/h');
     $('advice').style.color=slow?'#ff975d':'';
     write('message',input.touch?(session.feedback.priority>=6?explain(session.feedback.current):''):
       explain(session.feedback.current) || (elapsed<until?notice:''));
-    $('prompt').hidden=session.started || !!session.feedback.current || session.lesson!=='free';
-    coach();
-    if(focus&&recovering)$('coach').hidden=true;
+    $('prompt').toggleAttribute('hidden',!!session.race||session.started||!!session.feedback.current||session.lesson!=='free');
+    const coaching=coach(focus&&recovering);
     const projecting=updateProjection(session,input);
-    if(session.challenge||projecting&&!steering&&!release)normal.hidden=true;
+    // Decide once which instruction owns the row. Repeatedly revealing
+    // it and immediately hiding it triggers extra style invalidation.
+    const launch=race&&(race.phase==='grid'||race.phase==='lights');
+    normal.toggleAttribute('hidden',outside||coaching||!!session.challenge||!!launch||
+      !!session.guided||(projecting&&!steering&&!release));
     // Keep one instruction row. Move the same readable key, so turning
     // and release prompts are never duplicated or delayed by a redraw.
     const holder=focus&&projecting&&!input.touch&&!normal.hidden&&!cue.hidden?strip:normal;

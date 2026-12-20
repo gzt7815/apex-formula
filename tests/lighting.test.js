@@ -41,6 +41,11 @@ test('赛道路面光照 · 起终点与分段接缝不会插值到错误的路�
         const a=row(d-1),b=row(d+1);
         const [x0,z0]=uv((d-1+length)%length,y,a);
         const [x1,z1]=uv((d+1)%length,y,a);
+        const packed=new Uint16Array(4);
+        assert.equal(uv((d-1+length)%length,y,a,packed,2),packed);
+        assert.equal(packed[0]+packed[1],0);
+        assert.ok(Math.abs(x0-packed[2]/65535)<=.50001/65535);
+        assert.ok(Math.abs(z0-packed[3]/65535)<=.50001/65535);
         assert.equal(z0,z1);
         assert.ok(Math.abs((x1-x0)*stretch-2)<1e-7);
         const [x2,z2]=uv(d-1,y,b);

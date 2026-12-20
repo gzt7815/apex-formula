@@ -60,8 +60,16 @@ export function lightRibbon(length) {
     let f=d-origin(i);
     if(f<-length*.5)f+=length;
     if(f>length*.5)f-=length;
-    target[offset]=clamp(f/stretch,0,1);
-    target[offset+1]=(i+.5-clamp(y,-23.5,23.5)/50)/rows;
+    const x=clamp(f/stretch,0,1),v=(i+.5-clamp(y,-23.5,23.5)/50)/rows;
+    // Store the light-map samples straight into the WebGL UNORM16
+    // attribute. The moving car's CPU lookup still uses full precision.
+    if(target instanceof Uint16Array){
+      target[offset]=Math.round(x*65535);
+      target[offset+1]=Math.round(v*65535);
+    }else{
+      target[offset]=x;
+      target[offset+1]=v;
+    }
     return target;
   };
   return {row,origin,rows,span,stretch,uv};

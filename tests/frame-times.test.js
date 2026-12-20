@@ -173,8 +173,16 @@ test('流畅 · 高分屏不超过 115.2 万像素，持续慢帧降档且不放
   }
   play(60,10);
   assert.equal(control.step,initialStep);
+  assert.equal(detailFor('fast',initialStep-1),detail);
   play(25,6);
   assert.equal(control.step,0);
+  const busy=detailFor('fast',control.step);
+  assert.ok(busy.full<detail.full&&busy.middle<detail.middle&&busy.rearMiddle<detail.rearMiddle);
+  assert.ok(busy.mirrorInterval>detail.mirrorInterval&&busy.mirrorInterval<.1);
+  assert.equal(busy.mirrors,detail.mirrors);
+  assert.equal(busy.rearRange,detail.rearRange);
+  assert.equal(detailFor('auto',control.step),detailFor('auto'));
   play(60,45);
   assert.equal(control.step,initialStep);
+  assert.equal(detailFor('fast',control.step),detail);
 });

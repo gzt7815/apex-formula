@@ -13,6 +13,8 @@ async function checkStint(page,opened){
       const canvas=document.querySelector('#road canvas');
       return {finished:document.getElementById('measure').classList.contains('done'),
         status:read('measure-info'),lap:read('lap'),kmh:+read('speed'),
+        reduced:document.getElementById('road').hasAttribute('data-reduced-detail'),
+        levels:document.getElementById('road').dataset.gridDetail,
         canvases:document.querySelectorAll('#road canvas').length,
         lost:canvas.getContext('webgl2').isContextLost()};
     });

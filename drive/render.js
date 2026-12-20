@@ -74,8 +74,10 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   const frames=new FrameQueue(gl);
   let traffic,reference,grid=planned?.rivals,requestedGhost=false;
   planned=null;
-  let resolution,width,height,density,lenses;
+  let resolution,width,height,density,lenses,budget=detail;
   function setBuffer(){
+    budget=detailFor(quality,resolution.step);
+    container.toggleAttribute('data-reduced-detail',budget!==detail);
     const next=renderScale(width,height,devicePixelRatio,quality,resolution.step);
     if(next===density)return;
     density=next;
@@ -139,7 +141,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     if(cockpit){
       sky.position.copy(camera.position);
       seat.render(renderer,scene,camera,s,rig,_snap,session,
-        fast&&traffic?rear=>traffic.draw(cars,s,rear,true):null);
+        fast&&traffic?rear=>traffic.draw(cars,s,rear,true,budget):null,budget.mirrorInterval);
     }else{
       camera.near=onboard?.075:.45;
       // In chase views swing out over the fast lane, away from the garage
@@ -178,7 +180,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     // on its screen. Render all four corners, without cropping or zooming.
     if(handRoll)camera.rotateZ(handRoll);
     camera.updateProjectionMatrix();
-    if(fast)traffic?.draw(cars,s,camera);
+    if(fast)traffic?.draw(cars,s,camera,false,budget);
     boards(session,camera);
     sky.position.copy(camera.position);
     blur?.prepare(seat,s,rig,!!session.guided);

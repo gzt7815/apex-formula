@@ -6,6 +6,9 @@ const put=(id,text)=>{
   const el=$(id);
   if(el.textContent!==text)el.textContent=text;
 };
+const attr=(el,name,value)=>{
+  if(el.getAttribute(name)!==value)el.setAttribute(name,value);
+};
 const names={soft:'S',medium:'M',hard:'H'};
 const strategy={grid:'就位',pass:'进攻',defend:'防守',save:'保胎',box:'准备进站',tow:'尾流',
   yield:'让车',pace:'巡航',avoid:'避让',pit:'进站'};
@@ -88,16 +91,17 @@ export function raceHUD(session,input) {
     if(root.dataset.phase!==r.phase)root.dataset.phase=r.phase;
     root.toggleAttribute('data-pitting',!!stop);
     $('hud').toggleAttribute('data-inlane',!!stop);
-    $('gearbox').disabled=!!stop||session.lesson==='demo';
-    $('recover').disabled=!!stop||r.phase!=='running';
-    $('pit-call').disabled=!!stop||(!p.requested&&!r.nextStop(p))||r.phase==='finished';
-    $('pit-cycle').disabled=$('pit-call').disabled;
-    if(!solo)$('prompt').hidden=true;
-    if(start||stop)$('call').hidden=true;
+    const disabled=!!stop||(!p.requested&&!r.nextStop(p))||r.phase==='finished';
+    $('gearbox').toggleAttribute('disabled',!!stop||session.lesson==='demo');
+    $('recover').toggleAttribute('disabled',!!stop||r.phase!=='running');
+    $('pit-call').toggleAttribute('disabled',disabled);
+    $('pit-cycle').toggleAttribute('disabled',disabled);
+    if(!solo)$('prompt').toggleAttribute('hidden',true);
+    if(start||stop)$('call').toggleAttribute('hidden',true);
     const other=r.order[rank-2];
     put('race-position','P'+rank+' / '+r.opts.size);
     put('race-interval',r.winner?'已出方格旗':start?'发车位':other?gapTo(r,other,p):'领跑');
-    $('race-lights').hidden=!start;
+    $('race-lights').toggleAttribute('hidden',!start);
     if(start){
       lamps.forEach((el,i)=>el.classList.toggle('lit',i<r.lights));
       put('race-command',grid?'按住 '+(touch?'油门':input.keys.gas)+' 准备发车':'保持油门 · 灯灭起跑');
@@ -116,26 +120,26 @@ export function raceHUD(session,input) {
       if(c.offset>p.offset+.8)l=true;
       if(c.offset<p.offset-.8)h=true;
     });
-    left.hidden=!l;right.hidden=!h;
+    left.toggleAttribute('hidden',!l);right.toggleAttribute('hidden',!h);
     const label=compoundLabel[p.next];
     const pc=$('pit-call');
-    pc.setAttribute('aria-pressed',String(!!p.requested));
+    attr(pc,'aria-pressed',String(!!p.requested));
     put('pit-call',(touch?'':pad?'R3  ':'I  ')+(p.requested?touch?'取消':'取消进站':touch?'进站':'预约进站'));
-    pc.setAttribute('aria-label',p.requested?'取消进站':'预约进站');
+    attr(pc,'aria-label',p.requested?'取消进站':'预约进站');
     put('pit-cycle',(touch?'':pad?'↕  ':'T  ')+label);
-    $('pit-cycle').dataset.compound=p.next;
-    $('pit-cycle').setAttribute('aria-label','下次换胎 · '+label);
-    $('pit-window').hidden=!p.requested||!!stop;
+    attr($('pit-cycle'),'data-compound',p.next);
+    attr($('pit-cycle'),'aria-label','下次换胎 · '+label);
+    $('pit-window').toggleAttribute('hidden',!p.requested||!!stop);
     if(p.requested){
       const {lap,earlier,later}=r.stopWindow();
-      $('pit-earlier').disabled=!earlier;
-      $('pit-later').disabled=!later;
+      $('pit-earlier').toggleAttribute('disabled',!earlier);
+      $('pit-later').toggleAttribute('disabled',!later);
       const wait=Math.max(0,lap-session.lap);
       put('pit-lap',(pad?'↔  ':'')+(wait?wait+' 圈后':'本圈')+(touch?'':' · L'+lap));
-      $('pit-window').dataset.lap=String(lap);
+      attr($('pit-window'),'data-lap',String(lap));
     }
     put('pit-rubber',names[p.compound]);
-    $('pit-rubber').dataset.compound=p.compound;
+    attr($('pit-rubber'),'data-compound',p.compound);
     const wear=Math.round(p.wear*100);
     put('pit-wear','磨耗 '+wear+'%');
     $('pit-wear').classList.toggle('worn',wear>64);
@@ -158,7 +162,7 @@ export function raceHUD(session,input) {
     }else if(r.ghostUntil>r.elapsed)note='复位保护 · 留意来车';
     else if(wear>64&&!pc.disabled)note='轮胎磨耗偏高 · 建议进站';
     else if(pc.disabled&&r.phase==='running'&&!r.winner)note='最后一圈';
-    $('pit-radio').hidden=!note;
+    $('pit-radio').toggleAttribute('hidden',!note);
     put('pit-radio',note);
   }
   $('pit-call').onclick=()=>{session.paddock.request();update();};

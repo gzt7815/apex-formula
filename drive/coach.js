@@ -15,7 +15,7 @@ export function mountLessonUI(session,input,change) {
     $('lessonMenu').append(b);
     return b;
   });
-  return ()=>{
+  return suppress=>{
     const {state:s,lesson,elapsed,started,pose:p}=session, k=input.keys;
     const demo=lesson==='demo',visible=lesson!=='free'&&!session.challenge&&!session.guided;
     if(previous!==lesson) {
@@ -37,17 +37,16 @@ export function mountLessonUI(session,input,change) {
     if(s.aids.stabilizing)hold=elapsed+.18;
     const tilt=Math.atan(p.cross||0)*180/Math.PI;
     const bank=Math.abs(tilt)>.45,shift=s.downQueue.length>0 || elapsed<gearTime;
-    $('bank').hidden=!bank||!!session.guided;
-    $('paddle').hidden=!shift||!!session.guided;
-    $('stability').hidden=elapsed>=hold||!!session.guided;
+    $('bank').toggleAttribute('hidden',!bank||!!session.guided);
+    $('paddle').toggleAttribute('hidden',!shift||!!session.guided);
+    $('stability').toggleAttribute('hidden',elapsed>=hold||!!session.guided);
     $('telemetry').classList.toggle('raised',elapsed<hold);
     if(bank)write('bank',(p.k*(p.cross||0)>.00003?'反倾 ':'横坡 ')+(tilt>0?'右低 ':'左低 ')+Math.abs(tilt).toFixed(1)+'°');
     if(shift)write('paddle',s.downQueue.length?'待降 '+s.downQueue.length+' 挡':gearFrom+' → '+s.gear+' 挡');
-    $('coach').hidden=!visible;
-    if(!visible)return;
-    $('call').hidden=true;
+    $('coach').toggleAttribute('hidden',!visible||!!suppress);
+    if(!visible)return false;
     const l=lessonAt(session);
-    if(!l)return;
+    if(!l)return true;
     const {z,phase,gap,gear,ready,turn}=l;
     const corner=phase==='turn'?turn.label:z.turn;
     const manual=session.gearbox==='manual';
@@ -123,8 +122,10 @@ export function mountLessonUI(session,input,change) {
     }
     write('course',lead+'  T'+corner);
     write('stage',head);write('lessonGear',badge);write('lessonHint',tip);
-    $('coach').dataset.phase=started?phase:'grid';
+    const status=started?phase:'grid';
+    if($('coach').dataset.phase!==status)$('coach').dataset.phase=status;
     $('approach').style.transform='scaleX('+(inZone?1:1-Math.min(1,gap/200))+')';
+    return true;
   };
 }
 

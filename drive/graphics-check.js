@@ -225,7 +225,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     view.draw(session,trials[index].camera,drawTime?(now-drawTime)*.001:0,!drawTime,session.rivals,clock.remainder);
     checkAt=drawStart+350;
     renderBound=performance.now()>=checkAt;
-    $('loading').hidden=true;inCar.hidden=false;
+    if(!submitted){$('loading').hidden=true;inCar.hidden=false;}
     drawTime=now;submitted=true;
     if(now-update>230){
       const hz=report.times.length*1000/(report.last-report.first);

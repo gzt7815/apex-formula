@@ -51,7 +51,7 @@ export class Batch {
     this.xyz=extend(this.xyz,12*size);
     this.rgb=extend(this.rgb,12*size,Uint16Array);
     this.uv=extend(this.uv,8*size);
-    if(this.light)this.lightUV=extend(this.lightUV,8*size);
+    if(this.light)this.lightUV=extend(this.lightUV,8*size,Uint16Array);
   }
   quad(a,b,c,d,col=white,u=1,v=1,x=0,y=0) {
     if(this.count===this.capacity)this.grow();
@@ -81,11 +81,11 @@ export class Batch {
   mesh(scene,material){
     if(!this.count)return;
     const g=new T.BufferGeometry();
-    const attribute=(name,array,width)=>{
+    const attribute=(name,array,width,normalized=false)=>{
       const used=this.count*4*width;
       // Trim large spare tails once. A small buffer can be used as-is.
       const data=array.length-used>2048?array.slice(0,used):array.subarray(0,used);
-      g.setAttribute(name,new T.BufferAttribute(data,width));
+      g.setAttribute(name,new T.BufferAttribute(data,width,normalized));
     };
     attribute('position',this.xyz,3);
     g.setAttribute('color',new T.Float16BufferAttribute(this.rgb.subarray(0,this.count*12),3));
@@ -93,9 +93,7 @@ export class Batch {
     if(this.lightUV){
       // lightRibbon clamps both coordinates to [0,1]. UNORM16 is
       // accurate to < 0.024 texels even on the 3072-wide atlas.
-      const light=new Uint16Array(this.count*8);
-      for(let i=0;i<light.length;i++)light[i]=Math.round(this.lightUV[i]*65535);
-      g.setAttribute('uv1',new T.BufferAttribute(light,2,true));
+      attribute('uv1',this.lightUV,2,true);
     }
     g.setIndex(order(this.count));
     scene.add(new T.Mesh(g,material));

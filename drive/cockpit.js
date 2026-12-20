@@ -203,8 +203,8 @@ function rearView(mirrors,base,detail){
     glass.name='Live mirror glass';
   }
   let frame=-Infinity;
-  return (renderer,scene,s,rig,force,prepareRear)=>{
-    if(!force&&s.time>=frame&&s.time-frame<.061)return;
+  return (renderer,scene,s,rig,force,prepareRear,interval)=>{
+    if(!force&&s.time>=frame&&s.time-frame<interval)return;
     frame=s.time;
     camera.position.copy(base.position);
     camera.position.y+=.82;
@@ -235,7 +235,7 @@ export function cockpitSeat(base,body,controls,vehicle,detail){
       hardware.visible=cabin.visible=active;
       for(const pane of glass)pane.visible=active;
     },
-    render(renderer,scene,camera,s,rig,force,session,prepareRear){
+    render(renderer,scene,camera,s,rig,force,session,prepareRear,interval=detail.mirrorInterval){
       display(s,session);
       // Both front tyres and the inboard portions of both mirrors fit on
       // a 16:9 display. A portrait screen leaves room for the whole wheel.
@@ -250,7 +250,7 @@ export function cockpitSeat(base,body,controls,vehicle,detail){
       camera.rotateZ(-rig.cross);
       camera.near=.036;
       camera.fov=clamp(2*Math.atan(1.455/camera.aspect)*180/Math.PI,67,88);
-      rear(renderer,scene,s,rig,force,prepareRear);
+      rear(renderer,scene,s,rig,force,prepareRear,interval);
     }
   };
 }

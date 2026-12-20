@@ -296,7 +296,7 @@ export function mountRivals(scene,cars,container,lighting,lacquer,prepared,vehic
   // individual cars. Filter the whole car before writing any wheel or
   // livery rows. A separate mirror pass uses the rear camera's frustum.
   const frustum=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),4);
-  function draw(entries,player,camera,rear=false){
+  function draw(entries,player,camera,rear=false,budget=detail){
     if(camera){
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -313,9 +313,9 @@ export function mountRivals(scene,cars,container,lighting,lacquer,prepared,vehic
       }
       orient(pose,car);pose.updateMatrix();
       const tools=pitMotion(car.pit);
-      if(!rear&&(distance<detail.full**2||tools&&distance<66**2)){
+      if(!rear&&(distance<budget.full**2||tools&&distance<66**2)){
         full++;close.add(car,pose.matrix,tools);
-      }else if(distance<(rear?36:detail.middle)**2){
+      }else if(distance<(rear?budget.rearMiddle:budget.middle)**2){
         mid++;middle.add(car,pose.matrix,tools);
       }else{
         distant++;far.add(car,pose.matrix,tools);
