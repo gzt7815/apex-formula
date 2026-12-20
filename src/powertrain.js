@@ -103,7 +103,7 @@ function deployment(s, controls, automatic) {
 function thermal(s) {
   const thermostat = .12 + .88 * unit((s.engineTemp - 76) / 19);
   const air = (.007 + .034 * unit(s.speed / 80) * s.cooling) * s.setup.radiator;
-  const rejection = air * C.coolingScale * thermostat * (s.engineTemp - s.airTemp);
+  const rejection = air * (s.spec??base).coolingScale * thermostat * (s.engineTemp - s.airTemp);
   const waste = s.fuelFlow * FUEL_J_PER_KG - s.enginePower - s.exhaustRecovery;
   s.engineTemp += DT * (Math.max(0, waste) / 210000 - rejection);
   s.damage.engine = unit(s.damage.engine + DT * .048 * unit((s.engineTemp - 130) / 22));
