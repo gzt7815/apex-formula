@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FrameTimes,FrameQueue,AdaptiveResolution,RefreshWatch,recommendQuality,insufficient} from '../src/frame-times.js';
-import {renderScale,initialStep,adaptiveSteps} from '../src/chase.js';
+import {renderScale,initialStep,adaptiveSteps,detailFor} from '../src/graphics.js';
 
 test('绘制队列 · 首帧等待完成，行驶中最多三帧在途，同一刷新确认多帧只计一次',()=>{
   let next=0,done=0;
@@ -150,4 +150,29 @@ test('自适应 · 反复过载时限制回升频率，只有两个机位都流�
   assert.deepEqual(recommendQuality(rows),{quality:'auto',target:60});
   rows[3].p95=38;
   assert.deepEqual(recommendQuality(rows),{quality:'fast',target:60});
+});
+
+test('流畅 · 高分屏不超过 115.2 万像素，持续慢帧降档且不放大低分辨率窗口',()=>{
+  const detail=detailFor('fast');
+  assert.equal(detail.antialias,false);
+  assert.ok(detail.mirrors%7===0&&detail.mirrors<detailFor('auto').mirrors);
+  for(const mode of ['native','fine','auto'])assert.equal(detailFor(mode).antialias,true);
+  for(const [w,h,dpr] of [[1440,900,2],[2560,1440,1],[3440,1440,1],[1920,1080,1.5]]){
+    const area=step=>w*h*renderScale(w,h,dpr,'fast',step)**2;
+    assert.ok(Math.abs(area(initialStep)-1152000)<.01);
+    assert.ok(Math.abs(area(0)-518400)<.01);
+    for(const i of adaptiveSteps.keys())assert.ok(area(i)<=1152000.01);
+  }
+  for(const i of adaptiveSteps.keys())assert.equal(renderScale(640,360,1,'fast',i),.75);
+  const control=new AdaptiveResolution();
+  let now=0;
+  function play(rate,seconds){
+    for(let i=0;i<rate*seconds;i++)control.complete(now+=1000/rate,true,initialStep);
+  }
+  play(60,10);
+  assert.equal(control.step,initialStep);
+  play(25,6);
+  assert.equal(control.step,0);
+  play(60,45);
+  assert.equal(control.step,initialStep);
 });

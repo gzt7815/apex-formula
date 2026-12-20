@@ -123,7 +123,8 @@ async function sample(page,mode,dwell=0){
   }
   // The HTML now contains both initial modules. Check the whole transfer
   // and reject any wasted second copy fetched by the racing engine.
-  assert.ok(data.decoded<=600,'Keep menu styles, templates and JS below 600 KiB');
+  assert.ok(data.decoded<=530,'Keep menu styles, templates and JS below 530 KiB');
+  assert.ok(!data.assets.some(([name])=>name.startsWith('graphics-check-')),'Keep the benchmark off normal laps');
   if(mode.endsWith('cold'))assert.ok(data.total<520,'No 3D or racing engine downloads before entry');
   const menuFiles=data.assets.filter(([name])=>/^(garage|common)-.*\.js$/.test(name));
   assert.equal(menuFiles.length,mode==='10M-compatibility'?2:0,'Once per module graph');
@@ -238,6 +239,10 @@ async function blockedPhotos(){
     await page.waitForSelector('#home[data-page=hub]:not([inert])');
     await page.waitForSelector('#loading',{state:'hidden'});
     assert.ok(blocked.has('apex-27.webp')&&blocked.has('pavilion.webp'));
+    assert.ok(![...waiting].some(name=>/^(main|vehicle|three|bodywork|atlas)-/.test(name)),
+      'The hub alone must not preload a race');
+    assert.equal(await page.locator('style[data-driving-style]:empty').count(),3);
+    assert.equal(await page.locator('link[data-engine]').count(),0);
     const preview=await page.evaluate(()=>({
       cover:document.querySelector('#feature .placeholder').naturalWidth,
       card:getComputedStyle(document.querySelector('#events .mode-image'),':before').backgroundImage.includes('data:image/webp;'),
@@ -256,6 +261,7 @@ async function blockedPhotos(){
     assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
     assert.deepEqual(errors,[]);
     assert.deepEqual(unexpected,[]);
+    assert.equal(await page.locator('style[data-driving-style]:not(:empty)').count(),3);
     report.push('', '只收到主页就能选择练习。继续阻塞开场和车库高清图，仍可进入 3D 驾驶舱。');
   }finally{
     admit();release();

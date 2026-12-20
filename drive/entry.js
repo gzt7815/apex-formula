@@ -1,4 +1,4 @@
-import {beginRoad,beginMaps,canRetainCourse} from './atlas-loader.js';
+import {beginMaps,canRetainCourse} from './atlas-loader.js';
 import {devices} from './input.js';
 import {loadDriver} from './driver-load.js';
 import {prepareSurvey} from './survey-store.js';
@@ -74,8 +74,8 @@ function leaveEvent(keep){
   old.planned?.cancel();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveEvent();});
-function warmGrid(track,desktop,motion,previous,vehicle,carry,career){
-  if(track&&preview?.track===track&&preview.career===career)return;
+function warmGrid(track,desktop,motion,previous,vehicle,carry,career,quality){
+  if(track&&preview?.track===track&&preview.career===career&&preview.quality===quality)return;
   leaveEvent();
   if(track===undefined||navigator.connection?.saveData)return;
   const module=driver();
@@ -89,7 +89,7 @@ function warmGrid(track,desktop,motion,previous,vehicle,carry,career){
   if(!desktop||!window.requestIdleCallback||!window.WebGL2RenderingContext||
      (navigator.hardwareConcurrency??0)<4||(navigator.deviceMemory??4)<4||
      /2g/.test(navigator.connection?.effectiveType))return;
-  const ticket=preview={track,career};
+  const ticket=preview={track,career,quality};
   const repeat=previous?.id===track.id&&previous.layout===track.layoutId;
   async function prepare(){
     let game;
@@ -101,7 +101,7 @@ function warmGrid(track,desktop,motion,previous,vehicle,carry,career){
       document.addEventListener('garage-open',prepare,{once:true});
       return;
     }
-    ticket.planned=game.planCourse(track,motion,repeat?previous:null,vehicle,carry(),career);
+    ticket.planned=game.planCourse(track,motion,repeat?previous:null,vehicle,carry(),career,quality);
   }
   if(repeat){
     // The engine and survey already resolved before the previous start.
@@ -160,13 +160,6 @@ async function drive(input,config,returnToMenu){
 }
 
 try{
-  // No venue data is needed to paint asphalt and grass. Start after
-  // the garage opens where a spare CPU core and memory are available.
-  if((navigator.hardwareConcurrency??4)>=4&&(navigator.deviceMemory??4)>=4&&
-     !/2g/.test(navigator.connection?.effectiveType))
-    document.addEventListener('garage-open',()=>{
-      if(document.getElementById('home')?.dataset.page==='hub'&&!document.hidden)beginRoad();
-    },{once:true});
   // Keep the document, module cache, surveys and a single physical input
   // reader. A fresh set of controls belongs to each session, including
   // the direct hand-off to the next lesson. No navigation or HTTP hop.
@@ -205,9 +198,9 @@ try{
       if(!config.challenge&&!config.check&&!input.touch)config.spareBody=carry();
       release();
       return drive(input,config,reopen).catch(failed);
-    },(track,desktop,motion,vehicle,page)=>{
+    },(track,desktop,motion,vehicle,page,quality)=>{
       if(!desktop||(!track&&page!=='tracks'))release();
-      warmGrid(track,desktop,motion,previous,vehicle,carry,page==='race');
+      warmGrid(track,desktop,motion,previous,vehicle,carry,page==='race',quality);
       previous=null;
     });
     if(next)showTimes();

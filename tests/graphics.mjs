@@ -56,6 +56,13 @@ try {
   assert.equal(rows.length,4);
   assert.match(rows[0],/动态分辨率/);
   assert.equal((rows[0].match(/末帧 \d+ × \d+/g)||[]).length,2);
+  assert.match(rows[1],/动态分辨率/);
+  assert.equal((rows[1].match(/末帧 487 × 300/g)||[]).length,2);
+  for(const [,desc] of passes.slice(2,4)){
+    assert.match(desc,/单采样/);
+    assert.match(desc,/超过 100 ms \d+ 次/);
+  }
+  assert.equal(await page.locator('#road canvas').count(),1);
   assert.match(rows[2],/650 × 400/);
   for (const row of rows) {
     assert.equal((row.match(/FPS/g)||[]).length,2);

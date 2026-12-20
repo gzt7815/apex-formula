@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {detailFor} from '../src/graphics.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCar } from '../model/car.js';
 import { compoundInk,sidewall } from '../model/parts/wheels.js';
@@ -118,7 +119,7 @@ export function lacquer(shader,lighting){
   `);
 }
 
-export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,preparedBody=null) {
+export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,preparedBody=null,detail=detailFor()) {
   // Keep suspension and wheel pivots for the loaded pose in the garage,
   // but use the exhibition surfaces, perforated rims and steering links.
   const base=new T.Group(),body=preparedBody??createCar({driving:lighting!=='workshop',articulated:true,vehicle});
@@ -218,7 +219,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
       if(pilot)pilot.head.visible=!inside;
       bolsters.visible=!inside; // the driver sees the stitched full-resolution liner
       if(inside&&!seat){
-        seat=cockpitSeat(base,body,controls,vehicle);
+        seat=cockpitSeat(base,body,controls,vehicle,detail);
         batchFixed(seat.hardware,new Set());
         batchFixed(seat.cabin,new Set());
         seat.cabin.traverse(node=>{if(node.isMesh)node.renderOrder=-6;});

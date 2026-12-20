@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { FormulaCar, PhysicsClock, DT, CAR } from '../src/index.js';
 import { DrivingSession } from '../src/session.js';
 import { angle } from '../src/circuit.js';
-import { ChaseRig, renderScale, motionExposure } from '../src/chase.js';
+import { ChaseRig, motionExposure } from '../src/chase.js';
+import { renderScale } from '../src/graphics.js';
 import { DriverFeedback } from '../src/feedback.js';
 
 test('速度感 · 近景模糊随车速增强，进站、重刹和失控时恢复清晰',()=>{

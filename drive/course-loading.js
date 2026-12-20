@@ -47,7 +47,7 @@ function keepLayout(track,background,parts,built){
 
 // One settled event at a time. No driving frame, input, physics or sound
 // until launch. Leaving the event also releases an unused graphics context.
-export function planCourse(track,motion,previous,vehicle,carried,career){
+export function planCourse(track,motion,previous,vehicle,carried,career,quality){
   let body=bodyReady(vehicle,previous?.body)?previous.body:bodyReady(vehicle,carried)?carried:null;
   let rivals=career&&previous?.rivals?.chassis===modelOf(vehicle)?previous.rivals:null;
   const scenery=new Scene(),textures=[];
@@ -87,7 +87,7 @@ export function planCourse(track,motion,previous,vehicle,carried,career){
     until=0;
     await rest();
     if(claimed)return;
-    spare=raceSurface(track,motion);
+    spare=raceSurface(track,motion,quality);
     if(!spare)return;
     const {renderer,canvas,scene,camera,context}=spare;
     canvas.dataset.courseWarm=track.id;
@@ -190,9 +190,9 @@ export function planCourse(track,motion,previous,vehicle,carried,career){
     get body(){return body;},
     get rivals(){return rivals;},
     get built(){return complete;},
-    surface(requested){
+    surface(requested,mode){
       if(!spare)return null;
-      if(spare.motion!==requested||spare.context.isContextLost()){
+      if(spare.motion!==requested||spare.quality!==mode||spare.context.isContextLost()){
         discard();
         return null;
       }

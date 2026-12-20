@@ -1,4 +1,4 @@
-import {adaptiveSteps,initialStep} from './chase.js';
+import {adaptiveSteps,initialStep} from './graphics.js';
 
 // Pipeline rendering without forcing a full CPU/GPU round trip between
 // images. At most two earlier frames may be pending when we start a new
@@ -81,7 +81,7 @@ export class AdaptiveResolution {
     this.#stable=0;
   }
 
-  complete(now,adaptive=true){
+  complete(now,adaptive=true,ceiling=adaptiveSteps.length-1){
     if(!Number.isFinite(now)||this.#last!==null&&now<=this.#last)return false;
     if(this.#last===null||now-this.#last>1000){
       this.#last=now;
@@ -111,7 +111,7 @@ export class AdaptiveResolution {
       this.step=Math.max(0,this.step-(this.fps<37?2:1));
       // If the last increase immediately overloaded the GPU, avoid hunting.
       this.#nextRaise=now+(now-this.#raisedAt<5500?30000:9000);
-    }else if(this.#stable>=6000&&now>=this.#nextRaise&&this.step<adaptiveSteps.length-1){
+    }else if(this.#stable>=6000&&now>=this.#nextRaise&&this.step<ceiling){
       this.step++;
       this.#raisedAt=now;
     }else return false;

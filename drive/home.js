@@ -518,7 +518,7 @@ export function lobby(input,start,warmGrid) {
     page=home.dataset.page=id;
     if(['drive','race','rank'].includes(id)){
       const vehicle=desk.configured(car,track);
-      warmGrid(track,!input.touch,profile.motion,id==='race'?{...vehicle,compound:race.compound}:vehicle,id);
+      warmGrid(track,!input.touch,profile.motion,id==='race'?{...vehicle,compound:race.compound}:vehicle,id,profile.quality);
     }else{
       cancelMaps();
       warmGrid(id==='school'?null:undefined,!input.touch,null,null,id);

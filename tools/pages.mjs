@@ -76,7 +76,25 @@ console.log('Surface worker',atlasWorker);
 const coachWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/coach-worker.js')
   .replace(/^dist\//,'./');
 console.log('Optional coaching worker',coachWorker);
+const styles=['style','home','controller','review','tuning','graphics-check','projection','mobile','race','instruments','pavilion','workshop'];
+async function stylesheet(names){
+  const source=(await Promise.all(names.map(name=>read('drive/'+name+'.css')))).join('\n');
+  const result=await transform(source,{loader:'css',legalComments:'none',minifyWhitespace:true,charset:'utf8'});
+  return result.code;
+}
+// Keep cascade order without shipping driving-only rules to the hub.
+// Empty slots are filled by main.js before it mounts the HUD, including
+// on browsers without import maps. No extra render-blocking request.
+const deferred=new Set(['review','projection','instruments']);
+const drivingStyles={};
+const menuStyles=await Promise.all(styles.map(async name=>{
+  const css=await stylesheet([name]);
+  if(!deferred.has(name))return '<style>'+css+'</style>';
+  drivingStyles[name]=css;
+  return '<style data-driving-style="'+name+'"></style>';
+}));
 const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedded}=await player({
+  APEX_DRIVER_STYLES:JSON.stringify(drivingStyles),
   APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
   APEX_COACH_WORKER:JSON.stringify(coachWorker),
   APEX_GHOST_MESH:JSON.stringify(ghost),
@@ -112,16 +130,16 @@ const before=`(()=>{
   document.addEventListener('drive-intent',prepare,{once:true});
   if(navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return;
   document.addEventListener('bay-intent',()=>preload(${JSON.stringify(inspectionCode.filter(code=>!drivingCode.includes(code)))},'high'),{once:true});
-  // Let a deep link load the driver immediately. On the hub, give the
-  // menu priority and let the browser fetch future modules in parallel
-  // once it is interactive. Do not execute them yet.
+  // A hub visit alone never fetches the 3D engine or paints road
+  // textures. Event selection signals drive-intent. Deep links still
+  // overlap their requests with the opening screen.
   const params=new URLSearchParams(location.search);
   if(['track','activity','race','rank','academy','benchmark','drive'].some(k=>params.has(k))){
     // A modulepreload must not resolve a dependency before the import map.
     if(inline)document.addEventListener('menu-sources',prepare,{once:true});
     else prepare();
   }
-  else document.addEventListener('garage-open',prepare,{once:true});
+
 })();`;
 const boot=`(()=>{
   addEventListener('hashchange',()=>location.reload());
@@ -209,18 +227,11 @@ for(const shot of ['pavilion','cockpit','rear','events']){
     console.log(shot,thumbnail.length,'inline bytes,',photo.length,'full bytes');
   }
 }
-const styles=['style','home','controller','review','tuning','graphics-check','projection','mobile','race','instruments','pavilion','workshop'];
-async function stylesheet(names){
-  const source=(await Promise.all(names.map(name=>read('drive/'+name+'.css')))).join('\n');
-  const result=await transform(source,{loader:'css',legalComments:'none',minifyWhitespace:true,charset:'utf8'});
-  return result.code;
-}
-const mainCss=await stylesheet(styles);
 const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replace('/*ARRIVAL_CSS*/',await stylesheet(['arrival']))
   .replace('<!--ARRIVAL-->',()=>arrival)
   .replace('/*ARRIVAL_JS*/',before+await read('drive/arrival.js'))
-  .replace('/*STYLE*/',()=>fonts).replace('/*DRIVE*/',()=>mainCss)
+  .replace('/*STYLE*/',()=>fonts).replace('<!--STYLES-->',()=>menuStyles.join(''))
   .replaceAll('ART_HASH',fingerprint.digest('hex').slice(0,14))
   .replace('PAVILION_PREVIEW',previews.pavilion)
   .replace('EVENTS_PREVIEW',previews.events)

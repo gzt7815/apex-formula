@@ -1,6 +1,7 @@
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
 import assert from 'node:assert/strict';
+import {compareGrid} from './grid-budget.mjs';
 
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
 const errors=[];
@@ -325,6 +326,7 @@ try{
   assert.equal(await m.locator('#race-list tr').count(),4);
   await m.close();
   await careerLoads();
+  await compareGrid(browser);
   assert.deepEqual(errors,[]);
   console.log('Official races: Spa 12 cars, pad, review and restart; Interlagos touch, 320–1280px, isolated controls.');
 }finally{

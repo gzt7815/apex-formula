@@ -62,7 +62,9 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     if(input.active)input.navigate(dialog,back,exit);
   };
   setInterval(poll,20);
-  const view=await createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line,'auto',profile.motion);
+  const build=quality=>createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line,quality,profile.motion);
+  let lightweight=false,switching=false;
+  let view=await build('auto');
   if(!view.graphicsInfo)return unavailable();
   if(full)road.querySelector('canvas').style.objectFit='contain';
   inCar.inert=true;
@@ -89,21 +91,22 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
         td.append(sub);
         return td;
       };
-      cell(qualityNames[a.quality],a.quality==='auto'?'动态分辨率':a.width+' × '+a.height);
+      cell(qualityNames[a.quality],['auto','fast'].includes(a.quality)?'动态分辨率':a.width+' × '+a.height);
       for(const item of [a,results[i+1]]){
         const td=cell(item.fps.toFixed(1)+' FPS',insufficient(item)?'样本不足':'P95 '+item.p95.toFixed(1)+' ms');
-        if(item.quality==='auto'){
+        if(['auto','fast'].includes(item.quality)){
           const size=document.createElement('small');
           size.textContent='末帧 '+item.width+' × '+item.height;
           td.append(size);
         }
         td.dataset.pass=item.pass;
-        td.title=item.n+' 个帧间隔 · 浏览器调度 '+item.refresh.toFixed(1)+' Hz · '+item.calls+' 次绘制 · '+item.triangles+' 个三角形（末帧主画面）';
+        td.title=item.n+' 个帧间隔 · 浏览器调度 '+item.refresh.toFixed(1)+' Hz · '+item.calls+' 次绘制 · '+item.triangles+' 个三角形（末帧主画面） · '+
+          (item.samples>1?item.samples+'× MSAA':'单采样')+' · 超过 100 ms '+item.longFrames+' 次';
       }
     }
     $('measure-pairs').replaceChildren(table);
     const {gpu,samples}=results[0];
-    $('measure-device').textContent=gpu+'　·　'+(samples>1?samples+'× MSAA':'未启用多重采样')+
+    $('measure-device').textContent=gpu+'　·　'+(samples>1?'流畅单采样，其他 '+samples+'× MSAA':'未启用多重采样')+
       '　·　动态模糊 '+motionNames[view.motion];
     $('measure-detail').textContent='斯帕起步至 1 号弯 · '+(full?'按屏幕像素渲染，窗口显示':'按当前窗口渲染')+
       ' · 每项预热 1.8 秒，采样约 8 秒。统计 GPU 完成的主画面，95% 的帧间隔不超过 P95。结果仅在本页显示。';
@@ -116,9 +119,27 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     }
   };
   function stage(){
-    if(!running)return;
+    if(!running||switching)return;
     if(index===trials.length){showReport();return;}
     const {quality,camera}=trials[index];
+    // The WebGL antialias attribute cannot change on a live context.
+    // Release it before allocating another, outside the timed interval.
+    if(lightweight!==(quality==='fast')){
+      switching=true;
+      title.textContent='正在切换到'+qualityNames[quality]+'画质';
+      info.textContent='准备渲染器';
+      view.dispose();
+      build(quality).then(next=>{
+        if(!running){next.dispose?.();return;}
+        if(!next.graphicsInfo)return unavailable();
+        view=next;
+        if(full)road.querySelector('canvas').style.objectFit='contain';
+        lightweight=quality==='fast';
+        switching=false;
+        stage();
+      }).catch(error=>{console.error(error);unavailable();});
+      return;
+    }
     view.setQuality(quality,...target());
     session.restart();clock.reset();
     drawTime=previous=update=0;begin=null;
@@ -146,7 +167,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
   const frame=now=>{
     if(!running)return;
     tick=requestAnimationFrame(frame);
-    if(document.hidden)return;
+    if(document.hidden||switching)return;
     // Windows can pace an occluded Chrome window at 1 Hz even when
     // visibilityState still says visible. Keep the already valid passes.
     const state=watch.sample(now,document.hasFocus(),renderBound);
@@ -167,7 +188,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     if(submitted&&view.completed&&elapsed>=warm)report.complete(now);
     if(elapsed>=windowMs+warm&&submitted&&view.completed){
       const pass=road.dataset.quality+'-'+road.dataset.camera;
-      results.push({...trials[index],pass,refresh:refresh.result().fps,...view.graphicsInfo(),...report.result()});
+      results.push({...trials[index],pass,longFrames:report.times.filter(ms=>ms>100).length,refresh:refresh.result().fps,...view.graphicsInfo(),...report.result()});
       index++;retries=0;stage();return;
     }
     if(submitted)view.complete(now);
@@ -193,7 +214,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
   // buffer change. Discard only that incomplete trial and request a new
   // frame. A timer may restart a trial but can never count as a frame.
   timer=setInterval(()=>{
-    if(document.hidden||!running||watch.suspended)return;
+    if(document.hidden||!running||switching||watch.suspended)return;
     // Only sample an unusually slow frame once. Reading the fence
     // never advances the report or counts timer ticks as animation.
     if(performance.now()>=checkAt){

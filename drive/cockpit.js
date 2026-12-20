@@ -185,11 +185,11 @@ function legends(controls) {
   print.material.alphaTest=.18;
 }
 
-function rearView(mirrors,base){
+function rearView(mirrors,base,detail){
   // One rear panorama shared by both pieces of glass. Cropping separate
   // halves and reversing U preserves the driver's left/right convention.
-  const camera=new T.PerspectiveCamera(16.5,7,.55,380);
-  const target=new T.WebGLRenderTarget(896,128);
+  const camera=new T.PerspectiveCamera(16.5,7,.55,detail.rearRange);
+  const target=new T.WebGLRenderTarget(detail.mirrors,detail.mirrors/7);
   target.texture.generateMipmaps=false;
   for(const mirror of mirrors){
     const glass=panel(mirror,target.texture,.198,.035,-.042,.003);
@@ -202,13 +202,14 @@ function rearView(mirrors,base){
     glass.name='Live mirror glass';
   }
   let frame=-Infinity;
-  return (renderer,scene,s,rig,force)=>{
+  return (renderer,scene,s,rig,force,prepareRear)=>{
     if(!force&&s.time>=frame&&s.time-frame<.061)return;
     frame=s.time;
     camera.position.copy(base.position);
     camera.position.y+=.82;
     camera.lookAt(camera.position.x-Math.cos(s.heading),camera.position.y-.029-Math.tan(rig.pitch),camera.position.z+Math.sin(s.heading));
     camera.rotateZ(rig.cross);
+    prepareRear?.(camera);
     base.visible=false;
     renderer.setRenderTarget(target);
     try{renderer.render(scene,camera);}
@@ -216,7 +217,7 @@ function rearView(mirrors,base){
   };
 }
 
-export function cockpitSeat(base,body,controls,vehicle){
+export function cockpitSeat(base,body,controls,vehicle,detail){
   const hardware=group(controls,'Driver controls');
   const cabin=fitCabin(body,hardware,vehicle);
   const layout=carLayout(vehicle);
@@ -224,7 +225,7 @@ export function cockpitSeat(base,body,controls,vehicle){
   const display=layout.modern?instruments(hardware,vehicle):periodDisplay(cabin,hardware,layout);
   const mirrors=[];
   body.traverse(node=>{if(node.name==='Mirror with lower aero slat')mirrors.push(node);});
-  const rear=rearView(mirrors,base);
+  const rear=rearView(mirrors,base,detail);
   const glass=mirrors.map(m=>m.getObjectByName('Live mirror glass'));
   const eye=new T.Vector3();
   return {
@@ -233,7 +234,7 @@ export function cockpitSeat(base,body,controls,vehicle){
       hardware.visible=cabin.visible=active;
       for(const pane of glass)pane.visible=active;
     },
-    render(renderer,scene,camera,s,rig,force,session){
+    render(renderer,scene,camera,s,rig,force,session,prepareRear){
       display(s,session);
       // Both front tyres and the inboard portions of both mirrors fit on
       // a 16:9 display. A portrait screen leaves room for the whole wheel.
@@ -248,7 +249,7 @@ export function cockpitSeat(base,body,controls,vehicle){
       camera.rotateZ(-rig.cross);
       camera.near=.036;
       camera.fov=clamp(2*Math.atan(1.455/camera.aspect)*180/Math.PI,67,88);
-      rear(renderer,scene,s,rig,force);
+      rear(renderer,scene,s,rig,force,prepareRear);
     }
   };
 }

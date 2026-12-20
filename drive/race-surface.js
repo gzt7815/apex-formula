@@ -1,12 +1,13 @@
 import * as T from 'three';
+import {detailFor} from '../src/graphics.js';
 import { sun,raceLight } from '../src/lighting.js';
 
 // Allocate the race surface once. When a settled event prepares its maps,
 // the same canvas, light rig, fog and program cache go to the live drive.
 // Only resize to the selected quality when mounting the real camera.
-export function raceSurface(track,motion){
+export function raceSurface(track,motion,quality){
   const canvas=document.createElement('canvas');
-  const attributes={antialias:true,stencil:motion!=='off',powerPreference:'high-performance'};
+  const attributes={antialias:detailFor(quality).antialias,stencil:motion!=='off',powerPreference:'high-performance'};
   let context;
   try {context=canvas.getContext('webgl2',{...attributes,alpha:true});} catch {}
   if(!context||context.isContextLost())return null;
@@ -23,5 +24,5 @@ export function raceSurface(track,motion){
     rim.position.set(-4,3,-6);scene.add(rim);
   }
   scene.fog=new T.FogExp2(night?'#26334b':dusk?'#da9e91':'#bdd4e4',track.id==='shanghai'?.0035:night?.0036:.00295);
-  return {renderer,canvas,context,lighting,camera,scene,key,power,motion};
+  return {renderer,canvas,context,lighting,camera,scene,key,power,motion,quality};
 }

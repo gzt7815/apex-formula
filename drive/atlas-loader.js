@@ -41,7 +41,7 @@ function painter(id){
   return job;
 }
 
-export function beginRoad(){
+function beginRoad(){
   if(road||common)return;
   road=painter(null);
   road?.worker.postMessage({});

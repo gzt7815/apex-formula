@@ -272,7 +272,7 @@ function parkRivals(model,limit){
   if(bytes>0&&bytes<=limit)return {chassis:model.layout.id,model,bytes};
 }
 
-export function mountRivals(scene,cars,container,lighting,lacquer,prepared,vehicle){
+export function mountRivals(scene,cars,container,lighting,lacquer,prepared,vehicle,detail){
   if(prepared?.chassis!==modelOf(vehicle))prepared=null;
   const phase=!prepared?'new':prepared.bytes?'reused':prepared.model?'staged':'partial';
   const start=performance.now();
@@ -292,24 +292,37 @@ export function mountRivals(scene,cars,container,lighting,lacquer,prepared,vehic
   container.dataset.gridBuild=phase;
   container.dataset.gridMs=String(Math.round(performance.now()-start));
   if(slot.bytes)container.dataset.gridBytes=String(slot.bytes);
-  function draw(entries,player){
+  // Each mesh is instanced across the field, so Three cannot reject
+  // individual cars. Filter the whole car before writing any wheel or
+  // livery rows. A separate mirror pass uses the rear camera's frustum.
+  const frustum=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),4);
+  function draw(entries,player,camera,rear=false){
+    if(camera){
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    }
     close.clear();middle.clear();far.clear();
     let nearby=0,full=0,mid=0,distant=0;
     for(const car of entries??[]){
       const distance=(car.x-player.x)**2+(car.y-player.y)**2;
       if(distance>470**2||car.hidden)continue;
+      if(distance<63**2)nearby++;
+      if(camera){
+        bounds.center.set(car.x,car.z+.5,-car.y);
+        if(!frustum.intersectsSphere(bounds))continue;
+      }
       orient(pose,car);pose.updateMatrix();
       const tools=pitMotion(car.pit);
-      if(distance<63**2)nearby++;
-      if(distance<36**2||tools&&distance<66**2){
+      if(!rear&&(distance<detail.full**2||tools&&distance<66**2)){
         full++;close.add(car,pose.matrix,tools);
-      }else if(distance<104**2){
+      }else if(distance<(rear?36:detail.middle)**2){
         mid++;middle.add(car,pose.matrix,tools);
       }else{
         distant++;far.add(car,pose.matrix,tools);
       }
     }
     close.send();middle.send();far.send();
+    if(rear)return;
     if(nearby!==visible)container.dataset.nearby=String(visible=nearby);
     const lod=full+'/'+mid+'/'+distant;
     if(lod!==previous)container.dataset.gridDetail=previous=lod;

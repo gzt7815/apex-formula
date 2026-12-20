@@ -43,10 +43,10 @@ const fragmentShader=`
     float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
     vec3 original=texture2D(frame,vUv).rgb;
     vec3 streak=vec3(0.);
-    for(int i=0;i<6;i++){
+    for(int i=0;i<PAIRS;i++){
       float f=float(i);
-      float dt=(f+.5+.94*jitter)/12.;
-      float weight=(1.30-.12*f)/12.;
+      float dt=(f+.5+.94*jitter)/(2.*float(PAIRS));
+      float weight=(1.+.36*(1.-(2.*f+1.)/float(PAIRS)))/(2.*float(PAIRS));
       streak+=weight*(texture2D(frame,vUv+travel*(bias-dt)).rgb+
                        texture2D(frame,vUv+travel*(bias+dt)).rgb);
       jitter=fract(jitter+1.118034)-.5;
@@ -92,7 +92,7 @@ function filterWire(fence){
   return sweep;
 }
 
-export function speedBlur(renderer,world,mode,brakeBoards,fence){
+export function speedBlur(renderer,world,mode,brakeBoards,fence,pairs){
   if(mode==='off'||!renderer.getContext().getContextAttributes()?.stencil)return null;
   const wire=filterWire(fence);
   for(const sign of brakeBoards)keepSharp(sign);
@@ -112,7 +112,7 @@ export function speedBlur(renderer,world,mode,brakeBoards,fence){
   const exposure={value:0},turn={value:0},frame={value:null},cutoff={value:0};
   const material=new T.ShaderMaterial({
     uniforms:{frame,exposure,turn,cutoff,focus:{value:focus}},
-    vertexShader,fragmentShader,toneMapped:false,depthWrite:false,
+    defines:{PAIRS:pairs},vertexShader,fragmentShader,toneMapped:false,depthWrite:false,
     // Draw only over nearby scenery. The sky and distant detail fail
     // this reversed depth comparison. No depth texture or readback.
     depthTest:true,depthFunc:T.GreaterDepth,

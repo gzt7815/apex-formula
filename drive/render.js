@@ -9,7 +9,8 @@ import { mountBoards } from './marker.js';
 import { cancelMaps,canRetainCourse } from './atlas-loader.js';
 import { drivingBody } from './driving-body.js';
 import { createPlanView } from './plan-view.js';
-import { chaseFraming, displayPose, renderScale } from '../src/chase.js';
+import { chaseFraming, displayPose } from '../src/chase.js';
+import { detailFor, initialStep, renderScale } from '../src/graphics.js';
 import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
 import { speedBlur } from './motion.js';
 import { clamp } from '../src/spec.js';
@@ -19,7 +20,8 @@ import {mountCar,lacquer} from './vehicle-view.js';
 
 export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard',planned,spareBody) {
   const started=performance.now();
-  const surface=planned?.surface(motion)??raceSurface(track,motion);
+  const detail=detailFor(quality),fast=quality==='fast';
+  const surface=planned?.surface(motion,quality)??raceSurface(track,motion,quality);
   if(!surface){
     planned?.cancel();
     cancelMaps(true);
@@ -39,7 +41,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   const {body,phase,parked}=drivingBody(vehicle,planned?.body??spareBody,track.pitLane&&canRetainCourse());
   spareBody=null;
   const rigStart=performance.now();
-  const car=new T.Group(),pose=mountCar(car,vehicle,lighting,renderer,body);
+  const car=new T.Group(),pose=mountCar(car,vehicle,lighting,renderer,body,detail);
   const shaderStart=performance.now();
   const materials=renderer.compile(car,camera,scene);
   const maps=new Set();
@@ -61,7 +63,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   scene.updateMatrixWorld(true);
   scene.matrixAutoUpdate=false;
   for(const part of scene.children)if(part!==sky)part.traverse(node=>{node.matrixAutoUpdate=false;});
-  const blur=speedBlur(renderer,scene,motion,brakeBoards,fence);
+  const blur=speedBlur(renderer,scene,motion,brakeBoards,fence,detail.blurPairs);
   const activeMotion=blur?motion:'off';
   container.dataset.motion=activeMotion;
   scene.add(car);
@@ -93,7 +95,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     container.dataset.quality=quality;
   }
   function complete(now){
-    if(frames.completed&&resolution.complete(now,quality==='auto'))setBuffer();
+    if(frames.completed&&resolution.complete(now,fast||quality==='auto',fast?initialStep:undefined))setBuffer();
   }
   resize();
   const stamps=[started,shellStart,rigStart,shaderStart,courseStart,finishStart,performance.now()];
@@ -113,10 +115,10 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     const seat=pose(s,p,cockpit,daylight,dt,tools);
     const cars=Array.isArray(rivals)?rivals:rivals?.cars;
     if(cars?.length&&!traffic){
-      traffic=mountRivals(scene,cars,container,lighting,lacquer,grid,vehicle);
+      traffic=mountRivals(scene,cars,container,lighting,lacquer,grid,vehicle,detail);
       grid=null;
     }
-    traffic?.draw(cars,s);
+    if(!fast)traffic?.draw(cars,s);
     // A saved reference can appear seconds after the start. With no
     // personal lap yet, leave the first grid and its downloads alone.
     const lap=session.ghost,ghost=lap?.car;
@@ -136,7 +138,8 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     const onboard=mode===1,high=mode===3;
     if(cockpit){
       sky.position.copy(camera.position);
-      seat.render(renderer,scene,camera,s,rig,_snap,session);
+      seat.render(renderer,scene,camera,s,rig,_snap,session,
+        fast&&traffic?rear=>traffic.draw(cars,s,rear,true):null);
     }else{
       camera.near=onboard?.075:.45;
       // In chase views swing out over the fast lane, away from the garage
@@ -175,6 +178,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     // on its screen. Render all four corners, without cropping or zooming.
     if(handRoll)camera.rotateZ(handRoll);
     camera.updateProjectionMatrix();
+    if(fast)traffic?.draw(cars,s,camera);
     boards(session,camera);
     sky.position.copy(camera.position);
     blur?.prepare(seat,s,rig,!!session.guided);

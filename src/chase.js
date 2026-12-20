@@ -89,18 +89,3 @@ export function motionExposure(s,mode,service=false,width=1){
   const limit=mode==='strong'?Math.min(.321,528/width):Math.min(.218,352/width);
   return speed*(1.29-.29*speed)*braking*forward*limit;
 }
-
-// Cap the backing store, not a percentage of the last frame rate. In
-// particular, native 3440x1440 and 3840x2160 displays fit at 1:1.
-export const adaptiveSteps=[.64,.75,.87,1,1.14,1.28];
-export const initialStep=adaptiveSteps.indexOf(1);
-export function renderScale(width,height,dpr,quality='native',step=initialStep) {
-  if(quality==='auto'){
-    const native=Math.min(2,Math.max(1,dpr));
-    const start=Math.min(native,Math.sqrt(1600000/(width*height)));
-    return Math.min(native,start*adaptiveSteps[step]);
-  }
-  const scale=quality==='fine'?1.35:quality==='fast'?.75:1;
-  const budget=quality==='fine'?10800000:quality==='fast'?2600000:8400000;
-  return Math.min(Math.max(1,dpr)*scale,quality==='fast'?1:quality==='fine'?2.7:2,Math.sqrt(budget/(width*height)));
-}
