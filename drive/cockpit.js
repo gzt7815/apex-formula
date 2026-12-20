@@ -59,11 +59,12 @@ function periodDisplay(cabin,hardware,layout){
   };
 }
 
-function instruments(controls,vehicle){
+function instruments(controls,vehicle,width){
   const {spec}=carLayout(vehicle);
   const canvas=document.createElement('canvas');
-  canvas.width=512;canvas.height=288;
+  canvas.width=width;canvas.height=width*9/16;
   const g=canvas.getContext('2d',{alpha:false});
+  g.scale(width/512,width/512);
   const texture=new T.CanvasTexture(canvas);
   texture.colorSpace=T.SRGBColorSpace;
   texture.generateMipmaps=false;
@@ -222,7 +223,7 @@ export function cockpitSeat(base,body,controls,vehicle,detail){
   const cabin=fitCabin(body,hardware,vehicle);
   const layout=carLayout(vehicle);
   if(!layout.low)legends(hardware);
-  const display=layout.modern?instruments(hardware,vehicle):periodDisplay(cabin,hardware,layout);
+  const display=layout.modern?instruments(hardware,vehicle,detail.displayWidth):periodDisplay(cabin,hardware,layout);
   const mirrors=[];
   body.traverse(node=>{if(node.name==='Mirror with lower aero slat')mirrors.push(node);});
   const rear=rearView(mirrors,base,detail);

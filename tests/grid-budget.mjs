@@ -12,7 +12,12 @@ async function measure(browser,quality){
     await page.addInitScript(quality=>{
       localStorage.setItem('apex.driver',JSON.stringify({quality,camera:0,motion:'standard'}));
       const proto=WebGL2RenderingContext.prototype,frames=[];
-      let total=0,grid=0,half=false,light=false,mirror=0;
+      let total=0,grid=0,half=false,light=false,mirror=0,lcd=0;
+      const ctx=CanvasRenderingContext2D.prototype,fill=ctx.fillText;
+      ctx.fillText=function(value,...args){
+        if(value==='KM/H'&&this.canvas.width*9===this.canvas.height*16)lcd=this.canvas.width;
+        return fill.call(this,value,...args);
+      };
       const observe=(name,fn)=>{
         const original=proto[name];
         proto[name]=function(...args){
@@ -31,7 +36,7 @@ async function measure(browser,quality){
         if(mode===gl.TRIANGLES){grid+=n/3*count;total+=n/3*count;}
       });
       observe('fenceSync',()=>{
-        if(total)frames.push({total,grid,half,light,mirror});
+        if(total)frames.push({total,grid,half,light,mirror,lcd});
         total=grid=0;
       });
       window.budgetFrames=frames;
@@ -56,6 +61,7 @@ async function measure(browser,quality){
     await page.waitForFunction(()=>window.budgetFrames.at(-1)?.mirror>0,null,{timeout:35000});
     const rear=await page.evaluate(()=>window.budgetFrames.at(-1));
     assert.equal(rear.mirror,quality==='fast'?560:896);
+    assert.equal(rear.lcd,quality==='fast'?320:512);
     assert.equal(await page.textContent('#time'),'00:00.000');
     assert.deepEqual(errors,[]);
     console.log('GRID BUDGET',JSON.stringify({chase:data,cockpit:rear}));
@@ -69,4 +75,5 @@ export async function compareGrid(browser){
   assert.ok(fast.levels.reduce((a,b)=>a+b,0)<fast.size,'Reject the cars behind the chase camera');
   assert.ok(fast.grid<normal.grid*.7,'Reduce instanced grid triangles by at least 30%');
   assert.ok(fast.total<normal.total);
+  assert.ok(fast.total-fast.grid<normal.total-normal.grid,'Reduce the player and other non-instanced geometry too');
 }

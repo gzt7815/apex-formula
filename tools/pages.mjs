@@ -203,7 +203,7 @@ const arrival=(await read('drive/arrival.html')).replace('APEX_PATH',outline);
 // Lightweight first paint travels with the menu, even before Pages has
 // returned any other requests. Let the browser reuse full photos across builds.
 const fingerprint=createHash('sha256');
-const arrivalCar=await sharp(covers.intro).webp({quality:89,effort:5}).toBuffer();
+const arrivalCar=await sharp(covers.intro).webp({quality:82,effort:6,smartSubsample:true}).toBuffer();
 const lightCar=await sharp(covers.intro).resize(896).webp({quality:78,effort:5}).toBuffer();
 fingerprint.update(arrivalCar).update(lightCar);
 await writeFile('dist/art/apex-27.webp',lightCar);
@@ -215,9 +215,9 @@ for(const shot of ['pavilion','cockpit','rear','events']){
   // The first frame and the full garage photograph may finish in the same
   // network round trip. Bound that pair without shrinking the 3D viewport.
   let photo;
-  for(const quality of [89,85,81,77,73,69]){
+  for(const quality of shot==='pavilion'?[82,79,76,73,69]:[89]){
     photo=await sharp(source).webp({quality,effort:5,smartSubsample:true}).toBuffer();
-    if(shot!=='pavilion'||photo.length+arrivalCar.length<243*1024)break;
+    if(shot!=='pavilion'||photo.length+arrivalCar.length<170*1024)break;
   }
   fingerprint.update(photo);
   await writeFile('dist/art/'+shot+'.webp',photo);

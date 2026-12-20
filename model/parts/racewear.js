@@ -181,8 +181,10 @@ function fingers(o,side,top,pad,ink,thumbPanel,seam){
 // A flexible forearm bridges the elbow solver and the back of the glove.
 // Only its existing vertex buffers are updated. The cuff follows the local
 // wrist rotation, the proximal end stays attached to the moving elbow.
-function forearm(lower,sleeves,side,controls){
-  const count=38,around=22;
+function forearm(lower,sleeves,side,controls,compact){
+  // The deformation below indexes the exact ring dimensions. Keep the
+  // surface generator at 1:1 and reduce the grid here on the smooth tier.
+  const count=compact?22:38,around=compact?14:22;
   const fit=spline([[0,.046,.044],[.13,.053,.047],[.3,.049,.045],[.48,.044,.041],
     [.545,.042,.039],[.568,.043,.04],[.592,.038,.038],[.72,.035,.035],
     [.756,.034,.034],[.77,.036,.036],[.86,.032,.034],[.93,.03,.033],[1,.025,.031]]);
@@ -242,7 +244,7 @@ function forearm(lower,sleeves,side,controls){
   };
 }
 
-export function racingKit(controls,driver,color){
+export function racingKit(controls,driver,color,compact=false){
   const top=backhand(color),sleeves=raceSuit(color);
   const pad=material(0x343e4b,.85,0),ink=material(0x10151b,.94,0),seam=material(0x9ca5ad,.85,0);
   const thumbPanel=cloth((g,w,h)=>{
@@ -254,11 +256,11 @@ export function racingKit(controls,driver,color){
     for(const x of [161,349])stitch(g,[[x,85],[x,482]],2);
   });
   const gloves=group(controls,'Contoured gloves');
-  gloves.userData.driving=false;
+  gloves.userData.driving=compact;
   for(const side of S)fingers(gloves,side,top,pad,ink,thumbPanel,seam);
   const lower=group(driver,'Sleeved forearms');
   lower.userData.driving=false;
-  return side=>forearm(lower,sleeves,side,controls);
+  return side=>forearm(lower,sleeves,side,controls,compact);
 }
 
 export function helmetWrap(color,number){
@@ -285,9 +287,9 @@ export function helmetWrap(color,number){
   });
 }
 
-export function helmet(driver,color,number){
+export function helmet(driver,color,number,compact=false){
   const head=group(driver,'Helmet and visor');
-  head.userData.driving=false;
+  head.userData.driving=compact;
   head.position.set(-.049,.735,0);
   const shell=material(0xffffff,.26,.21,{map:helmetWrap(color,number)});
   shell.name='Helmet wrap';

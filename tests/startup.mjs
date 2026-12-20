@@ -125,7 +125,10 @@ async function sample(page,mode,dwell=0){
   // and reject any wasted second copy fetched by the racing engine.
   assert.ok(data.decoded<=530,'Keep menu styles, templates and JS below 530 KiB');
   assert.ok(!data.assets.some(([name])=>name.startsWith('graphics-check-')),'Keep the benchmark off normal laps');
-  if(mode.endsWith('cold'))assert.ok(data.total<520,'No 3D or racing engine downloads before entry');
+  if(mode.endsWith('cold')){
+    assert.ok(data.total<445,'Bound the first visit including the garage and both opening photos');
+    assert.ok(data.toHud<900,'Bound cold transfer through first drivable frame');
+  }
   const menuFiles=data.assets.filter(([name])=>/^(garage|common)-.*\.js$/.test(name));
   assert.equal(menuFiles.length,mode==='10M-compatibility'?2:0,'Once per module graph');
   const timeLabel=await page.evaluate(()=>window.menuReading);
@@ -137,13 +140,14 @@ async function sample(page,mode,dwell=0){
   await page.keyboard.up('w');
   return data;
 }
-// Re-enter twice without browser navigation. The same physical controls
+// Change venue five times without browser navigation. The same physical controls
 // should still move one camera position per key and only the current car.
 async function roundTrips(page){
   const epoch=await page.evaluate(()=>performance.timeOrigin);
   const navigations=[];
   page.on('request',r=>{if(r.isNavigationRequest())navigations.push(r.url());});
-  for(const [index,course] of ['monza','madrid','monza'].entries()){
+  const names={monza:/蒙扎/,madrid:/马德里/,spa:/斯帕/,bahrain:/巴林/,suzuka:/铃鹿/};
+  for(const [index,course] of ['monza','madrid','spa','bahrain','suzuka','monza'].entries()){
     if(index){
       await page.click('#track-open');
       await page.click('#tracks [data-track='+course+']');
@@ -198,9 +202,9 @@ async function roundTrips(page){
     assert.ok(breakdown.setup[2]<=breakdown.rows[3]+1);
     assert.ok(breakdown.rows.every(ms=>Number.isInteger(ms)&&ms>=0));
     assert.ok(Math.abs(breakdown.rows.reduce((s,v)=>s+v,0)-breakdown.total*1000)<=6);
-    assert.match(breakdown.display,course==='madrid'?/马德里/:/蒙扎/);
+    assert.match(breakdown.display,names[course]);
     assert.equal(new URL(page.url()).searchParams.get('track'),course);
-    assert.match(result.venue,course==='madrid'?/马德里/:/蒙扎/);
+    assert.match(result.venue,names[course]);
     assert.equal(await page.locator('meta[name=revision]').getAttribute('content'),process.env.GITHUB_SHA);
     report.push('',result.venue+'，返回菜单到下一次绘制 '+result.elapsed+' ms，未重新请求页面。');
   }

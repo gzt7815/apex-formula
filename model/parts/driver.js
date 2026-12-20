@@ -4,12 +4,12 @@ import {helmet,racingKit,wristSocket} from './racewear.js';
 
 // Two rigid links and an outward elbow pole keep the forearm on the wrist
 // even when the wheel is over 90 degrees from centre.
-export function fitDriver(body,controls,color,number='27') {
+export function fitDriver(body,controls,color,number='27',compact=false) {
   const driver=group(body,'Driver');
   driver.position.y=controls.parent.position.y;
   const suit=material(0x192330,.86,0),belt=material(color,.76,.05);
-  const head=helmet(driver,color,number);
-  const sleeve=racingKit(controls,driver,color);
+  const head=helmet(driver,color,number,compact);
+  const sleeve=racingKit(controls,driver,color,compact);
   oval(driver,suit,[-.065,.447,0],[.138,.201,.171]);
   oval(driver,suit,[-.091,.565,0],[.122,.073,.186]);
   const up=new T.Vector3(0,1,0),axis=new T.Vector3();

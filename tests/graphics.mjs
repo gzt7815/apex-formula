@@ -77,4 +77,18 @@ try {
   assert.deepEqual(await page.evaluate(()=>({...localStorage})),before);
   assert.deepEqual(errors,[]);
   console.log('GRAPHICS live 8-pass Spa replay, completed-frame table, no automatic changes, return to display preferences');
+  // Exercise the real grid and start of the endurance run. SwiftShader
+  // is not representative of the speed of a physical integrated GPU.
+  await page.setViewportSize({width:800,height:480});
+  await openSite(page,'&benchmark=stint&mute=1');
+  await page.waitForSelector('#road[data-camera=cockpit][data-grid-models="11"][data-quality=fast]',{timeout:70000});
+  await page.waitForSelector('#race-overlay[data-phase=running]',{timeout:55000});
+  await page.waitForFunction(()=>+document.querySelector('#speed').textContent>12,null,{timeout:45000});
+  assert.match(await page.textContent('#measure-title'),/12 车座舱/);
+  assert.deepEqual(await page.evaluate(()=>({...localStorage})),before);
+  await page.click('#measure-back');
+  await page.waitForSelector('#graphics-check',{timeout:40000});
+  assert.deepEqual(await page.evaluate(()=>({...localStorage})),before);
+  assert.deepEqual(errors,[]);
+  console.log('GRAPHICS 12-car stint launched, accelerated and exited without changing the profile');
 } finally {await browser.close();}

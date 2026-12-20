@@ -255,7 +255,7 @@ export function lobby(input,start,warmGrid) {
       mode:profile.mode,profile,challenge,race,ranked,lesson:challenge?'coach':race||ranked?'free':lesson,activity:lesson,handoff});
   }
   const check=params.get('benchmark');
-  if(check==='screen'||check==='1'){
+  if(check==='screen'||check==='1'||check==='stint'){
     home.remove();loading.hidden=false;
     loading.dispatchEvent(new Event('arrival-dispose'));
     $('arrival-status').textContent='正在准备斯帕性能检测';
@@ -578,7 +578,18 @@ export function lobby(input,start,warmGrid) {
     else if(page!=='hub')show('hub',$(page==='school'?'academy-open':page+'-open'));
     else if(galleryMode){galleryMode=false;chooseCar(car);}
   }
-  for(const b of nav)b.onclick=()=>show(b.dataset.page);
+  for(const b of nav){
+    b.onclick=()=>show(b.dataset.page);
+    // Start the shared downloads on a deliberate press. Hovering the hub
+    // still costs nothing, and we wait for the click to select a survey.
+    if(['drive','race','rank','school'].includes(b.dataset.page)){
+      b.onpointerdown=e=>{
+        if(e.isPrimary&&e.button===0&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType)){
+          document.dispatchEvent(new Event('drive-intent'));
+        }
+      };
+    }
+  }
   for(const b of home.querySelectorAll('.pit-back'))b.onclick=back;
   $('track-open').onclick=$('race-track').onclick=$('rank-track').onclick=()=>show('tracks');
   function changeCar(step){

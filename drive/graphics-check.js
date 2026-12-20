@@ -4,14 +4,17 @@ import { createView } from './render.js';
 
 const $=id=>document.getElementById(id);
 const modeNames=['chase','roof','cockpit'];
-const trials=['auto','fast','native','fine'].flatMap(quality=>[0,2].map(camera=>({quality,camera})));
-const warm=1800,windowMs=8200;
+const comparisons=['auto','fast','native','fine'].flatMap(quality=>[0,2].map(camera=>({quality,camera})));
+const warm=1800;
 const pace={throttle:1};
 
 export async function checkGraphics(session,clock,hud,input,profile,scope){
   document.title='APEX Formula · 性能检测';
   document.body.classList.add('measuring');
-  const road=$('road'),inCar=$('hud'),full=scope==='screen';
+  const stint=scope==='stint',full=stint||scope==='screen';
+  const trials=stint?[{quality:'fast',camera:2}]:comparisons;
+  const windowMs=stint?600000:8200;
+  const road=$('road'),inCar=$('hud');
   const dialog=document.createElement('section');
   dialog.id='measure';
   dialog.innerHTML='<article><div class="measure-id">APEX　 /　 SPA　 ·　 APEX 27</div>'+
@@ -63,13 +66,39 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
   };
   setInterval(poll,20);
   const build=quality=>createView(road,session.track,unavailable,session.vehicle,profile.chase,session.line,quality,profile.motion);
-  let lightweight=false,switching=false;
-  let view=await build('auto');
+  let lightweight=trials[0].quality==='fast',switching=false;
+  let view=await build(trials[0].quality);
   if(!view.graphicsInfo)return unavailable();
   if(full)road.querySelector('canvas').style.objectFit='contain';
   inCar.inert=true;
   const showReport=()=>{
     stop();
+    if(stint){
+      const result=results[0];
+      title.textContent='斯帕 · 12 车座舱长测';
+      info.textContent='流畅画质　'+result.fps.toFixed(1)+' FPS　P95 '+result.p95.toFixed(1)+' ms　超过 100 ms '+result.longFrames+' 次';
+      const table=document.createElement('table');
+      table.innerHTML='<thead><tr><th>分钟</th><th>FPS</th><th>P95</th><th>超 100 ms</th></tr></thead>';
+      const body=table.createTBody();
+      // Attribute each complete interval to its start. Do not split a
+      // hitch crossing a boundary into two apparently faster intervals.
+      let t=0,offset=0;
+      for(let i=0;i<10;i+=2){
+        const slice=new FrameTimes();
+        slice.complete(t);
+        while((i===8||t<(i+2)*60000)&&offset<report.times.length){
+          t+=report.times[offset++];slice.complete(t);
+        }
+        const {fps,p95}=slice.result(),row=body.insertRow();
+        for(const value of [i+'–'+(i+2),fps.toFixed(1),p95.toFixed(1)+' ms',slice.times.filter(ms=>ms>100).length]){
+          row.insertCell().textContent=value;
+        }
+      }
+      $('measure-pairs').replaceChildren(table);
+      $('measure-device').textContent=result.gpu+'　·　末帧 '+result.width+' × '+result.height+'　·　动态模糊 '+motionNames[view.motion];
+      $('measure-detail').textContent='自动驾驶 '+(session.distance/1000).toFixed(1)+' km · '+result.n+' 个完成帧间隔 · 预热后按屏幕像素连续采样约 10 分钟。仅在本页显示，不保存成绩或画质。';
+      return;
+    }
     const sparse=results.some(insufficient);
     const choice=sparse?null:recommendQuality(results);
     title.textContent=choice?'建议使用「'+qualityNames[choice.quality]+'」':'建议降低窗口分辨率';
@@ -148,7 +177,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     report=new FrameTimes();refresh=new FrameTimes();submitted=false;
     road.dataset.camera=inCar.dataset.camera=modeNames[camera];
     const {width,height}=view.graphicsInfo();
-    title.textContent=(index+1)+' / '+trials.length+'　'+qualityNames[quality]+' · '+cameraNames[camera];
+    title.textContent=stint?'流畅 · 12 车座舱 · 10 分钟':(index+1)+' / '+trials.length+'　'+qualityNames[quality]+' · '+cameraNames[camera];
     info.textContent=width+' × '+height+'　正在预热';
     progress.value=index/trials.length;
     waitingSince=performance.now();
@@ -200,7 +229,9 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     drawTime=now;submitted=true;
     if(now-update>230){
       const hz=report.times.length*1000/(report.last-report.first);
-      info.textContent=road.firstElementChild.width+' × '+road.firstElementChild.height+'　'+
+      const seconds=Math.floor(Math.max(0,elapsed-warm)/1000);
+      const stamp=stint?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'　':'';
+      info.textContent=stamp+road.firstElementChild.width+' × '+road.firstElementChild.height+'　'+
         (Number.isFinite(hz)?hz.toFixed(1)+' FPS':'正在预热');
       progress.value=(index+Math.min(1,elapsed/(warm+windowMs)))/trials.length;
       update=now;

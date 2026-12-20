@@ -39,8 +39,10 @@ export async function start(input,config,returnToMenu){
   const lifetime=new AbortController(),{signal}=lifetime;
   let physicsTimer,animation;
   prepareLine(config.track,courseLines[config.track.source]);
-  const session=!config.challenge&&!config.check?new RaceSession(config.mode,config.track,config.car,config.race??{solo:true}):
-    new DrivingSession(config.mode,config.track,config.car,config.challenge);
+  const race=config.check==='stint'?{distance:'50%',size:12,level:'club',grid:'mid'}:config.race;
+  const session=config.challenge||config.check&&!race?
+    new DrivingSession(config.mode,config.track,config.car,config.challenge):
+    new RaceSession(config.mode,config.track,config.car,race??{solo:true});
   const clock=new PhysicsClock(session);
   session.ranked=config.ranked;
   const ranking=config.ranked?qualify(session,config.ranked,message=>{

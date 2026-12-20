@@ -146,7 +146,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
   const flap=body.getObjectByName('DRS hinge');
   const frontFlap=body.getObjectByName('Front flap');
   const controls=body.getObjectByName('Display and controls');
-  const pilot=lighting==='workshop'?null:fitDriver(body,controls,vehicle.paint,vehicle.number);
+  const pilot=lighting==='workshop'?null:fitDriver(body,controls,vehicle.paint,vehicle.number,detail.compactDriver);
   // Static studio PBR materials share a lighter shader on track.
   const converted=new Map();
   base.traverse(obj=>{
