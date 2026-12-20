@@ -12,7 +12,7 @@ const drawings={
   mp427:      [1.46, 2.421, .375,.90, .027, 'push','pull'],
   bgp001:     [1.32, 2.328, .375,.90, .041, 'push','push'],
   f2004:      [1.25, 2.158, .50, .70, .065, 'push','push'],
-  mp44:       [1.11, 1.967, .50, .747,.135, 'pull','push']
+  mp44:       [1.11, 1.967, .50, .779,.135, 'pull','push']
 };
 
 export function carLayout(vehicle){
@@ -23,11 +23,12 @@ export function carLayout(vehicle){
   // nominal widths in the vehicle data there describe their contact bands.
   const covered=id==='sf25'||id==='rb19',modern=spec.rim===18;
   const axles=[true,false].map(f=>{
-    const half=covered?(f?.18:.225):(f?spec.frontWidth:spec.rearWidth)*.5;
+    const half=covered?(f?.18:.225):id==='f2004'?(f?.163:.19):id==='mp44'?(f?.155:.222):
+      (f?spec.frontWidth:spec.rearWidth)*.5;
     const centre=covered?1-half:(f?spec.frontTrack:spec.rearTrack)*.5;
     return {x:f?front:rear,front:f,centre,half,radius:f?spec.frontRadius:spec.radius,
       link:f?foreLink:aftLink,inner:centre-half,bead:half-(f?.01235:.01035),
-      tread:covered?(f?.1525:.2025):half-.021};
+      tread:covered||id==='f2004'?(f?spec.frontWidth:spec.rearWidth)*.5:half-.021};
   });
   return {id,spec,modern,covered,front,rear,shift,tip,tailSpan,span,drop,axles,
     active:id==='apex',low:id==='mp44',rearEdge:rear-(modern?.755:id==='mp44'?.662:.585)};

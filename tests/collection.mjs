@@ -6,7 +6,7 @@ import {validateBytes} from 'gltf-validator';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {Matrix4,Quaternion,Vector3} from 'three';
+import {Matrix4,Quaternion,Vector3,Box3} from 'three';
 import assert from 'node:assert/strict';
 
 // These are frames of the deployed, interactive showroom. An image sheet
@@ -16,6 +16,62 @@ await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 const n=Number(process.argv[2])-1;
 assert.ok(Number.isInteger(n)&&n>=0&&n<4);
+// Measure real transformed vertices, independent of the GLB's declared
+// min/max. Work in the unrotated car frame, not the active viewer camera.
+function measureCar(data,gltf,layout){
+  const start=28+data.readUInt32LE(12),p=new Vector3(),all=new Box3();
+  const wheels=new Map(),outside=new Box3();
+  let vertices=0;
+  function visit(i,parent,running){
+    const node=gltf.nodes[i],matrix=node.matrix?new Matrix4().fromArray(node.matrix):
+      new Matrix4().compose(new Vector3(...(node.translation??[0,0,0])),
+        new Quaternion(...(node.rotation??[0,0,0,1])),new Vector3(...(node.scale??[1,1,1])));
+    matrix.premultiply(parent);
+    if(/^(Front|Rear) (left|right)$/.test(node.name)){
+      running=new Box3();
+      wheels.set(node.name,running);
+    }
+    for(const part of gltf.meshes[node.mesh]?.primitives??[]){
+      const a=gltf.accessors[part.attributes.POSITION],view=gltf.bufferViews[a.bufferView];
+      assert.equal(a.componentType,5126);
+      for(let j=0;j<a.count;j++){
+        const at=start+(view.byteOffset??0)+(a.byteOffset??0)+j*(view.byteStride??12);
+        p.set(data.readFloatLE(at),data.readFloatLE(at+4),data.readFloatLE(at+8)).applyMatrix4(matrix);
+        all.expandByPoint(p);
+        (running??outside).expandByPoint(p);
+        vertices++;
+      }
+    }
+    for(const j of node.children??[])visit(j,matrix,running);
+  }
+  for(const i of gltf.scenes[gltf.scene??0].nodes)visit(i,new Matrix4(),null);
+  const size=b=>b.getSize(new Vector3());
+  const mm=b=>size(b).toArray().map(q=>Math.round(q*1000));
+  const id=layout.id;
+  const stats={vertices,mm:mm(all),body:mm(outside),floor:Math.round(outside.min.y*1000),
+    tyres:Array.from(wheels.values(),mm)};
+  console.log('DIMENSIONS',id,JSON.stringify(stats));
+  assert.equal(wheels.size,4);
+  const total=size(all);
+  assert.ok(total.x>4.15&&total.x<5.95&&total.z>1.73&&total.z<2.17&&total.y>.85&&total.y<1.26,id);
+  assert.ok(Math.abs(all.max.z+all.min.z)<.009,id+' width symmetry');
+  assert.ok(outside.min.y>=-.003,id+' underfloor');
+  for(const a of layout.axles){
+    const name=a.front?'Front ':'Rear ';
+    const left=wheels.get(name+'left'),right=wheels.get(name+'right');
+    assert.ok(size(left).distanceTo(size(right))<.003,id+' rolling symmetry');
+    assert.ok(Math.abs(left.min.y)<.007&&Math.abs(right.min.y)<.007,id+' contact');
+    assert.ok(Math.abs(size(left).y-2*a.radius)<.009,id+' diameter');
+    assert.ok(Math.abs(size(left).z-2*a.half)<.031,id+' width');
+    assert.ok(Math.abs(left.max.z+right.min.z)<.003,id+' centring');
+  }
+  // Axle spacing comes from the model coordinates, independently of
+  // suspension, wings and left/right component names.
+  const centre=key=>wheels.get(key).getCenter(new Vector3());
+  const measured=centre('Front left').x-centre('Rear left').x;
+  assert.ok(Math.abs(measured-layout.spec.wheelbase)<.003,id+' wheelbase');
+}
+
 // Read vertex buffers from the actual download, including node transforms.
 // The movable inboard edge must clear the nose laterally throughout the
 // sweep. Also reject any flap that goes through the ground or into a tyre.
@@ -149,6 +205,26 @@ async function inspect(vehicle){
   await writeFile(join(dir,id+'.jpg'),sheet);
   console.log('CHASSIS',id,(await sharp(sheet).resize(1100).jpeg({quality:84}).toBuffer()).toString('base64'));
 
+  const mirror=[];
+  await page.click('#flank');
+  assert.equal(await page.getAttribute('#flank','aria-pressed'),'true');
+  for(const [v,x,y] of [[0,0,0],[5,660,0],[1,0,286]]){
+    const [,left,top,width,height,,,w]=bounds.find(b=>b[0]===v);
+    await page.click('[data-view="'+v+'"]');
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    const raw=await page.screenshot({animations:'disabled'});
+    await writeFile(join(dir,id+'-opposite-'+v+'.jpg'),await sharp(raw).jpeg({quality:95}).toBuffer());
+    const input=await sharp(raw).extract({left,top,width,height}).resize(w).toBuffer();
+    assert.ok((await sharp(input).stats()).channels[0].stdev>18);
+    assert.ok(!input.equals(sheets[bounds.findIndex(b=>b[0]===v)].input),'Opposite view '+id);
+    mirror.push({input,left:x,top:y});
+  }
+  const right=await sharp({create:{width:1320,height:623,channels:3,background:'#d5d8db'}})
+    .composite(mirror).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer();
+  console.log('FLANK',id,(await sharp(right).resize(1100).jpeg({quality:87}).toBuffer()).toString('base64'));
+  await page.click('#reset');
+  assert.equal(await page.getAttribute('#flank','aria-pressed'),'false');
+
   // Check the exported production model as an independent consumer. Validate
   // every skin and UV buffer, articulated wheel location and expected era.
   const [download]=await Promise.all([page.waitForEvent('download',{timeout:90000}),page.click('#export')]);
@@ -162,6 +238,7 @@ async function inspect(vehicle){
   assert.equal(report.issues.numErrors,0,id);
   assert.equal(names.includes('Halo centre pillar'),layout.modern);
   assert.equal(names.includes('Front flap'),layout.active);
+  measureCar(data,gltf,layout);
   if(layout.active)checkFlap(data,gltf);
   for(const axle of layout.axles)for(const side of ['left','right']){
     const pivot=gltf.nodes.find(node=>node.name===(axle.front?'Front ':'Rear ')+side);

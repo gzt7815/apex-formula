@@ -45,7 +45,7 @@ async function photograph(p,name,required=[]){
   console.log('VIEW',name,JSON.stringify(metrics));
   const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|live|camera|orange/.test(name)?96:85,path:join(folder,name+'.jpg'),
     mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)'),p.locator('#rank-parts em')]:[]});
-  if(['home','service','grid','phone','landscape','garage','phone-garage'].includes(name))
+  if(['home','service','grid','phone','landscape','garage','phone-garage','data-apex','data-mp44','data-phone'].includes(name))
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
 }
@@ -202,6 +202,35 @@ try {
   await dragCar();
   await photograph(p,'inspect-rotate');
   await p.click('[data-view=overview][aria-pressed]');
+  // Use the already open production garage. Read the actual sheet for
+  // each selected car and confirm the preview does not commit a choice.
+  await p.click('#sheet-open');
+  const records={
+    apex:['067/6','350 kW','3,000 MJ/h'],sf25:['066/15','800 kg','120 kW'],
+    rb19:['RBPTH001','798 kg','900 HP'],rb9:['RS27','642 kg','750 HP'],
+    mp427:['FO 108Y','640 kg','60 kW'],bgp001:['FO 108W','605 kg','未装配'],
+    f2004:['053','18,300 rpm','636 kW'],mp44:['RA168E','456 / 504 kW','2.5 bar']
+  };
+  for(const [name,expected] of Object.entries(records)){
+    await p.waitForSelector('#vehicle-sheet[open][data-model="'+name+'"]');
+    assert.equal(await p.getAttribute('#cars [aria-pressed=true]','data-car'),name);
+    const panel=p.locator('#vehicle-sheet');
+    const data=await panel.textContent();
+    for(const value of expected)assert.ok(data.includes(value),name+' '+value);
+    const refs=await panel.locator('a').evaluateAll(links=>links.map(a=>a.href));
+    assert.ok(refs.length>=2&&refs.every(link=>link.startsWith('https://')));
+    assert.ok(await panel.locator('.spec-body').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    if(name==='mp44'||name==='apex')await photograph(p,'data-'+name,['#vehicle-sheet','#sheet-close']);
+    await p.click('#sheet-sim');
+    assert.match(await panel.textContent(),/游戏标定/);
+    if(name==='apex')assert.match(await panel.textContent(),/练习 \/ 排位/);
+    await p.click('#sheet-public');
+    await p.click('#sheet-next');
+  }
+  await p.waitForSelector('#vehicle-sheet[open][data-model=apex]');
+  await p.keyboard.press('Escape');await p.waitForSelector('#vehicle-sheet',{state:'hidden'});
+  assert.equal(await p.evaluate(()=>document.activeElement?.id),'sheet-open');
+  assert.equal(await p.getAttribute('#home','data-page'),'garage');
   await p.click('#cal-bias');
   const bias=await p.inputValue('#setup-bias');
   await p.focus('#setup-bias');await p.keyboard.press('ArrowRight');
@@ -373,6 +402,12 @@ try {
   assert.ok(strip.source>=strip.display&&strip.source===432);
   assert.ok(await touch.locator('#display').evaluate(c=>c.width>=780&&c.height>=1688));
   await photograph(touch,'phone-garage',bay);
+  await touch.tap('#sheet-open');await touch.waitForSelector('#vehicle-sheet[open]');
+  await touch.tap('#sheet-sim');
+  const mobile=await photograph(touch,'data-phone',['#vehicle-sheet','#sheet-close','#sheet-sim']);
+  assert.ok(mobile.edges.every(edge=>edge.at(-1)));
+  assert.ok(await touch.locator('#vehicle-sheet .spec-body').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await touch.tap('#sheet-close');
   await touch.tap('#car-apply');await touch.tap('#drive-open');
   await photograph(touch,'phone-practice',practice);
   for(const [key,name] of [['settings-open','phone-settings'],['race-open','phone-career'],['rank-open','phone-rank']]){

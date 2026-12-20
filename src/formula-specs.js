@@ -10,6 +10,11 @@ function build(model,patch){
   v.gearKph=Object.freeze(v.gearKph);
   return Object.freeze(v);
 }
+// Red Bull publishes HP without an ICE / electric breakdown. Interpret
+// the RB9 figure as V8 output and RB19 as the hybrid total for calibration.
+// The public figure, the interpretation and the simulated limits are
+// shown separately in the garage.
+const hp=745.6998715822702;
 const mechanical={regRPM:null,hybrid:null,motor:0,motorTorque:0,capacity:0,release:0,recovery:0,
   exhaust:0,wing:null,rim:13,induction:'na',frontWidth:.27,rearWidth:.325,
   radius:.33,frontRadius:.33,frontTrack:1.52,rearTrack:1.46,
@@ -30,11 +35,12 @@ export const platforms=Object.freeze({
     lift:3.03,drag:.633,aeroFront:.445,mu:1.795,maxBrakeForce:34900,
     frontInertia:1.29,rearInertia:1.61,shiftRPM:12000,cutRPM:12700,
     gearKph:[105,129,159,193,228,268,308,353]}),
-  rb19:build('rb19',{engine:'Honda RBPT RBPTH001',wheelbase:3.59,dryMass:798,yawInertia:1178,frontFraction:.458,
+  rb19:build('rb19',{engine:'Honda RBPT RBPTH001',ratedHP:900,power:900*hp,fuelCapacity:105,
+    wheelbase:3.59,dryMass:798,yawInertia:1178,frontFraction:.458,
     lift:3.63,drag:.683,aeroFront:.444,mu:1.835,maxBrakeForce:36700,shiftRPM:12100,
     gearKph:[107,131,161,194,230,268,306,349]}),
   rb9:build('rb9',{...kers,engine:'Renault RS27-2013',maxFlow:170,wheelbase:3.45,dryMass:642,yawInertia:878,
-    lift:2.98,drag:.628,power:616000,aeroFront:.449,mu:1.764,maxBrakeForce:29700}),
+    lift:2.98,drag:.628,ratedHP:750,power:750*hp+kers.motor,aeroFront:.449,mu:1.764,maxBrakeForce:29700}),
   mp427:build('mp427',{...kers,engine:'Mercedes-Benz FO 108Y',wheelbase:3.48,dryMass:640,yawInertia:901,
     lift:2.83,drag:.611,power:619000,mu:1.752,maxBrakeForce:29400,
     gearKph:[103,133,162,195,231,274,331]}),

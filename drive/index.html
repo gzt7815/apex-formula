@@ -24,6 +24,7 @@
 </template>
 <template id="game-layout">
 <section id="home" inert hidden aria-label="驾驶主页">
+  <dialog id="vehicle-sheet" aria-label="技术档案"></dialog>
   <div id="feature" aria-hidden="true">
     <img class="placeholder" src="PAVILION_PREVIEW" alt="">
     <img data-scene="pavilion" alt="" decoding="async">
@@ -152,7 +153,8 @@
         </div>
         <div class="hero-actions">
           <button id="finish" aria-label="切换 27 号车漆"></button>
-          <button id="gallery">车型展厅 <span>↗</span></button>
+          <button id="sheet-open" aria-haspopup="dialog" aria-controls="vehicle-sheet">技术档案</button>
+          <button id="gallery"><span>车型</span>展厅 <span>↗</span></button>
         </div>
       </div>
       <div id="hero">

@@ -39,7 +39,7 @@ export const compoundInk={soft:'#ff3844',medium:'#ffda34',hard:'#f8f6ed',inter:'
 
 function periodInk(g,compound,model){
   const turbo=model==='mp44',v10=model==='f2004',brawn=model==='bgp001';
-  const paint=turbo?'#ceb67c':brawn||v10?'#ebebe3':compoundInk[compound]??'#f0eece';
+  const paint=turbo?'#ebe7d7':brawn||v10?'#ebebe3':compoundInk[compound]??'#f0eece';
   const radius=turbo?397:414;
   function arc(text,angle,span,height,colour,wide=false){
     g.save();
@@ -64,8 +64,8 @@ function periodInk(g,compound,model){
     // Period stencilling, repeated at half turns. A small compound dot
     // remains for pit identification, without a modern circumferential band.
     for(const angle of [.31,.31+Math.PI]){
-      arc(turbo?'A P E X':brawn?'VECTOR':'VECTOR',angle,turbo?1.117:1.012,turbo?81:71,paint,true);
-      arc(turbo?'RACING':'RACING  /  AX',angle+1.414,.946,turbo?31:42,turbo?'#948766':paint);
+      arc(turbo?'APEX':'VECTOR',angle,turbo?.945:1.012,turbo?91:71,paint,true);
+      arc(turbo?'RACING':'RACING  /  AX',angle+1.414,.946,turbo?31:42,turbo?'#a49b87':paint);
       g.save();g.rotate(angle+.741);g.fillStyle=compoundInk[compound]??paint;
       g.beginPath();g.arc(0,-377,6,0,tau);g.fill();g.restore();
     }

@@ -193,7 +193,7 @@ export function powertrain(s, controls, aids,road={}) {
   const reduction = ratio * RAD_PER_RPM * C.radius;
   const crank = s.rpm * RAD_PER_RPM;
   const axle = drivenSpeed / C.radius;
-  const cut = unit((C.cutRPM - rpm) / 420);
+  const cut = unit((C.cutRPM - rpm) / (C.economyPower?185:420));
   const throttle = s.throttle * cut * (s.shiftRemaining > Math.min(.04,C.downTime*.85) ? .18 : 1);
   const transmission = 1 - s.damage.gearbox;
   const supply = Math.min(s.fuel / DT,fuelCeiling(C,s.rpm));
@@ -214,7 +214,9 @@ export function powertrain(s, controls, aids,road={}) {
     const boost=unit((rev-.29)/.32)*throttle;
     s.boostPressure+=(boost-s.boostPressure)*DT/(boost>s.boostPressure?.46:.21);
     s.manifoldBar=1+(C.maxBar-1)*s.boostPressure;
-    const plateau=(lean?375:414)-17*unit((s.rpm-10600)/1570);
+    // The richer map must reach its rated point before the cut. The
+    // upper shoulder then rolls back towards 391 Nm at 12,300 rpm.
+    const plateau=(lean?386:425)-(lean?32:34)*unit((s.rpm-11100)/1200)**2;
     torqueLimit=173+(plateau-173)*s.boostPressure;
   }else if(C.hybrid==='electric')torqueLimit=254+119*unit((rev-.48)/.32);
   else torqueLimit=310+100*unit((s.rpm-6400)/1800)+67*unit((s.rpm-7600)/2800);

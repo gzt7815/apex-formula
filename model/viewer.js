@@ -83,7 +83,7 @@ async function start(){
   // yaw (from -Z towards +X), elevation, frame width, frame height.
   const views=[[37,17.4,6.42,4.16],[0,0,6.75,2.65],[90,0,3.65,2.05],[-90,0,3.65,2.05],[180,90,6.85,3.25],[-33,15,6.73,3.13],[90,5.67,4.09,2.49]];
   const buttons=[...document.querySelectorAll('[data-view]')];
-  let chosen=0,dirty=true,previous=0;
+  let chosen=0,dirty=true,previous=0,opposite=false;
   function active(n) {
     chosen=n;
     document.querySelector('.identity').hidden=(n!==0);
@@ -99,7 +99,8 @@ async function start(){
     spin(false);
     active(n);
     const [angle,pitch,w,h]=views[n];
-    const azimuth=angle*Math.PI/180, elevation=pitch*Math.PI/180;
+    const reverse=opposite&&[0,1,5].includes(n);
+    const azimuth=(reverse?180-angle:angle)*Math.PI/180, elevation=pitch*Math.PI/180;
     const frameHeight=Math.max(w*(hero.aspect<1?.95:1)/hero.aspect,h);
     camera=n===0||n===6?hero:ortho;
     hero.fov=n===6?11.19:28;
@@ -114,7 +115,7 @@ async function start(){
     camera.updateProjectionMatrix();
     const d=camera===hero?frameHeight/(2*Math.tan(hero.fov*Math.PI/360)):8;
     const centre=(layout.tip+layout.rearEdge)/2;
-    controls.target.set(n===0?.52:centre,n===0?.36:n===6?.46:.51,n===0?-.19:0);
+    controls.target.set(n===0?.52:centre,n===0?.36:n===6?.46:.51,n===0?(reverse?.19:-.19):0);
     camera.position.set(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),
       -Math.cos(azimuth)*Math.cos(elevation)).multiplyScalar(d).add(controls.target);
     controls.maxDistance=Math.max(14,d*1.8);
@@ -155,7 +156,17 @@ async function start(){
   controls.addEventListener('end',()=>{dragging=false;invalidate();});
   controls.addEventListener('change',invalidate);
   $('turn').onclick=()=>spin(!controls.autoRotate);
-  $('reset').onclick=()=>select(0);
+  function flank(value){
+    opposite=value;
+    $('flank').setAttribute('aria-pressed',String(value));
+  }
+  $('flank').onclick=()=>{
+    // Move the camera to the other side. Geometry, text and the driver's
+    // gear lever stay on their actual side of the chassis.
+    flank(!opposite);
+    select([0,1,5].includes(chosen)?chosen:1);
+  };
+  $('reset').onclick=()=>{flank(false);select(0);};
   let clearNotice;
   $('export').onclick=async()=>{
     const button=$('export');
@@ -196,7 +207,7 @@ async function start(){
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||e.repeat) return;
     if(e.code==='Space'&&e.target.tagName==='BUTTON') return;
-    const id={KeyL:'light',KeyR:'reset',KeyF:'screen',Space:'turn'}[e.code];
+    const id={KeyL:'light',KeyV:'flank',KeyR:'reset',KeyF:'screen',Space:'turn'}[e.code];
     if(id){e.preventDefault();$(id)?.click();}
     if(/^[1-7]$/.test(e.key)) select(Number(e.key)-1);
   });

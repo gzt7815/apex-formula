@@ -325,7 +325,6 @@ export function lobby(input,start,warmGrid) {
     $('modelName').textContent=v.name;
     const maker=generations[v.model];
     $('team-name').textContent=maker.make+'　/　'+v.role;
-    $('gallery').textContent='车型展厅　↗';
     $('carNote').textContent=v.note;
     for(const b of $('cars').children)press(b,b.dataset.car===v.id);
     $('cal-aero').textContent=spec.frontWing+' / '+spec.rearWing+'%';
@@ -334,14 +333,14 @@ export function lobby(input,start,warmGrid) {
     $('cal-tyre').textContent=compoundLabel(spec.compound)+' · '+spec.fuel+' kg';
     $('cal-tyre').dataset.compound=spec.compound;
     $('cal-state').textContent=tuned.custom?'自定义调校':'原厂调校';
-    $('race-wing').textContent=car.id==='apex'?'主动前后翼':['bgp001','f2004','mp44'].includes(car.id)?'固定翼':'经典 DRS';
+    $('race-wing').textContent=car.id==='apex'?(track.id==='monaco'?'本站锁止':'主动前后翼'):['bgp001','f2004','mp44'].includes(car.id)?'固定翼':'经典 DRS';
     $('current-car').textContent=car.name;
     $('car-index').textContent=numbered(collection.indexOf(car)+1)+'　/　'+numbered(collection.length);
     $('car-type').textContent=generations[car.model].make+'　·　'+car.role+(car===collection[0]?'　·　'+(orange?'竞速橙':'石墨银'):'');
     $('practice-car').querySelector('b').textContent=car.name+' · '+compoundLabel(spec.compound);
     $('cars').firstElementChild.style.setProperty('--paint',collection[0].accent);
     $('finish').hidden=v.id!=='apex';
-    $('finish').textContent='车漆　'+(orange?'竞速橙':'石墨银');
+    $('finish').textContent=orange?'竞速橙':'石墨银';
     displayCar(v,tuned,spec);
   }
   collection.forEach(v=>{
@@ -611,6 +610,33 @@ export function lobby(input,start,warmGrid) {
     shortcut=link;
     show('tuning');
   }
+  const sheet=$('vehicle-sheet'),readSpecs=$('sheet-open');
+  let dossier;
+  readSpecs.onclick=async()=>{
+    if(readSpecs.hasAttribute('aria-busy'))return;
+    readSpecs.setAttribute('aria-busy','true');
+    readSpecs.textContent='读取中…';
+    try{
+      if(!dossier){
+        const {vehicleSheet}=await import('./technical.js');
+        dossier=vehicleSheet(sheet,collection,tuneTrack,chooseCar);
+      }
+      if(page==='garage'&&!home.hidden&&!sheet.open)dossier.show(previewCar);
+    }catch(e){
+      console.warn('技术档案暂不可用',e);
+      readSpecs.textContent='重新载入';
+    }finally{
+      readSpecs.removeAttribute('aria-busy');
+      if(dossier)readSpecs.textContent='技术档案';
+    }
+  };
+  sheet.onclose=()=>{
+    if(page!=='garage')return;
+    readSpecs.focus({preventScroll:true});
+    const rail=$('cars'),item=rail.querySelector('[aria-pressed=true]');
+    if(item&&rail.scrollWidth>rail.clientWidth)
+      rail.scrollLeft+=item.getBoundingClientRect().left-rail.getBoundingClientRect().left-(rail.clientWidth-item.clientWidth)/2;
+  };
   $('tune-open').onclick=()=>openSetup();
   for(const b of $('calibration').querySelectorAll('[data-tune]'))b.onclick=()=>openSetup(b);
   $('aids-open').onclick=()=>{
@@ -662,6 +688,7 @@ export function lobby(input,start,warmGrid) {
     }
     if(page==='settings')settings.monitor(pad);
     if(!input.active)return;
+    if(sheet.open){dossier.pad(input);return;}
     if(input.press(9)&&['hub','drive','school','race','rank'].includes(page)){primary().click();return;}
     if(input.press(4)||input.press(5)){
       if(page==='tuning'){desk.page(input.press(4)?-1:1);return;}
@@ -673,6 +700,7 @@ export function lobby(input,start,warmGrid) {
   },20);
   function enter(e){
     if(home.inert||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(sheet.open){dossier.key(e,input);return;}
     if(e.target===$('rank-driver')){
       if(!e.isComposing&&e.code==='Enter'&&!e.repeat){e.preventDefault();$('rank-launch').click();}
       if(e.code==='Escape')e.target.blur();
