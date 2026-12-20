@@ -507,9 +507,9 @@ export class RaceTraffic {
       c.richMix=!!C.economyPower&&(!!c.pressure||!!c.focus)&&c.fuel>
         Math.max(0,this.opts.laps*this.length-c.distance)*.000368+1;
       const fuelCeiling=C.energyFlow?C.energyFlow*1e6/3600:C.maxFlow*43e6/3600;
-      const limit=C.economyPower&&!c.richMix?C.economyPower:
+      const iceLimit=C.economyPower&&!c.richMix?C.economyPower:
         Math.min(peak-C.motor,(fuelCeiling-19350)*C.efficiency);
-      const shaft=c.fuel>0?(limit+c.ersPower)*efficiency:0;
+      const shaft=c.fuel>0?(iceLimit+c.ersPower)*efficiency:0;
       const dragLoss=drag*v*v*(1-.11*c.tow-(C.wing==='active'?.232:.16)*c.drsOpening)+160;
       const accel=clamp((shaft/Math.max(2,v)-dragLoss)/(dryMass+c.fuel),-7,13.4*mu/1.82);
       const braking=(18.6+.0027*v*v)*(maxBrakeForce/dryMass)/(36000/800);
