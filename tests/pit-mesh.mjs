@@ -2,8 +2,8 @@
 // The centreline tests can pass even if a terrain triangle, a stand or
 // the back of a sign is drawn across a perfectly driveable pit lane.
 export function checkPitMeshes(path){
-  const buffers=window.trackUploads;
-  delete window.trackUploads;
+  const buffers=window.roadBatches;
+  delete window.roadBatches;
   const step=10,bin=x=>Math.floor(x/step),cells=new Map();
   const key=(i,j)=>i*32768+j;
   function ray(d,ax,ay,az,bx,by,bz,low=false){
@@ -85,6 +85,7 @@ export function checkPitMeshes(path){
   for(let n=0;n<buffers.length-2;n++){
     const buf=buffers[n],col=buffers[n+1],uv=buffers[n+2];
     // Batch submits groups of four vertices with RGB, UV and optionally UV1.
+    if(!(buf instanceof Float32Array)||!(col instanceof Float16Array)||!(uv instanceof Float32Array))continue;
     if(buf.length%12!==0||col.length!==buf.length||uv.length*3!==buf.length*2)continue;
     if(col[0]!==col[3]||col[1]!==col[4]||col[2]!==col[5])continue;
     groups++;

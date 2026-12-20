@@ -65,6 +65,7 @@ export function inspectClearance(paths){
   const arrays=window.roadBatches;
   for(let n=0;n<arrays.length-2;n++){
     const v=arrays[n],c=arrays[n+1],uv=arrays[n+2];
+    if(!(v instanceof Float32Array)||!(c instanceof Float16Array)||!(uv instanceof Float32Array))continue;
     if(!v.length||v.length%12||v.length!==c.length||v.length*2!==uv.length*3)continue;
     if(c[0]!==c[3]||c[1]!==c[4]||c[2]!==c[5]||c[0]!==c[9]||
       uv[1]!==uv[3]||uv[2]!==uv[4]||uv[0]!==uv[6]||uv[5]!==uv[7])continue;

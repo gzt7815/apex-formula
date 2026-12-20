@@ -1,15 +1,39 @@
 // Live WebGL uploads only. Keep each static road batch once. Do not
 // instrument the game's simulation, cameras, geometry or input state.
 export function watchRoad(){
-  const gl=WebGL2RenderingContext.prototype,submit=gl.bufferData;
-  const seen=new WeakSet(),data=window.roadBatches=[];
+  const gl=WebGL2RenderingContext.prototype;
+  const bind=gl.bindBuffer,submit=gl.bufferData,pointer=gl.vertexAttribPointer;
+  const bound=new WeakMap(),packed=new WeakMap(),seen=new WeakSet();
+  window.roadBatches=[];
+  const watching=ctx=>window.roadBatches&&ctx.canvas.parentElement?.id==='road';
+  gl.bindBuffer=function(target,buffer){
+    if(target===this.ARRAY_BUFFER)bound.set(this,buffer);
+    return bind.call(this,target,buffer);
+  };
   gl.bufferData=function(target,array,...options){
-    if(this.canvas.parentElement?.id==='road'&&target===this.ARRAY_BUFFER&&
-      array instanceof Float32Array&&!seen.has(array)){
-      seen.add(array);
-      data.push(array);
+    if(watching(this)&&target===this.ARRAY_BUFFER&&!seen.has(array)){
+      if(array instanceof Float32Array||array instanceof Uint16Array){
+        seen.add(array);
+        if(array instanceof Uint16Array)packed.set(bound.get(this),window.roadBatches.length);
+        window.roadBatches.push(array);
+      }
     }
     return submit.call(this,target,array,...options);
+  };
+  // Both compact attributes upload 16-bit words. Interpret only the
+  // RGB stream as binary16, after WebGL has identified it as HALF_FLOAT.
+  // The second UV set remains unsigned normalized data.
+  gl.vertexAttribPointer=function(index,size,type,...rest){
+    if(watching(this)&&type===this.HALF_FLOAT&&size===3){
+      const buffer=bound.get(this),i=packed.get(buffer);
+      if(i!=null){
+        const a=window.roadBatches[i],rgb=new Float16Array(a.buffer,a.byteOffset,a.length);
+        if(!rgb.every(Number.isFinite))throw Error('Invalid uploaded course colour');
+        window.roadBatches[i]=rgb;
+        packed.delete(buffer);
+      }
+    }
+    return pointer.call(this,index,size,type,...rest);
   };
 }
 
@@ -49,6 +73,7 @@ export function inspectKerbs(probes){
   }
   for(let n=0;n<arrays.length-2;n++){
     const v=arrays[n],c=arrays[n+1],uv=arrays[n+2];
+    if(!(v instanceof Float32Array)||!(c instanceof Float16Array)||!(uv instanceof Float32Array))continue;
     if(v.length%12!==0||c.length!==v.length||uv.length*3!==v.length*2)continue;
     if(c[0]!==c[3]||c[1]!==c[4]||c[2]!==c[5])continue;
     batches++;

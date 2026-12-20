@@ -4,6 +4,7 @@ import {openSite} from './live.mjs';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {checkPitMeshes} from './pit-mesh.mjs';
+import {watchRoad} from './kerb-mesh.mjs';
 
 // Use only the modules verified against the deployed commit by live.mjs.
 const {rounds,venue}=await import('../src/venues.js');
@@ -46,9 +47,9 @@ try{
       assert.ok(preview.width>160&&preview.height>100&&Number.isFinite(preview.d)&&preview.segment>0);
       await page.keyboard.press('Escape');
       await page.waitForSelector('#entry');
+      await page.evaluate(watchRoad);
       await page.evaluate(()=>{
         const stats=window.framesDrawn={chase:0,cockpit:0,invalid:0,geometry:0};
-        window.trackUploads=[];
         const gl=WebGL2RenderingContext.prototype;
         const submit=gl.drawElements,matrix=gl.uniformMatrix4fv,buffer=gl.bufferData;
         function scan(values){
@@ -59,7 +60,6 @@ try{
         gl.bufferData=function(target,data,...rest){
           if(this.canvas.parentElement?.id==='road'&&data instanceof Float32Array){
             scan(data);stats.geometry+=data.length;
-            if(target===this.ARRAY_BUFFER)window.trackUploads?.push(data);
           }
           return buffer.call(this,target,data,...rest);
         };
