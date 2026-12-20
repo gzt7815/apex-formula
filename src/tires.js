@@ -1,10 +1,11 @@
-import { CAR as C, G, DT, clamp } from './spec.js';
+import { CAR, G, DT, clamp } from './spec.js';
 import { applySuspension } from './chassis.js';
 import { contactGrip } from './thermal.js';
 
 // Quasi-static pitch/roll with filtered ground forces. Positive ay loads the right.
 // Preserve axle totals even when the inside wheel unloads completely.
 export function loadWheels(s, grip = 1) {
+  const C=s.spec??CAR;
   const mass = s.mass ?? C.mass;
   // Normal gravity and the centripetal component into the banked road.
   // The in-plane component of gravity is handled in advanceBody.
@@ -28,11 +29,11 @@ export function loadWheels(s, grip = 1) {
   for (let i = 0; i < 4; i++) {
     const w = s.wheels[i];
     const tireGrip = s.compound ? contactGrip(s, w) : 1;
-    w.capacity = peakForce(w.load, w.grip * tireGrip) * (w.front ? .99 : 1.012);
+    w.capacity = peakForce(w.load, w.grip * tireGrip,C) * (w.front ? .99 : 1.012);
   }
 }
 
-export function peakForce(load, grip) {
+export function peakForce(load, grip,C=CAR) {
   return load * grip * C.mu * (Math.max(600, load) / 2200) ** (-C.loadSensitivity);
 }
 
@@ -43,7 +44,7 @@ export function envelope(q) {
 }
 
 export function tireForces(w, slip, sideRatio) {
-  const kx = slip / C.peakSlip;
+  const kx = slip / CAR.peakSlip;
   const ky = sideRatio / (w.front ? .110 : .104);
   const q = Math.sqrt(kx * kx + ky * ky);
   const scale = q > 0 ? w.capacity * envelope(q) / q : 0;
@@ -55,10 +56,10 @@ export function tireForces(w, slip, sideRatio) {
 // Integrate wheel momentum on shorter substeps where the tire is stiff
 // relative to wheel inertia. Brake friction may hold a wheel, never reverse it.
 export function integrateWheel(w, vx, vy, drive, brake, abs) {
-  const r = C.radius;
+  const r=w.radius??CAR.radius;
   const base = Math.max(3.5, Math.abs(vx));
   const lateral = -vy / base;
-  const gain = 2 * w.capacity * r * r / (w.inertia * base * C.peakSlip);
+  const gain = 2 * w.capacity * r * r / (w.inertia * base * CAR.peakSlip);
   const n = Math.max(2, Math.ceil(gain * DT / .85));
   const h = DT / (n * w.inertia);
   const absEnabled = abs && brake > 0 && Math.abs(vx) > 2;

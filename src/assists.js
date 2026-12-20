@@ -1,4 +1,4 @@
-import { CAR as C, G, unit, clamp, rackTravel } from './spec.js';
+import { CAR as base, G, unit, clamp, rackTravel } from './spec.js';
 import { peakForce } from './tires.js';
 
 // Driver aid for combined braking and steering. Use the velocity of the
@@ -27,7 +27,7 @@ export function stabilize(s,request,level,driverBrake) {
   const loss=Math.max(rear,unit((-Math.min(rl.slip,rr.slip)-.035)/.08));
   a.rearBrake=1-gain*unit(.44*overlap+.55*loss*brake+.24*rear);
   const reserve=1-.31*brake;
-  const lock=Math.atan(C.wheelbase*(16+.0029*s.u*s.u)*reserve/(s.u*s.u+45))+.011;
+  const lock=Math.atan((s.spec??base).wheelbase*(16+.0029*s.u*s.u)*reserve/(s.u*s.u+45))+.011;
   let target=request*rack;
   if(target*slip>=0 || lateral<.025){
     const limit=clamp(target,-lock,lock);
@@ -43,12 +43,12 @@ export function stabilize(s,request,level,driverBrake) {
 
 // Estimate corner entry speed from the predicted lateral grip, including
 // speed-dependent downforce. Radius is the magnitude, in metres.
-export function entrySpeed(radius, grip = 1, density = 1) {
+export function entrySpeed(radius, grip = 1, density = 1,C=base) {
   let lo = 0, hi = 110;
   for (let i = 0; i < 16; i++) {
     const v = (lo + hi) / 2;
     const perWheel = (C.mass * G + C.lift * density * v * v) / 4;
-    const available = .82 * 4 * peakForce(perWheel, grip) / C.mass;
+    const available = .82 * 4 * peakForce(perWheel,grip,C) / C.mass;
     if (v * v <= radius * available) lo = v;
     else hi = v;
   }
@@ -58,6 +58,7 @@ export function entrySpeed(radius, grip = 1, density = 1) {
 // The future track supplies distance to entry, then zero through the corner.
 // No preview means no autonomous pedal commands. No steering or velocity edits.
 export function planBraking(state, corners, level, roadGrip, trafficSpeed=Infinity) {
+  const C=state.spec??base;
   const out = state.aids;
   out.autoBrake = 0;
   out.targetSpeed = null;
@@ -73,7 +74,7 @@ export function planBraking(state, corners, level, roadGrip, trafficSpeed=Infini
     if (!Number.isFinite(c.radius) || c.radius <= 0 ||
         !Number.isFinite(c.distance) || c.distance < 0) continue;
     const grip = Number.isFinite(c.grip) ? clamp(c.grip, 0, 1.5) : surface;
-    const target = entrySpeed(c.radius, grip, state.relativeDensity);
+    const target = entrySpeed(c.radius,grip,state.relativeDensity,C);
     const remaining = Math.max(0, c.distance - state.speed * .23);
     const allowed = Math.sqrt(target ** 2 + 2 * decel * remaining);
     if (allowed < limit) {
@@ -108,7 +109,7 @@ export function limitDrive(s, requested, level) {
   const reserve = Math.sqrt(1 - Math.min(.96, (lateral * (5+6*gain)) ** 2));
   const surplus = .32-.285*gain;
   const error = slip - (.27-.186*gain);
-  const limit = (a.capacity + b.capacity) * C.radius * Math.max(0,
+  const limit = (a.capacity + b.capacity) * (s.spec??base).radius * Math.max(0,
     (reserve + surplus) - Math.max(0, error) * (2+4*gain));
   return Math.min(requested, limit);
 }

@@ -1,5 +1,6 @@
 import { FormulaCar, steerRack } from './vehicle.js';
-import { CAR, DT, clamp, unit, PRESETS } from './spec.js';
+import { DT, clamp, unit, PRESETS } from './spec.js';
+import {specFor} from './formula-specs.js';
 import { garage } from './garage.js';
 import { racingLine } from './racing-line.js';
 import { venue } from './venues.js';
@@ -19,11 +20,12 @@ import { DrivingData } from './coach-data.js';
 import {keySteer, padSteer, resetSteering} from './steering.js';
 export {keySteer, RELEASE_SECONDS} from './steering.js';
 
-export const offTrack=s=>s.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+(w.front?.1525:.2025));
+export const offTrack=s=>s.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+w.width*.5);
 
 export class DrivingSession {
   constructor(mode='beginner',track=venue(),vehicle=garage[0],challenge=null) {
     this.track=track;
+    this.spec=specFor(vehicle);
     this.line=racingLine(track,vehicle);
     this.challenge=challenge;
     this.lesson=challenge?'coach':'free';
@@ -72,10 +74,10 @@ export class DrivingSession {
     }
   }
   restart() {
-    const drill=this.challenge?trainingPlan(this.track,this.line,this.challenge):null;
+    const drill=this.challenge?trainingPlan(this.track,this.line,this.challenge,this.spec):null;
     this.training=drill?new AcademyRun(this.challenge,drill):null;
     const {fuel=24,compound='medium',setup,bias}=this.vehicle;
-    this.car=new FormulaCar({speed:drill?.speed??0,assists:this.mode,fuel,compound,setup,brakeBias:bias});
+    this.car=new FormulaCar({model:this.spec.model,speed:drill?.speed??0,assists:this.mode,fuel,compound,setup,brakeBias:bias});
     this.telemetry=drill?new DrivingData(this):null;
     this.car.setAssists(this.lesson==='demo'?'beginner':this.overrides);
     this.state.rackScale=this.rackScale;

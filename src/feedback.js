@@ -65,7 +65,7 @@ export class DriverFeedback {
     if(cause!==this.pending) {this.pending=cause;this.duration=0;}
     this.duration+=DT;
     if(cause && this.duration>.095) this.alert(s,cause,4);
-    if(manual && s.rpm>=CAR.cutRPM-300 && s.gear<8 && s.throttle>.5)
+    if(manual && s.rpm>=(s.spec??CAR).cutRPM-300 && s.gear<(s.spec??CAR).gearKph.length && s.throttle>.5)
       this.alert(s,'接近断油转速 · 请升挡',2,.45);
   }
 }

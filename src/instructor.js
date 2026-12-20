@@ -1,6 +1,7 @@
 import {CAR,clamp,unit,rackTravel} from './spec.js';
 import {angle,wrap} from './circuit.js';
 import {entrySpeed} from './assists.js';
+import {specFor} from './formula-specs.js';
 import {roadRPM,autoDownRPM} from './powertrain.js';
 import {lineColor} from './racing-line.js';
 import {paceSettings,paceCurve,demandAt,pacePedals,reachable} from './pace.js';
@@ -71,7 +72,7 @@ function markersFor(line,track,car,speed,pace,grid=0){
       const turn=track.next(Math.max(0,min.d-8));
       const gears=[];
       for(let j=i;j<=end;j++){
-        const gear=gearFor(ref[ix(j)]);
+        const gear=gearFor(ref[ix(j)],specFor(car));
         if(!gears.length || gear<gears.at(-1).gear)gears.push({d:points[ix(j)].d,gear});
       }
       zones.push({start:start.d,end:min.d,turn:turn.label,side:turn.side,speed:ref[ix(end)],gears,
@@ -116,9 +117,9 @@ export function guideColor(game,p,distance) {
 }
 
 // Use the automatic gearbox's lower-gear rpm threshold for the lesson.
-export function gearFor(speed) {
+export function gearFor(speed,C=CAR) {
   let gear=1;
-  while(gear<8 && roadRPM(gear,speed)>=autoDownRPM(gear))gear++;
+  while(gear<C.gearKph.length&&roadRPM(gear,speed,C)>=autoDownRPM(gear,C))gear++;
   return gear;
 }
 
@@ -131,7 +132,7 @@ export function lessonAt(session){
   if(!z)return null;
   const braking=wrap(d-z.start,n)<=wrap(z.end-z.start,n);
   const gap=braking?0:wrap(z.start-d,n);
-  const wanted=gearFor(s.speed),gear=gearFor(z.speed);
+  const wanted=gearFor(s.speed,s.spec),gear=gearFor(z.speed,s.spec);
   const ready=s.gear>gear && s.gear>wanted && s.shiftRemaining<=0;
   const turn=track.next(d);
   const lag=s.speed<Math.min(z.approach??Infinity,plan.demand(d))-4;
@@ -166,7 +167,7 @@ export function lineSteering(session,tune,rejoin=0){
   // curvature demand, before a position error builds up at the exit.
   const load=clamp(speed*speed*desired/(16+.0056*speed*speed),-.98,.98);
   const slip=(tune?.understeer??0)*load*Math.abs(load);
-  const delta=Math.atan(CAR.wheelbase*desired)+slip+.032*(speed*desired-s.yawRate);
+  const delta=Math.atan((s.spec??CAR).wheelbase*desired)+slip+.032*(speed*desired-s.yawRate);
   const range=rackTravel(s);
   return clamp(delta/range,-1,1);
 }
@@ -189,6 +190,6 @@ export function instructor(session,input){
   const slope=(next*next-v*v)/(2*distance);
   const demand=clamp(slope,-13,7)+3.6*(v-speed)+s.dragX/s.mass+9.81*p.slope+.45;
   const throttle=unit((demand+1.55)/Math.max(6,Math.min(16,740/speed)));
-  const brake=unit((-demand-1.55)*s.mass/CAR.maxBrakeForce);
+  const brake=unit((-demand-1.55)*s.mass/(s.spec??CAR).maxBrakeForce);
   return {steer,throttle:speed<2?1:throttle,brake};
 }

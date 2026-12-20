@@ -1,4 +1,4 @@
-import { CAR as C, DT, G, approach, clamp, unit } from './spec.js';
+import { CAR as base, DT, G, approach, clamp, unit } from './spec.js';
 
 // SI units. Wheel rates, damping and aero coefficients are game calibration.
 // Keep the planar solver's equilibrium loads. Integrate only vertical departures
@@ -9,6 +9,7 @@ const SUBSTEPS = 2, H = DT / SUBSTEPS;
 const speed = v => Number.isFinite(v) ? clamp(v, -100, 100) : 0;
 
 export function initChassis(s) {
+  const C=s.spec??base;
   s.suspension = {
     heave: 0, heaveRate: 0, pitch: 0, pitchRate: 0, roll: 0, rollRate: 0,
   };
@@ -22,7 +23,7 @@ export function initChassis(s) {
   s.cooling = 1;
   s.aeroFront = C.aeroFront;
   s.drs = s.drsAvailable = s.drsButton = s.pilotWing = false;
-  s.drsOpening = 0;
+  s.drsOpening = s.frontOpening = 0;
   for (const w of s.wheels) {
     w.previousRoad = w.roadHeight = 0;
     w.hubHeight = w.hubVelocity = 0;
@@ -34,9 +35,10 @@ export function initChassis(s) {
 function rearFlap(s, input, road, assists) {
   // The ticket was sampled at detection. Re-evaluating the live gap here would
   // wrongly withdraw permission from a driver who already overtook the leader.
-  const ticket = road.drsEligible ?? s.drsTicket;
+  const kind=(s.spec??base).wing;
+  const ticket=kind==='active'||kind==='drs'&&(road.drsEligible??s.drsTicket);
   s.drsAvailable = !s.drsBlocked && road.drsZone === true && ticket === true
-    && s.damage.rearWing < .75;
+    && s.damage.rearWing < .75 && (kind!=='active'||s.damage.frontWing<.75);
   const edge = !!input.drs && !s.drsButton;
   s.drsButton = !!input.drs;
   if (!s.drsAvailable || s.brake > 0 || input.brake > 0) s.drs = s.pilotWing = false;
@@ -50,6 +52,7 @@ function rearFlap(s, input, road, assists) {
   else if (edge) s.drs = !s.drs;
   // Command closes immediately; actual flap travels faster on release.
   s.drsOpening = approach(s.drsOpening, s.drs ? 1 : 0, DT / (s.drs ? .13 : .055));
+  s.frontOpening=kind==='active'?s.drsOpening:0;
 }
 
 function wake(s, leader) {
@@ -68,6 +71,7 @@ function wake(s, leader) {
 }
 
 export function updateAero(s, input, road, assists) {
+  const C=s.spec??base;
   rearFlap(s, input, road, assists);
   wake(s, road.leader);
   const { setup, damage } = s;
@@ -89,20 +93,21 @@ export function updateAero(s, input, road, assists) {
   s.floorLoss += (.66 * stall * stall - s.floorLoss) * DT / .026;
   const floor = .54 * platform * (1 - s.floorLoss) * (1 - .73 * damage.floor)
     * (1 - .28 * s.dirtyAir) / (1 + 6 * yaw);
-  const front = .21 * setup.frontWing * (1 - .91 * damage.frontWing)
+  const front = .21 * setup.frontWing * (1-.41*s.frontOpening) * (1 - .91 * damage.frontWing)
     * (1 - .44 * s.dirtyAir) / (1 + 2 * yaw);
   const rear = .25 * setup.rearWing * (1 - .89 * damage.rearWing)
     * (1 - .47 * s.drsOpening) * (1 - .14 * s.dirtyAir) / (1 + 1.35 * yaw);
   const floorBias = (C.aeroFront - .21) / .54 + clamp(.87 * rake, -.055, .055);
   s.aeroFront = (front + floor * floorBias) / (front + rear + floor);
   s.downforce = density * C.lift * Math.max(0, u) ** 2 * (front + rear + floor);
-  const cd = .47 + .14 * setup.frontWing + .39 * setup.rearWing * (1 - .42 * s.drsOpening)
+  const cd = .47 + .14 * setup.frontWing * (1-.5*s.frontOpening) + .39 * setup.rearWing * (1 - .42 * s.drsOpening)
     + .048 * damage.floor + .026 * damage.frontWing + .034 * damage.rearWing;
   s.dragX = density * C.drag * airflow * u * cd * (1 - .24 * s.tow);
   s.dragY = density * C.drag * airflow * v * (1 + 1.4 * yaw);
 }
 
 function prepareCorner(s, w) {
+  const C=s.spec??base;
   const rate = w.front ? FRONT_RATE : REAR_RATE;
   const damage = unit(w.damage ?? 0);
   w.springRate = rate * s.setup.spring * (1 - .25 * damage);
@@ -147,6 +152,7 @@ function floorPad(b, axle, clearance) {
 }
 
 export function applySuspension(s) {
+  const C=s.spec??base;
   const b = s.suspension, w = s.wheels;
   for (let i = 0; i < 4; i++) prepareCorner(s, w[i]);
   const fl = w[0], fr = w[1], rl = w[2], rr = w[3];

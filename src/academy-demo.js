@@ -67,7 +67,7 @@ function laneSteer(session, offset=0) {
   const horizon = clamp(s.speed*.47,13,28);
   const heading = angle(s.heading-p.heading) + .7*s.sideslip;
   const curvature = -2.25*heading/horizon - 1.72*(p.offset-offset)/horizon**2;
-  const turn = Math.atan(CAR.wheelbase*curvature) + .028*(curvature*s.speed-s.yawRate);
+  const turn = Math.atan((s.spec??CAR).wheelbase*curvature) + .028*(curvature*s.speed-s.yawRate);
   return clamp(turn/rackTravel(s),-.75,.75);
 }
 
@@ -79,10 +79,10 @@ function speedPedals(speed, target, maxBrake=.48) {
 
 function paddles(s, controls, down=true) {
   if (s.shiftRemaining>0 || s.downQueue.length) return controls;
-  if (s.gear<8 && controls.throttle>.25 && s.rpm>=CAR.shiftRPM-335) return {...controls,upshift:true};
-  const rearSpeed = CAR.radius*(s.wheels[2].omega+s.wheels[3].omega)*.5;
+  if (s.gear<(s.spec??CAR).gearKph.length && controls.throttle>.25 && s.rpm>=(s.spec??CAR).shiftRPM-335) return {...controls,upshift:true};
+  const rearSpeed = (s.spec??CAR).radius*(s.wheels[2].omega+s.wheels[3].omega)*.5;
   if (down && s.gear>1 && s.brake>.15 && controls.brake>.16 && s.downshiftAge>.24 &&
-      roadRPM(s.gear-1,Math.max(s.u,rearSpeed))<CAR.shiftRPM-600) return {...controls,downshift:true};
+      roadRPM(s.gear-1,Math.max(s.u,rearSpeed),s.spec)<(s.spec??CAR).shiftRPM-600) return {...controls,downshift:true};
   return controls;
 }
 
@@ -114,7 +114,7 @@ export function academyDemoControls(session) {
   if (c.id==='upshift') {
     // Hold steady until the two demonstrated shifts, then continue to the
     // same endpoint the player sees. Never exceed the available runway.
-    const target = CAR.gearKph[3]/3.6*.88;
+    const target = (s.spec??CAR).gearKph[3]/3.6*.88;
     const throttle = t.up<2 ? .93 : clamp(.38+(target-s.speed)*.085,.08,.67);
     return paddles(s,{...idle,throttle,steer:laneSteer(session)},false);
   }

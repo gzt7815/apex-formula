@@ -14,6 +14,7 @@ export {techniqueTargets} from './lesson-catalogue.js';
 export class DrivingData {
   constructor(game) {
     const {track,challenge:c,line}=game;
+    this.spec=game.spec??CAR;
     const p=game.training?.plan??{start:0,length:track.length};
     const lap=!c||c.id==='lap'||c.id==='race';
     const bends=lap?track.turns:c.turns?track.turns.filter(t=>c.turns.includes(t.label)):[p.turn,p.second].filter(Boolean);
@@ -90,7 +91,7 @@ export class DrivingData {
     while(this.pending.length&&t-this.pending[0].t>.34)this.pending.shift().status='expired';
     if(recording && manual && input.downshift && !input.upshift && this.presses.length<320){
       const target=Math.max(1,priorGear-1-this.pending.length);
-      const press=discrete('paddle',{target,status:'waiting',estimated:roadRPM(target,s.speed)});
+      const press=discrete('paddle',{target,status:'waiting',estimated:roadRPM(target,s.speed,s.spec)});
       this.presses.push(press);
       this.pending.push(press);
     }
@@ -121,7 +122,7 @@ export class DrivingData {
       if(priorGear>1)this.rejects++;
     }
     while(this.pending.length>s.downQueue.length)this.pending.pop().status='cancelled';
-    if(s.rpm>CAR.cutRPM-100 && gas>.68 && s.gear<8)this.overrev+=dt;
+    if(s.rpm>this.spec.cutRPM-100 && gas>.68 && s.gear<this.spec.gearKph.length)this.overrev+=dt;
     if(gas<.4 && this.up.length<2)this.throttleCut+=dt;
     this.linePeak=Math.max(this.linePeak,Math.abs(pose.offset));
     if(speed>8) {
@@ -202,7 +203,7 @@ export function liveTip(session,key) {
       const gap=first.start-station;
       if(s.downQueue.length)return '等转速回落，再接下一挡。';
       if(t.brakeTime>.23 && s.gear>1 && s.brake>.13 && s.shiftRemaining<=0 &&
-          roadRPM(s.gear-1,s.speed)<CAR.shiftRPM-480)
+          roadRPM(s.gear-1,s.speed,s.spec)<(s.spec??CAR).shiftRPM-480)
         return key.down+' 降至 '+(s.gear-1)+' 挡，方向保持正直。';
       if(t.brakeTime===0 && gap<220)return '先踩 '+key.brake+' 建立制动，再逐挡降挡。';
       if(gap<40 && t.down>=2)return '逐渐松开 '+key.brake+'，给前轮留出转向余量。';

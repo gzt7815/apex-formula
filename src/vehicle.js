@@ -1,4 +1,5 @@
 import { CAR as C, G, DT, approach, clamp, unit, settings, createWheel, setupFor, rackTravel } from './spec.js';
+import {specFor} from './formula-specs.js';
 import { loadWheels, integrateWheel } from './tires.js';
 import { initialGear, roadRPM, powertrain, initPower, settleRegen } from './powertrain.js';
 import { planBraking, stabilize } from './assists.js';
@@ -37,12 +38,13 @@ export function steerRack(s,steer) {
   s.steerAngle = approach(s.steerAngle, target, DT * (range * 5.8 + .4));
   const tangent=Math.tan(s.steerAngle);
   for(const w of s.wheels) {
-    w.steer=w.front?Math.atan2(tangent,1-.64*w.y*tangent/C.wheelbase):0;
+    w.steer=w.front?Math.atan2(tangent,1-.64*w.y*tangent/(s.spec??C).wheelbase):0;
     w.steer-=Math.sign(w.y)*(w.front?s.setup.toeFront:s.setup.toeRear)*Math.PI/180;
   }
 }
 
 function advanceBody(s, fx, fy, torque) {
+  const chassis=s.spec??C;
   // Load transfer follows tire force, not the drag force applied through the CG.
   const mass = s.loadMass;
   s.transferX += (fx / mass - s.transferX) * (1 - Math.exp(-DT / .052));
@@ -50,8 +52,8 @@ function advanceBody(s, fx, fy, torque) {
   s.ax = (fx - s.dragX) / mass - G * (.016*Math.tanh(s.u)+Math.sin(s.grade));
   s.ay = (fy - s.dragY) / mass + G * Math.sin(s.bank);
   const du = s.u + s.ax * DT, dv = s.v + s.ay * DT;
-  const dyaw = (s.yawRate + .5 * torque / C.yawInertia * DT) * DT;
-  s.yawRate += torque / C.yawInertia * DT;
+  const dyaw = (s.yawRate + .5 * torque / chassis.yawInertia * DT) * DT;
+  s.yawRate += torque / chassis.yawInertia * DT;
   // Rotate the velocity into the new body frame without introducing kinetic energy.
   s.u = Math.cos(dyaw) * du + Math.sin(dyaw) * dv;
   s.v = Math.cos(dyaw) * dv - Math.sin(dyaw) * du;
@@ -76,6 +78,7 @@ export class FormulaCar {
     // those raw driving setups free of unrequested steering intervention.
     this.assists = settings(typeof assists==='string'?assists:{stability:'off',...assists});
     this.setup = setupFor(setup);
+    this.spec=specFor(options.model);
     this.options = Object.freeze(options);
     this.setBrakeBias(brakeBias);
     this.reset(speed);
@@ -102,13 +105,14 @@ export class FormulaCar {
   reset(speed = 0) {
     if (!(Number.isFinite(speed) && speed >= 0 && speed <= 110))
       throw RangeError('Initial speed must be 0..110 m/s');
-    const gear = initialGear(speed);
+    const C=this.spec;
+    const gear=initialGear(speed,C);
     const s = {
-      tick: 0, time: 0, distance: 0, x: 0, y: 0, heading: 0, yawRate: 0,
+      spec:C,tick: 0, time: 0, distance: 0, x: 0, y: 0, heading: 0, yawRate: 0,
       speed, u: speed, v: 0, ax: 0, ay: 0, sideslip: 0, transferX: 0, transferY: 0,
       steerAngle: 0, throttle: 0, brake: 0, downforce: C.lift * speed ** 2,
-      gear, rpm: Math.max(3500, roadRPM(gear, speed)), shiftRemaining: 0, shiftRejected: false,
-      wheels: Array.from({ length: 4 }, (_, i) => createWheel(i, speed)),
+      gear, rpm: Math.max(C.idle, roadRPM(gear,speed,C)), shiftRemaining: 0, shiftRejected: false,
+      wheels: Array.from({ length: 4 }, (_, i) => createWheel(i,speed,C)),
       setup:this.setup, damage:newDamage(this.options.damage), lap:1, restartLap:1,
       airTemp:24, trackTemp:32, cooling:1, standingWater:0, grip:[1,1,1,1],
       drsTicket:false, inZone:false, detecting:false, drsBlocked:false,
@@ -128,7 +132,7 @@ export class FormulaCar {
   }
 
   step(input = {}, road = {}) {
-    const s = this.state;
+    const s = this.state,C=s.spec;
     sampleRoad(s,road);
     pedalsAndSteering(s, input, this.assists, road);
     updateAero(s,input,road,this.assists);
@@ -141,7 +145,7 @@ export class FormulaCar {
       const c = Math.cos(w.steer), sn = Math.sin(w.steer);
       const u = s.u - s.yawRate * w.y, v = s.v + s.yawRate * w.x;
       const bias = w.front ? this.brakeBias : (1-this.brakeBias)*s.aids.rearBrake;
-      const brake = .5 * C.maxBrakeForce * s.brake * bias * C.radius * s.setup.brakePressure * w.brakeEfficiency;
+      const brake = .5 * C.maxBrakeForce * s.brake * bias * w.radius * s.setup.brakePressure * w.brakeEfficiency;
       integrateWheel(w, u * c + v * sn, -u * sn + v * c, w.driveTorque, brake, this.assists.abs);
       s.aids.absActive ||= w.absActive;
       let x = c * w.fx - sn * w.fy, y = sn * w.fx + c * w.fy;

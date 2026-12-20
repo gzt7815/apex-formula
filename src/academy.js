@@ -11,7 +11,7 @@ const steered = input => (input.axis??input.steer??0);
 
 // Stations refer to the actual course geometry, not displayed counters. A
 // rolling start is staged once, then the ordinary 240 Hz car drives the task.
-export function trainingPlan(track,line,challenge) {
+export function trainingPlan(track,line,challenge,C=CAR) {
   const {id}=challenge;
   if(challenge.group==='controls')return controlPlan(track,id);
   if(challenge.group==='iconic')return iconicPlan(track,line,challenge);
@@ -19,7 +19,7 @@ export function trainingPlan(track,line,challenge) {
   const to=d=>line.at(d).target;
   if(id==='lap')return {start:0,length:track.length,speed:35,timeLimit:720};
   if(id==='race')return {start:0,length:track.length,speed:37,timeLimit:720,field:true,leadGap:24,leadSpeed:40};
-  if(id==='upshift')return {start:12,length:Math.min(510,first.start-60),speed:CAR.gearKph[1]/3.6*.91,timeLimit:26};
+  if(id==='upshift')return {start:12,length:Math.min(510,first.start-60),speed:C.gearKph[1]/3.6*.91,timeLimit:26};
   if(id==='follow')return {start:28,length:380,speed:33,timeLimit:22,field:true,leadGap:21,leadSpeed:33};
   if(id==='draft')return {start:16,length:440,speed:57,timeLimit:23,field:true,leadGap:24,leadSpeed:57};
   if(id==='pass')return {start:16,length:540,speed:47,timeLimit:25,field:true,leadGap:27,leadSpeed:42};
@@ -84,10 +84,10 @@ export class AcademyRun {
     }
     if(p.iconic){stepIconic(this,{state:s,input,station,steer:steering,elapsed,distance,dt});return;}
     if(id==='upshift') {
-      if(manual && s.gear>priorGear && priorRPM>=CAR.shiftRPM-1800 && pedal(input))t.up++;
+      if(manual && s.gear>priorGear && priorRPM>=(s.spec??CAR).shiftRPM-1800 && pedal(input))t.up++;
       this.stage=t.up>=2?'已经达标':'升挡时机';
       this.cue=t.up>=2?'保持路线，活用你刚找到的升挡节奏。':
-        s.rpm>=CAR.shiftRPM-640?'现在升一挡。拨一次，等下一次转速爬升。':'油门保持。等转速灯接近点亮，再升一挡。';
+        s.rpm>=(s.spec??CAR).shiftRPM-640?'现在升一挡。拨一次，等下一次转速爬升。':'油门保持。等转速灯接近点亮，再升一挡。';
       this.metric=t.up>2?'升挡达标 · '+t.up+' 次':t.up+' / 2 次有效升挡';
     } else if(id==='fast'||id==='esses') {
       if(inside(first)&&steering*first.side>.065)t.steer1+=dt;

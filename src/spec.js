@@ -8,6 +8,10 @@ export const rackTravel=s=>(.083+.375/(1+(s.speed/13)**2))*(s.rackScale??1);
 export const aidLevels={off:'关',trace:'微',light:'弱',medium:'中',full:'强'};
 
 export const CAR = Object.freeze({
+  model:'sf25',wing:'drs',hybrid:'ers',cylinders:6,induction:'turbo',rim:18,
+  frontWidth:.305,rearWidth:.405,frontRadius:.36,dryMass:800,
+  motor:120000,motorTorque:200,capacity:4e6,release:4e6,recovery:2e6,exhaust:.065,
+  maxFlow:100,efficiency:.47,upTime:.082,downTime:.047,idle:3500,launch:6800,
   mass: 810, wheelbase: 3.58, frontFraction: .455,
   frontTrack: 1.68, rearTrack: 1.59, height: .30, yawInertia: 1190,
   radius: .36, frontInertia: 1.36, rearInertia: 1.72,
@@ -64,13 +68,14 @@ export function setupFor(values = {}) {
   return Object.freeze(setup);
 }
 
-export function createWheel(i, speed) {
+export function createWheel(i, speed, spec=CAR) {
   const front = i < 2;
+  const radius=front?spec.frontRadius:spec.radius;
   return {
-    front, x: CAR.wheelbase * (front ? 1 - CAR.frontFraction : -CAR.frontFraction),
-    y: (i % 2 ? -.5 : .5) * (front ? CAR.frontTrack : CAR.rearTrack),
-    inertia: front ? CAR.frontInertia : CAR.rearInertia,
-    omega: speed / CAR.radius, rotation: 0, load: 0, grip: 1, capacity: 0,
+    front, x: spec.wheelbase * (front ? 1 - spec.frontFraction : -spec.frontFraction),
+    y: (i % 2 ? -.5 : .5) * (front ? spec.frontTrack : spec.rearTrack),
+    inertia: front ? spec.frontInertia : spec.rearInertia,
+    radius,width:front?spec.frontWidth:spec.rearWidth,omega: speed / radius, rotation: 0, load: 0, grip: 1, capacity: 0,
     slip: 0, angle: 0, steer: 0, fx: 0, fy: 0, usage: 0, demand: 0,
     locked: false, spinning: false, absActive: false, brakeTorque: 0, driveTorque: 0,
   };

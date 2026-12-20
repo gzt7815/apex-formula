@@ -1,6 +1,6 @@
 import {DrivingSession} from './session.js';
 import {RaceTraffic,raceOptions} from './race-traffic.js';
-import {CAR,DT,clamp,rackTravel} from './spec.js';
+import {DT,clamp,rackTravel} from './spec.js';
 import {initialGear,roadRPM} from './powertrain.js';
 import {resetSteering} from './steering.js';
 import {angle} from './circuit.js';
@@ -96,11 +96,11 @@ export class RaceSession extends DrivingSession {
     const rate=angle(q.heading-this.lastPitYaw)/DT;
     this.lastPitYaw=q.heading;
     Object.assign(s,{x:q.x,y:q.y,heading:q.heading,u:stop.speed,v:0,speed:stop.speed,
-      yawRate:clamp(rate,-2,2),sideslip:0,steerAngle:stop.steer,drs:false,drsOpening:0,drsTicket:false});
-    s.gear=initialGear(s.speed);
-    s.rpm=Math.max(3500,roadRPM(s.gear,s.speed));
+      yawRate:clamp(rate,-2,2),sideslip:0,steerAngle:stop.steer,drs:false,drsOpening:0,frontOpening:0,drsTicket:false});
+    s.gear=initialGear(s.speed,s.spec);
+    s.rpm=Math.max(s.spec.idle,roadRPM(s.gear,s.speed,s.spec));
     for(const w of s.wheels){
-      w.omega=s.speed/CAR.radius;
+      w.omega=s.speed/w.radius;
       w.steer=w.front?stop.steer:0;
     }
     // The speed interlock in changeTires is active even for the pit pilot.

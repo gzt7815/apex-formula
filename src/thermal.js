@@ -97,7 +97,7 @@ export function updateTires(s) {
     const water = unit(w.water ?? 0);
     const abrasion = clamp(w.abrasion ?? 1, 0, 5);
     const distance = v * DT;
-    const rolling = Math.abs(w.omega) * C.radius;
+    const rolling = Math.abs(w.omega) * (w.radius??C.radius);
     const flex = .0035 * w.load * rolling;
     const slip = w.slipPower;
     // Regeneration contributes to wheel torque but not to rotor heating.

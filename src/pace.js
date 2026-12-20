@@ -1,13 +1,20 @@
+import {specFor} from './formula-specs.js';
 import {entrySpeed} from './assists.js';
 import {CAR,clamp,unit} from './spec.js';
 
 const attack=Object.freeze({lateral:1.02,braking:1.28,smoothing:19,preview:.26,blend:.55,span:.33,understeer:.028});
 const reserve=Object.freeze({...attack,lateral:.88,braking:1.12,understeer:.021});
+const turbo88=Object.freeze({...reserve,lateral:.84,braking:.98,smoothing:10});
+const classic=Object.freeze({...attack,lateral:.955,braking:1.17,understeer:.022});
 export function paceSettings(vehicle){
   const s=vehicle.setup;
   const extreme=vehicle.modifiedChassis&&(Math.abs(s.frontWing-s.rearWing)>.22||
     s.rearWing<.76||s.rollFront>.53||vehicle.bias<.54||s.spring>1.21);
-  return extreme||vehicle.fuel>40?reserve:attack;
+  if(extreme||vehicle.fuel>40)return reserve;
+  const C=specFor(vehicle);
+  if(C.model==='mp44')return turbo88;
+  if(C.rim===13)return classic;
+  return attack;
 }
 
 // Build a closed-loop velocity envelope from the drivable line, in metres.
@@ -16,6 +23,7 @@ export function paceSettings(vehicle){
 // Nothing here modifies the pose, clock, tyre forces or engine output.
 export function paceCurve(line,vehicle,{lateral=.76,braking=1.02,smoothing=0,release=1}={}){
   const {points,step}=line,n=points.length;
+  const C=specFor(vehicle);
   const ix=i=>(i+n)%n;
   const tyre=vehicle?.compound==='soft'?1.036:vehicle?.compound==='hard'?.969:1;
   const setup=vehicle?.setup??{};
@@ -33,7 +41,7 @@ export function paceCurve(line,vehicle,{lateral=.76,braking=1.02,smoothing=0,rel
   const speed=points.map((p,i)=>{
     const bank=clamp(1-.47*Math.sign(p.curvature)*(p.cross??0),.964,1.036);
     const radius=bank/Math.max(.00015,curve[i]);
-    return Math.min(102,entrySpeed(radius,lateral*tyre,line.density)*aero);
+    return Math.min(102,entrySpeed(radius,lateral*tyre,line.density,C)*aero);
   });
   // A fast car has substantially more downforce and drag when braking.
   // Reserve lateral force as steering builds, and for the reverse direction
@@ -58,8 +66,9 @@ export function paceCurve(line,vehicle,{lateral=.76,braking=1.02,smoothing=0,rel
 // only. The driver still follows the unconstrained envelope on the pedals.
 export function reachable(line,track,speed,vehicle,standing,start=0){
   const ref=speed.slice(),n=ref.length;
-  const mass=800+(vehicle.fuel??24);
-  const drag=CAR.drag*(1+.16*((vehicle.setup?.rearWing??1)-1));
+  const C=specFor(vehicle);
+  const mass=C.dryMass+(vehicle.fuel??24);
+  const drag=C.drag*(1+.16*((vehicle.setup?.rearWing??1)-1));
   const launch=standing?Math.max(0,Math.round(start/line.step)):0;
   if(standing){
     ref.fill(0,0,launch);
@@ -67,8 +76,9 @@ export function reachable(line,track,speed,vehicle,standing,start=0){
   }
   for(let i=launch+1;i<(standing?n:2*n);i++){
     const j=(i-1)%n,p=line.points[j],v=ref[j];
-    const power=542000+97000*unit((88.5-v)/16);
-    const friction=(track.inDRS(p.d)?.84:1)*drag*v*v+320;
+    const power=C.hybrid==='ers'?542000+97000*unit((88.5-v)/16):
+      .975*(C.power-C.motor)+.72*C.motor*unit((93-v)/29);
+    const friction=(C.wing&&track.inDRS(p.d)?C.wing==='active'?.77:.84:1)*drag*v*v+320;
     const load=Math.min(.97,Math.abs(p.curvature)*v*v/(15+.0055*v*v));
     const drive=Math.min(11.8,(power/Math.max(v,1)-friction)/mass);
     const accel=drive*Math.sqrt(1-load*load)-9.81*p.slope;
@@ -97,6 +107,6 @@ export function pacePedals(game,steer,options={}){
   const request=Math.min(target+response*(v-speed),
     response*((game.race?.safeSpeed??Infinity)-speed))+s.dragX/s.mass+9.81*p.slope+.4;
   const throttle=unit((request+1.7)/Math.max(6,Math.min(14,632/Math.max(1,speed))));
-  const brake=unit((-request-1.7)*s.mass/CAR.maxBrakeForce);
+  const brake=unit((-request-1.7)*s.mass/(s.spec??CAR).maxBrakeForce);
   return {throttle:speed<2?1:throttle,brake,steer};
 }

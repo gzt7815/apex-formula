@@ -56,11 +56,11 @@ function downAdvice(m,r,q,target){
     q.target+1+' → '+q.target+' 挡';
   const offset=target?timing(q,target.at):null;
   const v=target?distance(m,target.at):null;
-  const safe=v?roadRPM(q.target,v.v/3.6)<CAR.cutRPM-250:false;
+  const safe=v?roadRPM(q.target,v.v/3.6,m.spec)<(m.spec??CAR).cutRPM-250:false;
   let body,timingText=offset?.text;
   if(q.status==='bottom') {
     body='已在最低挡，继续拨片不会提供更多发动机制动。';timingText='';
-  }else if(q.status==='rejected'||q.status==='expired'||q.estimated>=CAR.cutRPM){
+  }else if(q.status==='rejected'||q.status==='expired'||q.estimated>=(m.spec??CAR).cutRPM){
     body='这次按下时车速或后轮转速偏高。先刹到转速回落，再逐挡拨低。';
     if(!failed&&q.delay>.01)body+='变速箱等了 '+Math.round(q.delay*1000)+' ms 才接合。';
   }else if(q.status==='cancelled'){
@@ -125,7 +125,7 @@ export function analyseEvents(m,r) {
     const target=nearest(refDown,q.at,140,v=>v.gear===q.target&&fits(q,v));
     if(target&&q.status==='engaged')used.add(target);
     const e=downAdvice(m,r,q,target);
-    if(!comparable(m,r,q.at)&&q.status==='engaged'&&q.estimated<CAR.cutRPM)e.body='这里没有可对齐的示范，仅显示拨片和接合位置。';
+    if(!comparable(m,r,q.at)&&q.status==='engaged'&&q.estimated<(m.spec??CAR).cutRPM)e.body='这里没有可对齐的示范，仅显示拨片和接合位置。';
     events.push(e);
   }
   for(const q of m.down){
@@ -146,7 +146,7 @@ export function analyseEvents(m,r) {
   for(const b of m.bends)if(b.apexSpeed!=null&&b.apex<=m.start+m.path)
     events.push(apexAdvice(m,comparable(m,r,b.apex)?r:null,b));
   for(const q of m.up)if(q.manual)
-    events.push(mark(m,q,'gear','升至 '+q.gear+' 挡',q.rpm<CAR.shiftRPM-1800?
+    events.push(mark(m,q,'gear','升至 '+q.gear+' 挡',q.rpm<(m.spec??CAR).shiftRPM-1800?
       '转速比较低。若没有打滑，可等转速灯接近亮满再拨高挡。':'保持油门，留意下一次升挡灯。',{key:'RB',detail:Math.round(q.rpm)+' rpm'}));
   if(!events.length){
     const q=m.samples.at(-1);

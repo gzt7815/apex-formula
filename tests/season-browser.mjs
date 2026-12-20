@@ -147,4 +147,20 @@ try{
     }finally{await page.close();}
   }
 }finally{await browser.close();}
+
+// Start and flying laps for every vehicle on the very same published
+// road, with the instructor's ordinary steering, pedals and gearbox.
+const {platforms}=await import('../src/formula-specs.js');
+const {garage}=await import('../src/garage.js');
+const {coachLaps}=await import('../src/coach-ghost.js');
+for(const {id} of courses){
+  const track=venue(id);track.pitLane=true;
+  for(const model of Object.keys(platforms)){
+    const car=garage.find(v=>v.model===model)??{...garage[0],id:model,model};
+    const diagnostics=[];
+    const times=Array.from(coachLaps(track,car,info=>diagnostics.push(info)),({lap})=>lap.ms);
+    console.log('REFERENCE',id,model,JSON.stringify(times),JSON.stringify(diagnostics));
+    if(times.length!==2||!times.every(v=>Number.isInteger(v)&&v>30000&&v<240000))failures.push(id+'/'+model);
+  }
+}
 assert.deepEqual(failures,[]);

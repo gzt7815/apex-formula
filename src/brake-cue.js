@@ -51,8 +51,8 @@ export function brakeCue(game){
   let shift=0;
   if(phase==='brake' && manual && dropping && braking && !s.downQueue.length &&
     s.shiftRemaining<=0 && s.downshiftAge>.16 && (!drill||run.trace.brakeTime>.23)){
-    const rear=.5*CAR.radius*(s.wheels[2].omega+s.wheels[3].omega);
-    if((drill||l.ready) && roadRPM(s.gear-1,Math.max(s.speed,rear))<CAR.shiftRPM-600)shift=s.gear-1;
+    const rear=.5*(s.spec??CAR).radius*(s.wheels[2].omega+s.wheels[3].omega);
+    if((drill||l.ready) && roadRPM(s.gear-1,Math.max(s.speed,rear),s.spec)<(s.spec??CAR).shiftRPM-600)shift=s.gear-1;
   }
   return {z,phase,gear:controls?null:gear,gap,remaining:unit(remaining),demo,manual,shift,
     braking,assisted,dropping,queued:!!s.downQueue.length};

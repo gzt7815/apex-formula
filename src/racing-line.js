@@ -1,5 +1,6 @@
 import { clamp } from './spec.js';
 import { angle, wrap } from './circuit.js';
+import {specFor} from './formula-specs.js';
 import { entrySpeed } from './assists.js';
 
 // Optimise a closed chain in track-normal coordinates. Each knot can
@@ -149,6 +150,7 @@ export function racingLine(track,vehicle,emphasis=penalty(track)) {
     fitted.set(track,{emphasis,offset:spline(track,fitCourse(track,emphasis))});
   const {offset}=fitted.get(track);
   const points=Array.from({length:n},(_,i)=>track.at(i*step,offset(i*step)));
+  const C=specFor(vehicle);
   const aero=1+.095*((vehicle?.setup.rearWing??1)-1);
   for(let i=0;i<n;i++) {
     const a=points[idx(i-2)],b=points[idx(i+2)],p=points[i],q=points[idx(i+1)];
@@ -163,7 +165,7 @@ export function racingLine(track,vehicle,emphasis=penalty(track)) {
     const k=Math.abs(p.curvature);
     const banking=1-.52*Math.sign(p.curvature)*(p.cross||0);
     p.radius=.88*banking/Math.max(.00025,k);
-    p.limit=entrySpeed(p.radius,1,track.density)*aero;
+    p.limit=entrySpeed(p.radius,1,track.density,C)*aero;
     p.target=p.limit;
     // When a driver is still on the centre path use the more conservative
     // of the two approach speeds until they have room to open the turn.
