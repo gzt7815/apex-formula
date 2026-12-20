@@ -206,7 +206,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
     if(s.compound&&s.compound!==fitted){
       tyre=fitted=s.compound;
       if(!maps.has(fitted)){
-        const material=sidewall(fitted,1536,spec.rim);
+        const material=sidewall(fitted,1536,spec.rim,layout.id);
         maps.set(fitted,material.map);material.dispose();
       }
       for(const {roll} of wheels)roll.traverse(m=>{

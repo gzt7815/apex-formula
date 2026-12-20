@@ -12,35 +12,9 @@ const shapes={
   f2004:  [.082,.919,.447,.056,.238,.521,.68]
 };
 
-function turboDeck(o,m,l){
-  const [aft,fwd]=[l.rear-.044,-.235];
-  const curve=spline([[aft,.322,.141,.167],[-1.501,.357,.256,.116],[-1.118,.453,.352,.098],
-    [-.674,.537,.371,.131],[-.379,.554,.334,.181],[fwd,.55,.278,.217]]);
-  const top=(x,a,e=0)=>{
-    const [y,w,b]=curve(x);
-    return [x,b+(y-b)*power(Math.cos(a),.57),w*power(Math.sin(a),.59)*(1+e)];
-  };
-  patch(o,m.orange,74,58,(u,v)=>top(mix(aft,fwd,u),(v-.5)*Math.PI));
-  const hoop=plate(o,m.orange,[[-.824,.495],[-.758,.579],[-.571,.808],[-.494,.841],
-    [-.446,.84],[-.403,.813],[-.331,.506]],0,.067,.019);
-  hoop.name='Low roll hoop';
-  const mark=label((g,w,h)=>apex(g,w*.5,h*.5,w*.83,h*.8,'#16191c'));
-  for(const s of S){
-    path(o,m.orange,[[-.327,.536,s*.171],[-.354,.588,s*.103],[-.431,.769,s*.044],[-.492,.805,0]],.037);
-    patch(o,mark,18,6,(u,v)=>[-.513+s*(u-.5)*.196,.601+.072*v,.055*s]);
-    patch(o,m.ember,27,24,(u,v)=>top(-1.255+.43*u+.236*v,s*mix(.006,1.28,v),.009));
-    for(let j=0;j<3;j++)rod(o,m.steel,[-1.369,.271+j*.043,s*.223],[l.rear+.036,.23+j*.042,s*.152],.028,.033);
-    rod(o,m.titanium,[l.rear+.187,.339,s*.176],[l.rear-.171,.282,s*.223],.043,.051,36);
-    rod(o,m.hole,[l.rear-.17,.282,s*.223],[l.rear-.173,.281,s*.223],.044,.044,36);
-    box(o,m.satin,[l.rear-.153,.349,s*.087],[.323,.086,.069]);
-  }
-  path(o,m.ember,[[-.511,.56,0],[-.526,.621,0],[-.575,.628,0],[-.591,.547,0]],.006);
-}
-
 export function engineCover(car,m,l){
-  const {id,rear,low,drop,modern}=l,bull=id==='rb19';
+  const {id,rear,drop,modern}=l,bull=id==='rb19';
   const o=group(car,'Engine cowling · '+id);
-  if(low){turboDeck(o,m,l);return;}
   const [b,h,end,z,span,crown,taper]=shapes[id];
   const tail=rear+(bull?.046:.103),at=-.389;
   const stations=spline([

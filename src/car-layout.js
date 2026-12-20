@@ -30,5 +30,5 @@ export function carLayout(vehicle){
       tread:covered?(f?.1525:.2025):half-.021};
   });
   return {id,spec,modern,covered,front,rear,shift,tip,tailSpan,span,drop,axles,
-    active:id==='apex',low:id==='mp44',rearEdge:rear-(modern?.755:id==='mp44'?.68:.585)};
+    active:id==='apex',low:id==='mp44',rearEdge:rear-(modern?.755:id==='mp44'?.662:.585)};
 }

@@ -19,13 +19,10 @@ const pods={
     [.67,.661,.587,.166,.455],[.89,.688,.604,.204,.486],[1,.611,.595,.284,.406]]},
   f2004:{inlet:.218,tail:-1.446,reach:.037,ditch:.002,
     curves:[[0,.216,.32,.134,.164],[.22,.352,.423,.145,.267],[.39,.488,.499,.149,.356],
-    [.66,.661,.559,.168,.476],[.87,.682,.572,.195,.508],[1,.643,.551,.215,.497]]},
-  mp44:{inlet:.098,tail:-1.383,reach:.034,ditch:0,
-    curves:[[0,.381,.35,.082,.318],[.18,.497,.41,.079,.45],[.37,.641,.427,.08,.554],
-    [.52,.686,.434,.08,.59],[.94,.694,.441,.08,.614],[1,.677,.428,.082,.619]]}
+    [.66,.661,.559,.168,.476],[.87,.682,.572,.195,.508],[1,.643,.551,.215,.497]]}
 };
 export function radiators(car,m,l){
-  const {id,low,modern}=l,bull=id==='rb19',v10=id==='f2004';
+  const {id,modern}=l,bull=id==='rb19',v10=id==='f2004';
   const o=group(car,'Radiator ducts and return lips');
   const {inlet,tail,reach,ditch,curves}=pods[id],profile=spline(curves);
   const word=label((g,w,h)=>apex(g,w/2,h/2,w*.951,h*.81,m.orange.color.getHSL({}).l<.51?'#f6f7f8':'#141a20'));
@@ -38,8 +35,8 @@ export function radiators(car,m,l){
       const channel=ditch*Math.sin(Math.PI*u);
       const [z,y]=loop([
         inner,top-.005, mix(inner,w,.296),top-channel, mix(inner,w,.76),top,
-        w-.032,top-h*.024, w,top-h*.194, w-(low?.002:.009),top-h*.53,
-        w-(low?.006:.029),bottom+h*.108, mix(w,k,.693),bottom,
+        w-.032,top-h*.024, w,top-h*.194, w-.009,top-h*.53,
+        w-.029,bottom+h*.108, mix(w,k,.693),bottom,
         k,bottom+h*.036,near,bottom+h*.168,inner,bottom+h*.022,
         inner*.954,bottom+h*.608
       ],t);
@@ -49,16 +46,16 @@ export function radiators(car,m,l){
     // Painted shoulder, pinstripe and a separate carbon return all meet
     // at the same vertices. Keep the broad white sides on the 1988 car.
     joined(o,98,u=>{
-      const split=low?6.304:6.146+.517*Math.cos(u*Math.PI);
+      const split=6.146+.517*Math.cos(u*Math.PI);
       return [0,split-.128,split,9.427,12];
-    },[[m.orange,49],[m.ember,2],[low?m.orange:m.carbon,22],[m.orange,18]],flank,true);
+    },[[m.orange,49],[m.ember,2],[m.carbon,22],[m.orange,18]],flank,true);
     const [w,y,b]=profile(1),mid=(w+.271)*.5,height=(y+b)*.5;
     const rim=(v,depth,k)=>{
       const [x,h,z]=flank(1,v*12);
       return [x-depth,mix(height,h,k),mix(mid*s,z,k)];
     };
     const point=(u,v)=>rim(v,.012*u-.012*Math.sin(Math.PI*u),1-.119*u);
-    patch(o,low?m.carbon:m.orange,9,92,point,true);
+    patch(o,m.orange,9,92,point,true);
     patch(o,m.carbon,12,92,(u,v)=>rim(v,.012+.114*u,.881-.143*u),true);
     patch(o,m.hole,4,92,(u,v)=>rim(v,.126,u*.738),true);
     if(!o.userData.driving){
@@ -75,18 +72,16 @@ export function radiators(car,m,l){
       // opening and the cable stay are visible between the wishbones.
       rod(o,m.carbon,[inlet-.032,y-.005,s*.421],[inlet-.116,b+.006,s*.438],.004);
     }
-    const mark=low?.69:modern?.669:.726;
-    patch(o,word,44,12,(u,v)=>flank(mark+s*(u-.5)*(low?.405:.317),
-      mix(low?5.84:5.67,low?4.21:4.03,v),.0031));
-    if(!low){
-      patch(o,code,29,6,(u,v)=>flank(.503+s*(u-.5)*.118,mix(4.95,4.23,v),.0034));
-      // Recesses between the sidepod and body vent rearwards.
-      const n=modern?10:id==='mp427'?4:v10?7:5;
-      for(let j=0;j<n;j++){
-        const from=(modern?.587:.541)-j*.017;
-        patch(o,m.dark,4,10,(u,v)=>flank(from-.0105*u-.018*v,.97+v*.907,.0029));
-        path(o,m.satin,Array.from({length:5},(_,i)=>flank(from-i*.0045,.97+i*.227,.003)),.0019,.65);
-      }
+    const mark=modern?.669:.726;
+    patch(o,word,44,12,(u,v)=>flank(mark+s*(u-.5)*.317,
+      mix(5.67,4.03,v),.0031));
+    patch(o,code,29,6,(u,v)=>flank(.503+s*(u-.5)*.118,mix(4.95,4.23,v),.0034));
+    // Recesses between the sidepod and body vent rearwards.
+    const n=modern?10:id==='mp427'?4:v10?7:5;
+    for(let j=0;j<n;j++){
+      const from=(modern?.587:.541)-j*.017;
+      patch(o,m.dark,4,10,(u,v)=>flank(from-.0105*u-.018*v,.97+v*.907,.0029));
+      path(o,m.satin,Array.from({length:5},(_,i)=>flank(from-i*.0045,.97+i*.227,.003)),.0019,.65);
     }
     if(v10){
       const vent=(u,v)=>{
@@ -110,13 +105,6 @@ export function radiators(car,m,l){
       const a=flank(.419,3.161,.007),b=flank(.304,3.42,.011);
       rod(o,m.titanium,a,b,.034,.029,28);
       oval(o,m.hole,b,[.011,.024,.025]);
-    }
-    if(low){
-      for(let j=0;j<4;j++){
-        const x=-.774-.055*j;
-        box(o,m.hole,[x,.432,s*.497],[.026,.008,.204]).rotation.y=-s*.085;
-      }
-      path(o,m.ember,[[-1.119,.405,s*.472],[-.733,.431,s*.637],[-.229,.433,s*.671],[.049,.421,s*.65]],.008,.63);
     }
   }
 }

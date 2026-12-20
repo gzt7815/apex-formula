@@ -40,6 +40,7 @@ export function fitCabin(body,hardware,vehicle){
   const {modern,low,drop}=carLayout(vehicle);
   cabin.position.y=-drop;
   cabin.userData.driving=hardware.userData.driving=false;
+  if(low)return cabin; // The MP4/4 has a dedicated open tub and trim.
   const carbon=finish(0xffffff,43,0x313640,weave());
   const padMap=texture(128,128,(g,w,h)=>{
     g.fillStyle='#1d232b';g.fillRect(0,0,w,h);
@@ -131,7 +132,6 @@ export function fitCabin(body,hardware,vehicle){
       rod(cabin,inset,[x,y+.011,z],[x,y+.0115,z],.0022,.002,6);
     }
 
-    if(low)continue;
     // Raised guards, milled collars and thumb wheels around the existing
     // controls. Rotation and the driver's hands use the same column pivot.
     for(const level of [1,0,-1]){
@@ -152,7 +152,6 @@ export function fitCabin(body,hardware,vehicle){
       box(hardware,j<2?light:paint,[-.020,y,side*.072],[.002,.003,.006]);
     }
   }
-  if(low)return cabin;
   box(hardware,rubber,[-.026,.016,0],[.005,.079,.128]);
   box(hardware,alloy,[-.027,.055,0],[.003,.0018,.128]);
   for(let i=-1;i<=1;i++){

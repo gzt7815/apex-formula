@@ -88,12 +88,12 @@ export function gridAtlas(){
   };
 }
 
-export function gridArtwork(cars,common){
+export function gridArtwork(cars,common,layout){
   const ids=new Map(cars.map((c,i)=>[c.id,i]));
   const rows=cars.length;
   const entries=texture(width,height*rows,g=>cars.forEach((car,i)=>drawEntry(g,car,i)));
   const walls=texture(512,512*tyres.length,g=>tyres.forEach((compound,i)=>{
-    const mat=sidewall(compound,512);
+    const mat=sidewall(compound,512,layout.spec.rim,layout.id);
     g.drawImage(mat.map.image,0,512*i);mat.map.dispose();mat.dispose();
   }));
   const colors=cars.map((car,i)=>({

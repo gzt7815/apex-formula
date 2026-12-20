@@ -11,10 +11,10 @@ export const garage=[
   entry('sf25','25',{paint:0xa41632,trim:0xffcca0,accent:'#ee8278'},'2025 · V6 混动','前后拉杆，八速变速箱。DRS 只打开尾翼，制动即关闭。'),
   entry('rb19','19',{paint:0x142349,trim:0xf3b542,accent:'#e6b45b'},'2023 · V6 混动','前拉杆、后推杆和深切侧箱。高速弯把方向打顺，出弯用电，直道开 DRS。'),
   entry('rb9','09',{paint:0x373267,trim:0xf6bb48,accent:'#b3a6f4'},'2013 · V8','高鼻阶梯、七速变速箱。KERS 每圈可短时加速，留给长直道前的出弯。'),
-  entry('mp427','12',{paint:0xa8afb6,trim:0xff5436,accent:'#ed997f'},'2012 · V8','平滑高鼻，13 英寸轮圈。高转换挡，把 KERS 与 DRS 分开用。'),
+  entry('mp427','03',{paint:0xa8afb6,trim:0xff5436,accent:'#ed997f'},'2012 · V8','平滑高鼻，13 英寸轮圈。高转换挡，把 KERS 与 DRS 分开用。'),
   entry('bgp001','22',{paint:0xe5e9e9,trim:0xd7ff38,accent:'#d4e88b'},'2009 · V8','双层扩散器和高窄尾翼。没有 KERS 与 DRS，直道尾速更依赖出弯。'),
   entry('f2004','04',{paint:0xd3211f,trim:0xffebd6,accent:'#ff8577'},'2004 · V10','高转 V10、四沟槽轮胎。重刹后渐松踏板，回正方向再给足油门。'),
-  entry('mp44','88',{paint:0xece8df,trim:0xe53823,accent:'#e8c4ab'},'1988 · V6 双涡轮','低坐姿、六挡手排。换挡动力中断较长，涡轮增压有迟滞，弯中平顺给油。')
+  entry('mp44','12',{paint:0xf8f7f3,trim:0xf02316,accent:'#e8c4ab'},'1988 · V6 双涡轮','低坐姿、六挡手排。换挡动力中断较长，涡轮增压有迟滞，弯中平顺给油。')
 ];
 
 // The former six variants are mechanical setup sheets for the 2026 car.

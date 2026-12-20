@@ -4,17 +4,17 @@ import {foil} from './aero.js';
 // A stepped diffuser, a flat plank with kick-up, and a full-length
 // Venturi tunnel have different start heights and outlet profiles.
 export function underbody(car,m,l){
-  const {front,rear,id,modern,active,low}=l;
+  const {front,rear,id,modern,active}=l;
   const top=group(car,'Floor and diffuser · '+id);
   const bull=id==='rb19',double=id==='bgp001',high=id==='mp427'||id==='rb9';
-  const end=rear-(modern?.54:low?.409:.348);
-  const mouth=active?.728:bull?.831:low?.139:.486;
-  const rail=active?.718:bull?.803:low?.683:.686;
+  const end=rear-(modern?.54:.348);
+  const mouth=active?.728:bull?.831:.486;
+  const rail=active?.718:bull?.803:.686;
   const outline=[[front-.295,.14],[mouth,.324],[mouth-.089,rail*.842],
     [mouth-.277,rail],[-.736,rail],[rear+.458,rail],[rear+.342,rail-.154],[rear+.216,.397],
     [rear-.016,.396],[end,.335]];
   const w=spline(outline.slice().reverse());
-  const rise=active?.192:bull?.289:double?.175:low?.097:.135;
+  const rise=active?.192:bull?.289:double?.175:.135;
   const diffuser=rear+(bull?.97:active?.672:high?.319:.305);
   const entry=active?.137:bull?.204:.072;
   const floor=(x,f)=>{
@@ -77,7 +77,7 @@ export function underbody(car,m,l){
         const x=.281-i*.262;
         foil(top,m.carbon,(u,v)=>[x-.236*v,.049+.038*v+.026*u,s*(rail-.022+.063*u)],.004,16);
       }
-    }else if(!low){
+    }else{
       const g=id==='f2004'?.508:.574;
       patch(top,m.carbon,44,18,(u,v)=>[.667-.437*u-.107*v,.067+(.309-.112*u)*v,
         s*(.278+(g-.216)*u-.023*Math.sin(u*Math.PI))]);

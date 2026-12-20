@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {carLayout} from '../src/car-layout.js';
+import {cell44,deck44,engine44,cockpit44,floor44,wings44} from './parts/mp44.js';
 import {intakes26,cowling26} from './parts/ferrari26.js';
 import {survivalCell} from './parts/survival-cell.js';
 import {radiators} from './parts/radiators.js';
@@ -59,7 +60,7 @@ export function createCar(options) {
 export function* assembleCar({driving=false,articulated=driving,vehicle}={}) {
   const car = new THREE.Group();
   if(driving) car.userData.driving=true;
-  car.name = 'APEX 27 - SF-25 exterior study';
+  car.name = 'APEX 27 - SF-26 exterior study';
   const m = palette(),layout=carLayout(vehicle);
   car.userData.model=layout.id;
   // Stable part roles also let the race grid batch different liveries
@@ -79,7 +80,8 @@ export function* assembleCar({driving=false,articulated=driving,vehicle}={}) {
       m.black.color.setHex(0x171715);
     }
   }
-  const stages=layout.id==='sf25'?
+  const stages=layout.low?
+    [floor44,cell44,deck44,engine44,cockpit44,wings44]:layout.id==='sf25'?
     [floor,monocoque,sidepods,powerUnit,cockpit,frontWing,rearWing]:
     [underbody,survivalCell,layout.active?intakes26:radiators,layout.active?cowling26:engineCover,
       cockpit,frontPlanes,tailPlanes];

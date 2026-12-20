@@ -19,7 +19,7 @@ function periodDisplay(cabin,hardware,layout){
   const {low,spec}=layout;
   const map=texture(640,256,()=>{});
   map.generateMipmaps=false;map.minFilter=T.LinearFilter;
-  const screen=low?panel(cabin,map,.266,.099,.308,.662):panel(hardware,map,.124,.071,-.030,.017);
+  const screen=low?panel(cabin,map,.19,.062,.301,.66):panel(hardware,map,.124,.071,-.030,.017);
   const g=map.image.getContext('2d');
   const row=(text,x,y,size,colour)=>{
     g.font='bold '+size+'px "Courier New",monospace';g.textAlign='center';
@@ -33,19 +33,27 @@ function periodDisplay(cabin,hardware,layout){
     last=key;
     g.fillStyle='#0e1010';g.fillRect(0,0,640,256);
     const warn=s.rpm>spec.shiftRPM*.977;
+    if(low){
+      g.fillStyle='#a79871';g.fillRect(8,15,624,226);
+      g.fillStyle='#343028';g.fillRect(235,24,3,206);g.fillRect(33,104,567,3);
+      const ink='#211f17';
+      row('KM/H',122,83,65,ink);row(v,122,207,116,ink);
+      row('ENGINE RPM',423,83,56,ink);row(rpm*100,422,210,114,ink);
+      g.fillStyle=warn?'#fc5021':'#341913';g.fillRect(596,36,20,44);
+      map.needsUpdate=true;
+      return;
+    }
     for(let i=0;i<17;i++){
       const active=s.rpm/spec.shiftRPM>.5+i*.029;
       g.fillStyle=!active?'#343638':i>13?'#f14524':i>9?'#ffc735':'#79df75';
       g.fillRect(59+i*31,8,24,16);
     }
-    const digits=low?'#eb9b53':'#b9cfad';
-    const ink=low?'#eead67':'#17211d';
-    if(!low){g.fillStyle=digits;g.fillRect(7,34,626,210);}
+    const digits='#b9cfad',ink='#17211d';
+    g.fillStyle=digits;g.fillRect(7,34,626,210);
     row('KM/H',122,86,40,ink);row(v,122,192,90,ink);
     row(s.gear,318,202,184,warn?'#e04b24':ink);
     row('RPM',509,77,34,ink);row(rpm*100,509,146,65,ink);
-    if(low)row('TURBO',508,211,39,digits);
-    else if(spec.hybrid)row(s.drs?'DRS':'KERS '+charge,512,211,39,ink);
+    if(spec.hybrid)row(s.drs?'DRS':'KERS '+charge,512,211,39,ink);
     else row('V'+spec.cylinders,510,209,39,ink);
     map.needsUpdate=true;
   };

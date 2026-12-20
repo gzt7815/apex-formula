@@ -153,7 +153,7 @@ export function serviceWheels(batch,layout){
         material.map.dispose();material.dispose();
         groups.push(compound=>{
           if(!side.has(compound)){
-            if(!walls.has(compound))walls.set(compound,phong(sidewall(compound,512,layout.spec.rim)));
+            if(!walls.has(compound))walls.set(compound,phong(sidewall(compound,512,layout.spec.rim,layout.id)));
             side.set(compound,batch('Service • '+compound+' shoulder',g,12,22,walls.get(compound)));
           }
           return side.get(compound);

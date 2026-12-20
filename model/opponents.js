@@ -279,7 +279,7 @@ export function mountRivals(scene,cars,container,lighting,lacquer,prepared,vehic
   const slot=prepared??stageRivals(vehicle);
   while(!slot.model)slot.advance();
   const {model}=slot;
-  const art=gridArtwork(cars,model.common),pose=new T.Object3D();
+  const art=gridArtwork(cars,model.common,model.layout),pose=new T.Object3D();
   const level=(detail,key)=>fleet(scene,cars,detail,art,model,lighting,lacquer,key);
   // Derive both decimated meshes before binding any per-instance sheet
   // rows to the full mesh. Only vertices may participate in the merge.

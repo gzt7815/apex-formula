@@ -66,7 +66,7 @@ export function activeWing(car,m,l){
         [k-.012,h],[k+.037,h-.012],[x-.021,y-.004]],z,.004,.0012);
       rod(flap,m.steel,[k,h+.004,z-.008],[k,h+.004,z+.008],.0043,.0043,16);
     }
-    const [k,y,z]=blade(1,.786,.044);
+    const [k,y,z]=blade(1,.786,.112);
     const [jx,jy]=blade(2,.786,.758);
     rod(flap,m.titanium,[k+.007,y-.017,z],[jx,jy+.028,z],.005,.0038);
     oval(flap,m.steel,[jx,jy+.028,z],[.011,.008,.009]);
@@ -172,11 +172,11 @@ export function intakes26(car,m){
       return [x-depth,mix(.526,y,k),s*mix(.392,Math.abs(z),k)];
     };
     patch(o,m.black,11,132,(u,v)=>lip(v,.013*u-.008*Math.sin(Math.PI*u),1-.09*u),true);
-    patch(o,m.dark,26,132,(u,v)=>lip(v,.013+.272*u,.91-.278*u),true);
+    patch(o,m.hole,26,132,(u,v)=>lip(v,.013+.272*u,.91-.278*u),true);
     patch(o,m.hole,5,132,(u,v)=>lip(v,.285+.022*(1-u),.632*u),true);
     // A narrow turning vane is visible deep in the intake. No grille
     // across the opening or invented bars at the lower edge.
-    patch(o,m.black,34,18,(u,v)=>[.238-.161*v-.043*u,.411+.133*Math.sin(u*1.38)+.009*v,s*(.272+.321*u)]);
+    patch(o,m.dark,34,18,(u,v)=>[.182-.161*v-.043*u,.411+.133*Math.sin(u*1.38)+.009*v,s*(.272+.321*u)]);
     path(o,m.carbon,Array.from({length:19},(_,i)=>skin(1,.05+i*.18,.002)),.0068,.818);
     patch(o,mark,64,19,(u,v)=>skin(.65+s*(u-.5)*.395,mix(5.561,4.356,v),.0032));
     if(!o.userData.driving){
@@ -214,7 +214,9 @@ function cowling(x,t,s,d=0){
     [4.82,w,h-.061],[5.5,w-.022,mix(h,base,.545)],
     [6,k,base],[7,.089,base-.015],[8,0,base-.024]
   ])(t);
-  const a=(t-2.9)*Math.PI*.216;
+  // The number sits on the vertical fin where outward is +Z, while
+  // the louvre blades on the shoulder rise normally towards +Y.
+  const a=t<2.74?Math.PI*.5:(t-3.28)*Math.PI*.333;
   return [x,y+d*Math.cos(a),s*(z+d*Math.sin(a))];
 }
 
@@ -238,14 +240,22 @@ export function cowling26(car,m,l){
     patch(o,m.orange,50,37,(u,v)=>{
       const x=mix(at,.056,u);
       const p=surface(x,2.83+v*2.981);
-      const rail=.296+.039*Math.sin(Math.PI*u);
-      return [x,mix(p[1],.635-.026*v,u**1.44),s*mix(Math.abs(p[2]),rail+.004*v,u**1.44)];
+      const rail=.29+.022*Math.sin(Math.PI*u);
+      return [x,mix(p[1],.661-.026*v,u**1.44),s*mix(Math.abs(p[2]),rail+.004*v,u**1.44)];
     });
-    patch(o,m.orange,19,29,(u,v)=>{
-      const p=surface(at,2.93*v);
-      return [at+.27*u,mix(p[1],.712-.066*v,u),mix(p[2],s*.241*v,u)];
+    // Bridge only the part *below* the intake. The engine cover itself
+    // starts at its throat. A panel up to the crest occludes the aperture.
+    patch(o,m.orange,28,23,(u,v)=>{
+      const p=surface(at,3.08+v*.701);
+      return [at+.292*u,mix(p[1],.71-.03*v,u),mix(p[2],s*.262*v,u)];
     });
-    patch(o,number,42,25,(u,v)=>surface(-1.235+s*(u-.5)*.27,mix(2.415,.741,v),.0036));
+    patch(o,m.orange,22,38,(u,v)=>{
+      const t=Math.PI*(.586+.414*v);
+      const [x,y,z]=[-.351-.016*power(Math.cos(t),.724),
+        .876+.101*power(Math.cos(t),.724),.088*power(Math.sin(t),.691)*(1-.395*power(Math.cos(t),.724))];
+      return [x+.08*u,mix(y,.69,u),s*mix(z,.189*(1-v),u)];
+    });
+    patch(o,number,42,25,(u,v)=>surface(-1.27+s*(u-.5)*.259,mix(2.37,1.037,v),.0047));
     path(o,m.satin,Array.from({length:35},(_,i)=>surface(-.577,i*.153,.0012)),.00091);
     path(o,m.ember,Array.from({length:46},(_,i)=>surface(-1.54+i*.019,2.783,.0019)),.0037,.688);
     // Recess the rear face and line its entire outer rim, including

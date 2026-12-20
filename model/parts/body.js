@@ -163,7 +163,7 @@ function steering(o,m) {
 }
 
 export function cockpit(car,m,layout) {
-  const {modern=true,low=false,drop=0}=layout??{};
+  const {modern=true,drop=0}=layout??{};
   const o=group(car,modern?'Cockpit and halo':'Open cockpit');
   o.position.y=-drop;
   const inset=label((g,w,h)=>apex(g,w/2,h/2,w*.947,h*.874,'#f7f8fa'));
@@ -183,12 +183,12 @@ export function cockpit(car,m,layout) {
     oval(padding,m.satin,[-.045,.351,s*.134],[.121,.164,.046]);
     if(!modern){
       // No halo mounts or wheel eyebrows on the open-cockpit cars.
-      const foot=low?.265:.35,reach=low?.454:.526;
+      const foot=.35,reach=.526;
       path(o,m.black,[[foot,.62,s*.214],[foot,.693,s*.315],[foot-.019,.704,s*reach]],.011,.79);
       const frame=group(o,'Mirror with lower aero slat');
       frame.position.set(foot-.019,.716,s*reach);
       frame.rotation.y=s*.142;
-      frame.scale.set(1,low?.93:1,low?.61:.78);
+      frame.scale.set(1,1,.78);
       box(frame,m.orange,[.001,0,0],[.066,.057,.218]);
       oval(frame,m.orange,[.032,.001,0],[.026,.028,.109]);
       box(frame,m.dark,[-.034,.001,0],[.009,.046,.205]);
@@ -220,31 +220,14 @@ export function cockpit(car,m,layout) {
   oval(o,m.hole,[.046,.204,0],[.37,.091,.209]);
   box(padding,m.dark,[-.178,.461,0],[.044,.389,.233]).rotation.z=.32;
   oval(padding,m.dark,[-.238,.671,0],[.054,.097,.111]);
-  if(low){
-    const c=group(o,'Display and controls');
-    c.position.set(.221,.6,0);c.rotation.z=-.247;
-    rod(c,m.satin,[.01,0,0],[.243,-.072,0],.018);
-    rod(c,m.titanium,[-.012,0,0],[.021,0,0],.033,.039,36);
-    rod(c,m.hole,[-.016,0,0],[-.011,0,0],.023,.022,32);
-    for(const side of S){
-      box(c,m.satin,[.002,0,.082*side],[.018,.035,.123]);
-      rod(c,m.ember,[-.016,.004,.096*side],[0,.004,.096*side],.0095);
-      rod(c,m.steel,[-.011,0,.055*side],[-.009,0,.055*side],.005);
-    }
-    box(c,m.satin,[.001,-.08,0],[.018,.032,.113]).rotation.x=Math.PI/2;
-    path(c,m.dark,Array.from({length:41},(_,i)=>[0,.142*Math.sin(i*tau/40),.142*Math.cos(i*tau/40)]),.014,1,14);
-    box(o,m.carbon,[.327,.66,0],[.033,.14,.326]);
-    // Exposed change lever on the right of the tub.
-    rod(o,m.steel,[.128,.369,.174],[.156,.572,.181],.007,.005);
-    oval(o,m.black,[.156,.572,.181],[.017,.023,.017]);
-  }else steering(o,m);
+  steering(o,m);
   if(!modern){
     const line=(u,v)=>{
       const t=(u-.5)*2;
       return [.382-.236*t*t-.036*v,.658+.066*(1-.6*t*t)*v,.232*t];
     };
     const screen=m.satin.clone();
-    screen.transparent=true;screen.opacity=low?.36:.5;screen.depthWrite=false;
+    screen.transparent=true;screen.opacity=.5;screen.depthWrite=false;
     patch(o,screen,44,6,line);
     path(o,m.titanium,Array.from({length:25},(_,i)=>line(i/24,1)),.0024);
     return;

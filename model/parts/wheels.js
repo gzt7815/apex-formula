@@ -37,7 +37,55 @@ function word(g,text,angle,span,height,ink) {
 
 export const compoundInk={soft:'#ff3844',medium:'#ffda34',hard:'#f8f6ed',inter:'#47d35c',wet:'#419aff'};
 
-export function sidewall(compound,size=1536,rim=18) {
+function periodInk(g,compound,model){
+  const turbo=model==='mp44',v10=model==='f2004',brawn=model==='bgp001';
+  const paint=turbo?'#ceb67c':brawn||v10?'#ebebe3':compoundInk[compound]??'#f0eece';
+  const radius=turbo?397:414;
+  function arc(text,angle,span,height,colour,wide=false){
+    g.save();
+    g.font=(turbo?'italic 900 ':'bold ')+height+'px Arial,sans-serif';
+    g.fillStyle=colour;
+    g.textAlign='center';g.textBaseline='middle';
+    const size=g.measureText(text).width;
+    let extent=0;
+    for(const ch of text){
+      const w=g.measureText(ch).width;
+      g.save();
+      g.rotate(angle+span*((extent+w*.5)/size-.5));
+      g.translate(0,-radius);
+      g.scale(wide?1.19:1,1);
+      g.fillText(ch,0,0);
+      g.restore();
+      extent+=w;
+    }
+    g.restore();
+  }
+  if(turbo||v10||brawn){
+    // Period stencilling, repeated at half turns. A small compound dot
+    // remains for pit identification, without a modern circumferential band.
+    for(const angle of [.31,.31+Math.PI]){
+      arc(turbo?'A P E X':brawn?'VECTOR':'VECTOR',angle,turbo?1.117:1.012,turbo?81:71,paint,true);
+      arc(turbo?'RACING':'RACING  /  AX',angle+1.414,.946,turbo?31:42,turbo?'#948766':paint);
+      g.save();g.rotate(angle+.741);g.fillStyle=compoundInk[compound]??paint;
+      g.beginPath();g.arc(0,-377,6,0,tau);g.fill();g.restore();
+    }
+    for(const r of [291,301,314,329,352,454]){
+      g.lineWidth=1.6;g.strokeStyle='#1b1b1c';g.beginPath();g.arc(0,0,r,0,tau);g.stroke();
+    }
+    if(brawn&&compound==='soft'){
+      g.strokeStyle='#97d843';g.lineWidth=9;g.beginPath();g.arc(0,0,345,0,tau);g.stroke();
+    }
+  }else{
+    for(const angle of [0,Math.PI]){
+      word(g,'VECTOR',angle,1.004,55,paint);
+      word(g,'R·ZERO',angle+Math.PI*.5,1.033,57,paint);
+      g.strokeStyle=paint;g.lineWidth=model==='rb9'?11:8;
+      g.beginPath();g.arc(0,0,358,angle-1.45,angle+1.45);g.stroke();
+    }
+  }
+}
+
+export function sidewall(compound,size=1536,rim=18,model='') {
   const map=texture(size,size,(g,w,h)=>{
     g.scale(w/1024,h/1024);
     g.translate(512,512);
@@ -52,6 +100,7 @@ export function sidewall(compound,size=1536,rim=18) {
       ring(r,'#171718',1.5);
       ring(r+1.5,'#353537',1);
     }
+    if(rim===13){periodInk(g,compound,model);return;}
     const ink=compoundInk[compound]??compoundInk.medium;
     word(g,'VECTOR',0,.736,48,ink);
     word(g,'R·ZERO',Math.PI,1.045,57,ink);
@@ -395,20 +444,23 @@ function suspension(o,m,at,front,mark) {
 // the 2004 tyre are actual recesses through the contact band.
 function periodTyre(o,a,l,tread,wall){
   const {radius:r,half:w,tread:t,bead:b}=a;
-  const lip=l.modern?.239:.176,sh=r-(l.modern?.021:.027);
+  const lip=l.modern?.239:.176,sh=r-(l.low?.039:l.modern?.021:.027);
   const cuts=[];
   for(let i=0;i<(l.spec.grooves??0);i++){
     const c=(i-1.5)*.05;
     cuts.push([r,c-.009],[r-.0003,c-.007],[r-.0034,c-.005],[r-.004,c+.005],[r,c+.007],[r,c+.009]);
   }
   if(!cuts.length)cuts.push([r-.0003,-t*.6],[r,0],[r-.0003,t*.6]);
-  const shoulder=[[r-.0008,t-.006],[r-.0019,t],[r-.0045,t+.006],[r-.009,t+.011],[r-.014,t+.014],[sh,w-.004]];
+  const shoulder=l.low?[[r-.0008,t-.014],[r-.0016,t-.009],[r-.0038,t-.004],[r-.007,t],
+    [r-.013,t+.004],[r-.02,t+.006],[r-.028,t+.009],[sh,w-.009]]:[[r-.0008,t-.006],[r-.0019,t],[r-.0045,t+.006],[r-.009,t+.011],[r-.014,t+.014],[sh,w-.004]];
   const crown=revolved(o,tread,[...shoulder.slice().reverse().map(([d,z])=>[d,-z]),...cuts,...shoulder],128);
   crown.name='Contact band';
   const {uv,position}=crown.geometry.attributes;
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),.5+position.getZ(i)/(2*w));
   for(const s of S){
-    const profile=[[0,w-.004],[.09,w-.0017],[.21,w],[.43,w-.0008],[.61,w-.002],[.84,w-.006],
+    const profile=l.low?[[0,w-.009],[.069,w-.006],[.15,w-.003],[.27,w-.001],[.39,w],[.5,w-.0006],
+      [.68,w-.003],[.785,w-.006],[.864,w-.009],[.907,b+.001],[.954,b],[1,b-.002],[1.025,b-.007]]:
+      [[0,w-.004],[.09,w-.0017],[.21,w],[.43,w-.0008],[.61,w-.002],[.84,w-.006],
       [.899,b+.0035],[.93,b+.001],[.964,b],[1,b-.0007],[1.02,b-.004]];
     const side=revolved(o,wall,profile.map(([f,z])=>[mix(sh,lip,f),s*z]),128);
     const {uv,position:p}=side.geometry.attributes;
@@ -419,17 +471,26 @@ function periodTyre(o,a,l,tread,wall){
 function alloy(o,m,a,l){
   const r=l.modern?.243:.18,b=a.bead;
   const ten=l.id==='f2004',gold=l.id==='rb9'||ten;
-  const painted=l.active?m.dark:gold?m.titanium:l.low?m.black:m.satin;
+  const painted=l.active?m.dark:l.low?material(0x0d0e10,.33,.52):gold?m.titanium:m.satin;
   const spoke=l.id==='mp427'||ten?m.steel:painted;
   const count=l.low?6:l.modern?18:l.id==='bgp001'?8:10;
   const race=o.userData.driving;
-  const face=b-(l.low&&!a.front?.079:l.modern?.043:.022);
+  const face=b-(l.low?(a.front?.061:.109):l.modern?.043:.022);
   for(const s of S){
     revolved(o,painted,[[r-.009,0],[r-.01,b-.02],[r-.005,b],[r-.002,b+.002],[r,b],[r,b-.009]]
       .map(([q,z])=>[q,s*z]),96);
-    ring(o,l.modern?m.satin:m.steel,r-.003,l.low?.003:.0019,s*(b+.002));
+    ring(o,l.low?m.dark:l.modern?m.satin:m.steel,r-.003,l.low?.003:.0019,s*(b+.002));
   }
-  ring(o,l.active?m.black:m.titanium,r-.016,.004,face+.005);
+  ring(o,l.low?painted:l.active?m.black:m.titanium,r-.016,.004,face+.005);
+  if(l.low){
+    revolved(o,painted,[[.137,face-.003],[.151,face+.007],[.161,face+.014],
+      [.163,b-.021],[.165,b-.012],[.17,b-.006],[.177,b-.001],[.18,b-.003]],144);
+    ring(o,m.titanium,.173,.0012,b-.0007);
+    for(let i=0;i<18;i++){
+      const x=.156*Math.cos(tau*i/18),y=.156*Math.sin(tau*i/18);
+      rod(o,m.titanium,[x,y,face+.008],[x,y,face+.013],.0029,.0026,8);
+    }
+  }
   // Leave air between the spokes and show the non-rotating brake caliper
   // through them. Build these outside the high-resolution rubber profile.
   const hub=group(o,'Forged rim');
@@ -459,7 +520,7 @@ function alloy(o,m,a,l){
   }
   for(const [z0,z1,r0,r1,mat,n] of [
     [-.124,-.022,.053,.066,painted,36],[-.022,-.015,.066,.058,m.titanium,36],
-    [-.015,-.008,.057,.051,m.dark,32],[-.008,.015,.042,.038,l.low?m.steel:m.gold,12],
+    [-.015,-.008,.057,.051,m.dark,32],[-.008,.015,.042,.038,l.low?m.titanium:m.gold,l.low?6:12],
     [.015,.018,.027,.025,m.titanium,24],[.018,.019,.023,.022,m.hole,24]
   ])rod(hub,mat,[0,0,face+z0],[0,0,face+z1],r0,r1,n);
   ring(o,m.satin,.045,.002,face-.006);
@@ -507,15 +568,19 @@ function periodSuspension(o,carrier,m,l,a,at){
   const q=k-.035;
   // Rockers live inside the survival cell or the casing of the gearbox.
   // The lower and upper carrier points are shared by each wishbone pair.
-  const upper=front?(l.active?.503:old?.365:l.id==='rb9'?.591:l.id==='mp427'?.555:l.modern?.511:.489):
+  const upper=front?(l.active?.503:old?.298:l.id==='rb9'?.591:l.id==='mp427'?.555:l.modern?.511:.489):
     l.id==='rb19'?.484:old?.387:.428;
-  const lower=front?l.active?.267:old?.145:l.id==='rb9'||l.id==='mp427'?.34:l.modern?.309:.268:old?.143:.214;
-  const w=old?.133:front?.112:.092;
+  const lower=front?l.active?.267:old?.124:l.id==='rb9'||l.id==='mp427'?.34:l.modern?.309:.268:old?.143:.214;
+  const w=old?.096:front?.112:.092;
   for(const [x,y,z,xx,yy,f] of [
     [front?.09:.385,upper,w,.034,l.active&&front?r+.097:h,1],[front?-.378:-.176,upper-(front?.076:.017),w+.026,-.035,l.active&&front?r+.097:h,.94],
     [front?.123:.409,lower,w,.038,b,1],[front?-.316:-.151,lower-(front?.046:.02),w,-.037,b,.94],
     [front?-.075:-.19,front?lower+.009:r+.015,w,front?-.118:-.135,r-.012,.56]
-  ])link(o,m,at(x,y,z),at(xx,yy,q),.078*scale*f,.015*scale*f);
+  ]){
+    const root=at(x,y,z),outer=at(xx,yy,q);
+    if(old)rod(o,m.satin,root,outer,.0134*f,.0112*f,14);
+    else link(o,m,root,outer,.078*scale*f,.015*scale*f);
+  }
   const push=act==='push';
   link(o,m,at(front?-.175:.186,push?upper+.017:lower-.018,w),at(0,push?b:h,q-.009),.036*scale,.011*scale);
   if(!front){
@@ -533,12 +598,12 @@ function periodSuspension(o,carrier,m,l,a,at){
   if(l.modern){
     brakes(carrier,m,(x,y,d)=>at(x,r+y-R,k-d),front);
   }else{
-    const disc=centre+a.bead-(l.low&&!front?.179:.113);
+    const disc=centre+a.bead-(l.low?(front?.141:.191):.113);
     rod(carrier,m.dark,at(0,r,k-.019),at(0,r,disc-.014),.087,.076,42);
     rod(carrier,m.titanium,at(0,r,disc-.016),at(0,r,disc+.012),.141,.141,72);
     rod(carrier,m.carbon,at(0,r,disc+.012),at(0,r,disc+.014),.138,.138,72);
     rod(carrier,m.dark,at(0,r,disc+.014),at(0,r,disc+.026),.081,.076,40);
-    for(const side of S)box(carrier,m.gold,at(-.119,r+.031*side,disc),[.049,.069,.069]);
+    for(const side of S)box(carrier,old?m.dark:m.gold,at(-.119,r+.031*side,disc),[.049,.069,.069]);
     if(!old){
       const port=(u,v)=>at(.172-.094*u+.012*Math.cos(tau*v),
         r+.063*power(Math.cos(tau*v),.56),k-.045+.032*power(Math.sin(tau*v),.51)+.033*u);
@@ -553,7 +618,7 @@ function periodSuspension(o,carrier,m,l,a,at){
 export function spareWheel(layout,a,m){
   const wheel=new T.Group();
   wheel.userData.driving=wheel.userData.tireProfile=true;
-  const rubberBand=rubber(false),wall=sidewall('medium',512,layout.spec.rim);
+  const rubberBand=rubber(false),wall=sidewall('medium',512,layout.spec.rim,layout.id);
   if(layout.covered){
     tyre(wheel,a,rubberBand,wall);
     cover(wheel,m,a);
@@ -568,7 +633,7 @@ export function* runningGear(car,m,articulated=car.userData.driving,layout=carLa
   const {axles,id,covered,spec}=layout;
   const tread=rubber(articulated);
   yield;
-  const wall=sidewall(m.compound,1536,spec.rim);
+  const wall=sidewall(m.compound,1536,spec.rim,id);
   const badge=label((g,w,h)=>{
     g.beginPath();g.arc(w/2,h/2,w*.47,0,tau);g.fillStyle='#f1f1ee';g.fill();
     g.beginPath();g.arc(w/2,h/2,w*.432,0,tau);g.fillStyle='#202529';g.fill();

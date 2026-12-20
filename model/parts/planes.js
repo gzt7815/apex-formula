@@ -16,9 +16,9 @@ const logo=()=>label((g,w,h)=>apex(g,w/2,h/2,w*.9,h*.78,'#f6f6ef'));
 
 export function frontPlanes(car,m,l){
   if(l.active)return activeWing(car,m,l);
-  const {id,span,tip,modern,low}=l;
+  const {id,span,tip,modern}=l;
   const air=group(car,'Front wing · '+id),v10=id==='f2004';
-  const lightPlate=low||id==='bgp001'||id==='mp427';
+  const lightPlate=id==='bgp001'||id==='mp427';
   const serial=label((g,w,h)=>title(g,m.number,w*.5,h*.5,w*.54,h*.78,lightPlate?'#21252a':'#e7e6df'));
   serial.name='Endplate serial';
   const text=logo();
@@ -29,25 +29,25 @@ export function frontPlanes(car,m,l){
     [.874,.176,.414,.101,.19],[1,.202,.408,.097,.167]];
   const base=id==='rb19'?rb19:null;
   const outside=span-.016;
-  const rake=low?.063:v10?.098:.085;
-  const tipY=low?.104:v10?.113:.143;
+  const rake=v10?.098:.085;
+  const tipY=v10?.113:.143;
   const section=spline(base??[[0,-.063,.341,rake,tipY],
     [.178,-.047,.351,rake,tipY+.021],[outside*.5,-.012,.388,rake+.036,tipY+.118],
     [outside*.722,.042,.434,rake+.025,tipY+.123],[outside*.904,.069,.448,rake+.026,tipY+.094],
     [outside,.081,.429,rake+.018,tipY+.075]]);
-  const levels=low?[0,.62,1]:v10?[0,.464,.771,1]:
+  const levels=v10?[0,.464,.771,1]:
     id==='rb9'?[0,.382,.579,.752,.887,1]:[0,.436,.675,.849,1];
   const flap=air;
   function point(z,t){
     const [sweep,chord,h,k]=section(Math.abs(z));
     return [tip-sweep-chord*t,mix(h,k,.34*t+.66*t*t),z];
   }
-  const gap=modern?.121:low?.122:.17;
-  const plane=foil(air,low?m.orange:m.carbon,(u,t)=>point((u-.5)*outside*2,t*levels[1]),.0145,112);
+  const gap=modern?.121:.17;
+  const plane=foil(air,m.carbon,(u,t)=>point((u-.5)*outside*2,t*levels[1]),.0145,112);
   patch(air,m.ember,86,3,(u,v)=>plane(u,.955+v*.045,1,.0011));
   for(const s of S){
     for(let j=1;j<levels.length-1;j++){
-      const surface=foil(flap,low?m.ember:m.carbon,(u,t)=>{
+      const surface=foil(flap,m.carbon,(u,t)=>{
         const q=point(s*mix(gap,outside,u),mix(levels[j]-.026,levels[j+1],t));
         q[1]+=.015+.005*j-.003*t;
         return q;
@@ -61,7 +61,7 @@ export function frontPlanes(car,m,l){
       // Pilons straddle the nose and leave the central air passage open.
       plate(air,m.carbon,[[tip-.023,.179],[tip-.079,.086],[tip-.221,.097],[tip-.301,.231],
         [tip-.261,.234],[tip-.191,.141],[tip-.093,.144]],s*.087,.012,.0033);
-    }else if(!low){
+    }else{
       const y={rb9:.441,mp427:.438,bgp001:.315,f2004:.243}[id];
       const z=v10?.073:.096;
       plate(air,m.carbon,[[tip-.026,y],[tip-.083,rake],[tip-.25,rake+.021],
@@ -69,7 +69,7 @@ export function frontPlanes(car,m,l){
     }
     // Full-width endplate and its vertical fences.
     const [x0,y0]=point(s*outside,0),[x1,y1]=point(s*outside,1);
-    const top=modern?.287:low?.212:v10?.247:.285;
+    const top=modern?.287:v10?.247:.285;
     plate(air,modern?m.carbon:m.orange,
       [[x0+.006,y0-.02],[x0+.016,top-.113],[x0-.068,top-.023],[x0-.14,top],
        [x1-.047,top-.002],[x1-.064,y1-.018],[x1-.039,y0-.045],[x0-.038,y0-.045]],
@@ -77,7 +77,7 @@ export function frontPlanes(car,m,l){
     patch(air,serial,24,8,(u,v)=>[mix(x1-.007,x0-.095,.5+s*(u-.5)),mix(top-.101,top-.03,v),s*(outside+.0095)]);
     {
       foil(air,m.carbon,(u,t)=>[mix(x0,x1-.063,t),y0-.045+.007*Math.cos(u*tau),s*(outside-.053+.069*u)],.006,16);
-      if(!modern&&!low){
+      if(!modern){
         for(const [lane,rise] of [[.109,.092],[.218,.163]]){
           const z=outside-lane;
           foil(air,lane<.2?m.orange:m.carbon,(u,t)=>[x0+.027-.204*t-.011*u,
@@ -96,11 +96,11 @@ export function frontPlanes(car,m,l){
 }
 
 export function tailPlanes(car,m,l){
-  const {modern,active,low,id,rear,rearEdge:x,tailSpan:w}=l;
+  const {modern,active,id,rear,rearEdge:x,tailSpan:w}=l;
   const o=group(car,'Rear wing · '+id);
-  const high=!modern&&!low&&id!=='f2004';
-  const cap=active?.938:modern?.943:high?.952:low?.923:.795;
-  const chord=active?.557:modern?.456:low?.375:.336;
+  const high=!modern&&id!=='f2004';
+  const cap=active?.938:modern?.943:high?.952:.795;
+  const chord=active?.557:modern?.456:.336;
   const front=x+chord;
   const inner=active?w-.006:modern?w-.013:w-.009;
   const start=active?cap-.163:modern?cap-.211:cap-.224;
@@ -117,7 +117,7 @@ export function tailPlanes(car,m,l){
   const joint=flexible?hinge(o,'DRS hinge',x+.044,cap-.014):o;
   const width=active?w-.009:modern?w-.132:w-.014;
   const startAt=x+chord*.457;
-  const face=foil(joint,low||id==='bgp001'?m.ember:m.black,(u,t)=>{
+  const face=foil(joint,id==='bgp001'?m.ember:m.black,(u,t)=>{
     const z=(u-.5)*width*2,notch=modern?.012*Math.max(0,1-Math.abs(z)/.031):0;
     return [mix(startAt,x+notch,t),mix(crown(z,1)+.017,cap-notch,t*(.781+.219*t)),z];
   },.012,94);
@@ -127,7 +127,7 @@ export function tailPlanes(car,m,l){
   patch(joint,mark,72,18,(u,v)=>face(active?.271+.458*u:.103+.794*u,.103+.767*v,-1,.0021));
   const number=badge(m,'Endplate number');
   for(const s of S){
-    if(active)patch(joint,m.ember,21,2,(u,v)=>face(.5+s*(.326+.165*u),.81+.023*v,1,.0021));
+    if(active)patch(joint,m.ember,26,2,(u,v)=>face(.5+s*(.326+.165*u),.81+.023*v,1,.0021));
     if(modern){
       const bottom=active?.355:.411;
       const fence=(u,v,e=0)=>{
@@ -152,7 +152,7 @@ export function tailPlanes(car,m,l){
         rod(o,m.satin,[rear-.17,.345,s*.15],fence(.13,.017),.014,.017);
       }
       for(const u of [0,1])path(o,m.satin,Array.from({length:18},(_,i)=>fence(u,i/17)),.006);
-      path(o,m.lamp,Array.from({length:10},(_,i)=>fence(0,.811+.177*i/9,.005)),.0066);
+      path(o,m.lamp,Array.from({length:15},(_,i)=>fence(0,.771+.217*i/14,.005)),.0071);
       if(!active){
         // Rounded shoulders fold out from the mainplane. The narrower DRS
         // flap rotates in the gap between the fixed tip sections.
@@ -166,18 +166,22 @@ export function tailPlanes(car,m,l){
       }
       patch(o,number,28,18,(u,v)=>fence(.48+s*(u-.5)*.436,(active?.705:.502)+v*(active?.247:.286),.003));
     }else{
-      const lower=low?.259:.292;
+      const lower=.292;
       const edge=high?.14:.054;
-      plate(o,low?m.ember:m.orange,[[x-.006,cap+.013],[front+.014,cap+.013],[front+.034,cap-.147],
+      plate(o,m.orange,[[x-.006,cap+.013],[front+.014,cap+.013],[front+.034,cap-.147],
         [front-.023,cap-.317],[front-.042,lower],[x+.013,lower],[x+.015,cap-.351],
         [x+edge,cap-.281],[x-.006,cap-.234]],s*w,.011,.003);
       patch(o,number,22,18,(u,v)=>[x+chord*(.5+s*(u-.5)*.674),cap-.204+.186*v,s*(w+.010)]);
       for(let j=0;j<(high?5:2);j++)
         path(o,m.dark,[[front-.112,cap-.047-.025*j,s*(w+.009)],[front+.006,cap-.048-.025*j,s*(w+.009)]],.0031);
-      foil(o,low?m.ember:m.carbon,(u,t)=>[x+.345-.334*t,.315+.055*t+.038*u,s*(.051+(w-.059)*u)],.011,33);
+      foil(o,m.carbon,(u,t)=>[x+.345-.334*t,.315+.055*t+.038*u,s*(.051+(w-.059)*u)],.011,33);
     }
-    if(active||!modern){
-      const z=s*(active?.099:low?.123:.07);
+    if(active){
+      const z=s*.097;
+      plate(o,m.carbon,[[rear-.089,.338],[rear-.061,.437],[front-.021,start+.028],
+        [front-.213,start+.022],[front-.114,.495],[rear-.222,.384],[rear-.23,.328]],z,.009,.002);
+    }else if(!modern){
+      const z=s*.07;
       plate(o,m.carbon,[[rear-.068,.335],[rear-.132,.43],[front-.017,start+.042],[startAt+.026,start+.031],
         [front-.078,start-.078],[rear-.224,.384],[rear-.231,.318]],z,.016,.004);
     }
