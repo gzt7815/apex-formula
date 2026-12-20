@@ -170,6 +170,9 @@ test('巴林 T1 · 正面真正撞上右侧护栏仍会回弹、受损并取消�
     assert.ok(approach(-.08)>0);
     assert.equal(game.hits,1);
     assert.equal(game.impact.side,-1);
-    assert.ok(game.invalid&&s.damage.frontWing>0&&s.u<0&&s.speed<14);
+    console.log('Sakhir rebound',face.d,round(game.impact.d),round(s.u),round(s.speed));
+    assert.ok(game.invalid);
+    assert.ok(s.damage.frontWing>0);
+    assert.ok(s.u<0&&s.speed<14);
   }
 });

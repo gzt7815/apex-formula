@@ -191,7 +191,7 @@ export function wallContact(track,p,car){
   const near=Math.sign(p.offset),i=Math.floor(p.d/step);
   const c=Math.cos(car.heading),s=Math.sin(car.heading);
   const reach=Math.ceil(28/step);
-  let closest=null,gap=.55;
+  let closest=null,gap=.55,strike=null,closing=0;
   const extra=track.quay&&p.d>track.quay.start-10&&p.d<track.quay.end+10?harbourFaces(track):null;
   for(let j=-reach;j<=reach+(extra?.length??0);j++){
     const face=j<=reach?panel(track,i+j,near):extra[j-reach-1];
@@ -217,12 +217,24 @@ export function wallContact(track,p,car){
         if(Math.abs(nx)>1e-7)distance=Math.max(distance,(Math.sign(nx)*u-h)/Math.abs(nx));
         if(Math.abs(ny)>1e-7)distance=Math.max(distance,(Math.sign(ny)*left-w)/Math.abs(ny));
       }
+      // At a tight apex several short panels can touch during one tick.
+      // The deepest overlap gives the positional correction. Use the
+      // largest incoming normal velocity for the single physical impulse,
+      // so a glancing panel cannot mask a simultaneous head-on impact.
+      if(distance<0){
+        const speed=car.u*nx+car.v*ny;
+        if(speed>closing){
+          closing=speed;
+          strike={face,side,nx,ny};
+        }
+      }
       if(distance<gap){
         gap=distance;
         closest={face,side,gap,nx,ny};
       }
     }
   }
+  if(strike&&closest&&strike.face!==closest.face)closest.strike=strike;
   return closest;
 }
 

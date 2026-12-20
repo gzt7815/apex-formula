@@ -31,10 +31,11 @@ export function footprintFor(spec){
   if(l.active){
     // SF-26 main plane leads the nose by 39 mm at the centre but the
     // outer footplates sit behind it. Approximate the sweep with slices.
-    let start=F+f.radius;
+    // Nest the slices back to the same chord so an impact deeper than a
+    // single 30 mm step cannot pass through its leading edge in one tick.
+    const start=F+f.radius;
     for(const [offset,width] of [[-.132,l.span+.004],[-.098,.56],[-.05,.395],[.009,.245],[.039,.124]]){
       parts.push(zone(start,tip+offset,width));
-      start=tip+offset;
     }
   }else parts.push(zone(F+f.radius,tip,l.span));
   envelopes.set(spec.model,parts);

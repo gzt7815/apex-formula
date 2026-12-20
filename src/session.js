@@ -217,11 +217,12 @@ export class DrivingSession {
     const collision=wallContact(track,p,s);
     this.nearWall=!!collision;
     if(!collision||collision.gap>=0)return;
-    const {face,side,gap,nx,ny}=collision;
+    const {gap}=collision;
+    const {face,side,nx,ny}=collision.strike??collision;
     // Separate in world space. On a hairpin the panel normal may differ
     // considerably from the track normal at the centre of the car.
-    s.x+=face.nx*(gap-.001);
-    s.y+=face.ny*(gap-.001);
+    s.x+=collision.face.nx*(gap-.001);
+    s.y+=collision.face.ny*(gap-.001);
     this.pose=track.project(s.x,s.y,p.d);
     const normal=s.u*nx+s.v*ny;
     if(normal<=0)return;
