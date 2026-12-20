@@ -26,15 +26,19 @@ export function ghostReady(vehicle){
   return assets.has(id);
 }
 async function recover(vehicle,id){
-  const work=stageReference(vehicle);
-  for(;;){
-    await new Promise(done=>setTimeout(done,0));
-    const end=performance.now()+4;
-    do{
-      const state=work.next();
-      if(state.done){assets.set(id,state.value);return;}
-    }while(performance.now()<end);
-  }
+  const work=stageReference(vehicle),channel=new MessageChannel();
+  try{
+    for(;;){
+      // Unlike chained timers, messages are not coalesced in a background
+      // tab. A blocked art file should be ready before the out lap starts.
+      await new Promise(done=>{channel.port1.onmessage=done;channel.port2.postMessage(0);});
+      const end=performance.now()+5;
+      do{
+        const state=work.next();
+        if(state.done){assets.set(id,state.value);return;}
+      }while(performance.now()<end);
+    }
+  }finally{channel.port1.close();channel.port2.close();}
 }
 
 export function prepareGhost(vehicle){

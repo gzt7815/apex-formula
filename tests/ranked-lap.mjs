@@ -120,6 +120,7 @@ export async function rankedLap(browser,origin){
       const repeat=await context.newPage();
       let requests=0;
       repeat.on('console',m=>{
+        if(/幽灵车|ghost|shader/i.test(m.text()))console.log('Replay notice',m.text().slice(0,520));
         if(m.type()==='error'&&/shader|webgl|three\./i.test(m.text())){
           errors.push(m.text().slice(0,1200));
           console.error(m.text().slice(0,1200));
@@ -162,11 +163,21 @@ export async function rankedLap(browser,origin){
             const a=read();
             draw.apply(this,args);
             const b=read();
-            let changed=0;
+            let changed=0;const bounds=[w,h,0,0];
             for(let i=0;i<a.length;i+=4){
-              if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>12)changed++;
+              if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>12){
+                changed++;
+                const x=i/4%w,y=h-1-Math.floor(i/4/w);
+                bounds[0]=Math.min(x,bounds[0]);bounds[2]=Math.max(x,bounds[2]);
+                bounds[1]=Math.min(y,bounds[1]);bounds[3]=Math.max(y,bounds[3]);
+              }
             }
-            window.ghostSample={w,h,changed};
+            window.ghostSample={w,h,changed,bounds};
+            const crop=document.createElement('canvas');
+            crop.width=528;crop.height=312;
+            const ctx=crop.getContext('2d');
+            ctx.drawImage(this.canvas,(bounds[0]+bounds[2])/2-44,(bounds[1]+bounds[3])/2-26,88,52,0,0,528,312);
+            window.ghostDetail=crop.toDataURL('image/jpeg',.92).split(',')[1];
             gl.drawElements=draw;
           };
           const observe=new MutationObserver(()=>{
@@ -179,7 +190,14 @@ export async function rankedLap(browser,origin){
         await repeat.keyboard.down('w');
         await repeat.waitForFunction(()=>+document.querySelector('#speed').textContent>=12,null,{polling:25});
         await repeat.keyboard.up('w');
-        await repeat.waitForFunction(()=>!!document.querySelector('#road[data-renderer="3d"][data-ghost]'),null,{polling:25});
+        await repeat.waitForFunction(()=>!!document.querySelector('#road[data-renderer="3d"][data-ghost]'),null,{polling:25})
+          .catch(async e=>{
+            console.error('Replay stalled',blocked,requests,errors,await repeat.evaluate(()=>[
+              {...document.querySelector('#road').dataset},document.querySelector('#reference').textContent,
+              document.querySelector('#hud').innerText.slice(0,340)
+            ]));
+            throw e;
+          });
         if(!blocked)await repeat.waitForFunction(()=>!!window.firstGhost);
         const mesh=await repeat.locator('#road').evaluate(({dataset:d})=>({
           source:d.ghostMesh,faces:Number(d.ghostFaces),shading:d.ghostShading,wheels:Number(d.ghostAxles),ms:Number(d.ghostMs)
@@ -194,6 +212,7 @@ export async function rankedLap(browser,origin){
         if(!blocked){
           const frame=await repeat.screenshot({type:'jpeg',quality:84});
           console.log('::group::View from the second qualifying run');
+          console.log('DETAIL_GHOST '+await repeat.evaluate(()=>window.ghostDetail));
           console.log('FIRST_GHOST '+await repeat.evaluate(()=>window.firstGhost));
           console.log('GHOST_JPEG '+frame.toString('base64'));
           console.log('::endgroup::');
