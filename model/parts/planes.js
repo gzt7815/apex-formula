@@ -16,7 +16,8 @@ const logo=()=>label((g,w,h)=>apex(g,w/2,h/2,w*.9,h*.78,'#f6f6ef'));
 export function frontPlanes(car,m,l){
   const {id,span,tip,modern,active,low}=l;
   const air=group(car,'Front wing · '+id),v10=id==='f2004';
-  const serial=label((g,w,h)=>title(g,'A / '+m.number,w*.5,h*.5,w*.89,h*.82,'#f2f5f5'));
+  const lightPlate=low||id==='bgp001'||id==='mp427';
+  const serial=label((g,w,h)=>title(g,m.number,w*.5,h*.5,w*.54,h*.78,lightPlate?'#21252a':'#e7e6df'));
   serial.name='Endplate serial';
   const text=logo();
   // Span, lengthwise setback, local chord, leading and trailing heights.
@@ -57,7 +58,7 @@ export function frontPlanes(car,m,l){
         patch(flap,text,29,7,(u,v)=>surface(.427+s*(.5-u)*.418,.196+.59*v,1,.0017));
       }
     }
-    patch(air,text,38,8,(u,v)=>plane(.5+s*.251+(.5-u)*.17,.29+.444*v,1,.0012));
+    if(active)patch(air,m.ember,35,2,(u,v)=>plane(.5+s*(.18+.284*u),.081+.028*v,1,.00075));
     if(modern){
       // Pilons straddle the nose and leave the central air passage open.
       plate(air,m.carbon,[[tip-.023,.179],[tip-.079,.086],[tip-.221,.097],[tip-.301,.231],
@@ -140,7 +141,7 @@ export function tailPlanes(car,m,l){
   patch(joint,mark,72,18,(u,v)=>face(.103+.794*u,.103+.767*v,-1,.0021));
   const number=badge(m,'Endplate number');
   for(const s of S){
-    patch(joint,mark,32,12,(u,v)=>face(.5+.261*s+(.5-u)*.342,.165+.612*v,1,.0026));
+    if(active)patch(joint,m.ember,21,2,(u,v)=>face(.5+s*(.326+.165*u),.81+.023*v,1,.0021));
     if(modern){
       const bottom=active?.355:.411;
       const fence=(u,v,e=0)=>{

@@ -4,26 +4,37 @@ import {overview,inspectionRatio} from '../model/studio-pixels.js';
 import * as T from 'three';
 import {mountExhibit,release} from './exhibit-car.js';
 import {texture} from '../model/parts/studio.js';
+import {carLayout} from '../src/car-layout.js';
 
 const $=id=>document.getElementById(id);
 const tau=Math.PI*2;
 const label=(text,point)=>({text,point});
-const views={
-  overview:{...overview,
-    parts:t=>[label('尾翼负载  '+t.rearWing+'%',[-2.07,.96,.45]),label('前翼负载  '+t.frontWing+'%',[2.82,.3,.72])]},
-  side:{eye:[.32,1.21,10],aim:[.32,.45,0],wide:3.36,tall:1.38,
-    parts:t=>[label('后部离地  '+t.rideRear+' mm',[-1.63,.07,.74]),label('前部离地  '+t.rideFront+' mm',[1.95,.07,.77])]},
-  front:{eye:[5.85,1.07,2.5],aim:[1.96,.36,.04],wide:1.73,tall:.83,
-    parts:t=>[label('前轮外倾  −'+t.camberFront.toFixed(1)+'°',[1.97,.69,.81]),label('前部离地  '+t.rideFront+' mm',[2.96,.12,-.65])]},
-  rear:{eye:[-5.72,1.48,-2.14],aim:[-1.68,.46,0],wide:1.79,tall:.89,
-    parts:t=>[label('后轮外倾  −'+t.camberRear.toFixed(1)+'°',[-1.64,.69,-.78]),label('尾翼负载  '+t.rearWing+'%',[-2.15,.94,.43])]},
-  plan:{eye:[.34,10,.001],aim:[.34,.34,0],wide:3.24,tall:1.45,
-    parts:()=>[label('后轮  405 mm',[-1.63,.4,-.78]),label('前轮  305 mm',[1.95,.4,-.83])]}
-};
+function viewsFor(l){
+  const [a,b]=l.axles,F=a.x+l.shift,R=b.x+l.shift,A=l.tip+l.shift,B=l.rearEdge+l.shift;
+  const tail=l.active?.872:l.id==='f2004'?.77:.92;
+  const width=q=>Math.round(q*1000);
+  return {
+    overview:{...overview,
+      parts:t=>[label('尾翼负载  '+t.rearWing+'%',[B+.107,tail,l.tailSpan*.66]),
+        label('前翼负载  '+t.frontWing+'%',[A-.308,l.low?.164:.215,l.span*.49])]},
+    side:{eye:[.32,1.21,10],aim:[.32,.45,0],wide:3.36,tall:1.38,
+      parts:t=>[label('后部离地  '+t.rideRear+' mm',[R,.044,b.centre]),
+        label('前部离地  '+t.rideFront+' mm',[F,.044,a.centre])]},
+    front:{eye:[F+3.89,1.07,2.5],aim:[F,.36,.04],wide:1.73,tall:.83,
+      parts:t=>[label('前轮外倾  −'+t.camberFront.toFixed(1)+'°',[F,1.94*a.radius,a.centre]),
+        label('前部离地  '+t.rideFront+' mm',[A-.204,.118,-l.span*.62])]},
+    rear:{eye:[R-4.04,1.48,-2.14],aim:[R,.46,0],wide:1.79,tall:.89,
+      parts:t=>[label('后轮外倾  −'+t.camberRear.toFixed(1)+'°',[R,1.94*b.radius,-b.centre]),
+        label('尾翼负载  '+t.rearWing+'%',[B+.106,tail,l.tailSpan*.63])]},
+    plan:{eye:[.34,10,.001],aim:[.34,.34,0],wide:3.24,tall:1.45,
+      parts:()=>[label('后轮  '+width(l.spec.rearWidth)+' mm',[R,b.radius*2,-b.centre]),
+        label('前轮  '+width(l.spec.frontWidth)+' mm',[F,a.radius*2,-a.centre])]}
+  };
+}
 
 // Painted measuring marks use car coordinates. The low-contrast tile
 // texture and the reflection both stay anchored to the inspection floor.
-function platform(){
+function platform(layout){
   return texture(2048,2048,(g,w,h)=>{
     g.fillStyle='#181b1f';g.fillRect(0,0,w,h);
     for(let i=0;i<w;i+=128)for(let j=0;j<h;j+=128){
@@ -49,7 +60,7 @@ function platform(){
         tick(x-.009,1.26*sign,.018,-.33*sign,'#ebeef4ad');
         tick(x,1.26*sign,(x>0?-.29:.29),.017*sign,'#ebeef4ad');
       }
-      for(const axle of [-1.63,1.95]){
+      for(const axle of layout.axles.map(a=>a.x+layout.shift)){
         tick(axle-.016,sign*1.1,.032,.26*sign,'#e6753e');
         tick(axle-.15,sign*1.38,.3,.017,'#9099a5');
       }
@@ -103,7 +114,7 @@ function backWall(){
 function workshop(scene,renderer){
   const echo=new T.WebGLRenderTarget(8,8,{minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
   const viewSize=new T.Vector2(),gloss={value:0};
-  const material=new T.MeshBasicMaterial({map:platform()});
+  const material=new T.MeshBasicMaterial({map:platform(carLayout('apex'))});
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{gloss,echoMap:{value:echo.texture},screenPx:{value:viewSize}});
     shader.fragmentShader='uniform sampler2D echoMap; uniform vec2 screenPx; uniform float gloss;\n'+shader.fragmentShader.replace(
@@ -170,6 +181,13 @@ function workshop(scene,renderer){
     }
     renderer.render(scene,camera);
   };
+  let markings='apex';
+  paint.align=layout=>{
+    if(markings===layout.id)return;
+    markings=layout.id;
+    material.map.dispose();
+    material.map=platform(layout);
+  };
   paint.reset=()=>{
     for(const material of diffuse.values())material.dispose();
     diffuse.clear();
@@ -215,6 +233,7 @@ export function inspection(canvas,flat,presented){
   const home=$('home'),host=$('hero'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const queue=new FrameQueue(context);
   const stop=new AbortController(),listen={signal:stop.signal};
+  let views=viewsFor(carLayout('apex'));
   let selected='',drag,tune,appearance='',pending=0,shown=false,dirty=true;
   let prev=0,yaw=0,transition=null,pose=null;
   const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp;
@@ -340,6 +359,10 @@ export function inspection(canvas,flat,presented){
       const key=[car.model,car.paint,car.compound].join('/');
       if(appearance!==key){
         appearance=key;
+        const layout=carLayout(car);
+        views=viewsFor(layout);
+        render.align(layout);
+        canvas.dataset.chassis=layout.id;
         render.reset();release(rig);rig.clear();
         canvas.dataset.triangles=mountExhibit(rig,car,renderer);
       }

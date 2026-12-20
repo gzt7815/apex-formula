@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
 try {
-  for(const [i,name,number,quality,clicks] of [
-    [1,'上海国际赛车场','08','fast',3],
-    [2,'蒙扎国家赛车场','61','fine',2],
-    [3,'红牛环','27','auto',0]
+  for(const [i,name,chassis,quality,clicks] of [
+    [1,'上海国际赛车场','SF-25','fast',3],
+    [2,'蒙扎国家赛车场','RB19','fine',2],
+    [3,'红牛环','APEX 27','auto',0]
   ]) {
     const page=await browser.newPage({viewport:{width:920,height:660}});
     const errors=[];
@@ -137,7 +137,7 @@ try {
     assert.equal(await page.getAttribute('#road','data-renderer'),'3d',name+' 三维场景');
     assert.equal(await page.textContent('#track'),name);
     assert.equal(await page.getAttribute('#hud','data-focus'),i===1?null:'');
-    assert.match(await page.getAttribute('#road canvas','aria-label'),new RegExp(number));
+    assert.match(await page.getAttribute('#road canvas','aria-label'),new RegExp(chassis));
     assert.equal(await page.getAttribute('#road','data-quality'),quality);
     assert.match(await page.textContent('#bindings'),/RT/);
     await press(5);
@@ -261,7 +261,7 @@ try {
       console.log('Monza: stable pause target, tools on hover and keyboard focus');
     }
     assert.deepEqual(errors,[]);
-    console.log('Live venue and controller',name,number);
+    console.log('Live venue and controller',name,chassis);
     await page.close();
   }
 } finally {await browser.close();}

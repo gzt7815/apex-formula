@@ -4,6 +4,9 @@ import {CAR,clamp,unit} from './spec.js';
 
 const attack=Object.freeze({lateral:1.02,braking:1.28,smoothing:19,preview:.26,blend:.55,span:.33,understeer:.028});
 const reserve=Object.freeze({...attack,lateral:.88,braking:1.12,understeer:.021});
+// The lower-drag 2026 platform carries less downforce into a turn. Keep
+// the final braking phase progressive while the two flaps return to load.
+const active=Object.freeze({...attack,lateral:.994,braking:1.155,understeer:.024,smoothing:15});
 const turbo88=Object.freeze({...reserve,lateral:.84,braking:.98,smoothing:10});
 const classic=Object.freeze({...attack,lateral:.955,braking:1.17,understeer:.022});
 export function paceSettings(vehicle){
@@ -12,6 +15,7 @@ export function paceSettings(vehicle){
     s.rearWing<.76||s.rollFront>.53||vehicle.bias<.54||s.spring>1.21);
   if(extreme||vehicle.fuel>40)return reserve;
   const C=specFor(vehicle);
+  if(C.wing==='active')return active;
   if(C.model==='mp44')return turbo88;
   if(C.rim===13)return classic;
   return attack;
@@ -80,7 +84,12 @@ export function reachable(line,track,speed,vehicle,standing,start=0){
       .975*(C.power-C.motor)+.72*C.motor*unit((93-v)/29);
     const friction=(C.wing&&track.inDRS(p.d)?C.wing==='active'?.77:.84:1)*drag*v*v+320;
     const load=Math.min(.97,Math.abs(p.curvature)*v*v/(15+.0055*v*v));
-    const drive=Math.min(11.8,(power/Math.max(v,1)-friction)/mass);
+    // Electric deployment is locked at the launch. Include the effect of
+    // gear changes and a traction-limited first phase in a standing start.
+    const electric=C.hybrid==='electric';
+    const traction=electric?9.7+2.1*unit((v-23)/20):11.8;
+    const axle=electric?(v<100/3.6?C.power-C.motor:power)*.965:power;
+    const drive=Math.min(traction,(axle/Math.max(v,1)-friction)/mass);
     const accel=drive*Math.sqrt(1-load*load)-9.81*p.slope;
     ref[i%n]=Math.min(speed[i%n],Math.sqrt(Math.max(0,v*v+2*p.ds*accel)));
   }

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FormulaCar, CAR } from '../src/index.js';
-import { garage,levels } from '../src/garage.js';
+import {baseline,prepareCar} from '../src/setup.js';
+import { garage,packages,levels } from '../src/garage.js';
 import { DrivingSession } from '../src/session.js';
 import { venue,venues } from '../src/venues.js';
 import { angle } from '../src/circuit.js';
@@ -289,7 +290,7 @@ test('同初速、同刹车，两次连续降挡的转速与后轴反拖对照',
   assert.equal(CAR.gearKph.length,8);
 });
 
-test('五级辅助与独立开关，六辆车的气动及制动设定生效',()=>{
+test('五级辅助与独立开关，六种 APEX 27 快捷调校的气动及制动设定生效',()=>{
   for(const mode of Object.keys(levels)) {
     const game=new DrivingSession(mode);
     const value=!game.car.assists.abs;
@@ -297,7 +298,8 @@ test('五级辅助与独立开关，六辆车的气动及制动设定生效',()=
     game.restart();
     assert.equal(game.car.assists.abs,value);
   }
-  const drag=garage.map(v=>{
+  const drag=packages.map(sheet=>{
+    const v=prepareCar(garage[0],baseline(sheet));
     const game=new DrivingSession('standard',venue('monza'),v);
     game.car.reset(55);
     return game.car.step().dragX;

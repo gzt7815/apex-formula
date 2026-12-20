@@ -463,6 +463,33 @@ function alloy(o,m,a,l){
       const nut=box(o,m.titanium,[.047*Math.sin(t),.047*Math.cos(t),face-.008],[.006,.009,.01]);
       nut.rotation.z=-t;
     }
+    // Machined drive socket with twelve lobes, internal bore, locking
+    // sleeve, concentric bead seats and the barrel's cooling vanes. None
+    // of these sub-millimetre details enter the moving grid or pit props.
+    const retainer=group(hub,'Centre lock · retaining collar');
+    const section=[[.038,.002],[.04,.003],[.04,.008],[.039,.011],[.038,.012],
+      [.037,.014],[.028,.014],[.026,.013],[.025,.011],[.025,.007]];
+    patch(retainer,l.low?m.titanium:m.gold,section.length-1,192,(u,v)=>{
+      const [radial,depth]=section[Math.round(u*(section.length-1))];
+      const k=radial+(radial>.035?.0018*power(Math.cos(v*tau*12),.65):0);
+      return [k*Math.cos(v*tau),k*Math.sin(v*tau),face+.006+depth];
+    },true);
+    revolved(retainer,m.steel,[[.026,.019],[.025,.021],[.023,.021],[.022,.019],
+      [.022,.018],[.021,.019],[.021,.021],[.02,.022],[.018,.021],[.018,.0195]]
+      .map(([u,d])=>[u,face+d]),144);
+    for(const z of [-b,b])for(const d of [.003,.006,.011])
+      ring(hub,painted,r-d,.0008,z+.0024*Math.sign(z));
+    if(l.modern){
+      const profile=[[.217,-.017],[.225,-.006],[.226,.005],[.219,.018],[.214,.022],
+        [.206,.023],[.204,.021],[.204,.019],[.206,.017],[.209,.012]];
+      revolved(hub,m.black,profile.map(([p,d])=>[p,face+d]),192);
+      for(let j=0;j<36;j++){
+        patch(hub,m.satin,12,12,(u,v)=>{
+          const k=.199+.024*u,phi=j*tau/36+.048*u+.008*Math.cos(v*tau);
+          return [k*Math.sin(phi),k*Math.cos(phi),face+.013+.012*Math.sin(v*tau)*(.36+u*.6)];
+        },true);
+      }
+    }
     const valve=[(r-.021)*Math.cos(.42),(r-.021)*Math.sin(.42)];
     rod(o,m.gold,[...valve,face-.002],[...valve,face+.017],.0035);
   }

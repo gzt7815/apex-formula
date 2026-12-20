@@ -205,8 +205,12 @@ export class RaceTraffic {
     // space under the lead car's rear wing. A temporary lateral gap at
     // different stations doesn't establish a second lane. Project the
     // nose and the lane at the leader, including off-line recovery.
+    // At speed the centerline can still be straight when the leader starts
+    // crossing lanes. Look at the swept lane before its rear axle is clear.
+    const converge=gap>3.4&&gap<9.5&&c.braking&&Math.abs(across)<4.3&&
+      (Math.abs(c.lateral)>2.2||Math.abs(p.speed*Math.sin(p.heading-p.roadHeading))>2.2);
     if(gap>2.7&&gap<24&&Math.abs(across)<7.4&&p.speed>5&&
-        (Math.max(Math.abs(p.k),Math.abs(c.k))>.017||Math.min(p.speed,c.speed)<24)){
+        (converge||Math.max(Math.abs(p.k),Math.abs(c.k))>.017||Math.min(p.speed,c.speed)<24)){
       const side=Math.sign(across);
       const t=clamp(gap/Math.max(9,p.speed),.19,.62);
       const reach=clamp((p.speed*t+2.45)*Math.sin(p.heading-p.roadHeading),-5.1,5.1);

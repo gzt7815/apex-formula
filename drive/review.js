@@ -451,7 +451,12 @@ export function showReview(session,ref,previous,pad,m=session.telemetry) {
   $('trace-swap').onclick=swap;
   $('trace-pad').onclick=togglePad;
   index=nearestIndex(events,focus);
-  jump();tabs(!training);
+  jump();
+  // Timed following drills finish after the same number of seconds at
+  // different distances. Open on the nearest station both actually drove.
+  // Seeking past the coach deliberately still displays an empty channel.
+  if(training&&ref&&cursor>ref.path&&!m.resets.length)move(Math.min(ref.path,Math.max(0,focus-m.start)));
+  tabs(!training);
   return {score,tick,stop,step,swap,playback,togglePad,
     back(){if(!detail||!training)return false;tabs(false);$('review-ops').focus();return true;}};
 }

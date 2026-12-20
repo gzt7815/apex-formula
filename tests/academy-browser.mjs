@@ -75,6 +75,8 @@ async function finishFollow(phone){
   await phone.waitForSelector('#review-pad [data-view="flat"] canvas');
   assert.match(await phone.textContent('#review-pad .ctrl-title'),/手柄/);
   await phone.locator('[data-channel="gear"]').click();
+  console.log('FOLLOW',await phone.locator('#trace-values').innerText(),
+    await phone.textContent('#trace-place'),await phone.textContent('#trace-origin'));
   assert.match(await phone.textContent('#trace-own'),/挡/);
   assert.match(await phone.textContent('#trace-other'),/挡/);
   assert.match(await phone.textContent('#review-stars'),/★/);

@@ -23,9 +23,10 @@ export function mountExhibit(rig,car,renderer){
     child.castShadow=!m.transparent;
     child.receiveShadow=!!m.isMeshStandardMaterial;
     if(m.name==='carbon'){
-      m.roughness=.59;
-      m.metalness=.1;
-      m.envMapIntensity=.46;
+      m.roughness=.67;
+      m.metalness=.42;
+      m.color.setHex(0x969797);
+      m.envMapIntensity=.3;
     }
     if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   });

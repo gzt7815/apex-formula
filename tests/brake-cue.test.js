@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DrivingSession} from '../src/session.js';
 import {venue} from '../src/venues.js';
 import {CAR} from '../src/spec.js';
+import {garage} from '../src/garage.js';
 import {challengeFor} from '../src/academy.js';
 import {academyDemoControls,academyDemoStatus} from '../src/academy-demo.js';
 import {lessonZones,gearFor} from '../src/instructor.js';
@@ -11,12 +12,12 @@ import {brakeCue,brakeMarker} from '../src/brake-cue.js';
 function place(g,d,v){
   g.pose=g.track.at(d);
   Object.assign(g.state,{heading:g.pose.heading,speed:v,u:v});
-  for(const w of g.state.wheels)w.omega=v/CAR.radius;
+  for(const w of g.state.wheels)w.omega=v/(w.radius??CAR.radius);
   g.started=true;
 }
 
 test('弯前投影 · 自由驾驶按赛车线取目标，示范按起步圈和飞驰圈取点，互不改写',()=>{
-  const g=new DrivingSession('standard',venue('monza'));
+  const g=new DrivingSession('standard',venue('monza'),garage.find(v=>v.model==='sf25'));
   assert.equal(brakeCue(g),null);
   const free=lessonZones(g)[0];
   assert.ok(free);
@@ -56,6 +57,20 @@ test('弯前投影 · 自由驾驶按赛车线取目标，示范按起步圈和�
   assert.ok(gears.size>=2);
   g.setLesson('free');g.lap=1;place(g,0,0);
   assert.equal(lessonZones(g)[0],free);
+});
+
+test('SF-26 · 第一制动区区分受限起步与飞驰进弯，两圈按实际变速箱给出挡位',()=>{
+  const g=new DrivingSession('standard',venue('monza'),garage[0]);
+  g.setLesson('demo');
+  const a=g.plan.launch[0],b=g.plan.zones[0];
+  console.log('ACTIVE LAUNCH',a.start,b.start,a.approach,b.approach);
+  assert.equal(a.turn,b.turn);
+  assert.ok(a.start>b.start && a.approach<b.approach);
+  for(const [i,z] of [a,b].entries()){
+    g.lap=i+1;place(g,z.start-36,z.approach);
+    assert.equal(brakeCue(g).gear,gearFor(z.speed,g.spec));
+    assert.equal(brakeMarker(g),z);
+  }
 });
 
 test('弯前投影 · 下一次拨片和最终目标分开，换挡中、转速过高、车尾失控时不催降',()=>{

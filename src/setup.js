@@ -93,5 +93,5 @@ export function prepareCar(car,values){
     setup[k]=v/fields[k][4];
   }
   if(!changed && fuel===base.fuel && compound===base.compound)return car;
-  return {...car,custom:true,modifiedChassis:changed,fuel,compound:compounds[compound],bias:bias/100,setup:setupFor(setup)};
+  return {...car,custom:true,modifiedChassis:changed,fuel,compound:compounds[compound],bias:Math.round(bias*10)/1000,setup:setupFor(setup)};
 }
