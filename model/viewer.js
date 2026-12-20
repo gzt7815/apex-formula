@@ -158,6 +158,7 @@ async function start(){
   $('turn').onclick=()=>spin(!controls.autoRotate);
   function flank(value){
     opposite=value;
+    document.querySelector('.identity').classList.toggle('reverse',value);
     $('flank').setAttribute('aria-pressed',String(value));
   }
   $('flank').onclick=()=>{

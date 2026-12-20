@@ -1,4 +1,5 @@
 import {CAR} from './spec.js';
+import {carLayout} from './car-layout.js';
 
 // Plan-view surfaces in metres about the centre of mass. The rear wing
 // is narrower than the exposed tyres. Do not fill the air around it with
@@ -7,10 +8,29 @@ const front=CAR.wheelbase*(1-CAR.frontFraction),rear=front-CAR.wheelbase;
 const zone=(min,max,w)=>({x:(min+max)/2,h:(max-min)/2,w});
 export const footprint=[
   zone(-2.42,rear-CAR.radius,.647),
-  zone(rear-CAR.radius,rear+CAR.radius,CAR.rearTrack/2+.2025),
+  zone(rear-CAR.radius,rear+CAR.radius,1),
   zone(rear+CAR.radius,front-CAR.radius,.84),
-  zone(front-CAR.radius,2.98,Math.max(.995,CAR.frontTrack/2+.1525))
+  zone(front-CAR.radius,2.98,1)
 ];
+
+// Cache only the fixed chassis dimensions. Some track tools supply just
+// poses, in which case keep the original generic 5.4 m reference car.
+const envelopes=new Map();
+export function footprintFor(spec){
+  if(!spec?.model)return footprint;
+  if(envelopes.has(spec.model))return envelopes.get(spec.model);
+  const l=carLayout(spec),[f,r]=l.axles;
+  const F=f.x+l.shift,R=r.x+l.shift;
+  const parts=[
+    zone(l.rearEdge+l.shift,R-r.radius,l.tailSpan),
+    zone(R-r.radius,R+r.radius,r.centre+r.half),
+    zone(R+r.radius,F-f.radius,l.low?.795:l.modern?.82:.78),
+    zone(F-f.radius,F+f.radius,f.centre+f.half),
+    zone(F+f.radius,l.tip+l.shift,l.span)
+  ];
+  envelopes.set(spec.model,parts);
+  return parts;
+}
 
 // Separating-axis test in the local road frame. Check BOTH cars' yaw.
 // Return the actual translations to separate all intersecting sections
@@ -33,7 +53,8 @@ export function raceContact(a,b,road=a.heading,clearance=0) {
     if(Math.abs(ny)>1e-7)l=Math.min(l,(r+Math.sign(sign*ny)*pos)/Math.abs(ny));
     return true;
   }
-  for(const p of footprint)for(const q of footprint){
+  const sections=footprintFor(a.spec),other=footprintFor(b.spec);
+  for(const p of sections)for(const q of other){
     const u=x+q.x*bc-p.x*ac,v=y+q.x*bs-p.x*as;
     f=l=Infinity;
     if(!overlap(ac*u+as*v,p.h+cx*q.h+cy*q.w,ac,as)||

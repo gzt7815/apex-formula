@@ -20,16 +20,21 @@ export function carLayout(vehicle){
   const spec=specFor(vehicle),id=spec.model;
   const [front,tip,tailSpan,span,drop,foreLink,aftLink]=drawings[id];
   const rear=front-spec.wheelbase,shift=spec.wheelbase*(1-spec.frontFraction)-front;
-  // Preserve the measured bulged sidewalls of the 2022–25 wheels. The
-  // nominal widths in the vehicle data there describe their contact bands.
+  // The nominal contact band, inflated section and wheel flange are
+  // distinct sizes. FIA C10.7.2 (2026), 10.7 (2023/25) and 12.4 (2012/13)
+  // specify mounting dimensions. Casing bulges are reconstruction values.
   const covered=id==='sf25'||id==='rb19',modern=spec.rim===18;
   const axles=[true,false].map(f=>{
-    const half=covered?(f?.18:.225):id==='f2004'?(f?.163:.19):id==='mp44'?(f?.155:.222):
-      (f?spec.frontWidth:spec.rearWidth)*.5;
-    const centre=covered?1-half:(f?spec.frontTrack:spec.rearTrack)*.5;
+    const half=id==='apex'?(f?.17:.215):covered?(f?.18:.225):id==='mp44'?(f?.155:.222):
+      f?.163:id==='f2004'?.19:.1875;
+    const centre=(f?spec.frontTrack:spec.rearTrack)*.5;
+    const bead=id==='apex'?(f?.1575:.20065):covered?(f?.16765:.21465):
+      id==='mp44'?half-(f?.01235:.01035):f?.1524:.174;
+    const recess=id==='mp44'?(f?.061:.109):id==='f2004'?(f?.041:.071):
+      id==='bgp001'?.033:modern?.043:.022;
     return {x:f?front:rear,front:f,centre,half,radius:f?spec.frontRadius:spec.radius,
-      link:f?foreLink:aftLink,inner:centre-half,bead:half-(f?.01235:.01035),
-      tread:covered||id==='f2004'?(f?spec.frontWidth:spec.rearWidth)*.5:half-.021};
+      link:f?foreLink:aftLink,inner:centre-half,bead,face:covered?bead+.002:bead-recess,
+      tread:id==='mp44'?half-.021:(f?spec.frontWidth:spec.rearWidth)*.5};
   });
   return {id,spec,modern,covered,front,rear,shift,tip,tailSpan,span,drop,axles,
     active:id==='apex',low:id==='mp44',rearEdge:rear-(modern?.755:id==='mp44'?.662:.585)};

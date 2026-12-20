@@ -6,6 +6,7 @@ import {generations} from '../src/generations.js';
 import {initialGear,roadRPM} from '../src/powertrain.js';
 import {garage,lessonCar} from '../src/garage.js';
 import {carLayout} from '../src/car-layout.js';
+import {raceContact} from '../src/race-contact.js';
 import {TurboSix} from '../src/v6-audio.js';
 import {hybridStep,equipDriver,harvest} from '../src/race-craft.js';
 import {DT} from '../src/spec.js';
@@ -85,8 +86,14 @@ test('车库、座舱、轮组和维修枪共用尺寸，教程只在不兼容�
       const w=s.wheels[i*2];
       assert.ok(Math.abs(a.x+l.shift-w.x)<1e-7,c.id);
       assert.equal(a.radius,w.radius);
-      assert.ok(Math.abs(a.centre-w.y)<.025,c.id);
+      assert.equal(a.centre,w.y,c.id);
+      assert.ok(a.half>a.tread&&a.bead<a.half&&a.face<a.half,c.id);
+      if(l.active)assert.equal(a.bead,i?.20065:.1575,c.id);
     }
+    const width=2*Math.max(...l.axles.map(a=>a.half+a.centre));
+    const pose={x:0,y:0,z:0,heading:0,spec:s.spec};
+    assert.equal(raceContact(pose,{...pose,y:width+.002}),null,c.id);
+    assert.ok(raceContact(pose,{...pose,y:width-.002}),c.id);
     assert.equal(lessonCar(c,{id:'straight-mode'}).model,'apex');
     const classic=lessonCar(c,{id:'classic-drs'});
     assert.equal(platforms[classic.model].wing,'drs');

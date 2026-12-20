@@ -2,7 +2,7 @@ import { clamp } from './spec.js';
 import {openPit} from './pit-lane.js';
 import {quayMargin} from './quay.js';
 import {marginAt} from './track-margins.js';
-import {footprint} from './race-contact.js';
+import {footprintFor} from './race-contact.js';
 
 // Game calibration, not data from a homologation test. Normal restitution,
 // friction per unit normal impulse, effective damage speed and visual stroke.
@@ -186,6 +186,7 @@ export function contact(track,p,side){
 // used for car-to-car contact. A plane extended past either end of a panel
 // can cut straight across the racing surface on a tight inside line.
 export function wallContact(track,p,car){
+  const footprint=footprintFor(car.spec);
   const step=track.length/Math.ceil(track.length/2);
   const near=Math.sign(p.offset),i=Math.floor(p.d/step);
   const c=Math.cos(car.heading),s=Math.sin(car.heading);

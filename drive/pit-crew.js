@@ -230,8 +230,7 @@ function crewKit(scene,layout){
 
     if(w.vacant||w.slide>.019)brakes(x,y,z,sgn,suit);
     const raise=.108*w.release+.045*w.air;
-    const inset=layout.covered?0:layout.low&&!axis.front?.079:layout.modern?.043:.022;
-    const nose=z+half+.004-inset+rest+.736*w.air+.498*w.release,end=nose+.388;
+    const nose=z+axis.face+.021+rest+.736*w.air+.498*w.release,end=nose+.388;
     const effect=w.spinning?.003*Math.sin(m.t*443):0;
     const gun=(a,l,h=0)=>[x+a+effect,y+raise+h,l*sgn];
     rod(steel,gun(0,nose-.021),gun(0,nose+.13),.074,.074,alloy);

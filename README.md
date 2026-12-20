@@ -263,13 +263,15 @@
 
 ## [赛车展厅](https://gzt7815.github.io/apex-formula/#showroom)
 
-拖动旋转赛车，滚轮缩放。数字键 1–5 切换视角，空格控制自动旋转，L 切换灯光，R 复位，F 切换全屏。
+拖动旋转赛车，滚轮缩放。数字键 1–7 切换视角，V 换侧查看，空格控制自动旋转，L 切换灯光，R 复位，F 切换全屏。
 
 点击右上角下载图标可以导出 GLB 文件。车身与四个车轮保留独立分组。侧面、正面、尾部和俯视采用正交投影，适合核对轮廓。主视角采用透视投影。
 
-## 27 号赛车
+## 27 号赛车与历代车型
 
-按 [2025 年 2 月 SF-25 发布图](https://www.circusf1.com/2025/02/presentazione-ferrari-sf-25-foto-e-video-dellevento-di-lancio-della-nuova-monoposto-di-hamilton-e-leclerc.php)重建车身，使用 APEX 原创橙黑涂装。前后拉杆和侧箱参考 [F1 技术分析](https://www.formula1.com/en/latest/article/tech-analysis-the-significant-changes-that-are-giving-ferrari-confidence-in.2XQT2NTtK70LNqMKCaEGZO.html)。模型以米为单位，按 3.58 米轴距和约 2 米宽度标定。轮心位置、机翼曲线、悬挂安装点和不可见结构含估算，当前没有车队工程图或扫描点云可用于精确比对。
+石墨银 APEX 27 依据 [SF-26 发布图](https://www.formula1.com/en/latest/article/gallery-check-out-every-angle-of-ferraris-2026-f1-car.7HdOPtJJwN5VHJ8XAWVtuS)重建，前后推杆，轴距按 3.40 米、车宽按 1.90 米标定。[FIA 2026 技术规则 C10.7.2](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf#page=111)给出的前后轮圈安装宽分别为 315 / 401.3 毫米，轮圈参考全宽为 334 / 420.3 毫米。游戏使用 280 / 375 毫米标称胎面宽，充气后的整轮宽估算为 340 / 430 毫米。展厅、赛道、维修区共用车轮和悬挂定位尺寸。
+
+另外七台车为 SF-25、RB19、RB9、MP4-27、BGP 001、F2004 和 MP4/4。可在车库的「技术档案」中对照公开参数与游戏标定，并查看相应的车队、规则及其他来源。各车采用独立重建的外形与 APEX 涂装。照片无法精确还原内部结构、机翼截面或完整空气动力数据，个别部件会因分站版本不同而有差异。
 
 ## 独立物理内核
 
@@ -279,14 +281,14 @@
 
 ### 标定范围
 
-以 [FIA 2025 技术规则](https://www.fia.com/sites/default/files/documents/fia_2025_formula_1_technical_regulations_-_issue_03_-_2025-04-07.pdf)为参照。轴距 3.58 米，基础质量 800 千克，原厂练习起步另带 24 千克燃油，后轮驱动，8 个前进挡，MGU-K 上限 120 kW、200 N·m。车速估算、齿比、动力曲线、离合器、差速器、空气动力与轮胎参数仍有简化。当前没有可用的倒挡，受困时请复位。辅助制动、ABS 和牵引力控制供练习使用。
+下列数值仅适用于 SF-25。以 [FIA 2025 技术规则](https://www.fia.com/sites/default/files/documents/fia_2025_formula_1_technical_regulations_-_issue_03_-_2025-04-07.pdf)为参照。轴距 3.58 米，基础质量 800 千克，原厂练习起步另带 24 千克燃油，后轮驱动，8 个前进挡，MGU-K 上限 120 kW、200 N·m。车速估算、齿比、动力曲线、离合器、差速器、空气动力与轮胎参数仍有简化。当前没有可用的倒挡，受困时请复位。辅助制动、ABS 和牵引力控制供练习使用。
 
 驾驶模式通过 `DrivingSession` 接入物理内核，展厅单独运行。内核每秒计算 240 步，车身在平面上行驶。四轮独立计算载荷、滑移、侧偏和角速度，每条轮胎的转弯、加速、制动能力相互制约。垂向部分在准静态载荷转移上叠加四个轮心和车身升沉、俯仰、侧倾的运动。轮胎、悬挂、尾流和热管理系数为游戏调校值，尚未用车队遥测或实体手柄标定。
 
 - 五种轮胎各有工作温度、排水能力和磨损速度。每轮分内肩、中部、外肩、胎体，计算压力、热衰退、起泡、锁死平斑和草砂附着。摩擦制动发热扣除后轴能量回收。换胎保留刹车温度及车身损伤。
 - 路面按位置累积积水和橡胶。雨量及日照改变赛道温度，车流能排水和留下干线。区分路面磨蚀程度和垂向颠簸。路肩可引起回弹、短暂离地、底板触地和损伤。
 - 直道尾流降低阻力，脏空气影响气动平衡和冷却。相对风、离地间隙、底板失速、前后翼设置、DRS 作动过程与损伤影响空气动力。
-- 八速变速箱和后轴限滑差速器配合燃油机、电机与能量回收。每圈分别记录电池至 MGU-K、MGU-K 至电池和排气回收，过线不补满电池。车重随燃油变化。发动机过热会限功率，持续极端高温会产生损坏。
+- 变速箱按年代分为六、七、八挡。混动车型按各自时代限制能量释放与回收。每圈分别记录电池至 MGU-K、MGU-K 至电池和排气回收，过线不补满电池。车重随燃油变化。发动机过热会限功率，持续极端高温会产生损坏。
 
 参考 [EA 对 F1 25 操控的说明](https://www.ea.com/sports/news/f1-25-advancements-deep-dive)、[FIA 2025 技术规则第 5 条](https://api.fia.com/sites/default/files/documents/fia_2025_formula_1_technical_regulations_-_issue_03_-_2025-04-07.pdf#page=53)及[运动规则第 22 条](https://www.fia.com/system/files/documents/fia_2025_formula_1_sporting_regulations_-_issue_4_-_2025-02-26.pdf#page=24)。模型使用可用容量 4 MJ、每圈电池到 K 最多 4 MJ、K 回电最多 2 MJ，电机功率上限 120 kW。省略 H 至 K 直接供电、完整电气网络和整车碰撞求解。
 

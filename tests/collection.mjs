@@ -76,7 +76,9 @@ function measureCar(data,gltf,layout){
     assert.ok(size(left).distanceTo(size(right))<.003,id+' rolling symmetry');
     assert.ok(Math.abs(left.min.y)<.007&&Math.abs(right.min.y)<.007,id+' contact');
     assert.ok(Math.abs(size(left).y-2*a.radius)<.009,id+' diameter');
-    assert.ok(Math.abs(size(left).z-2*a.half)<.031,id+' width');
+    assert.ok(Math.abs(size(left).z-2*a.half)<.002,id+' width');
+    const track=Math.abs(left.getCenter(new Vector3()).z-right.getCenter(new Vector3()).z);
+    assert.ok(Math.abs(track-(a.front?layout.spec.frontTrack:layout.spec.rearTrack))<.002,id+' axle track');
     assert.ok(Math.abs(left.max.z+right.min.z)<.003,id+' centring');
   }
   // Axle spacing comes from the model coordinates, independently of

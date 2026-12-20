@@ -9,6 +9,7 @@ const sources={
     ["SF-26 发布表 · 转载","https://pitlaneitalia.com/wp-content/uploads/2026/01/sf-26_scheda_tecnica_c23dc5b1-bb88-441f-89b4-d266030cde49.pdf"],
     ["F1 发布图","https://www.formula1.com/en/latest/article/gallery-check-out-every-angle-of-ferraris-2026-f1-car.7HdOPtJJwN5VHJ8XAWVtuS"],
     ["FIA 规则 C5","https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf#page=64"],
+    ["FIA 轮圈尺寸","https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf#page=111"],
     ["倍耐力轮胎","https://press.pirelli.com/pirelli-reveals-2026-f1-tyres-a-fresh-logo-design-and-new-compounds/"]
   ],
   sf25:[
@@ -117,7 +118,7 @@ function record(car,track,mode){
     ]);
     const limits=[];
     if(C.regRPM)limits.push([id==='mp44'?'最高转速':'转速上限',digits(C.regRPM)+' rpm']);
-    if(map)limits.push(['燃油能流上限',digits(C.energyFlow)+' MJ/h'],['电机上限 · 直流','350 kW'],['储能可用范围','4 MJ']);
+    if(map)limits.push(['燃油能流上限',digits(C.energyFlow)+' MJ/h'],['电机上限 · 直流','350 kW'],['储能可用范围','4 MJ'],['轮圈全宽 · 前 / 后','334 / 420.3 mm']);
     if(v6)limits.push(['燃油流量上限',C.maxFlow+' kg/h'],['MGU-K 上限',C.motor/1000+' kW'],['储能释放 / 回收','4 / 2 MJ 每圈']);
     if(id==='rb9'||id==='rb19')limits.push(['车队标称功率',C.ratedHP+' HP']);
     if(C.hybrid==='kers')limits.push(['KERS 上限',C.motor/1000+' kW'],['每圈释放上限',C.release/1000+' kJ']);
@@ -135,6 +136,7 @@ function record(car,track,mode){
       ['空气动力',map?.fixedWing?'本站锁止':wingName(C)]
     ]);
     if(map){
+      rows[0].pairs.push(['整轮宽度 · 估算','340 / 430 mm']);
       group(track.name+'　·　'+(map.documented?'单圈回收':'模拟回收'),[
         ['练习 / 排位',map.practice/1e6+' / '+map.qualifying/1e6+' MJ'],
         ['正赛 / 超车',map.race/1e6+' / '+map.pass/1e6+' MJ'],

@@ -14,7 +14,7 @@ export const CAR = Object.freeze({
   motor:120000,motorTorque:200,capacity:4e6,release:4e6,recovery:2e6,exhaust:.065,
   maxFlow:100,efficiency:.47,coolingScale:1,raceFuelPerKm:.37,fuelCapacity:110,upTime:.082,downTime:.047,idle:3500,launch:6800,
   mass: 810, wheelbase: 3.58, frontFraction: .455,
-  frontTrack: 1.68, rearTrack: 1.59, height: .30, yawInertia: 1190,
+  frontTrack: 1.64, rearTrack: 1.55, height: .30, yawInertia: 1190,
   radius: .36, frontInertia: 1.36, rearInertia: 1.72,
   lift: 3.45, drag: .70, aeroFront: .441, rollFront: .486,
   peakSlip: .112, mu: 1.82, loadSensitivity: .102,

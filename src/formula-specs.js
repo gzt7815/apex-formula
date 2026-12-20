@@ -17,7 +17,7 @@ function build(model,patch){
 const hp=745.6998715822702;
 const mechanical={regRPM:null,hybrid:null,motor:0,motorTorque:0,capacity:0,release:0,recovery:0,
   exhaust:0,wing:null,rim:13,induction:'na',frontWidth:.27,rearWidth:.325,
-  radius:.33,frontRadius:.33,frontTrack:1.52,rearTrack:1.46,
+  radius:.33,frontRadius:.33,frontTrack:1.474,rearTrack:1.425,
   frontInertia:1.15,rearInertia:1.43};
 const eight={...mechanical,cc:2400,cylinders:8,regRPM:18000,maxFlow:160,efficiency:.34,coolingScale:1.81,raceFuelPerKm:.575,fuelCapacity:187,idle:4550,launch:9500,
   shiftRPM:17500,cutRPM:18000,upTime:.066,downTime:.048,frontFraction:.46,
@@ -26,7 +26,7 @@ const kers={...eight,hybrid:'kers',wing:'drs',motor:60000,motorTorque:120,
   capacity:400000,release:400000,recovery:400000,frontWidth:.245};
 export const platforms=Object.freeze({
   sf25:CAR,
-  apex:build('apex',{engine:'Ferrari 067/6',regRPM:null,wheelbase:3.4,frontTrack:1.62,rearTrack:1.525,frontWidth:.28,rearWidth:.375,
+  apex:build('apex',{engine:'Ferrari 067/6',regRPM:null,wheelbase:3.4,frontTrack:1.56,rearTrack:1.47,frontWidth:.28,rearWidth:.375,
     frontRadius:.3525,radius:.355,dryMass:770,yawInertia:1050,frontFraction:.456,height:.296,
     wing:'active',hybrid:'electric',power:750000,motor:350000,motorTorque:500,exhaust:0,
     // The 350 kW rating is at the DC bus. A 4 MJ usable state-of-

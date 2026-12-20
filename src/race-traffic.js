@@ -713,7 +713,7 @@ export class RaceTraffic {
       // Only the broad phase uses track locations. Refresh candidate
       // poses at 240 Hz even between two presentation updates.
       if(close)placeBot(this.track,c);
-      const car=close&&{x:s.x,y:s.y,z:p.z,heading:s.heading};
+      const car=close&&{x:s.x,y:s.y,z:p.z,heading:s.heading,spec:s.spec};
       const hit=close&&raceContact(car,c,p.heading);
       if(!hit){
         // Re-arm damage only after the two oriented bodies actually part.

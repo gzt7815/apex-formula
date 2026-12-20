@@ -28,8 +28,8 @@ function viewsFor(l){
       parts:t=>[label('后轮外倾  −'+t.camberRear.toFixed(1)+'°',[R,1.94*b.radius,-b.centre]),
         label('尾翼负载  '+t.rearWing+'%',[B+.106,tail,l.tailSpan*.63])]},
     plan:{eye:[center,16,.001],aim:[center,.34,0],wide:frame,tall:l.low?1.297:1.224,
-      parts:()=>[label('后轮  '+width(l.spec.rearWidth)+' mm',[R,b.radius*2,-b.centre]),
-        label('前轮  '+width(l.spec.frontWidth)+' mm',[F,a.radius*2,-a.centre])]}
+      parts:()=>[label('后轮全宽  '+width(b.half*2)+' mm',[R,b.radius*2,-b.centre]),
+        label('前轮全宽  '+width(a.half*2)+' mm',[F,a.radius*2,-a.centre])]}
   };
 }
 

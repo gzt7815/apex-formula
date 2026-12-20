@@ -444,7 +444,7 @@ function suspension(o,m,at,front,mark) {
 // the 2004 tyre are actual recesses through the contact band.
 function periodTyre(o,a,l,tread,wall){
   const {radius:r,half:w,tread:t,bead:b}=a;
-  const lip=l.modern?.239:.176,sh=r-(l.low?.039:l.modern?.021:.027);
+  const lip=l.active?.2314:l.modern?.239:.176,sh=r-(l.low?.039:l.modern?.023:.027);
   const cuts=[];
   for(let i=0;i<(l.spec.grooves??0);i++){
     const c=(i-1.5)*.05;
@@ -452,7 +452,8 @@ function periodTyre(o,a,l,tread,wall){
   }
   if(!cuts.length)cuts.push([r-.0003,-t*.6],[r,0],[r-.0003,t*.6]);
   const shoulder=l.low?[[r-.0008,t-.014],[r-.0016,t-.009],[r-.0038,t-.004],[r-.007,t],
-    [r-.013,t+.004],[r-.02,t+.006],[r-.028,t+.009],[sh,w-.009]]:[[r-.0008,t-.006],[r-.0019,t],[r-.0045,t+.006],[r-.009,t+.011],[r-.014,t+.014],[sh,w-.004]];
+    [r-.013,t+.004],[r-.02,t+.006],[r-.028,t+.009],[sh,w-.009]]:[[r-.0008,t-.006],[r-.0019,t],
+    [r-.0045,mix(t,w-.004,.34)],[r-.009,mix(t,w-.004,.63)],[r-.014,mix(t,w-.004,.84)],[sh,w-.004]];
   const crown=revolved(o,tread,[...shoulder.slice().reverse().map(([d,z])=>[d,-z]),...cuts,...shoulder],128);
   crown.name='Contact band';
   const {uv,position}=crown.geometry.attributes;
@@ -498,18 +499,21 @@ function fairing09(o,m,at,front){
 }
 
 function alloy(o,m,a,l){
-  const r=l.modern?.243:.18,b=a.bead;
+  const r=l.active?.248:l.modern?.243:.18,b=a.bead;
   const ten=l.id==='f2004',mp=l.id==='mp427',brawn=l.id==='bgp001',rb=l.id==='rb9';
   const painted=l.active?m.dark:l.low||mp?material(0x0d0e10,.33,.52):ten||brawn||rb?m.steel:m.satin;
   const spoke=brawn?m.titanium:painted;
   const lock=l.low||brawn?m.titanium:ten&&a.front?material(0x1a4e7c,.271,.51):mp||ten?m.red:m.gold;
   const count=l.low?6:l.modern?18:ten?12:brawn?15:mp?8:11;
   const race=o.userData.driving;
-  const face=b-(l.low?(a.front?.061:.109):ten?(a.front?.041:.071):brawn?.033:l.modern?.043:.022);
+  const face=a.face;
   for(const s of S){
-    revolved(o,painted,[[r-.009,0],[r-.01,b-.02],[r-.005,b],[r-.002,b+.002],[r,b],[r,b-.009]]
-      .map(([q,z])=>[q,s*z]),96);
-    ring(o,l.low||mp?m.dark:l.modern?m.satin:m.steel,r-.003,l.low?.003:.0019,s*(b+.002));
+    // 2026 lip extends 9.5 mm beyond each mounting plane.
+    const barrel=l.active?[[.221,0],[.222,b-.023],[.227,b-.011],[.229,b+.004],
+      [.2314,b+.0095],[.244,b+.0095],[r,b+.007],[r,b+.003],[.246,b],[.2314,b],[.229,b-.01]]:
+      [[r-.009,0],[r-.01,b-.02],[r-.005,b],[r-.002,b+.002],[r,b],[r,b-.009]];
+    revolved(o,painted,barrel.map(([q,z])=>[q,s*z]),96);
+    ring(o,l.low||mp?m.dark:l.modern?m.satin:m.steel,r-.003,l.low?.003:.0019,s*(b+(l.active?.007:.002)));
   }
   ring(o,l.low?painted:l.active?m.black:m.titanium,r-.016,.004,face+.005);
   if(ten||brawn||rb){

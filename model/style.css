@@ -22,6 +22,8 @@ button[aria-pressed=true]{background:var(--active);color:var(--active-ink)}
 .tools{gap:11px}
 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .identity{position:fixed;top:17vh;left:var(--pad);pointer-events:none}
+.identity.reverse{left:auto;right:var(--pad)}
+.identity.reverse .series{justify-content:flex-end}
 .series{color:var(--muted);font-size:14px;letter-spacing:.19em;gap:11px}
 .series i{width:29px;height:5px;background:var(--accent);transform:skew(-27deg)}
 h1{font:italic 800 clamp(62px,min(7.9vw,11.2vh),155px)/.98 Barlow,sans-serif;letter-spacing:-.025em;margin:5px 0 0 -.015em;display:flex;align-items:center}

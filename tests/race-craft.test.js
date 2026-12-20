@@ -37,13 +37,16 @@ test('连续高速换向 · 考虑横向惯性提前腾出位置，已经过车�
   for(const side of [-1,1]){
     const f=field(),c=f.cars[0],p=f.player;
     f.track.halfWidth=()=>7;
-    f.lineAt=d=>side*(-4.6+Math.max(0,Math.min(7,(d-335)*.145)));
-    Object.assign(c,{distance:310,offset:-side*.75,lateral:-side*4,speed:62});
-    Object.assign(p,{distance:310,offset:-side*4.6,speed:62,heading:0,roadHeading:0});
+    // Start past the standing-start corridor. Monza's first grid box
+    // is 309 m after the timing line, not at distance zero.
+    const station=c.start+167;
+    f.lineAt=d=>side*(-4.6+Math.max(0,Math.min(7,(d-station-25)*.145)));
+    Object.assign(c,{distance:station,offset:-side*.75,lateral:-side*4,speed:62});
+    Object.assign(p,{distance:station,offset:-side*4.6,speed:62,heading:0,roadHeading:0});
     f.plan(c);
     const reserve=c.line*side;
     assert.ok(reserve>-.5,'steer out before the adjacent car turns');
-    p.distance=288;
+    p.distance=station-22;
     f.plan(c);
     assert.ok(c.line*side<-2.6,'rejoin the line once clear');
   }
