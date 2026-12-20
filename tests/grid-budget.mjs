@@ -12,7 +12,7 @@ async function measure(browser,quality){
     await page.addInitScript(quality=>{
       localStorage.setItem('apex.driver',JSON.stringify({quality,camera:0,motion:'standard'}));
       const proto=WebGL2RenderingContext.prototype,frames=[];
-      let total=0,grid=0,half=false,light=false,mirror=0,lcd=0;
+      let total=0,grid=0,trimmed=0,half=false,light=false,mirror=0,lcd=0;
       const ctx=CanvasRenderingContext2D.prototype,fill=ctx.fillText;
       ctx.fillText=function(value,...args){
         if(value==='KM/H'&&this.canvas.width*9===this.canvas.height*16)lcd=this.canvas.width;
@@ -30,14 +30,16 @@ async function measure(browser,quality){
         if(size===2&&type===gl.UNSIGNED_SHORT&&normalized)light=true;
       });
       observe('viewport',(_, [,,w,h])=>{if(w===7*h&&h>0)mirror=w;});
-      observe('drawElements',(gl,[mode,n])=>{if(mode===gl.TRIANGLES)total+=n/3;});
+      observe('drawElements',(gl,[mode,n,,offset])=>{
+        if(mode===gl.TRIANGLES){total+=n/3;if(offset>0)trimmed++;}
+      });
       observe('drawArrays',(gl,[mode,,n])=>{if(mode===gl.TRIANGLES)total+=n/3;});
       observe('drawElementsInstanced',(gl,[mode,n,,,count])=>{
         if(mode===gl.TRIANGLES){grid+=n/3*count;total+=n/3*count;}
       });
       observe('fenceSync',()=>{
-        if(total)frames.push({total,grid,half,light,mirror,lcd});
-        total=grid=0;
+        if(total)frames.push({total,grid,trimmed,half,light,mirror,lcd});
+        total=grid=trimmed=0;
       });
       window.budgetFrames=frames;
     },quality);
@@ -75,5 +77,6 @@ export async function compareGrid(browser){
   assert.ok(fast.levels.reduce((a,b)=>a+b,0)<fast.size,'Reject the cars behind the chase camera');
   assert.ok(fast.grid<normal.grid*.7,'Reduce instanced grid triangles by at least 30%');
   assert.ok(fast.total<normal.total);
+  assert.ok(fast.trimmed>normal.trimmed,'Draw indexed course windows in the published smooth preset');
   assert.ok(fast.total-fast.grid<normal.total-normal.grid,'Reduce the player and other non-instanced geometry too');
 }

@@ -1,4 +1,31 @@
 import * as T from 'three';
+import {courseBlocks,visibleRange} from '../src/course-range.js';
+
+const fixed=new WeakSet();
+// Install only on the smooth preset. A parked course can later be used at
+// any quality, so clear the old view's hooks and draw ranges on return.
+export function clipCourse(scene){
+  const f=new T.Frustum(),matrix=new T.Matrix4(),parts=[];
+  const identity=new T.Matrix4();
+  for(const mesh of scene.children){
+    if(!fixed.has(mesh)||!mesh.matrixWorld.equals(identity))continue;
+    const g=mesh.geometry,blocks=courseBlocks(g.attributes.position.array);
+    mesh.onBeforeRender=()=>visibleRange(blocks,f.planes,g.drawRange);
+    parts.push(mesh);
+  }
+  // Three has updated the current camera at this point. Mirrors use an
+  // independent projection and must not inherit the previous main view.
+  scene.onBeforeRender=(_renderer,_scene,camera)=>{
+    f.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  };
+  return ()=>{
+    delete scene.onBeforeRender;
+    for(const mesh of parts){
+      delete mesh.onBeforeRender;
+      mesh.geometry.setDrawRange(0,Infinity);
+    }
+  };
+}
 
 const white='#f4f5ef';
 // Track paint repeats thousands of times. Colours varied per tree or
@@ -78,7 +105,7 @@ export class Batch {
       this.light.uv(d.d??a.d,d.offset??a.offset,row,out,t+6);
     }
   }
-  mesh(scene,material){
+  mesh(scene,material,stationary=true){
     if(!this.count)return;
     const g=new T.BufferGeometry();
     const attribute=(name,array,width,normalized=false)=>{
@@ -96,7 +123,9 @@ export class Batch {
       attribute('uv1',this.lightUV,2,true);
     }
     g.setIndex(order(this.count));
-    scene.add(new T.Mesh(g,material));
+    const mesh=new T.Mesh(g,material);
+    if(stationary&&this.count>=96)fixed.add(mesh);
+    scene.add(mesh);
     return g.getAttribute('position');
   }
 }

@@ -40,6 +40,9 @@ async function checkStint(page,opened){
   const detail=await page.textContent('#measure-detail');
   console.log('STINT report',report);
   assert.match(title,/12 车座舱长测/);
+  assert.match(detail,/浏览器调度 [0-9.]+ Hz/);
+  assert.match(detail,/模拟 [0-9.]+%.*仪表 [0-9.]+%.*提交画面 [0-9.]+%/);
+  assert.ok(parseFloat(detail.match(/主画面约 ([0-9.]+) 万三角形/)?.[1])>0);
   assert.ok(Date.now()-opened>=600000);
   assert.doesNotMatch(report,/NaN|Infinity/);
   assert.equal(rows.length,5);

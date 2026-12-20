@@ -625,7 +625,7 @@ export async function buildScenery(scene,track,route,prime,rest) {
     surface.mesh(scene,road);terrain.mesh(scene,grass);bed.mesh(scene,stones);paintwork.mesh(scene,marking);
     pits.mesh(scene,concrete);retaining?.mesh(scene,stone);
     trees.mesh(scene,leaves);wire.mesh(scene,fence);ad.mesh(scene,ads);
-    const pos=barrier.mesh(scene,walls);
+    const pos=barrier.mesh(scene,walls,false); // panels move on impact
     if(pos) chunks.push({pos,base:pos.array.slice(),panels,from:k*scale,to:(k+110)*scale});
   }
   if(rest)await rest();

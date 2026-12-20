@@ -3,6 +3,7 @@ import { pitMotion } from '../src/pit-motion.js';
 import { pitEquipment } from './pit-crew.js';
 import { raceSurface } from './race-surface.js';
 import { mountCourse } from './course-loading.js';
+import { clipCourse } from './course-batch.js';
 import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
@@ -63,6 +64,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   scene.updateMatrixWorld(true);
   scene.matrixAutoUpdate=false;
   for(const part of scene.children)if(part!==sky)part.traverse(node=>{node.matrixAutoUpdate=false;});
+  const releaseClipping=fast?clipCourse(scene):null;
   const blur=speedBlur(renderer,scene,motion,brakeBoards,fence,detail.blurPairs);
   const activeMotion=blur?motion:'off';
   container.dataset.motion=activeMotion;
@@ -200,6 +202,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     // flow or replace a new race with the old lightweight view.
     canvas.removeEventListener('webglcontextlost',lostContext);
     reference?.dispose();
+    releaseClipping?.();
     frames.clear();
     let layout;
     if(repeat&&!gl.isContextLost()){
@@ -222,7 +225,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     get completed(){return frames.completed;},
     busy:()=>frames.busy(),
     suspend:()=>resolution.suspend(),
-    frameInfo:()=>({width:canvas.width,height:canvas.height,fps:resolution.fps}),
+    frameInfo:()=>({width:canvas.width,height:canvas.height,fps:resolution.fps,triangles:renderer.info.render.triangles}),
     setQuality(value,width,height){quality=value;resize(width,height);},
     // Only queried on explicit request, never during a normal drive.
     graphicsInfo(){

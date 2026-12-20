@@ -37,7 +37,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
   back.onclick=exit;retry.onclick=()=>location.reload();
   const results=[];
   let index=0,running=true,begin=null,report,refresh,submitted=false,timer,previous=0,drawTime=0,update=0;
-  let watch,tick,waitingSince=0,retries=0;
+  let watch,tick,waitingSince=0,retries=0,work;
   let renderBound=false,checkAt=Infinity;
   function stop(){
     running=false;
@@ -96,7 +96,11 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
       }
       $('measure-pairs').replaceChildren(table);
       $('measure-device').textContent=result.gpu+'　·　末帧 '+result.width+' × '+result.height+'　·　动态模糊 '+motionNames[view.motion];
-      $('measure-detail').textContent='自动驾驶 '+(session.distance/1000).toFixed(1)+' km · '+result.n+' 个完成帧间隔 · 预热后按屏幕像素连续采样约 10 分钟。仅在本页显示，不保存成绩或画质。';
+      const duration=Math.max(1,result.ms),frames=Math.max(1,work.submitted);
+      const busy=ms=>(100*ms/duration).toFixed(1)+'%';
+      const stats='浏览器调度 '+result.refresh.toFixed(1)+' Hz · 每帧主画面约 '+(work.triangles/frames/10000).toFixed(1)+
+        ' 万三角形 · 主线程用时占比　模拟 '+busy(work.sim)+'　仪表 '+busy(work.hud)+'　提交画面 '+busy(work.draw);
+      $('measure-detail').textContent=stats+'。自动驾驶 '+(session.distance/1000).toFixed(1)+' km · '+result.n+' 个完成帧间隔 · 预热后按屏幕像素连续采样约 10 分钟。仅在本页显示，不保存成绩或画质。';
       return;
     }
     const sparse=results.some(insufficient);
@@ -175,6 +179,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     watch=new RefreshWatch();
     renderBound=false;checkAt=Infinity;
     report=new FrameTimes();refresh=new FrameTimes();submitted=false;
+    work=stint?{sim:0,hud:0,draw:0,submitted:0,triangles:0}:null;
     road.dataset.camera=inCar.dataset.camera=modeNames[camera];
     const {width,height}=view.graphicsInfo();
     title.textContent=stint?'流畅 · 12 车座舱 · 10 分钟':(index+1)+' / '+trials.length+'　'+qualityNames[quality]+' · '+cameraNames[camera];
@@ -192,6 +197,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
       clock.advance(step*.001,pace);
       delta-=step;
     }
+    if(work&&report.first!==null)work.sim+=performance.now()-time;
   };
   const frame=now=>{
     if(!running)return;
@@ -206,7 +212,10 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
       info.textContent='检测暂停 · 窗口被限到约 1 FPS。切回游戏并保持窗口可见，恢复后会自动重测这一项。';
       return;
     }
-    advance();hud.update();
+    advance();
+    const hudStart=work&&report.first!==null?performance.now():null;
+    hud.update();
+    if(hudStart!==null)work.hud+=performance.now()-hudStart;
     if(begin===null){begin=now;previous=performance.now();}
     const elapsed=now-begin;
     if(elapsed>=warm)refresh.complete(now);
@@ -223,6 +232,11 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     if(submitted)view.complete(now);
     const drawStart=performance.now();
     view.draw(session,trials[index].camera,drawTime?(now-drawTime)*.001:0,!drawTime,session.rivals,clock.remainder);
+    if(work&&report.first!==null){
+      work.draw+=performance.now()-drawStart;
+      work.triangles+=view.frameInfo().triangles;
+      work.submitted++;
+    }
     checkAt=drawStart+350;
     renderBound=performance.now()>=checkAt;
     if(!submitted){$('loading').hidden=true;inCar.hidden=false;}
