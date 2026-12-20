@@ -38,7 +38,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
   const results=[];
   let index=0,running=true,begin=null,report,refresh,submitted=false,timer,previous=0,drawTime=0,update=0;
   let watch,tick,waitingSince=0,retries=0,work;
-  let renderBound=false,checkAt=Infinity;
+  let renderBound=false,checkAt=Infinity,lateTick=false,lateGaps=0,skips=0;
   function stop(){
     running=false;
     cancelAnimationFrame(tick);
@@ -98,9 +98,11 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
       $('measure-device').textContent=result.gpu+'　·　末帧 '+result.width+' × '+result.height+'　·　动态模糊 '+motionNames[view.motion];
       const duration=Math.max(1,result.ms),frames=Math.max(1,work.submitted);
       const busy=ms=>(100*ms/duration).toFixed(1)+'%';
+      const gaps='长间隔中有 '+result.lateGaps+' 次包含超过 100 ms 的浏览器回调间隔，'+
+        (result.longFrames-result.lateGaps)+' 次没有。队列已满时跳过 '+result.skips+' 次提交。';
       const stats='浏览器调度 '+result.refresh.toFixed(1)+' Hz · 每帧主画面约 '+(work.triangles/frames/10000).toFixed(1)+
         ' 万三角形 · 主线程用时占比　模拟 '+busy(work.sim)+'　仪表 '+busy(work.hud)+'　提交画面 '+busy(work.draw);
-      $('measure-detail').textContent=stats+'。自动驾驶 '+(session.distance/1000).toFixed(1)+' km · '+result.n+' 个完成帧间隔 · 预热后按屏幕像素连续采样约 10 分钟。仅在本页显示，不保存成绩或画质。';
+      $('measure-detail').textContent=stats+'。'+gaps+'自动驾驶 '+(session.distance/1000).toFixed(1)+' km · '+result.n+' 个完成帧间隔 · 预热后按屏幕像素连续采样约 10 分钟。仅在本页显示，不保存成绩或画质。';
       return;
     }
     const sparse=results.some(insufficient);
@@ -134,7 +136,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
         }
         td.dataset.pass=item.pass;
         td.title=item.n+' 个帧间隔 · 浏览器调度 '+item.refresh.toFixed(1)+' Hz · '+item.calls+' 次绘制 · '+item.triangles+' 个三角形（末帧主画面） · '+
-          (item.samples>1?item.samples+'× MSAA':'单采样')+' · 超过 100 ms '+item.longFrames+' 次';
+          (item.samples>1?item.samples+'× MSAA':'单采样')+' · 超过 100 ms '+item.longFrames+' 次 · 其中回调间隔过长 '+item.lateGaps+' 次 · 队列已满跳过 '+item.skips+' 次';
       }
     }
     $('measure-pairs').replaceChildren(table);
@@ -179,6 +181,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     watch=new RefreshWatch();
     renderBound=false;checkAt=Infinity;
     report=new FrameTimes();refresh=new FrameTimes();submitted=false;
+    lateTick=false;lateGaps=skips=0;
     work=stint?{sim:0,hud:0,draw:0,submitted:0,triangles:0}:null;
     road.dataset.camera=inCar.dataset.camera=modeNames[camera];
     const {width,height}=view.graphicsInfo();
@@ -218,15 +221,24 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     if(hudStart!==null)work.hud+=performance.now()-hudStart;
     if(begin===null){begin=now;previous=performance.now();}
     const elapsed=now-begin;
-    if(elapsed>=warm)refresh.complete(now);
+    if(elapsed>=warm){
+      // Several missed animation callbacks can fall within one interval
+      // between completed images. Count that interval only once.
+      lateTick ||= refresh.last!==null&&now-refresh.last>100;
+      refresh.complete(now);
+    }
     const ready=view.ready(true);
     if(elapsed>windowMs+warm+6000&&!view.completed){unavailable();return;}
-    if(!ready)return;
+    if(!ready){if(report.first!==null)skips++;return;}
     if(view.completed)waitingSince=performance.now();
-    if(submitted&&view.completed&&elapsed>=warm)report.complete(now);
+    if(submitted&&view.completed&&elapsed>=warm){
+      if(lateTick&&report.last!==null&&now-report.last>100)lateGaps++;
+      lateTick=false;
+      report.complete(now);
+    }
     if(elapsed>=windowMs+warm&&submitted&&view.completed){
       const pass=road.dataset.quality+'-'+road.dataset.camera;
-      results.push({...trials[index],pass,longFrames:report.times.filter(ms=>ms>100).length,refresh:refresh.result().fps,...view.graphicsInfo(),...report.result()});
+      results.push({...trials[index],pass,lateGaps,skips,longFrames:report.times.filter(ms=>ms>100).length,refresh:refresh.result().fps,...view.graphicsInfo(),...report.result()});
       index++;retries=0;stage();return;
     }
     if(submitted)view.complete(now);

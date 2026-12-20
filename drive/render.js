@@ -73,7 +73,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   const service=track.pitLane?pitEquipment(scene,track,container,vehicle):null;
   const line=mountLine(scene),boards=mountBoards(scene);
   const gl=renderer.getContext();
-  const frames=new FrameQueue(gl);
+  const frames=new FrameQueue(gl,detail.inFlight);
   let traffic,reference,grid=planned?.rivals,requestedGhost=false;
   planned=null;
   let resolution,width,height,density,lenses,budget=detail;

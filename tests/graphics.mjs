@@ -51,6 +51,10 @@ async function checkStint(page,opened){
     assert.ok(+fps>0&&parseFloat(p95)>0&&Number.isInteger(+stalls));
   }
   const total=+summary.match(/超过 100 ms (\d+) 次/)?.[1];
+  const split=detail.match(/有 (\d+) 次包含超过 100 ms 的浏览器回调间隔，(\d+) 次没有/);
+  assert.ok(split);
+  assert.equal(Number(split[1])+Number(split[2]),total);
+  assert.match(detail,/队列已满时跳过 \d+ 次提交/);
   assert.equal(total,rows.reduce((sum,row)=>sum+Number(row[3]),0),'Each long interval belongs to one segment');
   assert.ok(+detail.match(/自动驾驶 ([\d.]+) km/)?.[1]>7,'Drive at least one lap');
   assert.ok(new Set(samples.map(s=>s.lap)).size>=2);
@@ -117,6 +121,7 @@ try {
   for(const [,desc] of passes.slice(2,4)){
     assert.match(desc,/单采样/);
     assert.match(desc,/超过 100 ms \d+ 次/);
+    assert.match(desc,/其中回调间隔过长 \d+ 次 · 队列已满跳过 \d+ 次/);
   }
   assert.equal(await page.locator('#road canvas').count(),1);
   assert.match(rows[2],/650 × 400/);
