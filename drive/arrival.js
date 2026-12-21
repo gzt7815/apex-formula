@@ -12,7 +12,8 @@
   const art=JSON.parse(document.querySelector('meta[name=art]').content);
   const light=net?.saveData||/2g/.test(net?.effectiveType)||net?.downlink<=2.5||
     net?.rtt>=300||performance.getEntriesByType('navigation')[0]?.responseStart>=300;
-  if(!light&&!returning&&!['track','activity','rank','race','academy'].some(k=>params.has(k))){
+  const cover=!params.has('car')||params.get('car')==='apex';
+  if(cover&&!light&&!returning&&!['track','activity','rank','race','academy','lesson'].some(k=>params.has(k))){
     const image=document.createElement('link');
     image.rel='preload';image.as='image';image.fetchPriority='low';
     image.imageSizes=art.sizes;

@@ -105,101 +105,19 @@ const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedd
   APEX_HUD:JSON.stringify(await read('drive/hud.html')),
   APEX_DRIVER_STYLES:JSON.stringify(drivingStyles)
 },atlasPattern);
-// The studio is independent. Browsers with import maps can open the garage
-// even when the server stalls on every additional request.
-const before=`(()=>{
-  const studio=location.hash==='#showroom';
-  function preload(paths,priority,parents){
-    for(const [index,url] of paths.entries()){
-      const link=document.createElement('link');
-      link.rel='modulepreload';link.href=url;link.fetchPriority=priority;
-      if(parents&&inline&&link.relList.supports?.('modulepreload')){
-        link.dataset.engine='loading';
-        link.dataset.parents=parents[index].join(',');
-        link.onload=()=>{link.dataset.engine='ready';};
-        link.onerror=()=>{link.dataset.engine='failed';};
-      }
-      document.head.append(link);
-    }
-  }
-  const inline=HTMLScriptElement.supports?.('importmap');
-  if(studio||!inline)preload(studio?${JSON.stringify(studioCode)}:${JSON.stringify(menuCode)},'high');
-  if(studio)return;
-  let started=false;
-  function prepare(){
-    if(started)return;
-    started=true;
-    preload(${JSON.stringify(drivingCode)},'auto',${JSON.stringify(parents)});
-  }
-  document.addEventListener('drive-intent',prepare,{once:true});
-  if(navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return;
-  document.addEventListener('bay-intent',()=>preload(${JSON.stringify(inspectionCode.filter(code=>!drivingCode.includes(code)))},'high'),{once:true});
-  // A hub visit alone never fetches the 3D engine or paints road
-  // textures. Event selection signals drive-intent. Deep links still
-  // overlap their requests with the opening screen.
-  const params=new URLSearchParams(location.search);
-  if(['track','activity','race','rank','academy','benchmark','drive'].some(k=>params.has(k))){
-    // A modulepreload must not resolve a dependency before the import map.
-    if(inline)document.addEventListener('menu-sources',prepare,{once:true});
-    else prepare();
-  }
-
-})();`;
-const boot=`(()=>{
-  addEventListener('hashchange',()=>location.reload());
-  const studio=location.hash==='#showroom';
-  if(studio){
-    document.title='APEX Formula · 赛车展厅';
-    document.head.append(document.getElementById('typefaces'));
-    document.querySelector('style').textContent=${JSON.stringify(css.slice(css.indexOf(':root')))};
-    document.body.innerHTML=${JSON.stringify(studio)};
-  }
-  let entry=studio?${JSON.stringify(studioCode[0])}:${JSON.stringify(menuCode[0])};
-  if(!studio&&HTMLScriptElement.supports?.('importmap')){
-    const imports={'apex/':'./code/'};
-    for(const el of document.querySelectorAll('script[data-module]')){
-      const path=el.dataset.module;
-      const url=URL.createObjectURL(new Blob([el.textContent],{type:'text/javascript'}));
-      // Imports from the external engine and within the document must share
-      // the same survey cache, controls and audio state.
-      imports[path]=imports[path.replace('./code/','apex/')]=url;
-      el.remove();
-    }
-    const map=document.createElement('script');
-    // Scope a retry to the missing branch of the graph. Unaffected
-    // dependencies keep their native module cache and all existing URLs.
-    const paths=${JSON.stringify(drivingCode)},scopes={};
-    const groups=${JSON.stringify(parents)};
-    groups.push(paths.map((_,i)=>i));
-    for(const [index,indices] of groups.entries()){
-      const urls=Object.fromEntries(indices.map(i=>[paths[i],paths[i]+'?retry='+index]));
-      for(const name of Object.values(urls))scopes[name]=urls;
-    }
-    // A failed native import is cached, even if the network recovers.
-    // A rehearsal retry must also include any failed child dependency.
-    const service=${JSON.stringify(serviceCode)};
-    const restore=Object.fromEntries(service.map(path=>[path,path+'?retry=pit']));
-    for(const url of Object.values(restore))scopes[url]=restore;
-    document.head.dataset.pitModule=restore[service[0]];
-    map.type='importmap';map.textContent=JSON.stringify({imports,scopes});
-    document.head.append(map);
-    entry=imports[entry];
-    document.dispatchEvent(new Event('menu-sources'));
-  }
-  import(entry).catch(error=>{
-    console.error(error);
-    const status=document.getElementById('arrival-status'),retry=document.getElementById('arrival-retry');
-    if(status&&retry){
-      document.getElementById('loading').dataset.scene='error';
-      status.textContent='未能载入游戏，请检查连接后重试';
-      retry.hidden=false;
-    }else{
-      const button=document.createElement('button');
-      button.textContent='展厅载入失败，重新载入';button.onclick=()=>location.reload();
-      document.body.replaceChildren(button);
-    }
-  });
-})();`;
+// Inline both short document scripts. The first can run during streaming,
+// before the browser has received the menu or its import map.
+const modules=JSON.stringify({studio:studioCode,menu:menuCode,drive:drivingCode,parents,
+  service:serviceCode,workshop:inspectionCode.filter(code=>!drivingCode.includes(code))});
+async function inlineScripts(names,define={}){
+  const source=(await Promise.all(names.map(name=>read('drive/'+name+'.js')))).join('\n');
+  const {code}=await transform(source,{define,charset:'utf8',minify:true,target:'es2022',legalComments:'none'});
+  if(/<\/script|<!--/i.test(code))throw Error('Unsafe document script '+names.join(', '));
+  return code;
+}
+const before=await inlineScripts(['preload','arrival']);
+const boot=await inlineScripts(['boot'],{APEX_STUDIO_CSS:JSON.stringify(css.slice(css.indexOf(':root'))),
+  APEX_STUDIO_HTML:JSON.stringify(studio)});
 // Put the self-contained opening before the fonts, UI and large engine
 // bundle. It can paint and respond to a skip while the browser is streaming.
 const outline=apexContours.map(path=>'M'+path.join('L')+'Z').join('');
@@ -208,7 +126,8 @@ const {art,previews}=await menuArt(covers);
 const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replace('/*ARRIVAL_CSS*/',await stylesheet(['arrival']))
   .replace('<!--ARRIVAL-->',()=>arrival)
-  .replace('/*ARRIVAL_JS*/',before+await read('drive/arrival.js'))
+  .replace('<!--MODULES-->',()=>modules)
+  .replace('/*ARRIVAL_JS*/',()=>before)
   .replace('/*STYLE*/',()=>fonts).replace('<!--STYLES-->',()=>menuStyles.join(''))
   .replace('ART_REVISIONS',JSON.stringify(art))
   .replaceAll('EVENTS_HASH',art.events)

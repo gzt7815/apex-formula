@@ -135,7 +135,7 @@ async function sample(page,mode,dwell=0){
   }
   const menuFiles=data.assets.filter(([name])=>/^(garage|shared|common)-.*\.js$/.test(name));
   assert.deepEqual(menuFiles.map(([file])=>file.split('-')[0]).sort(),
-    mode==='10M-compatibility'?['common','garage','shared']:[],'Once per module graph');
+    mode==='10M-compatibility'?['common','shared']:[],'Once per module graph');
   const timeLabel=await page.evaluate(()=>window.menuReading);
   assert.match(timeLabel,/菜单可操作 [\d.]+ 秒/);
   assert.ok(Math.abs(parseFloat(timeLabel.split('菜单可操作 ')[1])*1000-data.garage)<100);
@@ -144,6 +144,33 @@ async function sample(page,mode,dwell=0){
   await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>=8,null,{timeout:30000});
   await page.keyboard.up('w');
   return data;
+}
+// The ordinary external module entry must remain usable even if the browser
+// supports neither import maps nor script blobs.
+async function externalMenu(){
+  const page=await browser.newPage({viewport:{width:1220,height:760},reducedMotion:'reduce'});
+  try{
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.addInitScript(()=>{
+      const native=HTMLScriptElement.supports.bind(HTMLScriptElement);
+      HTMLScriptElement.supports=key=>key==='importmap'?false:native(key);
+      const create=URL.createObjectURL.bind(URL);
+      URL.createObjectURL=file=>{
+        if(file.type==='text/javascript')throw Error('Blocked script blob');
+        return create(file);
+      };
+    });
+    await openSite(page,'&mute=1');
+    await page.waitForSelector('#home[data-page=hub]:not([inert])');
+    const modules=await page.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(e=>e.name.includes('/code/')).map(e=>e.name.split('/').at(-1).split('-')[0]).sort());
+    assert.deepEqual(modules,['common','garage','shared']);
+    await page.click('#events #drive-open');
+    await page.waitForSelector('#home[data-page=drive] #launch');
+    assert.deepEqual(errors,[]);
+    console.log('EXTERNAL MENU',modules);
+  }finally{await page.close();}
 }
 // Change venue five times without browser navigation. The same physical controls
 // should still move one camera position per key and only the current car.
@@ -786,6 +813,7 @@ try{
   report.push('', '限速首次打开三次的中位数，进入车库 '+results.garage+' ms，出发到可驾驶 '+
     results.readyToDrive+' ms，全程 '+results.hud+' ms。');
   await blockedPhotos();
+  await externalMenu();
   await settledEvent();
   await hangingStart('main');
   await hangingStart('vehicle');
