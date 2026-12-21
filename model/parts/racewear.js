@@ -112,7 +112,7 @@ function section(o,mat,length,around,fn,side=1){
 // The wrist, heel of the hand and index knuckle live in wheel coordinates.
 // A glove closes around a vertical grip with four fingers behind it and the
 // opposable thumb resting across its inner edge, below the top switch.
-export const wristSocket=side=>new T.Vector3(-.078,-.046,side*.154);
+export const wristSocket=(side,inset=0)=>new T.Vector3(-.078,-.046,side*(.154-inset));
 function fingers(o,side,top,pad,ink,thumbPanel,seam){
   const hand=(x,y,z)=>[x,y,z*side];
   const profile=spline([
@@ -257,7 +257,11 @@ export function racingKit(controls,driver,color,compact=false){
   });
   const gloves=group(controls,'Contoured gloves');
   gloves.userData.driving=compact;
-  for(const side of S)fingers(gloves,side,top,pad,ink,thumbPanel,seam);
+  for(const side of S){
+    const grip=group(gloves,side<0?'Left grip':'Right grip');
+    grip.position.z=-side*(controls.userData.gripInset??0);
+    fingers(grip,side,top,pad,ink,thumbPanel,seam);
+  }
   const lower=group(driver,'Sleeved forearms');
   lower.userData.driving=false;
   return side=>forearm(lower,sleeves,side,controls,compact);

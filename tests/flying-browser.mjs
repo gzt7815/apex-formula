@@ -76,6 +76,28 @@ try{
   console.log('CLASSIC LCD',JSON.stringify(lcd));
   assert.equal(lcd.uploads,1);
   assert.ok(lcd.changes>=4&&lcd.max>185);
+
+  // Use the same car, camera and stationary grid after the retry. A
+  // fixed crop makes a body panel crossing a wrist visible in review.
+  const grips=[];
+  const picture=async direction=>{
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const jpeg=await page.screenshot({type:'jpeg',quality:92,clip:{x:195,y:320,width:710,height:335}});
+    grips.push(jpeg);
+    console.log('GRIP',direction,jpeg.toString('base64'));
+  };
+  await page.waitForSelector('#hud[data-camera=cockpit]:not([data-lock])');
+  await picture('straight');
+  for(const key of ['a','d']){
+    await page.keyboard.down(key);
+    await page.waitForSelector('#hud[data-lock]');
+    await page.waitForTimeout(480);
+    await picture(key);
+    await page.keyboard.up(key);
+    await page.waitForSelector('#hud:not([data-lock])');
+  }
+  assert.ok(!grips[0].equals(grips[1])&&!grips[1].equals(grips[2]));
+  assert.equal(await page.textContent('#speed'),'0');
   assert.deepEqual(errors,[]);
   console.log('QUALIFYING invalidation, flying retry, paused retry and standing restart passed');
 }finally{await browser.close();}

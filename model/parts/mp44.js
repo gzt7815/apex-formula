@@ -27,8 +27,8 @@ const cell=spline([
   [1.965,    .088,     .105,      .062,         .735],
   [1.967,    .095,     .099,      .049,         .809]
 ]);
-const aperture=spline([[-.245,0],[-.226,.117],[-.179,.179],[-.069,.206],[.118,.197],
-  [.254,.171],[.309,.129],[.346,.072],[.359,0]]);
+const aperture=spline([[-.245,0],[-.226,.117],[-.179,.179],[-.069,.209],[.118,.207],
+  [.212,.2],[.254,.19],[.309,.138],[.346,.072],[.359,0]]);
 function surface(x,t,s,d=0){
   const [y,h,w,k]=cell(x),v=power(Math.cos(t),k);
   const r=(w+d)*(1-.118*Math.max(0,-v)**1.33);
@@ -115,7 +115,13 @@ const deck=spline([
   [.312,  .683,   .436,     .064,     .684]
 ]);
 function pod(x,t,s,d=0){
-  const [w,h,f,b]=deck(x),inner=.022+.101*Math.max(0,Math.min(1,(x+1.52)/.22));
+  const [w,h,f,b]=deck(x);
+  // Terminate the intercooler deck inside the solid side of the tub.
+  // The old constant 123 mm return went right through the opening,
+  // covering the forearms and the lower quadrant of the round rim.
+  const tail=.022+.101*Math.max(0,Math.min(1,(x+1.52)/.22));
+  const join=Math.max(0,Math.min(1,(x+.51)/.23));
+  const inner=join?mix(tail,cell(x)[2]-.017,join):tail;
   const r=.028,radial=a=>[w-r+r*Math.sin(a),h-r+r*Math.cos(a)];
   const [z,y]=t<1?[mix(inner,w-r,t),h-.001*Math.sin(Math.PI*t)]:
     t<2?radial((t-1)*Math.PI*.5):
@@ -297,7 +303,8 @@ export function cockpit44(car,m,l){
     rod(o,m.pearl,[x-.001,y,z],[x-.001,y+(i%6?.004:.008),z],.00059);
   }
   const c=group(o,'Display and controls');
-  c.position.set(.221,.6,0);c.rotation.z=-.247;
+  c.position.set(.21,.6,0);c.rotation.z=-.247;
+  c.userData.gripInset=.007;
   rod(c,m.satin,[.01,0,0],[.243,-.072,0],.018);
   rod(c,m.titanium,[-.009,0,0],[.021,0,0],.026,.036,32);
   plate(c,m.satin,[[.133,.021],[-.133,.021],[-.133,-.023],[-.058,-.023],
@@ -322,10 +329,10 @@ export function cockpit44(car,m,l){
   // Exposed right-hand gate and left-hand anti-roll adjustment.
   box(o,m.satin,[.114,.425,.178],[.179,.019,.064]);
   box(o,m.hole,[.112,.436,.179],[.072,.003,.029]);
-  rod(o,m.steel,[.128,.437,.179],[.157,.566,.172],.0061,.0049);
-  oval(o,m.titanium,[.157,.57,.172],[.012,.02,.012]);
-  rod(o,m.steel,[.081,.402,-.172],[.141,.531,-.179],.0042,.0031);
-  oval(o,m.dark,[.141,.531,-.179],[.012,.014,.012]);
+  rod(o,m.steel,[.128,.437,.179],[.107,.528,.176],.0061,.0049);
+  oval(o,m.titanium,[.107,.532,.176],[.012,.02,.012]);
+  rod(o,m.steel,[.081,.402,-.172],[.112,.514,-.179],.0042,.0031);
+  oval(o,m.dark,[.112,.514,-.179],[.012,.014,.012]);
 }
 
 // The 1988 car sits on a flat floor, terminating in a short, narrow tray

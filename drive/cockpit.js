@@ -110,12 +110,15 @@ export function cockpitSeat(base,body,controls,vehicle,detail){
       // Both front tyres and the inboard portions of both mirrors fit on
       // a 16:9 display. A portrait screen leaves room for the whole wheel.
       const narrow=clamp((1.25-camera.aspect)*1.6,0,1);
-      eye.set(-.128-.025*narrow,.777-layout.drop,0);
+      // The low seat looks over a round wheel at the fixed tachometer.
+      // Keep the modern driving position and the same stabilised horizon.
+      const low=layout.low;
+      eye.set((low?-.164:-.128)-.025*narrow,(low?.797:.777)-layout.drop,0);
       body.localToWorld(eye);
       camera.position.copy(eye);
       // The camera rides with the chassis. The view follows the track's
       // slope and banking with the existing filtered horizon, never the stick.
-      const tilt=.101+.027*narrow-rig.pitch;
+      const tilt=(low?.125:.101)+.027*narrow-rig.pitch;
       camera.lookAt(eye.x+Math.cos(s.heading),eye.y-Math.tan(tilt),eye.z-Math.sin(s.heading));
       camera.rotateZ(-rig.cross);
       camera.near=.036;

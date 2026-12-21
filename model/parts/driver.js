@@ -6,6 +6,7 @@ import {helmet,racingKit,wristSocket} from './racewear.js';
 // even when the wheel is over 90 degrees from centre.
 export function fitDriver(body,controls,color,number='27',compact=false) {
   const driver=group(body,'Driver');
+  const inset=controls.userData.gripInset??0;
   driver.position.y=controls.parent.position.y;
   const suit=material(0x192330,.86,0),belt=material(color,.76,.05);
   const head=helmet(driver,color,number,compact);
@@ -14,7 +15,7 @@ export function fitDriver(body,controls,color,number='27',compact=false) {
   oval(driver,suit,[-.091,.565,0],[.122,.073,.186]);
   const up=new T.Vector3(0,1,0),axis=new T.Vector3();
   const arms=[-1,1].map(side=>{
-    const shoulder=new T.Vector3(-.128,.55,side*.149),socket=wristSocket(side);
+    const shoulder=new T.Vector3(-.128,.55,side*(.149-inset)),socket=wristSocket(side,inset);
     const elbow=new T.Vector3(),wrist=new T.Vector3(),pole=new T.Vector3();
     const upper=new T.Mesh(new T.CapsuleGeometry(.049,1,4,12),suit);
     driver.add(upper);
@@ -29,7 +30,9 @@ export function fitDriver(body,controls,color,number='27',compact=false) {
       axis.normalize();
       // The outside elbow opens under lock. Keep the inner forearm clear
       // of the back of the rim as the opposite hand crosses the top.
-      pole.set(-.33,-1,side*(.28+.15*Math.min(1,Math.abs(controls.rotation.x))));
+      const lock=Math.min(1,Math.abs(controls.rotation.x));
+      // Inside the narrow 1988 tub the elbows fold down beside the ribs.
+      pole.set(-.33,-1,side*(inset?-.054+.09*lock:.28+.15*lock));
       pole.addScaledVector(axis,-pole.dot(axis)).normalize();
       const upperLength=.218,lowerLength=.254;
       const along=(upperLength**2-lowerLength**2+length**2)/(2*length);
