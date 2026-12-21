@@ -53,3 +53,28 @@ export async function openSite(page, hash='', waitUntil='load') {
   assert.equal(page.url(), site + revision + hash);
   assert.equal(await page.locator('meta[name="revision"]').getAttribute('content'), sha);
 }
+
+// Inject before navigation. Fail either immediately on a legacy engine or
+// after one inline module has already been created on a modern engine.
+export function restrictModules(page,partial=false){
+  return page.addInitScript(partial=>{
+    if(!partial){
+      const supports=HTMLScriptElement.supports.bind(HTMLScriptElement);
+      HTMLScriptElement.supports=key=>key==='importmap'?false:supports(key);
+    }
+    const create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);
+    const probe=window.scriptProbe={created:0,released:0};
+    const urls=new Set();
+    URL.createObjectURL=file=>{
+      if(file.type!=='text/javascript')return create(file);
+      if(!partial||probe.created)throw Error('Script blob unavailable');
+      const url=create(file);
+      urls.add(url);probe.created++;
+      return url;
+    };
+    URL.revokeObjectURL=url=>{
+      if(urls.delete(url))probe.released++;
+      return revoke(url);
+    };
+  },partial);
+}

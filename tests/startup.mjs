@@ -1,7 +1,7 @@
 // Measure the real, published entry point and first presented 3D grid.
 // The normal measurements use real clocks and game state. Separate tests
 // cover a blocked worker, stalled requests and slow animation callbacks.
-import {openSite} from './live.mjs';
+import {openSite,restrictModules} from './live.mjs';
 import {measureBay} from './bay-load.mjs';
 import {chromium} from 'playwright';
 import {appendFile} from 'node:fs/promises';
@@ -133,6 +133,12 @@ async function sample(page,mode,dwell=0){
     assert.ok(data.total<380,'Bound the first visit including the garage and both opening photos');
     assert.ok(data.toHud<835,'Bound cold transfer through first drivable frame');
   }
+  if(mode.endsWith('warm')){
+    const files=data.assets.filter(([name])=>/^(main|vehicle|three|bodywork)-.*\.js$/.test(name));
+    console.log('WARM CACHE',mode,JSON.stringify(files));
+    assert.deepEqual(files.map(([name])=>name.split('-')[0]).sort(),['bodywork','main','three','vehicle']);
+    assert.ok(files.every(([,kib])=>kib===0),'Reopening the same release must reuse the driving modules');
+  }
   const menuFiles=data.assets.filter(([name])=>/^(garage|shared|common)-.*\.js$/.test(name));
   assert.deepEqual(menuFiles.map(([file])=>file.split('-')[0]).sort(),
     mode==='10M-compatibility'?['common','shared']:[],'Once per module graph');
@@ -145,31 +151,30 @@ async function sample(page,mode,dwell=0){
   await page.keyboard.up('w');
   return data;
 }
-// The ordinary external module entry must remain usable even if the browser
-// supports neither import maps nor script blobs.
-async function externalMenu(){
+// A partial map must be discarded before any of its entries can be used.
+async function externalMenu(partial){
   const page=await browser.newPage({viewport:{width:1220,height:760},reducedMotion:'reduce'});
   try{
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.addInitScript(()=>{
-      const native=HTMLScriptElement.supports.bind(HTMLScriptElement);
-      HTMLScriptElement.supports=key=>key==='importmap'?false:native(key);
-      const create=URL.createObjectURL.bind(URL);
-      URL.createObjectURL=file=>{
-        if(file.type==='text/javascript')throw Error('Blocked script blob');
-        return create(file);
-      };
-    });
+    await restrictModules(page,partial);
     await openSite(page,'&mute=1');
     await page.waitForSelector('#home[data-page=hub]:not([inert])');
     const modules=await page.evaluate(()=>performance.getEntriesByType('resource')
       .filter(e=>e.name.includes('/code/')).map(e=>e.name.split('/').at(-1).split('-')[0]).sort());
     assert.deepEqual(modules,['common','garage','shared']);
+    assert.deepEqual(await page.evaluate(()=>window.scriptProbe),{created:+partial,released:+partial});
+    assert.equal(await page.locator('script[data-module]').count(),0);
     await page.click('#events #drive-open');
     await page.waitForSelector('#home[data-page=drive] #launch');
+    if(partial){
+      await page.click('#launch');
+      await page.waitForSelector('#hud:not([hidden])',{timeout:60000});
+      assert.equal(await page.locator('#hud #timing').count(),1);
+      assert.equal(await page.getAttribute('#road','data-renderer'),'3d');
+    }
     assert.deepEqual(errors,[]);
-    console.log('EXTERNAL MENU',modules);
+    console.log('EXTERNAL MENU',partial?'partial':'legacy',modules);
   }finally{await page.close();}
 }
 // Change venue five times without browser navigation. The same physical controls
@@ -816,7 +821,8 @@ try{
   report.push('', '限速首次打开三次的中位数，进入车库 '+results.garage+' ms，出发到可驾驶 '+
     results.readyToDrive+' ms，全程 '+results.hud+' ms。');
   await blockedPhotos();
-  await externalMenu();
+  await externalMenu(false);
+  await externalMenu(true);
   await settledEvent();
   await hangingStart('main');
   await hangingStart('vehicle');

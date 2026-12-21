@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import {engineClip} from './engine-clip.mjs';
-import {openSite} from './live.mjs';
+import {openSite,restrictModules} from './live.mjs';
 import assert from 'node:assert/strict';
 
 // Observe the actual published audio graph, including the worklet. A zero
@@ -12,16 +12,8 @@ async function visit({mobile=false,quiet=false,lean=false,external=false}={}){
   const page=await browser.newPage({viewport:mobile?{width:375,height:812}:{width:1050,height:720},hasTouch:mobile});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200));});
-  await page.addInitScript(({legacy,lean,external})=>{
-    if(external){
-      const native=HTMLScriptElement.supports.bind(HTMLScriptElement);
-      HTMLScriptElement.supports=key=>key==='importmap'?false:native(key);
-      const create=URL.createObjectURL.bind(URL);
-      URL.createObjectURL=file=>{
-        if(file.type==='text/javascript')throw Error('Blocked script blob');
-        return create(file);
-      };
-    }
+  if(external)await restrictModules(page);
+  await page.addInitScript(({legacy,lean})=>{
     const probe=window.probe={contexts:0,closed:0,loops:0,started:0,stopped:0,ended:0,worklets:0,legacy:0,failures:0};
     const original=AudioNode.prototype.connect,taps=new Map(),Node=window.AudioWorkletNode;
     AudioNode.prototype.connect=function(dest,...args){
@@ -98,7 +90,7 @@ async function visit({mobile=false,quiet=false,lean=false,external=false}={}){
         return kind.includes('webgl')?null:get.call(this,kind,...args);
       };
     }
-  },{legacy:mobile,lean,external});
+  },{legacy:mobile,lean});
   await openSite(page,quiet?'&mute=1':'');
   await page.waitForSelector('#home');
   const state=()=>page.evaluate(()=>({...window.probe,rms:window.volume()}));

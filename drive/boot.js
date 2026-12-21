@@ -10,16 +10,29 @@
   }
   let entry=studio?files.studio[0]:files.menu[0];
   const inline=HTMLScriptElement.supports?.('importmap');
-  if(!studio&&inline){
+  function embedded(scripts){
     const imports={'apex/':'./code/'};
-    for(const el of document.querySelectorAll('script[data-module]')){
-      const path=el.dataset.module;
-      const url=URL.createObjectURL(new Blob([el.textContent],{type:'text/javascript'}));
-      // Imports from the external engine and within the document must share
-      // the same survey cache, controls and audio state.
-      imports[path]=imports[path.replace('./code/','apex/')]=url;
-      el.remove();
+    const urls=[];
+    try{
+      for(const el of scripts){
+        const path=el.dataset.module;
+        const url=URL.createObjectURL(new Blob([el.textContent],{type:'text/javascript'}));
+        urls.push(url);
+        // The engine and menu must share the same controls and survey.
+        imports[path]=imports[path.replace('./code/','apex/')]=url;
+      }
+      return imports;
+    }catch{
+      // A partial import map can split a session across two caches. Drop
+      // all of it and load the ordinary module tree from the same release.
+      for(const url of urls)URL.revokeObjectURL(url);
+      return {};
+    }finally{
+      for(const el of scripts)el.remove();
     }
+  }
+  if(!studio&&inline){
+    const imports=embedded(document.querySelectorAll('script[data-module]'));
     const map=document.createElement('script');
     // Scope a retry to the missing branch of the graph. Unaffected
     // dependencies keep their native module cache and all existing URLs.
@@ -38,7 +51,7 @@
     document.head.dataset.pitModule=restore[service[0]];
     map.type='importmap';map.textContent=JSON.stringify({imports,scopes});
     document.head.append(map);
-    entry=imports[entry];
+    entry=imports[entry]??entry;
     document.dispatchEvent(new Event('menu-sources'));
   }
   async function launch(){
@@ -47,18 +60,20 @@
     // garage is an entry only, so it can still run from the document.
     // Its imports must resolve to the same URLs as the external engine.
     let url;
+    const scripts=document.querySelectorAll('script[data-module]');
     try{
       const root=new URL('./code/',document.baseURI).href;
-      const scripts=document.querySelectorAll('script[data-module]');
       const script=[...scripts].find(el=>el.dataset.module===entry);
       const source=script.textContent.replace(/(["'])apex\//g,(_,quote)=>quote+root);
       url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
-      for(const el of scripts)el.remove();
       return await import(url);
     }catch{
       // Keep the ordinary entry for browsers that reject blob modules.
       return import(entry);
-    }finally{if(url)URL.revokeObjectURL(url);}
+    }finally{
+      for(const el of scripts)el.remove();
+      if(url)URL.revokeObjectURL(url);
+    }
   }
   launch().catch(error=>{
     console.error(error);
