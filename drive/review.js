@@ -20,7 +20,7 @@ export function coachRun(session) {
     remember(){cache.set(0,session.telemetry);},
     cancel(){if(pending)pending.cancelled=true;pending=null;},
     get(m=session.telemetry){
-      const key=m.drills?0:m.lapNumber>1?2:1;
+      const key=m.drills?0:m.flying?2:1;
       if(cache.has(key))return Promise.resolve(cache.get(key));
       if(pending?.key===key)return pending.promise;
       this.cancel();

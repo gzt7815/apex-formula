@@ -47,7 +47,9 @@ export function soundEngine() {
     current={rpm:s.rpm,gear:s.gear,throttle:s.throttle,brake:s.brake,speed:s.speed,grit,
       enginePower:s.enginePower,tc:s.aids.tcActive,
       cylinders:s.spec.cylinders,induction:s.spec.induction,shiftRPM:s.spec.shiftRPM,
-      shiftTime:Math.max(.018,s.spec.upTime*(s.spec.induction==='twin'?.657:.305))};
+      // The manual gearbox is already unloading the engine in the power
+      // model. Preserve its exhaust note through the longer torque gap.
+      shiftTime:s.spec.induction==='twin'?0:Math.max(.018,s.spec.upTime*.305)};
     node?.port.postMessage(current);
     voice?.drive(current);
   }

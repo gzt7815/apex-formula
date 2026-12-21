@@ -117,8 +117,8 @@ export class PersonalGhost {
     }
     this.car=null;
     this.delta=this.comparison=null;
-    this.reference=this.source==='coach'?this.coaches[game.lap>1?2:1]:this.best;
-    if(!enabled||!this.reference||!game.started||game.assisted||game.guided||game.invalid)return;
+    this.reference=this.source==='coach'?this.coaches[game.rolling||game.lap>1?2:1]:this.best;
+    if(!enabled||!this.reference||!game.started||game.runIn||game.assisted||game.guided||game.invalid)return;
     const {points:p,ms,controls,brakes}=this.reference;
     const t=(game.elapsed-game.lapStart)*1000;
     const d=100*(game.distance-(game.lap-1)*this.track.length);

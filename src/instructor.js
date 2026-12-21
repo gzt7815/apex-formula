@@ -103,7 +103,7 @@ export function lessonZones(game){
   if(['upshift','follow','draft','pass'].includes(game.challenge?.id))return [];
   const plan=referencePlan(game);
   // Approaching the finish, the next board belongs to a flying lap.
-  return game.lap===1 && !game.challenge && (game.distance<0&&game.race||game.pose.d<game.track.length-300)
+  return game.lap===1 && !game.rolling && !game.challenge && (game.distance<0&&game.race||game.pose.d<game.track.length-300)
     ?plan.launch:plan.zones;
 }
 

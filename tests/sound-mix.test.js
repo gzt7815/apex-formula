@@ -156,3 +156,29 @@ test('音频偏好 · 旧存档已静音时不自动开音乐，两个开关可�
     assert.equal(restored.music,music);
   }
 });
+
+test('MP4/4 · 机械换挡中持续有排气底声，负荷下降不触发第二次断火或敲击',()=>{
+  for(const rate of [32000,44100,48000,96000]){
+    const voice=new TurboSix(rate);
+    const full={...gas,cylinders:6,induction:'twin',gear:3,shiftRPM:11750,rpm:11620,speed:50,enginePower:462000};
+    const window=new Float32Array(Math.round(rate*.02));
+    function read(state){
+      voice.drive(state);
+      voice.render(window);
+      return stats(window).rms;
+    }
+    for(let i=0;i<26;i++)read(full);
+    const before=read(full),shifted={...full,gear:4,rpm:9550};
+    const gap=Array.from({length:9},()=>read({...shifted,enginePower:71000}));
+    assert.equal(voice.hold,0);
+    assert.equal(voice.cut,0);
+    assert.equal(voice.pop,0);
+    for(let i=0;i<8;i++)read(shifted);
+    const after=read(shifted),floor=Math.min(...gap);
+    console.log('MP4/4 shift RMS',rate,{before,floor,after});
+    assert.ok(floor>before*.3&&floor<before*.9);
+    assert.ok(after>before*.65);
+    assert.ok(read({...full,throttle:0,enginePower:0,brake:.6})>0);
+    assert.equal(voice.hold,0);
+  }
+});

@@ -67,7 +67,7 @@ export function qualify(game,name,notify,service=timingService(game.track.id)){
     }).catch(()=>status('成绩未上传 · 请检查网络或重新跑圈'));
   }
   return function update(){
-    if(!game.started||game.lap<lap){
+    if(!game.started||game.runIn||game.lap<lap){
       if(ticket){attempt++;stint++;}
       lap=game.lap;ticket=null;splits=[];
       return;

@@ -302,7 +302,7 @@ export async function start(input,config,returnToMenu){
     $('review-last').setAttribute('aria-pressed',String(m===session.lastData));
     $('review-close').hidden=false;
     write('academy-result-title','跑后复盘');
-    write('academy-result-copy','第 '+m.lapNumber+' 圈 · '+(m.lapNumber===1?'起步圈':'飞驰圈')+' · '+(m.finished?'完整圈':'已行驶 '+Math.round(m.path)+' m')+
+    write('academy-result-copy','第 '+m.lapNumber+' 圈 · '+(m.flying?'飞驰圈':'起步圈')+' · '+(m.finished?'完整圈':'已行驶 '+Math.round(m.path)+' m')+
       '　·　'+stamp(m.elapsed)+(m.invalid?'　·　不计成绩':''));
     $('academy-result').scrollTop=0;
     $('review-close').focus({preventScroll:true});

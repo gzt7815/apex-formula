@@ -4,6 +4,7 @@ import {DT,clamp,rackTravel} from './spec.js';
 import {initialGear,roadRPM} from './powertrain.js';
 import {resetSteering} from './steering.js';
 import {angle} from './circuit.js';
+import {flyingApproach,placeFlyingCar,takeWheel} from './flying-start.js';
 
 // All full circuits use the same pit pilot. Solo sessions keep a single
 // service record without a race start, classification or opponents.
@@ -16,7 +17,16 @@ export class RaceSession extends DrivingSession {
     this.config=config;
     this.formGrid();
   }
+  startFlying(){
+    if(!this.config.solo||this.lesson!=='free'&&this.lesson!=='coach')return false;
+    this.approach??=flyingApproach(this);
+    this.restart();
+    placeFlyingCar(this,this.approach);
+    this.paddock.syncPlayer(this,0);
+    return true;
+  }
   restart(){
+    takeWheel(this);
     super.restart();
     if(this.config)this.formGrid();
   }
@@ -40,6 +50,7 @@ export class RaceSession extends DrivingSession {
   }
   recover() {
     if(this.config.solo){
+      takeWheel(this);
       if(!this.guided){
         super.recover();
         this.paddock.syncPlayer(this,0);
@@ -149,6 +160,7 @@ export class RaceSession extends DrivingSession {
       input={steer:stop.steer/rackTravel(s),throttle,brake};
     }
     super.step(input);
+    if(this.runIn?.automatic&&this.distance>=this.runIn.handover)takeWheel(this);
     if(stop?.done){
       this.guided=null;
       this.feedback.current='';

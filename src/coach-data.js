@@ -30,6 +30,7 @@ export class DrivingData {
     this.spacing=lap?2:1;
     this.drills=!!c;
     this.lapNumber=c?1:game.lap;
+    this.flying=!c&&(!!game.rolling||game.lap>1);
     this.splits=[];
     this.gates=c?[]:[...track.sectors.slice(1,3),track.length];
     this.clockStart=c?0:game.lapStart;

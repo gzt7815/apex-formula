@@ -47,7 +47,7 @@ export class DrivingSession {
     if(![1,1.1,1.2].includes(value))throw RangeError('Steering range');
     this.rackScale=this.state.rackScale=value;
   }
-  get assisted(){return this.lesson==='demo' || this.lesson==='follow';}
+  get assisted(){return this.lesson==='demo'||this.lesson==='follow'||!!this.runIn?.automatic;}
   setLesson(lesson) {
     if(!Object.hasOwn(lessons,lesson))throw RangeError('Unknown lesson');
     // Full-lap instruction, marker boards and debrief share one reference.
@@ -93,6 +93,8 @@ export class DrivingSession {
       drsEnabled:this.challenge?.id!=='energy-deploy',height:[],material:[],corners:[]};
     this.distance=this.lapStart=this.rack=this.elapsed=0;
     this.lap=1;
+    this.runIn=null;
+    this.rolling=false;
     this.last=null;
     this.invalid=this.assisted;
     this.started=false;
@@ -165,7 +167,7 @@ export class DrivingSession {
     road.leader=this.rivals?.leader??null;
     road.practice=!this.ranked;
     road.drsZone=!road.energyMap?.fixedWing&&track.inDRS(p.d);
-    road.lap=this.lap;
+    road.lap=this.runIn?0:this.lap;
     const cross=p.cross??0;
     road.grade=Math.atan(p.slope*c+cross*sn);
     road.bank=Math.atan(p.slope*sn-cross*c);
@@ -190,7 +192,7 @@ export class DrivingSession {
       road.height[i]=crown+(mat==='kerb'?track.kerbHeight(d,y):0);
     }
     road.corners.length=0;
-    if(this.lesson==='demo' || this.lesson==='follow' && this.car.assists.braking==='full')return road;
+    if(this.runIn?.automatic || this.lesson==='demo' || this.lesson==='follow' && this.car.assists.braking==='full')return road;
     if(c>.5 && this.car.assists.braking!=='off' && track.line) {
       // A tightening spiral can have several distinct braking references.
       // Sample the same geometry used by the line, including the next bend.
@@ -240,6 +242,9 @@ export class DrivingSession {
   }
   step(input={}) {
     if(this.training?.result)return;
+    // A held paddle or steering key during the countdown cannot interrupt
+    // the pilot or leak into the first control sample after the handover.
+    if(this.runIn?.automatic)input={throttle:1};
     const raw=input;
     const paddle=!!input.upshift!==!!input.downshift;
     if(this.assisted&&!this.guided) {
@@ -251,7 +256,7 @@ export class DrivingSession {
       }
       else if(this.started || input.throttle>0)input=instructor(this,input);
     }
-    const coach=this.demonstrating||this.lesson==='demo';
+    const coach=this.demonstrating||this.lesson==='demo'||this.runIn?.automatic;
     controlFrame(coach?input:raw,coach,this.lastCommand);
     if(paddle) this.gearChosen=true;
     if(paddle && this.gearbox!=='manual') this.setGearbox('manual');
@@ -293,6 +298,16 @@ export class DrivingSession {
     if(offTrack(state)) this.invalid=true;
     this.training?.step({pose:this.pose,state,input,elapsed:this.elapsed,distance:this.distance,
       dt:DT,priorGear,priorRPM,priorDrs,drsPressed,manual:this.gearbox==='manual',autoWing:this.car.assists.drs,invalid:this.invalid,hits:this.hits,field:this.rivals});
+    if(this.runIn){
+      if(this.distance>=0&&delta>0){
+        // The approach has no scored sectors. Preserve any cut or reset
+        // made by the driver after taking over, and start a clean recorder.
+        this.runIn=null;
+        this.lapStart=this.elapsed;
+        this.lapData=new DrivingData(this);
+      }
+      return;
+    }
     (this.telemetry??this.lapData).capture(this,input,priorGear,priorRPM,DT);
     // Unwrapped signed travel prevents reverse crossings or repeated resets
     // near the timing line from granting a lap or refreshing energy quotas.

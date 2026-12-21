@@ -25,7 +25,7 @@ export class TurboSix {
     const decay=seconds=>Math.exp(-1/(seconds*rate));
     this.k={
       attack:decay(.000054),hot:decay(.00038),tail:decay(.0011),bank:decay(.00068),jet:decay(.00052),
-      throttle:1-decay(.008),rev:1-decay(.012),spool:1-decay(.17),
+      throttle:1-decay(.008),clutch:1-decay(.024),rev:1-decay(.012),spool:1-decay(.17),
       shift:decay(.012),pop:decay(.019),blip:decay(.047),lift:decay(.116),
       drift:lp(38),bass:lp(310),mid:lp(1620),treble:lp(4800),dc:lp(43),out:lp(5900),
       noise:Math.sqrt(rate/48000)
@@ -65,10 +65,13 @@ export class TurboSix {
     this.shiftRPM=shiftRPM;this.shiftTime=shiftTime;
     if(this.gear && gear!==this.gear){
       if(gear>this.gear){
-        this.cut=1;this.hold=Math.round(this.rate*this.shiftTime);
-        this.blip=0;this.pop=.25+.65*this.load;
+        // The twin-turbo manual already reports reduced crank power.
+        // A second ignition cut here would silence the engine for most
+        // of the mechanical shift. Let the load envelope carry the dip.
+        this.cut=twin?0:1;this.hold=twin?0:Math.round(this.rate*this.shiftTime);
+        this.blip=0;this.pop=twin?0:.25+.65*this.load;
       }else{
-        this.blip=1;this.hold=this.cut=0;this.pop=.28;
+        this.blip=twin?.56:1;this.hold=this.cut=0;this.pop=twin?0:.28;
       }
     }
     this.aim=Math.min(shiftRPM*1.11,Math.max(2600,rpm));
@@ -118,14 +121,15 @@ export class TurboSix {
   render(out){
     const dt=1/this.rate,k=this.k,tube=this.tube;
     const firing=this.cylinders/120,na=this.cylinders>6;
+    const response=this.twin?k.clutch:k.throttle,rev=this.twin?k.clutch:k.rev;
     const speed=1/this.shiftRPM,ambient=na?.56:this.twin?.95:1;
     this.elapsed+=out.length;
     for(let i=0;i<out.length;i++){
       this.random=(Math.imul(this.random,1664525)+1013904223)>>>0;
       const n=this.random/2147483648-1,air=n*k.noise;
-      this.load+=k.throttle*(this.power-this.load);
+      this.load+=response*(this.power-this.load);
       if(this.sweep>0)this.pitch=--this.sweep?this.pitch+this.increment:this.aim;
-      this.rpm+=k.rev*(this.pitch+380*this.blip-this.rpm);
+      this.rpm+=rev*(this.pitch+380*this.blip-this.rpm);
       this.spool+=k.spool*(this.rpm*speed*this.load-this.spool);
       this.drift+=k.drift*(air-this.drift);
       const hz=this.rpm*firing*(1+.018*this.drift);

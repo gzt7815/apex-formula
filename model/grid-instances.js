@@ -128,7 +128,7 @@ export function fleet(scene,cars,parts,art,model,lighting,lacquer,quality){
         push(i<2?'front':'rear',motion);
       }
     },
-    send(){
+    send(prime=false){
       for(const {parts,count,transforms} of groups){
         if(count){
           // The buffer is allocated for the whole field once. On each
@@ -140,7 +140,12 @@ export function fleet(scene,cars,parts,art,model,lighting,lacquer,quality){
         for(const part of parts){
           const {mesh,row}=part;
           mesh.count=count;
-          mesh.visible=count>0;
+          // A zero-instance mesh still binds its materials and buffers.
+          // Use the same per-instance colours as the first live draw so
+          // activating the close car cannot introduce a shader variant.
+          if(prime&&!row&&(part.lamp||part.kind==='orange'||part.kind==='ember')&&!mesh.instanceColor)
+            mesh.setColorAt(0,lampOff);
+          mesh.visible=count>0||prime;
           if(part.dirty){
             (row??mesh.instanceColor).needsUpdate=true;
             part.dirty=false;
