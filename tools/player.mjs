@@ -27,7 +27,7 @@ async function embeddedMenu(paths){
 }
 export async function player(define,atlasPattern){
   const menu=resolve('drive/entry.js'),studio=resolve('model/viewer.js');
-  const drive=resolve('drive/main.js'),inspect=resolve('drive/inspection.js'),service=resolve('drive/service-demo.js');
+  const drive=resolve('drive/main.js'),inspect=resolve('drive/garage/inspection.js'),service=resolve('drive/garage/service-demo.js');
   const vendor=resolve('node_modules/three')+sep;
   const path=id=>relative(process.cwd(),id).split(sep).join('/');
   const optimize={format:'esm',legalComments:'none',target:'es2022',charset:'utf8'};
@@ -38,7 +38,7 @@ export async function player(define,atlasPattern){
     plugins:[{
       name:'player',
       resolveId(source){
-        if(atlasPattern.test(source))return resolve('drive/survey-store.js');
+        if(atlasPattern.test(source))return resolve('drive/startup/survey-store.js');
         if(source==='three'||source.startsWith('three/'))return fileURLToPath(import.meta.resolve(source));
       },
       async transform(code,id){
@@ -120,9 +120,9 @@ export async function player(define,atlasPattern){
       const name=path(id);
       if(/^src\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/.test(name))
         throw Error('Whole season atlas in '+path(entry));
-      if(entry===menu&&/^(node_modules\/three\/|model\/car\.js|drive\/(render|scenery|main|sound)\.js|src\/(race-traffic|coach-data|instructor|tires|powertrain|lighting|academy|v6-audio)\.js)/.test(name))
+      if(entry===menu&&/^(node_modules\/three\/|model\/car\.js|drive\/((hud|view|track)\/|main\.js|audio\/sound\.js)|src\/(race-traffic|coach-data|instructor|tires|powertrain|lighting|academy|v6-audio)\.js)/.test(name))
         throw Error('Unexpected startup dependency '+name);
-      if(entry===drive&&name==='drive/graphics-check.js')throw Error('Keep the benchmark out of the driving graph');
+      if(entry===drive&&name==='drive/view/graphics-check.js')throw Error('Keep the benchmark out of the driving graph');
       if(entry===studio&&id===menu)throw Error('Showroom should not initialise the game');
     }
     return [...files].map(c=>'./code/'+c.fileName);

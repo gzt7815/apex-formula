@@ -3,9 +3,9 @@ import {transform} from 'esbuild';
 
 // These slots follow the CSS cascade. The game fills the empty ones before
 // displaying the first frame, without inserting another stylesheet request.
-const order=['style','hud','home','controller','review','tuning','graphics-check',
-  'projection','mobile','tilt','race','race-hud','instruments','pavilion','workshop'];
-const track=new Set(['hud','review','projection','mobile','race-hud','instruments']);
+const order=['style','hud/hud','garage/home','controls/controller','hud/review',
+  'garage/tuning','view/graphics-check','hud/projection','hud/mobile','controls/tilt',
+  'garage/race','hud/race-hud','hud/instruments','garage/pavilion','garage/workshop'];
 
 async function stylesheet(name){
   const source=await readFile('drive/'+name+'.css','utf8');
@@ -16,10 +16,11 @@ async function stylesheet(name){
 export async function styles(){
   // Do I/O in parallel, but serialize in declaration order. Assigning keys
   // inside concurrent reads makes the engine URL depend on disk timing.
-  const [arrival,...sheets]=await Promise.all(['arrival',...order].map(stylesheet));
+  const [arrival,...sheets]=await Promise.all(['startup/arrival',...order].map(stylesheet));
   const driving={};
-  const menu=order.map((name,i)=>{
-    if(!track.has(name))return '<style>'+sheets[i]+'</style>';
+  const menu=order.map((path,i)=>{
+    if(!path.startsWith('hud/'))return '<style>'+sheets[i]+'</style>';
+    const name=path.slice(4);
     driving[name]=sheets[i];
     return '<style data-driving-style="'+name+'"></style>';
   }).join('');

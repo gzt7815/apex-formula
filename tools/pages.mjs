@@ -51,7 +51,7 @@ const selectSurvey={
   setup(builder){
     builder.onLoad({filter:/[\\/]src[\\/]routes\.js$/},()=>({contents:routeModule(),loader:'js'}));
     builder.onResolve({filter:atlasPattern},
-      ()=>({path:resolve('drive/survey-store.js')}));
+      ()=>({path:resolve('drive/startup/survey-store.js')}));
   }
 };
 await mkdir('dist/art',{recursive:true});
@@ -67,15 +67,16 @@ for(const iso of new Set(Object.values(hostCountry))){
   await writeFile('dist/flags/'+iso+'.svg',source);
 }
 console.log('Host emblems',Object.keys(emblems).length,JSON.stringify(emblems).length,'inline bytes');
+const workers={atlas:'drive/startup/atlas-worker.js',coach:'drive/hud/coach-worker.js'};
 const {metafile:{outputs:workerFiles}}=await build({
-  entryPoints:{atlas:'drive/atlas-worker.js',coach:'drive/coach-worker.js'},plugins:[selectSurvey],
+  entryPoints:workers,plugins:[selectSurvey],
   outdir:'dist/code',entryNames:'[name]-[hash]',metafile:true,bundle:true,minify:true,
   format:'iife',legalComments:'none',target:'es2022'
 });
-const atlasWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/atlas-worker.js')
+const atlasWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint===workers.atlas)
   .replace(/^dist\//,'./');
 console.log('Surface worker',atlasWorker);
-const coachWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/coach-worker.js')
+const coachWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint===workers.coach)
   .replace(/^dist\//,'./');
 console.log('Optional coaching worker',coachWorker);
 const sheetsCSS=await styles();
@@ -87,7 +88,7 @@ const motor=await transform(await read('src/v6-audio.js'),{format:'esm',minify:t
 const assets=JSON.stringify({atlasWorker,coachWorker,ghost,sheets,plates,emblems}).replaceAll('<','\\u003c');
 const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedded}=await player({
   APEX_MOTOR_SOURCE:JSON.stringify(motor.code),
-  APEX_HUD:JSON.stringify(await read('drive/hud.html')),
+  APEX_HUD:JSON.stringify(await read('drive/hud/hud.html')),
   APEX_DRIVER_STYLES:JSON.stringify(sheetsCSS.driving)
 },atlasPattern);
 // Inline both short document scripts. The first can run during streaming,
@@ -95,7 +96,7 @@ const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedd
 const modules=JSON.stringify({studio:studioCode,menu:menuCode,drive:drivingCode,parents,
   service:serviceCode,workshop:inspectionCode.filter(code=>!drivingCode.includes(code))});
 async function inlineScripts(names,define={}){
-  const source=(await Promise.all(names.map(name=>read('drive/'+name+'.js')))).join('\n');
+  const source=(await Promise.all(names.map(name=>read('drive/startup/'+name+'.js')))).join('\n');
   const {code}=await transform(source,{define,charset:'utf8',minify:true,target:'es2022',legalComments:'none'});
   if(/<\/script|<!--/i.test(code))throw Error('Unsafe document script '+names.join(', '));
   return code;
@@ -106,7 +107,7 @@ const boot=await inlineScripts(['boot'],{APEX_STUDIO_CSS:JSON.stringify(css.slic
 // Put the self-contained opening before the fonts, UI and large engine
 // bundle. It can paint and respond to a skip while the browser is streaming.
 const outline=apexContours.map(path=>'M'+path.join('L')+'Z').join('');
-const arrival=(await read('drive/arrival.html')).replace('APEX_PATH',outline);
+const arrival=(await read('drive/startup/arrival.html')).replace('APEX_PATH',outline);
 const {art,previews}=await menuArt(covers);
 const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replace('/*ARRIVAL_CSS*/',()=>sheetsCSS.arrival)

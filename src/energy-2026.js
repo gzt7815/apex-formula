@@ -1,5 +1,5 @@
 // FIA F1 2026, Section C issue 21, C5.2 and the individual Power Unit
-// Information sheets (see drive/technical.js). Station along the official
+// Information sheets (see drive/garage/technical.js). Station along the official
 // lap, in metres. Map it to the measured lap length once when entering.
 // Race, race with Overtake, qualifying, free practice (MJ per lap),
 // detection and activation lines, then C5.2.8(iii) race-only sectors.

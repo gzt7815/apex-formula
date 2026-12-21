@@ -137,6 +137,6 @@ and skews derived from OpenStreetMap ways 1436531125, 155133670, 146617830,
 25724074, 25724071, 133878942, 297110936, 43875943 and 395310512. Crosswalks
 were located from a race-area OSM map extract on 19 December 2026.
 The derived geographic values in [venue-sites](src/venue-sites.js),
-[calendar](src/calendar.js) and [scenery](drive/scenery.js) are available
+[calendar](src/calendar.js) and [scenery](drive/track/scenery.js) are available
 under the ODbL terms above. Heights, overhangs, arches and access stairs
 are estimated. Temporary changes for each event can differ from this map.

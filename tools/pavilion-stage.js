@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {lightRig} from '../drive/workshop-room.js';
-import {mountExhibit,release} from '../drive/exhibit-car.js';
+import {lightRig} from '../drive/garage/workshop-room.js';
+import {mountExhibit,release} from '../drive/garage/exhibit-car.js';
 import {garage} from '../src/garage.js';
 
 // These frames are part of the release compiler. The first paint does not

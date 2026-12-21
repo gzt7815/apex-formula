@@ -1,34 +1,34 @@
-import {instruments,stamp} from './driving-hud.js';
+import {instruments,stamp} from './hud/driving-hud.js';
 import { prepareLine } from '../src/racing-line.js';
-import { courseLines } from './survey-store.js';
+import { courseLines } from './startup/survey-store.js';
 import { DrivingSession } from '../src/session.js';
-import { mountDisplays } from './instruments.js';
+import { mountDisplays } from './hud/instruments.js';
 import { SurfacePulse } from '../src/rumble.js';
 import { PedalFeedback } from '../src/pedal-feedback.js';
 import { PhysicsClock } from '../src/index.js';
-import { tiltControl } from './tilt.js';
-import { liveController } from './controller.js';
+import { tiltControl } from './controls/tilt.js';
+import { liveController } from './controls/controller.js';
 import { takeWheel } from '../src/flying-start.js';
 import { setDriver,guides,cameraNames,qualityNames } from '../src/preferences.js';
 import { levels } from '../src/garage.js';
 import {energyName} from '../src/formula-specs.js';
-import { createView } from './render.js';
+import { createView } from './view/render.js';
 import {detailFor} from '../src/graphics.js';
-import { bodyReady } from './driving-body.js';
-export { planCourse } from './course-loading.js';
-import { createPlanView } from './plan-view.js';
-import { soundEngine } from './sound.js';
-import { muted } from './audio-session.js';
-import { stage,enterGrid,eventURL } from './grid-loading.js';
+import { bodyReady } from './view/driving-body.js';
+export { planCourse } from './track/course-loading.js';
+import { createPlanView } from './view/plan-view.js';
+import { soundEngine } from './audio/sound.js';
+import { muted } from './audio/audio-session.js';
+import { stage,enterGrid,eventURL } from './startup/grid-loading.js';
 import { nextChallenge } from '../src/academy.js';
 import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { RaceSession } from '../src/race.js';
-import { standings } from './race-hud.js';
+import { standings } from './hud/race-hud.js';
 import { qualify } from '../src/timing.js';
 import { finishEvent } from '../src/career.js';
-import { updateProjection } from './projection.js';
+import { updateProjection } from './hud/projection.js';
 import { liveTip } from '../src/coach-data.js';
-import { coachRun,showReview } from './review.js';
+import { coachRun,showReview } from './hud/review.js';
 
 const styles=APEX_DRIVER_STYLES;
 for(const slot of document.querySelectorAll('style[data-driving-style]')){
@@ -66,7 +66,7 @@ export async function start(input,config,returnToMenu){
   if(config.check){
     session.projection=profile.projection;
     session.setLesson('demo');
-    const {checkGraphics}=await import('./graphics-check.js');
+    const {checkGraphics}=await import('./view/graphics-check.js');
     return checkGraphics(session,clock,instruments(session,input),input,profile,config.check);
   }
   // A touch stint uses speed-based automatic shifting, except for the two

@@ -1,11 +1,11 @@
-import {beginMaps,canRetainCourse} from './atlas-loader.js';
-import {devices} from './input.js';
-import {loadDriver} from './driver-load.js';
-import {prepareSurvey} from './survey-store.js';
-import {lobby} from './home.js';
-import {mapPath} from './map-outline.js';
-import {loadGrid,failed,eventURL} from './grid-loading.js';
-import {muted,unlockContext} from './audio-session.js';
+import {beginMaps,canRetainCourse} from './startup/atlas-loader.js';
+import {devices} from './controls/input.js';
+import {loadDriver} from './startup/driver-load.js';
+import {prepareSurvey} from './startup/survey-store.js';
+import {lobby} from './garage/home.js';
+import {mapPath} from './garage/map-outline.js';
+import {loadGrid,failed,eventURL} from './startup/grid-loading.js';
+import {muted,unlockContext} from './audio/audio-session.js';
 
 // Timings stay in this document. Include network latency and the welcome
 // in the time to a working menu, and the GPU fence in the time to drive.

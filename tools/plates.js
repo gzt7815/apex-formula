@@ -3,8 +3,8 @@
 import * as T from 'three';
 import {overview} from '../model/studio-pixels.js';
 import {garage,orangeFinish} from '../src/garage.js';
-import {lightRig} from '../drive/workshop-room.js';
-import {mountExhibit,release} from '../drive/exhibit-car.js';
+import {lightRig} from '../drive/garage/workshop-room.js';
+import {mountExhibit,release} from '../drive/garage/exhibit-car.js';
 import {referenceShell} from '../model/grid-geometry.js';
 
 export {covers} from './pavilion-stage.js';
