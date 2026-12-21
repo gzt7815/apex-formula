@@ -64,7 +64,7 @@ try{
     console.log('THROTTLE',race?'race':'solo',JSON.stringify(summary));
     assert.ok(summary.events.fenceSync.n>1);
     assert.equal(summary.events.texStorage2D?.n??0,0,'no delayed texture allocation');
-    assert.ok((summary.events.linkProgram?.n??0)<=1,'no late rival shader batch');
+    assert.equal(summary.events.linkProgram?.n??0,0,'all launch shaders must be ready on the grid');
     assert.equal(summary.sizes[0].size,'910×569');
     assert.ok(!summary.sizes.slice(1).some(({t})=>t<5500),'Keep the initial buffer through launch');
     assert.ok(!summary.files.some(([file])=>/graphics-check|survey|main-|three-|ghost-.*\.bin/.test(file)));

@@ -20,6 +20,7 @@ try{
   await page.click('#rank-flying');
   const pilot='#hud:not([hidden]) #race-notice[data-mode=pilot]:visible';
   await page.waitForSelector(pilot,{timeout:90000});
+  assert.doesNotMatch(await page.textContent('#pit-radio'),/最后一圈/);
   assert.equal(await page.textContent('#time'),'00:00.000');
   await page.keyboard.down('w');
   await page.waitForSelector('#race-notice[data-mode=drive]:visible',{timeout:50000});

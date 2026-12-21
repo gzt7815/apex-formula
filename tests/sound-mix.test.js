@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TurboSix} from '../src/v6-audio.js';
+import {FormulaCar} from '../src/vehicle.js';
 import {renderScore,scoreRate} from '../src/menu-score.js';
 import {driverProfile,readProfile,saveProfile} from '../src/preferences.js';
 
@@ -181,4 +182,35 @@ test('MP4/4 · 机械换挡中持续有排气底声，负荷下降不触发第�
     assert.ok(read({...full,throttle:0,enginePower:0,brake:.6})>0);
     assert.equal(voice.hold,0);
   }
+});
+
+test('MP4/4 · 真实传动负载和转速下连续升挡、降挡，低刷新率也不截断音频',()=>{
+  const car=new FormulaCar({model:'mp44',assists:'beginner',speed:14});
+  const s=car.state,rate=48000,C=car.spec;
+  // Drive the synth using sparse snapshots (30 Hz) from the 240 Hz
+  // power unit, including actual engine torque cuts and lift-off.
+  const voice=new TurboSix(rate),window=new Float32Array(rate/60);
+  let last=s.gear,ups=0,downs=0,remaining=0,minimum=Infinity;
+  for(let frame=0;frame<500;frame++){
+    const input=frame<330?{throttle:1,overtake:true}:{brake:.78};
+    for(let tick=0;tick<8;tick++)car.step(input);
+    if(s.gear!==last){
+      if(s.gear>last)ups++;else downs++;
+      last=s.gear;
+      remaining=14;
+    }
+    voice.drive({rpm:s.rpm,throttle:s.throttle,brake:s.brake,gear:s.gear,speed:s.speed,tc:s.aids.tcActive,
+      enginePower:s.enginePower,induction:C.induction,cylinders:C.cylinders,shiftRPM:C.shiftRPM,shiftTime:0});
+    for(let i=0;i<2;i++){
+      voice.render(window);
+      if(remaining>0){
+        minimum=Math.min(minimum,stats(window).rms);
+        assert.equal(voice.hold,0);
+        assert.equal(voice.pop,0);
+        remaining--;
+      }
+    }
+  }
+  console.log('MP44 DYNAMIC',JSON.stringify({ups,downs,minimum}));
+  assert.ok(ups>=3&&downs>=2&&minimum>.004&&Number.isFinite(minimum));
 });

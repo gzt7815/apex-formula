@@ -261,7 +261,8 @@ export function lobby(input,start,warmGrid) {
     loading.dispatchEvent(new Event('arrival-dispose'));
     $('arrival-status').textContent='正在准备发车检测';
     const race=params.get('size')==='12'?{distance:'50%',size:12,level:'club',grid:'mid'}:{solo:true};
-    start({car:garage[0],track,mode:'beginner',profile,check,race,lesson:'demo'});
+    const chassis=garage.find(v=>v.id===params.get('car'))??garage[0];
+    start({car:chassis,track,mode:'beginner',profile,check,race,lesson:'demo'});
     return;
   }
   if(check==='screen'||check==='1'||check==='stint'){

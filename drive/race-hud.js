@@ -91,8 +91,8 @@ export function raceHUD(session,input) {
     if(root.dataset.phase!==r.phase)root.dataset.phase=r.phase;
     root.toggleAttribute('data-pitting',!!stop);
     $('hud').toggleAttribute('data-inlane',!!stop);
-    const disabled=!!stop||(!p.requested&&!r.nextStop(p))||r.phase==='finished';
-    $('gearbox').toggleAttribute('disabled',!!stop||session.lesson==='demo');
+    const disabled=!!session.runIn||!!stop||(!p.requested&&!r.nextStop(p))||r.phase==='finished';
+    $('gearbox').toggleAttribute('disabled',!!stop||session.lesson==='demo'||!!session.runIn?.automatic);
     $('recover').toggleAttribute('disabled',!!stop||r.phase!=='running');
     $('pit-call').toggleAttribute('disabled',disabled);
     $('pit-cycle').toggleAttribute('disabled',disabled);
@@ -161,7 +161,7 @@ export function raceHUD(session,input) {
       note=(r.layout.side>0?'左侧':'右侧')+'进站 · '+(gap>=1000?(gap/1000).toFixed(1)+' km':Math.max(0,gap)+' m');
     }else if(r.ghostUntil>r.elapsed)note='复位保护 · 留意来车';
     else if(wear>64&&!pc.disabled)note='轮胎磨耗偏高 · 建议进站';
-    else if(pc.disabled&&r.phase==='running'&&!r.winner)note='最后一圈';
+    else if(!solo&&pc.disabled&&r.phase==='running'&&!r.winner)note='最后一圈';
     $('pit-radio').toggleAttribute('hidden',!note);
     put('pit-radio',note);
   }

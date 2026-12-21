@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {detailFor} from '../src/graphics.js';
+import {cockpitPrefix} from '../src/mesh-grid.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCar } from '../model/car.js';
 import { compoundInk,sidewall } from '../model/parts/wheels.js';
@@ -11,7 +12,7 @@ import {carLayout} from '../src/car-layout.js';
 import { clamp } from '../src/spec.js';
 
 // Merge fixed meshes across assemblies, never across a moving pivot.
-function batchFixed(root,pivots) {
+function batchFixed(root,pivots,inside=null) {
   root.updateMatrixWorld(true);
   const inverse=root.matrixWorld.clone().invert();
   const groups=new Map();
@@ -30,7 +31,18 @@ function batchFixed(root,pivots) {
     if(meshes.length<2) continue;
     const g=mergeGeometries(meshes.map(m=>m.geometry.applyMatrix4(
       new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld))));
-    root.add(new T.Mesh(g,meshes[0].material));
+    const mesh=new T.Mesh(g,meshes[0].material);
+    if(inside&&g.index&&!mesh.material.transparent){
+      const count=cockpitPrefix(g.attributes.position.array,g.index.array);
+      if(count<g.index.count){
+        // The status panel shares these buffers. Restore the original
+        // range after every draw, even with the cockpit still selected.
+        const full=g.drawRange.count;
+        mesh.onBeforeRender=()=>{if(inside())g.drawRange.count=count;};
+        mesh.onAfterRender=()=>{g.drawRange.count=full;};
+      }
+    }
+    root.add(mesh);
     for(const mesh of meshes) {mesh.removeFromParent();mesh.geometry.dispose();}
   }
 }
@@ -172,7 +184,8 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
   });
   const pillar=body.getObjectByName('Halo centre pillar');
   const bolsters=body.getObjectByName('Outer headrest pads');
-  batchFixed(body,new Set([flap,frontFlap,controls,pilot?.driver,pillar,bolsters]));
+  let seat=null,inside=false;
+  batchFixed(body,new Set([flap,frontFlap,controls,pilot?.driver,pillar,bolsters]),detail.compact?()=>inside:null);
   batchFixed(bolsters,new Set());
   // Keep moving joints independent, but submit a single batch per finish
   // on each assembly. Draw the nearby opaque shell before the landscape.
@@ -185,7 +198,6 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
   base.traverse(obj=>{if(obj.isMesh&&!obj.material.transparent)obj.renderOrder=-4;});
   controls.traverse(obj=>{if(obj.isMesh)obj.renderOrder=-7;});
   controls.rotation.order='ZXY';
-  let seat=null,inside=false;
   const cover=[];
   pillar?.traverse(node=>{
     if(!node.material)return;

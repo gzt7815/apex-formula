@@ -33,7 +33,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     '<button id="measure-again" hidden>重新检测</button><button id="measure-use" hidden></button></div></article>';
   dialog.setAttribute('aria-labelledby','measure-title');
   document.body.append(dialog);
-  if(launch)dialog.querySelector('.measure-id').textContent=session.track.name+' · '+(session.race?'12 车':'单人');
+  if(launch)dialog.querySelector('.measure-id').textContent=session.track.name+' · '+session.vehicle.name+' · '+(session.race?'12 车':'单人');
   const title=$('measure-title'),info=$('measure-info'),progress=$('measure-progress');
   const back=$('measure-back'),retry=$('measure-again'),apply=$('measure-use');
   const target=()=>[full?screen.width:innerWidth,full?screen.height:innerHeight];

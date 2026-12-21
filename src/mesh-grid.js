@@ -33,3 +33,21 @@ export function surfaceGrid(nu,nv,point){
   }
   return {position,uv,index,stride};
 }
+
+// Partition an opaque chassis batch once, before its first GL upload.
+// The eye sits at x >= -.19 m. Keep another .36 m for pitch, banking
+// and the near plane. A triangle spanning the boundary stays in front.
+export function cockpitPrefix(position,index){
+  let front=0,tail=0;
+  const back=new index.constructor(index.length);
+  for(let i=0;i<index.length;i+=3){
+    const a=index[i],b=index[i+1],c=index[i+2];
+    if(position[a*3]<-.55&&position[b*3]<-.55&&position[c*3]<-.55){
+      back[tail++]=a;back[tail++]=b;back[tail++]=c;
+    }else{
+      index[front++]=a;index[front++]=b;index[front++]=c;
+    }
+  }
+  index.set(back.subarray(0,tail),front);
+  return front;
+}

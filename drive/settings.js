@@ -246,6 +246,7 @@ export function preferences(input,profile,onChange) {
        ['开翼 / 超车',k.drs+' / '+k.boost],['视角 / 复位',k.camera+' / '+k.reset],['暂停',k.pause]];
     if(!input.touch)bindings.push(['预约 / 取消进站',input.active?'按右摇杆 R3':'I'],['圈数 / 胎型',input.active?'右摇杆 ↔ / ↕':'[ ] / T'],
       ['赛车状态 / 幽灵车',input.active?'十字键 ↑ / ↓':'V / J']);
+    if(!input.touch&&!input.active)bindings.push(['重开飞驰圈','F']);
     for(const [name,key] of bindings){
       const row=document.createElement('div');
       const keycap=document.createElement('kbd');

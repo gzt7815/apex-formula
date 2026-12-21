@@ -45,7 +45,10 @@ function starter(scene,track){
     lens.setMatrixAt(i,normal.matrix);
   }
   scene.add(lens);
-  return n=>{lens.count=n*3;lens.visible=!!n;};
+  // Bind the instanced lamp program at the grid, before the first
+  // throttle event. Zero instances cannot light the gantry early.
+  let prime=true;
+  return n=>{lens.count=n*3;lens.visible=prime||!!n;prime=false;};
 }
 
 // A crouching three-person wheel team per corner with two jack operators and two chassis steadies.

@@ -32,7 +32,8 @@ export class RaceSession extends DrivingSession {
   }
   formGrid() {
     this.guided=null;
-    this.best=null;
+    // Solo retries share the same driver profile and personal record.
+    if(!this.config.solo)this.best=null;
     const field=this.paddock=new RaceTraffic(this.track,this.line,this.config,this.vehicle);
     const p=field.player;
     if(this.config.solo){

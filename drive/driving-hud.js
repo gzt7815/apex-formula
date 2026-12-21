@@ -67,7 +67,7 @@ export function instruments(session,input) {
   const bank=session.spec.model==='sf25'?'':session.spec.model==='apex'?'apex-26.':session.spec.model+'.';
   const prefix='apex.'+track.id+'.'+layout+bank+'best.';
   const key=()=>{
-    const aids=session.studentAids??session.car.assists;
+    const aids=session.studentAids??(session.runIn?.automatic?session.runIn.aids:session.car.assists);
     return prefix+session.mode+'.'+[aids.braking,aids.abs,aids.traction,aids.stability].join('.');
   };
   const explain=str=>input.touch?str.replace('按 R 或点右上角复位','点右上角复位').replace('按 R','点复位'):
@@ -114,7 +114,7 @@ export function instruments(session,input) {
       const label=session.lesson==='demo'?(lap===1?'示范起步圈':'示范飞驰圈'):'上一圈';
       const result=session.last.valid?'':session.lesson==='follow'?' · 循线':session.assisted?' · 不计成绩':' · 无效';
       message(label+' '+stamp(session.last.time)+result,4);
-      if(session.best && session.best!==saved){
+      if(session.best && (!saved||session.best<saved)){
         saved=session.best;
         try {localStorage.setItem(key(),saved);} catch {}
       }

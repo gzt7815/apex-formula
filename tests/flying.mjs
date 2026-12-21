@@ -6,6 +6,8 @@ import {prepareCar,planFor} from '../src/setup.js';
 import {DT} from '../src/spec.js';
 import {angle} from '../src/circuit.js';
 import {qualify} from '../src/timing.js';
+import {instructor} from '../src/instructor.js';
+import {PersonalGhost} from '../src/ghost.js';
 
 const failures=[];
 const kmh=v=>Math.round(v*3.6);
@@ -82,3 +84,63 @@ assert.equal(g.startFlying(),false);
 const r=new RaceSession('beginner',testTrack,garage[0],{size:4,grid:'front',distance:3});
 assert.equal(r.startFlying(),false);
 assert.equal(r.race.phase,'grid');
+
+// Finish a whole timed lap using the real power unit, steering and tyres.
+// Only the test's recorder receives the data. No public timing entry.
+for(const [id,base] of [['bahrain',garage.at(-1)],['monza',garage[0]]]){
+  const car=prepareCar(base,planFor(base,'qualifying'));
+  const game=new RaceSession('beginner',venue(id),car,{solo:true});
+  game.ranked='PitCheck';
+  const ghost=new PersonalGhost(game);
+  await ghost.ready;
+  let issued=0;
+  const finishes=[],messages=[];
+  const watch=qualify(game,'PitCheck',msg=>messages.push(msg),{
+    async start(){return ++issued;},
+    async finish(ticket,name,splits,compound,model,sectors){
+      finishes.push({ticket,name,splits,compound,model,sectors});
+      return {best:splits.at(-1),improved:true};
+    }
+  });
+  assert.ok(game.startFlying());
+  while(game.runIn&&game.elapsed<22){
+    game.step(gas);watch();
+    ghost.update(game,true);
+    if(game.runIn)assert.equal(issued,0);
+  }
+  assert.equal(issued,1);
+  const first=game.elapsed;
+  assert.equal(game.lapStart,first);
+  while(game.lap===1&&game.elapsed<220){
+    game.step(instructor(game,gas));
+    watch();
+  }
+  ghost.update(game,true);
+  await ghost.saved;
+  await Promise.resolve();
+  assert.ok(game.last?.valid,JSON.stringify({id,hits:game.hits,exit:game.trackExit,lap:game.lap}));
+  const ms=Math.round((game.elapsed-first)*1000);
+  assert.equal(issued,2);
+  assert.equal(finishes.length,1,JSON.stringify({id,messages}));
+  const f=finishes[0];
+  assert.equal(f.ticket,1);
+  assert.equal(f.splits.length,12);
+  assert.ok(f.splits.every((time,i)=>time>(f.splits[i-1]??0)));
+  assert.equal(f.splits.at(-1),ms);
+  assert.equal(f.sectors.length,3);
+  assert.equal(f.sectors.reduce((sum,t)=>sum+t,0),ms);
+  assert.equal(ghost.best?.ms,ms);
+  assert.equal(ghost.best.points[0],0);
+  assert.equal(ghost.best.points[1],0);
+  assert.equal(game.lastData.flying,true);
+  assert.equal(game.lastData.clockStart,first);
+  assert.equal(game.lastData.sources.coach,0);
+  assert.equal(Math.round(game.best*1000),ms);
+  game.startFlying();
+  watch();ghost.update(game,true);
+  assert.equal(Math.round(game.best*1000),ms);
+  assert.equal(ghost.car,null);
+  assert.equal(issued,2);
+  assert.equal(finishes.length,1);
+  console.log('TIMED FLYING LAP',id,base.id,JSON.stringify({first,ms,splits:f.splits,sectors:f.sectors,ghost:ghost.best.ms}));
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ringCount,spanCount,surfaceGrid} from '../src/mesh-grid.js';
+import {ringCount,spanCount,surfaceGrid,cockpitPrefix} from '../src/mesh-grid.js';
 
 test('car surfaces keep the two original triangles and both UV endpoints',()=>{
   const {index,position,uv,stride}=surfaceGrid(2,1,(x,y)=>[x,y,x+y]);
@@ -38,4 +38,15 @@ test('compact car uses fewer spans, retaining wheel shoulders and both sides of 
     }
   }
   assert.equal(spanCount(fast,3),3);
+});
+
+test('座舱仅跳过完全位于眼点后方的车身面，完整视角保留所有顶点和绕序',()=>{
+  const pos=new Float32Array([-2,0,0,-1,0,1,-.7,1,0,-.47,0,0,1,1,1,2,1,0]);
+  for(const Index of [Uint16Array,Uint32Array]){
+    const order=new Index([0,1,2,2,1,3,2,0,1,3,4,5]);
+    assert.equal(cockpitPrefix(pos,order),6);
+    assert.deepEqual([...order],[2,1,3,3,4,5,0,1,2,2,0,1]);
+    assert.equal(cockpitPrefix(pos,order.subarray(0,6)),6);
+    assert.equal(cockpitPrefix(pos,order.subarray(6)),0);
+  }
 });
