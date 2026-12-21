@@ -1,6 +1,7 @@
 import {clamp,unit} from './spec.js';
 
 export const padButtons=['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS','↑','↓','←','→','G'];
+const sonyButtons=['×','○','□','△','L1','R1','L2','R2','Create','Options','L3','R3','↑','↓','←','→','PS'];
 export const emptyPad=Object.freeze({x:0,y:0,rx:0,ry:0,lt:0,rt:0,buttons:0,source:'keys'});
 
 // Axis coordinates match the physical device. Do not reverse-engineer the
@@ -23,8 +24,8 @@ export function stickText(x,y){
   return [label(x,'←','→'),label(y,'↑','↓')].filter(Boolean).join(' ')||'0%';
 }
 
-export function activeButtons(v) {
-  return padButtons.filter((_,i)=>i!==6 && i!==7 && (v.buttons&1<<i)).join(' + ');
+export function activeButtons(v,sony=false) {
+  return (sony?sonyButtons:padButtons).filter((_,i)=>i!==6 && i!==7 && (v.buttons&1<<i)).join(' + ');
 }
 
 // The live model illustrates the instructor. Never let a saved preference,

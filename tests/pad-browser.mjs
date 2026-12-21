@@ -1,5 +1,6 @@
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
+import {exerciseDualSense} from './dualsense-browser.mjs';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
 try{
@@ -182,4 +183,6 @@ try{
   assert.equal(await p.isVisible('#driver-pad'),false);
   assert.deepEqual(errors,[]);
   console.log('CONTROL 3D GameSir preview, raw analog travel, RB, hidden mode, keyboard and D-pad toggles, replay source');
+  await p.close();
+  await exerciseDualSense(browser,openSite);
 }finally{await browser.close();}

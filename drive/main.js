@@ -4,6 +4,7 @@ import { courseLines } from './survey-store.js';
 import { DrivingSession } from '../src/session.js';
 import { mountDisplays } from './instruments.js';
 import { SurfacePulse } from '../src/rumble.js';
+import { PedalFeedback } from '../src/pedal-feedback.js';
 import { PhysicsClock } from '../src/index.js';
 import { tiltControl } from './tilt.js';
 import { liveController } from './controller.js';
@@ -93,8 +94,14 @@ export async function start(input,config,returnToMenu){
   if(!config.challenge && !config.race && config.lesson) session.setLesson(config.lesson);
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
   hud.displays=mountDisplays(session,profile,hud,stamp,signal);
-  const pulse=new SurfacePulse();
-  clock.onStep=g=>{if(input.active&&!g.guided&&profile.vibration)pulse.capture(g.state);};
+  const pulse=new SurfacePulse(),pedals=new PedalFeedback();
+  const playerDriving=()=>!session.guided&&!session.demonstrating&&session.lesson!=='demo';
+  clock.onStep=g=>{
+    if(!input.active||g.guided)return;
+    if(driver.dualsense.ready){
+      if(playerDriving()&&!padNeedsNeutral)pedals.capture(g.state,g.car.brakeBias);
+    }else if(profile.vibration)pulse.capture(g.state);
+  };
   const relabel=input.change;
   input.change=()=>{syncTouch();relabel();};
   // A quiet launch applies only to this tab. Do not alter the driver's
@@ -154,7 +161,7 @@ export async function start(input,config,returnToMenu){
   let padNeedsNeutral=!!config.handoff;
   let academyDemo=null;
   const benchmark=coachRun(session);
-  const panel=liveController(session,profile,()=>paused||academyDemo?.finished);
+  const panel=liveController(session,profile,()=>paused||academyDemo?.finished,driver);
   function flipPad(){
     const show=panel.toggle();
     if(show!=null)hud.message(show?'手柄模型已显示':'手柄模型已隐藏',1.3);
@@ -188,7 +195,7 @@ export async function start(input,config,returnToMenu){
     keys.clear();touches.clear();slides.clear();drs=upshift=downshift=launchDemo=false;
     session.state.downQueue.length=0;
     for(const el of document.querySelectorAll('.held')) el.classList.remove('held');
-    pulse.clear();driver.stopFeedback();clock.reset();
+    pulse.clear();pedals.clear();driver.stopFeedback();clock.reset();
     view.suspend?.();
     audio.mix(session.state,false);
     previous=lastSample=0;
@@ -206,7 +213,9 @@ export async function start(input,config,returnToMenu){
       write('pause-graphics',info?qualityNames[profile.quality]+'　'+info.width+' × '+info.height+
         (info.fps?'　最近 '+info.fps.toFixed(1)+' FPS':''):'轻量俯视');
       const status=driver.rumble.status;
-      const notice=!driver.visual?'':!profile.vibration?'震动已关闭':
+      const notice=!driver.visual?'':driver.dualsense.ready?'DualSense · 已暂停震动和扳机阻力':
+        driver.dualsense.status==='failed'?'DualSense 输出中断，已恢复基础模式。可回到设置重新连接。':
+        !profile.vibration?'震动已关闭':
         status==='unsupported'?'手柄已连接，浏览器未提供震动。可尝试 USB 或 XInput。':
         status==='failed'?'浏览器拒绝了震动指令。请在设置中测试震动。':'';
       $('pause-rumble').hidden=!notice;
@@ -687,7 +696,10 @@ export async function start(input,config,returnToMenu){
        !controls.brake && !controls.overtake && !controls.drs && !session.lastCommand.lt &&
        !session.lastCommand.buttons && !session.lastCommand.x &&
        !controls.throttle && !controls.upshift && !controls.downshift &&
-       !clock.pendingUp && !clock.pendingDown) return;
+       !clock.pendingUp && !clock.pendingDown) {
+      if(driver.dualsense.ready)updatePedals(usePad,now);
+      return;
+    }
     do {
       const step=Math.min(.1,seconds);
       ticks+=clock.advance(step,controls);
@@ -704,7 +716,8 @@ export async function start(input,config,returnToMenu){
       hud.update();
     }
     if(session.training?.result){updateTraining();return;}
-    if(session.started) {
+    if(driver.dualsense.ready)updatePedals(usePad,now);
+    else if(session.started) {
       if(usePad&&!session.guided&&profile.vibration&&session.state.speed){
         // The input timer and animation frame sometimes run in the same
         // tick. An empty update is not evidence the tyres have left a kerb.
@@ -713,8 +726,17 @@ export async function start(input,config,returnToMenu){
         pulse.clear();
         if(driver.visual)driver.stopFeedback();
       }
-      audio.mix(session.state,sound);
     }
+    if(session.started)audio.mix(session.state,sound);
+  }
+  function updatePedals(usePad,now){
+    if(!usePad||!playerDriving()||!document.hasFocus()){
+      pedals.clear();
+      driver.dualsense.stop();
+      return;
+    }
+    const frame=pedals.sample(now,profile,driver.visual);
+    if(frame)driver.dualsense.drive(frame);
   }
   if(config.challenge){
     let seen=false;

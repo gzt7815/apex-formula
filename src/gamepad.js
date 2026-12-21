@@ -1,4 +1,5 @@
 import { Rumble } from './rumble.js';
+import { DualSense, dualSenseProduct } from './dualsense.js';
 
 // W3C standard mapping. The chassis uses +left, the browser stick uses +right.
 const LB = 4, RB = 5, LT = 6, RT = 7;
@@ -50,6 +51,7 @@ export class GamepadDriver {
   #drs = false;
   #blocked = false;
   rumble=new Rumble();
+  dualsense=new DualSense();
   buttons=0;
   edges=0;
   model='';
@@ -71,9 +73,10 @@ export class GamepadDriver {
   }
 
   /** A null sample clears all inputs. A held paddle must be released on reconnect. */
-  read(pad) {
+  read(pad,others) {
     this.fresh=false;
     if (!usable(pad)) {
+      this.dualsense.bind(0,this.#index!=null);
       this.visual=null;
       this.buttons=this.edges=0;
       this.model='';
@@ -86,6 +89,11 @@ export class GamepadDriver {
 
     const same = this.#index === pad.index && this.#id === pad.id;
     this.model=pad.id||'';
+    // WebHID and Gamepad have no shared device index. Don't route output
+    // when two pads of the same product could own this input slot.
+    const product=dualSenseProduct(this.model);
+    const ambiguous=product&&others?.some(p=>p!==pad&&usable(p)&&dualSenseProduct(p.id)===product);
+    this.dualsense.bind(ambiguous?-1:product,!same);
     let buttons=0;
     for(let i=0;i<Math.min(17,pad.buttons.length);i++)
       if(strength(pad.buttons[i])>.54) buttons|=1<<i;
@@ -123,10 +131,11 @@ export class GamepadDriver {
   }
 
   feedback(state,gain=1,now=performance.now(),pulse){
+    if(this.dualsense.ready)return false;
     return this.rumble.drive(state,gain,now,pulse);
   }
 
-  stopFeedback(){this.rumble.stop();}
+  stopFeedback(){this.rumble.stop();this.dualsense.stop();}
 
   /** Keep the active slot while driving. An explicit index selects one controller. */
   poll(index, source = globalThis.navigator) {
@@ -139,6 +148,6 @@ export class GamepadDriver {
     }
     this.unsupported=pads.some(p=>p?.connected!==false&&!!p&&!usable(p))&&!pads.some(usable);
     const slot = index ?? this.#index;
-    return this.read(slot == null ? pads.find(usable) : pads[slot]);
+    return this.read(slot == null ? pads.find(usable) : pads[slot],pads);
   }
 }
