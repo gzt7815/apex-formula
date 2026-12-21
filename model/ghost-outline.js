@@ -38,13 +38,13 @@ async function recover(vehicle,id){
   }finally{channel.port1.close();channel.port2.close();}
 }
 
-export function prepareGhost(vehicle){
+export function prepareGhost(vehicle,files){
   const id=modelOf(vehicle);
   if(ghostReady(vehicle))return Promise.resolve();
   if(pending.has(id))return pending.get(id);
   const controller=new AbortController();
   const expiry=setTimeout(()=>controller.abort(),8000);
-  const file=APEX_GHOST_MESH[id];
+  const file=files[id];
   pending.set(id,download(file,controller.signal)
     .then(data=>assets.set(id,data))
     .catch(()=>recover(vehicle,id))

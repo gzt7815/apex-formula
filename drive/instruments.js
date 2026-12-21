@@ -1,8 +1,7 @@
 import {operatingTemperature} from '../src/thermal.js';
 import {saveProfile} from '../src/preferences.js';
-import {prepareGhost} from '../model/ghost-outline.js';
 import {PersonalGhost} from '../src/ghost.js';
-import {ghostStore,coachService} from './ghost-store.js';
+import {ghostStore,coachService,prepareGhost} from './ghost-store.js';
 
 const $=id=>document.getElementById(id);
 const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};

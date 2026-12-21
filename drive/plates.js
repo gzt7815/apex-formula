@@ -1,7 +1,8 @@
 // One lazy sheet for the eight cards and the alternate paint. Keep the
 // 900 px source for the flat hero even on devices with a small card strip.
 import {overview} from '../model/studio-pixels.js';
-const {full,small,rows,portraits}=APEX_PLATES;
+import {assets} from './assets.js';
+const {full,small,rows,portraits}=assets().plates;
 
 // Pick a single rendered livery, never the whole high-resolution fleet.
 // Keep the image, the controls and the last selection in sync even if a

@@ -2,7 +2,7 @@ import {cancelMaps} from './atlas-loader.js';
 import {prepareSurvey} from './survey-store.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {flag} from './grid-loading.js';
-import {outlinePoints} from './map-outline.js';
+import {mapPath} from './map-outline.js';
 import {activeLane} from '../src/pit-lane.js';
 import {raceLight} from '../src/event-light.js';
 import {apex} from '../model/parts/wordmark.js';
@@ -19,24 +19,7 @@ import {setupDesk} from './tuning.js';
 import {raceSetup} from './race-setup.js';
 import {qualifying} from './qualifying.js';
 import {loadCareer} from '../src/career.js';
-export const cycle=(obj,key)=>{
-  const list=Object.keys(obj);
-  return list[(list.indexOf(key)+1)%list.length];
-};
 const $=id=>document.getElementById(id);
-export function mapPath(track) {
-  const pts=[];
-  let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity;
-  for(let d=0;d<track.length;d+=6){
-    const p=track.at(d),a=p.x,b=-p.y;
-    x=Math.min(a,x);y=Math.min(b,y);right=Math.max(a,right);bottom=Math.max(b,bottom);
-    pts.push({x:a,y:b,z:0});
-  }
-  const pad=Math.max(right-x,bottom-y)*.07;
-  const points=outlinePoints(pts,Math.max(right-x,bottom-y)/9200);
-  const d='M'+points.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')+'Z';
-  return {d,viewBox:[x-pad,y-pad,right-x+pad*2,bottom-y+pad*2].join(' ')};
-}
 
 function flat(canvas){
   canvas.width=900;canvas.height=400;

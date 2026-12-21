@@ -67,7 +67,7 @@ for(const iso of new Set(Object.values(hostCountry))){
 }
 console.log('Host emblems',Object.keys(emblems).length,JSON.stringify(emblems).length,'inline bytes');
 const {metafile:{outputs:workerFiles}}=await build({
-  entryPoints:{atlas:'drive/atlas-worker.js',coach:'drive/coach-worker.js'},plugins:[selectSurvey],define:{APEX_SURVEYS:'{}'},
+  entryPoints:{atlas:'drive/atlas-worker.js',coach:'drive/coach-worker.js'},plugins:[selectSurvey],
   outdir:'dist/code',entryNames:'[name]-[hash]',metafile:true,bundle:true,minify:true,
   format:'iife',legalComments:'none',target:'es2022'
 });
@@ -97,15 +97,13 @@ const menuStyles=await Promise.all(styles.map(async name=>{
 // The audio thread and legacy fallback consume the same self-contained
 // module. It travels with the engine, including on a cache hit.
 const motor=await transform(await read('src/v6-audio.js'),{format:'esm',minify:true,target:'es2022'});
+// Keep changing asset addresses out of the JS dependency hashes. All
+// clients read these paths from the same document as the module map.
+const assets=JSON.stringify({atlasWorker,coachWorker,ghost,sheets,plates,emblems}).replaceAll('<','\\u003c');
 const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedded}=await player({
   APEX_MOTOR_SOURCE:JSON.stringify(motor.code),
   APEX_HUD:JSON.stringify(await read('drive/hud.html')),
-  APEX_DRIVER_STYLES:JSON.stringify(drivingStyles),
-  APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
-  APEX_COACH_WORKER:JSON.stringify(coachWorker),
-  APEX_GHOST_MESH:JSON.stringify(ghost),
-  APEX_SURVEYS:JSON.stringify(sheets),APEX_PLATES:JSON.stringify(plates),
-  APEX_EMBLEMS:JSON.stringify(emblems)
+  APEX_DRIVER_STYLES:JSON.stringify(drivingStyles)
 },atlasPattern);
 // The studio is independent. Browsers with import maps can open the garage
 // even when the server stalls on every additional request.
@@ -216,6 +214,7 @@ const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replaceAll('EVENTS_HASH',art.events)
   .replace('PAVILION_PREVIEW',previews.pavilion)
   .replace('EVENTS_PREVIEW',previews.events)
+  .replace('<!--ASSETS-->',()=>assets)
   .replace('<!--SOURCES-->',()=>Object.entries(embedded).map(([path,code])=>
     '<script type="text/plain" data-module="'+path+'">'+code+'</script>').join(''))
   .replace('/*BUNDLE*/',()=>boot);

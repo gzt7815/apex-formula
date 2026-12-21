@@ -73,7 +73,14 @@ export async function player(define,atlasPattern){
     entryFileNames:'[name]-[hash].js',chunkFileNames:'[name]-[hash].js',
     manualChunks(id,graph){
       const exhibition=membership(studio,id,graph);
-      if(membership(menu,id,graph))return exhibition?'common':'garage';
+      if(membership(menu,id,graph)){
+        // The menu imports the engine on demand. Importing the menu back
+        // from the engine makes an unrelated menu edit rotate every URL
+        // in that cycle. Keep shared data independent of both entry points.
+        if(exhibition)return 'common';
+        if(membership(drive,id,graph)||membership(inspect,id,graph)||membership(service,id,graph))return 'shared';
+        return 'garage';
+      }
       if(id.startsWith(vendor))return membership(drive,id,graph)?'three':undefined;
       if(membership(drive,id,graph)){
         if(exhibition)return 'bodywork';
@@ -121,7 +128,14 @@ export async function player(define,atlasPattern){
     return [...files].map(c=>'./code/'+c.fileName);
   }
   const menuCode=graph(menu),studioCode=graph(studio);
-  if(menuCode.length>2)throw Error('Keep the initial garage within two script requests');
+  // These three modules are embedded in the document. Only the
+  // compatibility path without import maps uses their external URLs.
+  if(menuCode.length>3)throw Error('Unexpected additional menu dependency');
+  const garage=byName.get(menuCode[0].slice(7));
+  for(const chunk of chunks){
+    if(chunk!==garage&&[...chunk.imports,...chunk.dynamicImports].includes(garage.fileName))
+      throw Error('Unexpected dependency on menu from '+chunk.name);
+  }
   const extra=entry=>graph(entry).filter(code=>!menuCode.includes(code));
   // A failed module is sticky in the document's module map. Give only
   // that file and its importing ancestors fresh URLs for a single retry.

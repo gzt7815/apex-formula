@@ -1,4 +1,5 @@
 import {recover} from './network.js';
+import {assets} from './assets.js';
 
 // The browser build redirects the four raw atlas imports here. Scripts and
 // published source tests keep using the canonical per-layer collections.
@@ -7,10 +8,9 @@ export const heights=Object.create(null),ridges=Object.create(null);
 export const places=Object.create(null),waterfronts=Object.create(null);
 
 export const courseLines=Object.create(null);
-const sheets=APEX_SURVEYS;
 const pending=new Map();
 async function read(source){
-  const path=sheets[source];
+  const path=assets().sheets[source];
   if(!path)throw Error('Missing course survey '+source);
   const url=new URL(path,document.baseURI);
   const sheet=await recover(async(retry,signal)=>{

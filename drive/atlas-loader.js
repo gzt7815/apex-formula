@@ -1,4 +1,5 @@
 import {prepareSurvey,ridges} from './survey-store.js';
+import {assets} from './assets.js';
 
 // Retain only the common pair and one venue on desktops with headroom.
 // Source pixels survive a return to the event. Every drive still owns
@@ -22,7 +23,7 @@ function painter(id){
      !OffscreenCanvas.prototype.transferToImageBitmap||navigator.connection?.saveData)return;
   let worker;
   try{
-    worker=new Worker(new URL(APEX_ATLAS_WORKER,document.baseURI),{name:id?'course-textures':'road-textures'});
+    worker=new Worker(new URL(assets().atlasWorker,document.baseURI),{name:id?'course-textures':'road-textures'});
   }catch{return;}
   const job={id,worker,items:{}};
   job.completion=new Promise(resolve=>{

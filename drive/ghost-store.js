@@ -1,3 +1,9 @@
+import {courseLines} from './survey-store.js';
+import {assets} from './assets.js';
+import {prepareGhost as prepareModel} from '../model/ghost-outline.js';
+
+export const prepareGhost=vehicle=>prepareModel(vehicle,assets().ghost);
+
 // IndexedDB keeps the ghost away from the driver's small synchronous
 // preferences store. No trace, account name or identifier goes to timing.
 let opening;
@@ -63,14 +69,16 @@ export function coachService(session,signal,refresh){
       refresh();
     }
     try{
-      worker=new Worker(APEX_COACH_WORKER,{name:'APEX Coach'});
+      worker=new Worker(assets().coachWorker,{name:'APEX Coach'});
       worker.onmessage=({data})=>{
         if(data.done)return done();
         if(ghost.receive(data.number,data.lap))refresh();
       };
       worker.onerror=event=>{event.preventDefault();done();};
       timeout=setTimeout(done,90000);
-      worker.postMessage({id:session.track.id,vehicle:session.vehicle,qualifying:!!session.ranked,pitLane:!!session.track.pitLane});
+      const {track,vehicle}=session;
+      worker.postMessage({id:track.id,vehicle,qualifying:!!session.ranked,pitLane:!!track.pitLane,
+        line:courseLines[track.source]});
     }catch{done();}
     return ready;
   };

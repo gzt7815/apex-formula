@@ -1,8 +1,8 @@
 import {hostCountry} from '../src/calendar.js';
+import {assets} from './assets.js';
 
 const $=id=>document.getElementById(id);
-const emblems=APEX_EMBLEMS;
-export const flag=id=>emblems[hostCountry[id]];
+export const flag=id=>assets().emblems[hostCountry[id]];
 // Give the progress caption a paint between expensive passes. Some
 // compositors deliver one animation callback per second. A late decoration
 // must not hold up a ready file, a scene or the actual first draw.

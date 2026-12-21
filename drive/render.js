@@ -16,7 +16,8 @@ import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
 import { speedBlur } from './motion.js';
 import { clamp } from '../src/spec.js';
 import { mountGhost,mountRivals } from '../model/opponents.js';
-import {prepareGhost,ghostReady} from '../model/ghost-outline.js';
+import {ghostReady} from '../model/ghost-outline.js';
+import {prepareGhost} from './ghost-store.js';
 import {mountCar,lacquer} from './vehicle-view.js';
 
 export async function createView(container,track,onLost,vehicle,chase='close',route,quality='native',motion='standard',planned,spareBody) {

@@ -1,7 +1,7 @@
 import { linkedTurn } from '../src/steering.js';
 import { RELEASE_SECONDS } from '../src/session.js';
 import { mountClock } from './instruments.js';
-import { mapPath } from './home.js';
+import { mapPath } from './map-outline.js';
 import { levels } from '../src/garage.js';
 import { tyreName } from '../src/setup.js';
 import {wingName,energyName} from '../src/formula-specs.js';

@@ -2,7 +2,8 @@ import {beginMaps,canRetainCourse} from './atlas-loader.js';
 import {devices} from './input.js';
 import {loadDriver} from './driver-load.js';
 import {prepareSurvey} from './survey-store.js';
-import {lobby,mapPath} from './home.js';
+import {lobby} from './home.js';
+import {mapPath} from './map-outline.js';
 import {loadGrid,failed,eventURL} from './grid-loading.js';
 import {muted,unlockContext} from './audio-session.js';
 

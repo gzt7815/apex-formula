@@ -123,7 +123,7 @@ async function sample(page,mode,dwell=0){
       assert.ok(diff.every(error=>error<2.5),'Worker and fallback disagree at '+size);
     }
   }
-  // The HTML now contains both initial modules. Check the whole transfer
+  // The HTML contains the menu and shared modules. Check the whole transfer
   // and reject any wasted second copy fetched by the racing engine.
   assert.ok(data.decoded<=518,'Keep the dashboard off the menu transfer');
   assert.ok(!data.assets.some(([name])=>name.startsWith('graphics-check-')),'Keep the benchmark off normal laps');
@@ -133,8 +133,9 @@ async function sample(page,mode,dwell=0){
     assert.ok(data.total<380,'Bound the first visit including the garage and both opening photos');
     assert.ok(data.toHud<835,'Bound cold transfer through first drivable frame');
   }
-  const menuFiles=data.assets.filter(([name])=>/^(garage|common)-.*\.js$/.test(name));
-  assert.equal(menuFiles.length,mode==='10M-compatibility'?2:0,'Once per module graph');
+  const menuFiles=data.assets.filter(([name])=>/^(garage|shared|common)-.*\.js$/.test(name));
+  assert.deepEqual(menuFiles.map(([file])=>file.split('-')[0]).sort(),
+    mode==='10M-compatibility'?['common','garage','shared']:[],'Once per module graph');
   const timeLabel=await page.evaluate(()=>window.menuReading);
   assert.match(timeLabel,/菜单可操作 [\d.]+ 秒/);
   assert.ok(Math.abs(parseFloat(timeLabel.split('菜单可操作 ')[1])*1000-data.garage)<100);
@@ -240,7 +241,7 @@ async function blockedPhotos(){
     }
     await route.continue();
   });
-  await page.route(/\/code\/(?:garage|common)-[^/]+\.js$/,r=>{
+  await page.route(/\/code\/(?:garage|shared|common)-[^/]+\.js$/,r=>{
     unexpected.push(r.request().url());return r.abort();
   });
   page.on('pageerror',err=>errors.push(err.message));
@@ -263,7 +264,7 @@ async function blockedPhotos(){
       cover:document.querySelector('#feature .placeholder').naturalWidth,
       card:getComputedStyle(document.querySelector('#events .mode-image'),':before').backgroundImage.includes('data:image/webp;'),
       fontSources:document.querySelectorAll('style#typefaces').length,
-      bundles:performance.getEntriesByType('resource').filter(e=>/\/(?:garage|common)-[^/]+\.js/.test(e.name)).length
+      bundles:performance.getEntriesByType('resource').filter(e=>/\/(?:garage|shared|common)-[^/]+\.js/.test(e.name)).length
     }));
     console.log('HOLD',JSON.stringify({blocked:[...blocked],preview}));
     assert.equal(preview.cover,640);
@@ -583,7 +584,7 @@ async function hangingStart(asset){
     assert.equal(await page.getAttribute('#road','aria-label'),'马德里城市赛道');
     assert.ok(held.some(name=>name.startsWith(asset+'-')));
     assert.ok(held.every(name=>rescued.includes(name)));
-    assert.ok(!rescued.some(name=>/^(garage|common|three|bodywork)-/.test(name)));
+    assert.ok(!rescued.some(name=>/^(garage|shared|common|three|bodywork)-/.test(name)));
     assert.equal(rescued.length,new Set(rescued).size);
     assert.equal(await page.locator('#road canvas').count(),1);
     await page.keyboard.down('w');

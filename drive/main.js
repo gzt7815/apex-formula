@@ -8,7 +8,6 @@ import { PedalFeedback } from '../src/pedal-feedback.js';
 import { PhysicsClock } from '../src/index.js';
 import { tiltControl } from './tilt.js';
 import { liveController } from './controller.js';
-import { cycle } from './home.js';
 import { takeWheel } from '../src/flying-start.js';
 import { setDriver,guides,cameraNames,qualityNames } from '../src/preferences.js';
 import { levels } from '../src/garage.js';
@@ -464,7 +463,8 @@ export async function start(input,config,returnToMenu){
   }
   function cycleLine(){
     if(session.assisted)return;
-    session.guide=cycle(guides,session.guide);
+    const choices=Object.keys(guides);
+    session.guide=choices[(choices.indexOf(session.guide)+1)%choices.length];
     input.change();
     dirty=true;
     if(!paused) hud.message('赛车线 · '+guides[session.guide],1.25);

@@ -228,11 +228,49 @@ export async function rankedLap(browser,origin){
           const sample=await repeat.evaluate(()=>window.ghostSample);
           assert.ok(sample?.changed>100,'Transparent car must appear over the track '+JSON.stringify(sample));
           await repeat.click('#pause');
+          // Record the real hand-off to the isolated coach. Compare both
+          // complete traces with the same published worker fitting its
+          // line from scratch. No timing-service calls are made by either.
+          await repeat.evaluate(()=>{
+            const post=Worker.prototype.postMessage;
+            Worker.prototype.postMessage=function(request,...args){
+              if(request?.vehicle&&request.id==='monaco'){
+                Worker.prototype.postMessage=post;
+                const probe=window.coachProbe={request,laps:[]};
+                this.addEventListener('message',({data})=>{if(data.lap)probe.laps.push(data.lap);});
+              }
+              return post.call(this,request,...args);
+            };
+          });
           await repeat.click('#ghost-source');
           await repeat.waitForFunction(()=>/^教练 \d+:/.test(document.querySelector('#reference-time').textContent),null,{timeout:45000});
           assert.equal(await repeat.getAttribute('#reference','data-source'),'coach');
           assert.match(await repeat.textContent('#reference-action'),/km\/h.*教练/);
           console.log('COACH',await repeat.textContent('#reference'));
+          await repeat.waitForFunction(()=>window.coachProbe?.laps.length===2,null,{timeout:45000});
+          const match=await repeat.evaluate(async()=>{
+            const {request,laps}=window.coachProbe;
+            const {coachWorker}=JSON.parse(document.getElementById('game-assets').textContent);
+            const worker=new Worker(coachWorker);
+            try{
+              const results=[];
+              await new Promise((resolve,reject)=>{
+                worker.onmessage=({data})=>data.done?resolve():results.push(data.lap);
+                worker.onerror=()=>reject(Error('Coach comparison failed'));
+                worker.postMessage({...request,line:null});
+              });
+              const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+              return {course:request.line?.id,knots:request.line?.knots.length,
+                times:laps.map(l=>l.ms),computed:results.map(l=>l.ms),
+                exact:results.length===2&&results.every((r,i)=>['points','controls','brakes']
+                  .every(k=>same(r[k],laps[i][k])))};
+            }finally{worker.terminate();}
+          });
+          console.log('COACH LINE',JSON.stringify(match));
+          assert.equal(match.course,'monaco');
+          assert.ok(match.knots>400);
+          assert.deepEqual(match.times,match.computed);
+          assert.ok(match.exact,'The cached course must preserve the full coach trajectory');
           await repeat.click('#ghost-source');
           assert.ok((await repeat.textContent('#reference-time')).includes(formatLap(ms)));
           assert.equal(await repeat.getAttribute('#reference','data-source'),'personal');
