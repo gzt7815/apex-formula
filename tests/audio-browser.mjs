@@ -169,6 +169,8 @@ try{
     assert.equal(driving.worklets,mobile?0:1);
     assert.equal(driving.legacy,mobile?1:0);
     assert.equal(driving.failures,0);
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(r=>r.name.includes('/src/v6-audio.js')).length),0,'Do not download the motor twice');
     if(!mobile)await engineClip(page);
     await page.keyboard.press('m');await silent();
     await page.keyboard.press('m');await audible();

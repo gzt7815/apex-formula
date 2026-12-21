@@ -9,13 +9,13 @@
   // An early round trip or an explicit data-saving preference is more
   // useful than a device label. Keep the full cover off the critical path.
   const net=navigator.connection;
+  const art=JSON.parse(document.querySelector('meta[name=art]').content);
   const light=net?.saveData||/2g/.test(net?.effectiveType)||net?.downlink<=2.5||
     net?.rtt>=300||performance.getEntriesByType('navigation')[0]?.responseStart>=300;
   if(!light&&!returning&&!['track','activity','rank','race','academy'].some(k=>params.has(k))){
-    const art=document.querySelector('meta[name=art]').content;
     const image=document.createElement('link');
     image.rel='preload';image.as='image';image.fetchPriority='low';
-    image.href='./art/pavilion.webp?v='+art;
+    image.href='./art/pavilion.webp?v='+art.pavilion;
     document.head.append(image);
   }
   if(params.has('fromTrack')){
@@ -88,7 +88,7 @@
     if(performance.now()-began>360)screen.dataset.late='';
   };
   car.onerror=()=>{screen.dataset.noArt='';};
-  car.src=(light?'./art/':'./')+'apex-27.webp?v='+document.querySelector('meta[name=art]').content;
+  car.src=(light?'./art/':'./')+'apex-27.webp?v='+(light?art.light:art.intro);
   screen.addEventListener('click',e=>{if(e.target!==retry)skip();},{signal});
   addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;

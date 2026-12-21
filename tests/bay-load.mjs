@@ -67,7 +67,11 @@ export async function measureBay(browser,report){
       await page.waitForSelector('#hero:not([aria-busy]) #bay-photo[hidden]',{state:'attached'});
       const data=await page.evaluate(()=>{
         const canvas=document.getElementById('display');
-        return {...window.workshopTimes,size:[canvas.width,canvas.height],triangles:+canvas.dataset.triangles};
+        const cards=document.querySelector('#cars canvas');
+        const sheets=performance.getEntriesByType('resource').filter(r=>r.name.includes('/art/garage-'));
+        return {...window.workshopTimes,size:[canvas.width,canvas.height],triangles:+canvas.dataset.triangles,
+          strip:{count:sheets.length,bytes:sheets[0]?.encodedBodySize,source:+cards.dataset.sourceWidth,
+            display:Math.ceil(cards.clientWidth*devicePixelRatio)}};
       });
       const mode=mobile?'touch':'desktop';
       console.log('BAY',mode,JSON.stringify(data));
@@ -75,6 +79,9 @@ export async function measureBay(browser,report){
       assert.ok(visible<data.gpu,'show the selected car before first GL completion');
       assert.ok(data.cards<data.gpu,'keep the strip ahead of the GL queue');
       assert.ok(data.triangles>700000&&data.size[0]>=viewport.width*2);
+      assert.equal(data.strip.count,1);
+      assert.ok(data.strip.bytes>0&&data.strip.bytes<220000);
+      assert.ok(data.strip.source>=data.strip.display&&data.strip.source===432);
       assert.deepEqual(errors,[]);
       report.push('',mode+' 整车图 '+visible+' ms，选车卡片 '+data.cards+' ms，模型送显 '+data.submitted+' ms，GPU 就绪 '+data.gpu+' ms。');
     }finally{await page.close();}

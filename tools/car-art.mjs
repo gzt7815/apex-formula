@@ -3,6 +3,30 @@ import {chromium} from 'playwright';
 import sharp from 'sharp';
 import {createHash} from 'node:crypto';
 import {writeFile} from 'node:fs/promises';
+import {gzipSync,gunzipSync} from 'node:zlib';
+import {unpackGhost} from '../src/ghost-mesh.js';
+
+// The compiler hands us one continuous WebGL buffer. Pack only the two
+// 16-bit ranges. Compare every reconstructed byte before publishing it.
+function compressGhost(raw,n,faces){
+  const coded=Buffer.from(raw);
+  coded.writeUInt32LE(0x41505833);
+  function delta(offset,count,stride){
+    for(let i=0;i<count;i++){
+      const value=raw.readUInt16LE(offset+2*i)-(i<stride?0:raw.readUInt16LE(offset+2*(i-stride)));
+      coded[offset+i]=value;
+      coded[offset+count+i]=value>>8;
+    }
+  }
+  delta(60,n*3,3);
+  delta(60+n*10,faces,1);
+  const mesh=gzipSync(coded,{level:9}),plain=gunzipSync(mesh);
+  const data=unpackGhost(plain.buffer.slice(plain.byteOffset,plain.byteOffset+plain.length));
+  const restored=Buffer.concat([raw.subarray(0,12),...[data.hubs,data.positions,data.normals,data.parts,data.faces]
+    .map(a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength))]);
+  if(!restored.equals(raw))throw Error('Reference car changed during compression');
+  return mesh;
+}
 
 // Bake an alpha sheet once per release. The build only needs a graphics
 // context. It never navigates to or serves a page, or takes a screenshot.
@@ -22,11 +46,12 @@ export async function catalogue(){
   }finally{await browser.close();}
   const ghost={};
   for(const {id,n,faces,bytes} of outline){
-    const mesh=Buffer.from(bytes,'base64');
+    const raw=Buffer.from(bytes,'base64'),mesh=compressGhost(raw,n,faces);
     const file='./art/ghost-'+createHash('sha256').update(mesh).digest('hex').slice(0,14)+'.bin';
     await writeFile('dist/'+file,mesh);
     ghost[id]=file;
-    console.log('Ghost mesh',id,n,'vertices',faces/3,'triangles',mesh.length,'bytes');
+    console.log('Ghost mesh',id,n,'vertices',faces/3,'triangles',raw.length,'raw',
+      gzipSync(raw).length,'gzip',mesh.length,'packed bytes');
   }
   const rows={},layers=[],portraits={};
   // One selected full-resolution car can appear before the browser has

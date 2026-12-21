@@ -1,0 +1,274 @@
+  <header>
+    <div id="session-stack">
+    <section id="timing" aria-label="圈速与分段">
+      <div class="bar"><canvas id="logo" width="470" height="100" aria-label="APEX"></canvas><span id="track">蒙扎国家赛车场</span></div>
+      <div class="time"><em id="lap">LAP 01</em><strong id="time">00:00.000</strong></div>
+      <div class="record"><span id="valid">最佳圈速</span><b id="best">——:——.———</b></div>
+      <div id="race-rank"><em id="race-position"></em><span id="race-interval"></span></div>
+      <div class="sectors"><i></i><i></i><i></i></div>
+      <div id="reference" hidden><span id="reference-time"></span><b id="reference-gap"></b><span id="reference-action" hidden></span></div>
+      <div id="rank-status" role="status" hidden></div>
+    </section>
+    <div id="lap-flag" role="status" hidden></div>
+    <div id="message" role="status"></div>
+    <aside id="car-status" aria-label="实时赛车状态" hidden>
+      <div class="health-title"><span id="status-compound"></span><span>胎温 °C <i></i> 磨耗 %</span></div>
+      <div id="wheel-status">
+        <div id="car-view" aria-hidden="true">
+          <canvas id="status-car" width="144" height="360" hidden></canvas>
+          <svg viewBox="0 0 100 250">
+            <defs>
+              <linearGradient id="hp-rubber">
+                <stop stop-color="#171e27"/><stop offset=".23" stop-color="#636b76"/>
+                <stop offset=".7" stop-color="#303a48"/><stop offset="1" stop-color="#0d1219"/>
+              </linearGradient>
+              <linearGradient id="hp-shell">
+                <stop stop-color="#000" stop-opacity=".68"/><stop offset=".26" stop-color="#fff" stop-opacity=".21"/>
+                <stop offset=".65" stop-color="#151b29" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".62"/>
+              </linearGradient>
+              <g id="hp-half" stroke-linejoin="round">
+                <path stroke="#92a0b3" stroke-width="2" fill="none" d="M43 39 20 54 42 73M44 52 20 54M43 190 21 207 45 226M23 210 48 201"/>
+                <g stroke="#808893" stroke-width="1" fill="url(#hp-rubber)">
+                  <rect x="6" y="38" width="15" height="32" rx="3"/>
+                  <rect x="5" y="189" width="19" height="33" rx="4"/>
+                </g>
+                <path fill="#222e3a" stroke="#8e9bab" d="M50 5 6 13 6 32 37 25 50 25ZM50 86 14 106 13 176 33 191 33 233H50Z"/>
+                <path fill="none" stroke="var(--body-ink)" stroke-width="3" d="M7 12V34M10 16 45 10M12 23 41 18M14 110V178"/>
+                <path fill="var(--body-ink)" d="M50 12 46 13 40 77 36 98 19 105 18 139 35 164 45 209 50 222Z"/>
+                <path fill="#15202c" d="M17 109 33 106 30 116 17 119ZM27 142 40 153 42 179Z"/>
+                <path fill="none" stroke="#e8edf1" stroke-width="2.5" d="M39 79 29 92 22 88 17 91"/>
+              </g>
+            </defs>
+            <use href="#hp-half"/><use href="#hp-half" transform="translate(100 0) scale(-1 1)"/>
+            <path fill="url(#hp-shell)" d="M46 12H54L62 94 82 108 81 140 63 171 50 222 37 171 19 140 18 108 38 94Z"/>
+            <path fill="#10161e" stroke="#9aafbf" stroke-width="2.5" d="M37 95Q50 83 63 95L59 123Q50 138 41 123Z"/>
+            <circle cx="50" cy="113" r="9" fill="url(#hp-rubber)"/>
+            <path stroke="#161c25" stroke-width="5" fill="none" d="M35 108Q50 86 65 108M50 87V100"/>
+            <path fill="url(#hp-rubber)" stroke="#95a4b2" d="M21 222H79V244H21Z"/>
+            <path stroke="var(--body-ink)" stroke-width="3" d="M23 225H77M23 239H77"/>
+          </svg>
+          <i id="wing-front"></i><i id="wing-rear"></i>
+        </div>
+      </div>
+      <div class="health-systems"><span id="engine-temp"></span><span id="fuel-state"></span></div>
+      <div class="health-systems"><span id="aero-damage"></span><span id="energy-state"></span></div>
+    </aside>
+    </div>
+    <div class="tools">
+      <button id="tilt" class="mobile" aria-label="开启体感转向"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 11h6l3 2 3-2h6m-9 2v8m0-18v3"/></svg><span>体感转向</span></button>
+      <button id="sound" title="声音 M" aria-label="引擎声音" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9q3 3 0 6M19 6q6 6 0 12"/><path class="slash" d="M3 3L21 21"/></svg></button>
+      <button id="camera" title="切换视角 C" aria-label="切换视角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button id="recover" title="回到赛道 R" aria-label="回到赛道"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg></button>
+      <button id="pause" title="暂停与设置 Esc" aria-label="暂停与设置"><svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M8 6v12M16 6v12"/></svg></button>
+    </div>
+  </header>
+  <div id="race-notice" hidden>
+    <strong id="notice-title" role="status"></strong><span id="notice-detail"></span>
+    <i aria-hidden="true"></i>
+  </div>
+  <div id="call" hidden><b id="arrow"></b><span><strong id="bend"></strong><small id="advice"></small></span><kbd id="cue" hidden></kbd></div>
+  <aside id="coach" hidden aria-label="赛道教练">
+    <div><span id="course"></span><strong id="stage"></strong><b id="lessonGear"></b></div>
+    <div id="lessonHint"></div><i id="approach"></i>
+  </aside>
+  <aside id="projection" hidden aria-label="弯前投影">
+    <div class="signal-glass">
+      <div class="signal-copy">
+        <div class="signal-meta"><b id="brake-turn"></b><span id="brake-detail"></span></div>
+        <div class="signal-command"><strong id="brake-action"></strong><span id="brake-distance"><b id="brake-gap"></b> m</span><kbd id="brake-key"></kbd></div>
+      </div>
+      <div id="brake-target"><span>目标</span><b id="brake-gear"></b><span>挡</span></div>
+      <div class="signal-scale" aria-hidden="true"><i id="brake-fill"></i></div>
+    </div>
+    <svg id="brake-link" width="1" height="1" aria-hidden="true">
+      <path id="brake-path"></path>
+      <g id="brake-pin"><path d="M-15 0h7m16 0h7M0 -6l6 6 -6 6 -6 -6Z"></path><circle r="2"/></g>
+    </svg>
+  </aside>
+  <div id="tilt-status" role="status"></div>
+  <div id="driver-pad" hidden></div>
+  <aside id="academy-coach" aria-label="关卡提示" hidden>
+    <div class="academy-strip"><span id="academy-screen-stage"></span><b id="academy-metric"></b></div>
+    <strong id="academy-screen-title"></strong>
+    <p id="academy-cue"></p>
+    <div id="academy-stick" hidden><span>←</span><i aria-hidden="true"><b></b></i><span>→</span></div>
+    <progress id="academy-distance" aria-label="关卡进度" max="1" value="0"></progress>
+    <div id="academy-demo" hidden>
+      <p id="academy-demo-state" role="status"></p>
+      <div><button id="academy-demo-try" type="button">跳过示范</button><button id="demo-speed" type="button" title="示范速度 V" aria-label="切换示范速度">1×</button><button id="academy-demo-replay" type="button" hidden>重看</button></div>
+    </div>
+  </aside>
+  <div id="academy-result" role="dialog" aria-labelledby="academy-result-title" aria-modal="true" hidden>
+    <section>
+      <div class="eyebrow"><i></i> APEX / DEBRIEF <span id="review-course"></span></div>
+      <header class="review-heading"><h1 id="academy-result-title"></h1><b id="review-stars"></b></header>
+      <p id="academy-result-copy"></p>
+      <div id="review-switch" hidden>
+        <button id="review-current">当前圈</button><button id="review-last">上一圈</button>
+      </div>
+      <p id="review-loading" role="status">正在对齐示范数据…</p>
+      <div id="review-data" hidden>
+        <div id="review-tabs">
+          <button id="review-score">训练判定</button>
+          <button id="review-ops">操作复盘</button>
+          <small id="review-mode"></small>
+        </div>
+        <div id="review-splits" aria-label="分段计时与教练差值" hidden></div>
+        <div id="review-overview">
+          <div>
+            <div id="review-summary"><strong id="review-count"></strong><span id="review-compare"></span></div>
+            <div id="review-checks"></div>
+          </div>
+          <div id="review-tips">
+            <p id="review-focus"><strong>下一趟</strong><span id="review-advice"></span></p>
+            <small id="review-note"></small>
+            <button id="review-jump">查看关键操作　→</button>
+          </div>
+        </div>
+        <div id="review-detail" hidden>
+          <div id="review-analysis">
+            <div id="event-card">
+              <div id="event-nav">
+                <button id="event-prev" aria-label="上一个操作">‹</button>
+                <b id="event-index"></b>
+                <button id="event-next" aria-label="下一个操作">›</button>
+                <button id="event-filter">全部操作</button>
+              </div>
+              <div id="event-current" aria-live="polite">
+                <strong id="event-title"></strong><span id="event-points"></span>
+                <p id="event-body"></p><small id="event-detail"></small>
+              </div>
+              <div id="event-jumps"><button id="event-own">定位我的操作</button><button id="event-goal">定位教练操作</button></div>
+            </div>
+            <div id="trace-panel">
+              <strong>实线为本次数据</strong><small id="trace-origin"></small>
+          <div id="trace-channels"></div>
+          <div id="trace-graph">
+            <canvas id="trace-plot" width="840" height="244" aria-label="驾驶数据随行驶距离的变化"></canvas>
+            <i id="trace-reader"></i>
+            <input id="trace-cursor" type="range" min="0" max="100" step="1" aria-label="查看已行驶距离">
+          </div>
+          <div id="trace-axis"><span>0 m</span><b id="trace-place"></b><span id="trace-length"></span></div>
+          <div id="trace-values"><span>本次<b id="trace-own"></b></span><span>示范<b id="trace-other"></b></span><span>累计时差<b id="trace-delta"></b></span></div>
+            </div>
+            <div id="trace-playback">
+              <button id="trace-play">播放</button><button id="trace-rate">0.5×</button>
+              <span id="trace-time"></span>
+              <button id="trace-swap">看教练输入</button><button id="trace-pad">隐藏手柄</button>
+            </div>
+          </div>
+          <div id="review-drive">
+            <div id="event-location">
+              <canvas id="event-map" width="530" height="235" aria-label="赛道位置，橙色为游标，白色为教练操作点"></canvas>
+              <span id="event-metre"></span>
+            </div>
+            <div id="review-pad" hidden></div>
+            <p id="trace-telemetry"></p>
+          </div>
+        </div>
+        <small id="review-bindings"></small>
+      </div>
+      <div id="review-actions"><button id="review-close" hidden>返回暂停菜单</button><button id="academy-retry">重试本关</button><button id="academy-replay">重看示范</button><button id="academy-return">返回专项教程</button><button id="academy-next">下一关　→</button></div>
+    </section>
+  </div>
+  <aside id="chart">
+    <svg id="map" viewBox="-780 -1225 1760 1310" aria-label="赛道位置">
+      <path id="outline"/><path id="route"/><path id="progress"/><circle id="start" r="25"/><circle id="dot" r="50"/>
+    </svg>
+    <div><strong id="section">S1</strong><span id="meters"></span></div>
+  </aside>
+  <div id="prompt">
+    <div class="desktop" id="bindings"></div>
+    <small id="assist"></small>
+  </div>
+  <section id="dash" aria-label="驾驶仪表">
+    <div id="telemetry"><span id="bank" hidden></span><span id="paddle" hidden></span></div>
+    <div id="stability" hidden>防甩尾介入</div>
+    <div id="rev"></div>
+    <div class="numbers">
+      <div class="energy"><b id="drs">DRS</b><span id="charge">100%</span><div id="power"><i></i></div></div>
+      <div class="transmission"><em id="gear">1</em><span id="shiftMode">自动</span></div>
+      <div class="velocity"><strong id="speed">0</strong> <small>KM/H</small><div><span id="rpm">3500</span> RPM</div></div>
+    </div>
+    <div class="pedals"><i><b id="brake"></b></i><i><b id="gas"></b></i></div>
+  </section>
+  <div id="touch">
+    <div id="touch-steer">
+      <button data-input="KeyA" aria-label="左转"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button data-input="KeyD" aria-label="右转"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+    <div id="touch-systems" role="group" aria-label="赛车控制">
+      <button data-input="KeyX" title="开启或关闭 DRS">DRS</button>
+      <button data-input="ShiftLeft" aria-label="按住释放电能" title="按住释放电能">BOOST</button>
+    </div>
+    <button class="paddle" data-input="KeyQ" aria-label="降挡">−</button>
+    <button class="paddle" data-input="KeyE" aria-label="升挡">+</button>
+    <button class="pedal" data-input="KeyS"><i></i>刹车</button>
+    <button class="pedal" data-input="KeyW"><i></i>油门</button>
+  </div>
+  <div id="race-overlay" hidden>
+    <div id="race-lights" role="status">
+      <div><i></i><i></i><i></i><i></i><i></i></div>
+      <strong id="race-command"></strong>
+    </div>
+    <div id="race-radar" aria-label="并排车辆"><i hidden>‹</i><i hidden>›</i></div>
+    <div id="race-pits">
+      <div id="pit-state"><b id="pit-rubber"></b><span id="pit-wear"></span><span id="pit-fuel"></span></div>
+      <div id="pit-actions"><button id="pit-call" type="button"></button><button id="pit-cycle" type="button"></button></div>
+      <div id="pit-window" hidden>
+        <button id="pit-earlier" type="button" aria-label="提前一圈">−</button>
+        <b id="pit-lap"></b>
+        <button id="pit-later" type="button" aria-label="推迟一圈">+</button>
+      </div>
+      <span id="pit-radio" role="status" hidden></span>
+    </div>
+  </div>
+  <div id="menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+    <aside id="race-board" hidden aria-label="比赛排名">
+      <div class="eyebrow">CLASSIFICATION　 /　 <span id="race-venue"></span></div>
+      <div id="race-summary"></div>
+      <table>
+        <thead><tr><th>位次</th><th>车手</th><th>圈</th><th>进站</th><th>最佳圈</th><th>胎</th><th>动态</th><th>用时 / 差距</th></tr></thead>
+        <tbody id="race-list"></tbody>
+      </table>
+      <p id="race-caption"></p>
+      <p id="career-result" hidden></p>
+    </aside>
+    <section>
+      <div class="eyebrow"><i></i> <span id="pause-kind">SESSION PAUSED</span></div>
+      <h1 id="pause-title">已暂停</h1>
+      <p id="details"></p>
+      <p id="incident" hidden></p>
+      <button id="resume" class="ignite">继续驾驶 <span>→</span></button>
+      <button id="career-next" class="ignite" hidden>下一站 <span>→</span></button>
+      <div class="mobile options">
+        <button id="tilt-mode">开启体感转向</button>
+        <button id="mobile-sound">引擎声音</button>
+      </div>
+      <div id="pause-tilt" class="mobile tilt-settings"></div>
+      <button id="fly-start" hidden>重开飞驰圈 <span class="desktop">F</span></button>
+      <button id="review-open" hidden>跑后复盘 <span>→</span></button>
+      <button id="academy-menu-demo" type="button" hidden>重看本关示范</button>
+      <button id="coach-open">赛道教练 <span>＋</span></button>
+      <div id="session-coach" hidden>
+        <div id="lessonMenu" aria-label="赛道教程"></div>
+        <p id="lessonHelp"></p>
+      </div>
+      <div class="options" id="display-options">
+        <button id="ghost-toggle" type="button" aria-pressed="true">幽灵车</button>
+        <button id="ghost-source" type="button">个人最佳</button>
+        <button id="status-toggle" type="button" aria-pressed="false">赛车状态</button>
+      </div>
+      <button id="controls-open">操作说明 <span>＋</span></button>
+      <div id="session-keys" hidden>
+        <p id="keyHelp" class="desktop"></p>
+        <p class="mobile">略微抬起屏幕，点「体感转向」。向左转动手机就左转，摆正后点「回正」可重新校准。<span id="touch-help"></span></p>
+        <button id="gearbox">自动换挡</button>
+        <button id="full">全屏</button>
+      </div>
+      <div class="options"><button id="restart">重新起跑</button><button id="backHome">返回主页</button></div>
+      <p id="pause-profile"></p>
+      <p id="pause-graphics"></p>
+      <p id="pause-rumble" hidden></p>
+    </section>
+  </div>

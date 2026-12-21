@@ -93,7 +93,12 @@ const menuStyles=await Promise.all(styles.map(async name=>{
   drivingStyles[name]=css;
   return '<style data-driving-style="'+name+'"></style>';
 }));
+// The audio thread and legacy fallback consume the same self-contained
+// module. It travels with the engine, including on a cache hit.
+const motor=await transform(await read('src/v6-audio.js'),{format:'esm',minify:true,target:'es2022'});
 const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedded}=await player({
+  APEX_MOTOR_SOURCE:JSON.stringify(motor.code),
+  APEX_HUD:JSON.stringify(await read('drive/hud.html')),
   APEX_DRIVER_STYLES:JSON.stringify(drivingStyles),
   APEX_ATLAS_WORKER:JSON.stringify(atlasWorker),
   APEX_COACH_WORKER:JSON.stringify(coachWorker),
@@ -202,10 +207,10 @@ const outline=apexContours.map(path=>'M'+path.join('L')+'Z').join('');
 const arrival=(await read('drive/arrival.html')).replace('APEX_PATH',outline);
 // Lightweight first paint travels with the menu, even before Pages has
 // returned any other requests. Let the browser reuse full photos across builds.
-const fingerprint=createHash('sha256');
+const fingerprint=data=>createHash('sha256').update(data).digest('hex').slice(0,14);
 const arrivalCar=await sharp(covers.intro).webp({quality:82,effort:6,smartSubsample:true}).toBuffer();
 const lightCar=await sharp(covers.intro).resize(896).webp({quality:78,effort:5}).toBuffer();
-fingerprint.update(arrivalCar).update(lightCar);
+const art={intro:fingerprint(arrivalCar),light:fingerprint(lightCar)};
 await writeFile('dist/art/apex-27.webp',lightCar);
 await writeFile('dist/apex-27.webp',arrivalCar);
 console.log('Intro car',arrivalCar.length,'bytes,',lightCar.length,'bytes on a slow connection');
@@ -219,7 +224,7 @@ for(const shot of ['pavilion','cockpit','rear','events']){
     photo=await sharp(source).webp({quality,effort:5,smartSubsample:true}).toBuffer();
     if(shot!=='pavilion'||photo.length+arrivalCar.length<170*1024)break;
   }
-  fingerprint.update(photo);
+  art[shot]=fingerprint(photo);
   await writeFile('dist/art/'+shot+'.webp',photo);
   if(shot==='pavilion'||shot==='events'){
     const thumbnail=await sharp(source).resize({width:shot==='pavilion'?640:510}).webp({quality:67}).toBuffer();
@@ -232,7 +237,8 @@ const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replace('<!--ARRIVAL-->',()=>arrival)
   .replace('/*ARRIVAL_JS*/',before+await read('drive/arrival.js'))
   .replace('/*STYLE*/',()=>fonts).replace('<!--STYLES-->',()=>menuStyles.join(''))
-  .replaceAll('ART_HASH',fingerprint.digest('hex').slice(0,14))
+  .replace('ART_REVISIONS',JSON.stringify(art))
+  .replaceAll('EVENTS_HASH',art.events)
   .replace('PAVILION_PREVIEW',previews.pavilion)
   .replace('EVENTS_PREVIEW',previews.events)
   .replace('<!--SOURCES-->',()=>Object.entries(embedded).map(([path,code])=>

@@ -202,7 +202,10 @@ export async function rankedLap(browser,origin){
         const mesh=await repeat.locator('#road').evaluate(({dataset:d})=>({
           source:d.ghostMesh,faces:Number(d.ghostFaces),shading:d.ghostShading,wheels:Number(d.ghostAxles),ms:Number(d.ghostMs)
         }));
-        console.log('GHOST BUILD',JSON.stringify({...mesh,requests,blocked}));
+        const packed=await repeat.evaluate(()=>performance.getEntriesByType('resource')
+          .find(r=>r.name.includes('/art/ghost-'))?.decodedBodySize);
+        console.log('GHOST BUILD',JSON.stringify({...mesh,requests,blocked,packed}));
+        if(!blocked)assert.ok(packed>0&&packed<200000,'Keep the reference mesh below 200 kB');
         if(!blocked)console.log('GHOST PIXELS',await repeat.evaluate(()=>window.ghostSample));
         assert.equal(requests,1);
         assert.equal(mesh.source,blocked?'generated':'asset');

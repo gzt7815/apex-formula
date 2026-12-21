@@ -39,6 +39,9 @@ for(const slot of document.querySelectorAll('style[data-driving-style]')){
 const $=id=>document.getElementById(id);
 const write=(id,value)=>{if($(id).textContent!==String(value)) $(id).textContent=value;};
 export async function start(input,config,returnToMenu){
+  // A menu visit only needs the hidden host. Create a fresh dashboard
+  // when this session starts, after the previous controls have detached.
+  $('hud').innerHTML=APEX_HUD;
   const lifetime=new AbortController(),{signal}=lifetime;
   let physicsTimer,animation;
   prepareLine(config.track,courseLines[config.track.source]);

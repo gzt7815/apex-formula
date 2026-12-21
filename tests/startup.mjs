@@ -249,6 +249,7 @@ async function blockedPhotos(){
     assert.ok(![...waiting].some(name=>/^(main|vehicle|three|bodywork|atlas)-/.test(name)),
       'The hub alone must not preload a race');
     assert.equal(await page.locator('style[data-driving-style]:empty').count(),3);
+    assert.equal(await page.locator('#hud:empty').count(),1,'No idle dashboard in the garage');
     assert.equal(await page.locator('link[data-engine]').count(),0);
     const preview=await page.evaluate(()=>({
       cover:document.querySelector('#feature .placeholder').naturalWidth,

@@ -366,10 +366,12 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 
 | 时机 | 入口与资源 | 释放或复用 |
 | --- | --- | --- |
-| 车库首页 | `tools/pages.mjs` 组装菜单和公共样式，`drive/entry.js` 处理选择 | 停留首页不下载驾驶引擎，不启动路面贴图线程。展厅走独立入口 |
+| 车库首页 | `tools/pages.mjs` 组装菜单和公共样式，`drive/entry.js` 处理选择 | 封面各自按内容缓存。选车卡片按显示宽度和像素密度选择图集。停留首页不下载驾驶引擎，不启动路面贴图线程 |
 | 选择赛事 | `drive/driver-load.js` 导入驾驶模块和仪表样式，`drive/survey-store.js` 按站下载资料 | 切换选择会取消旧场景的准备，已下载的赛道数据在本页内复用 |
 | 构建赛道 | `drive/course-loading.js` 管理场景和图形上下文，`drive/course-batch.js` 组织网格 | 车道与碰撞位置保留原精度，顶点颜色和光照坐标用 16 位表示。符合条件时可短暂保留一站 |
 | 对手赛车 | `model/grid-geometry.js` 生成不同精度的网格，`model/opponents.js` 筛选车辆，`model/grid-instances.js` 提交姿态 | 同一部件的漆面和贴花共用姿态，只更新实际出镜的槽位。轮胎配方、车号或尾灯状态变化时再更新对应数据 |
+| 幽灵车 | `tools/car-art.mjs` 对已量化的顶点和三角形索引做差分压缩，`src/ghost-mesh.js` 还原 | 发布前逐字节核对八款车的几何数据。浏览器仅在有参照圈时加载所选车型，缺少解压功能或文件损坏时用同一套零件生成 |
+| 仪表与声音 | `drive/hud.html` 和引擎声程序随驾驶包交付 | 出发时创建仪表，主音频线程和兼容模式共用一份音源代码，开启声音无需再次请求脚本 |
 | 驾驶 | `drive/driving-hud.js` 更新仪表，`drive/wheel-display.js` 绘制现代方向盘屏幕，`src/graphics.js` 定义分辨率与细节，`drive/render.js` 绘制 | 退出驾驶即释放图形上下文。只有进入性能检测才导入 `drive/graphics-check.js` |
 
 启动测试在 1440 × 900 的浏览器里从打开正式站计时。记录车库可以操作、点击出发、首帧渲染完成和仪表出现的时刻，再按 W 确认赛车能加速。10 Mbit/s、80 毫秒延迟下首次打开取三次中位数，另测 2 Mbit/s、320 毫秒延迟、重复打开、图片迟迟未返回、驾驶程序或赛道数据请求挂起的情况。Actions 使用软件渲染，结果随运行环境变化。

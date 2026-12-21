@@ -25,7 +25,7 @@ function daylight(canvas){
 }
 
 export function pavilion(home){
-  const revision=document.querySelector('meta[name=art]').content;
+  const art=JSON.parse(document.querySelector('meta[name=art]').content);
   const film=$('feature'),keys=[...$('edition').querySelectorAll('[data-shot]')],play=$('playback');
   const shots=[...film.querySelectorAll('img[data-scene]')],loaded=[];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,7 +38,7 @@ export function pavilion(home){
   function load(i){
     if(loaded[i])return loaded[i];
     const img=shots[i];
-    img.src='./art/'+img.dataset.scene+'.webp?v='+revision;
+    img.src='./art/'+img.dataset.scene+'.webp?v='+art[img.dataset.scene];
     return loaded[i]=img.decode().then(()=>true,()=>img.naturalWidth>0);
   }
   async function select(i,attempt=0){
@@ -95,7 +95,7 @@ export function pavilion(home){
     const pixels=Math.max(face.clientWidth,3.1*face.clientHeight)*devicePixelRatio;
     if(pixels>510&&!navigator.connection?.saveData&&!large){
       const image=new Image();
-      image.src='./art/events.webp?v='+revision;
+      image.src='./art/events.webp?v='+art.events;
       large=image.decode().then(()=>{if(!dispose)cards.toggleAttribute('data-large',true);},()=>{});
     }
   }

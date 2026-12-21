@@ -49,7 +49,11 @@ export function portrait(car,cards){
 const sheets=new Map();
 
 export function catalogue(hero=false){
-  const pixels=Math.max(114,.31*innerWidth)*devicePixelRatio;
+  // Before the panel opens its canvases have no layout. Only the narrow
+  // scrolling strip uses 31% of the viewport. Desktops show all eight.
+  const width=document.querySelector('#cars canvas')?.clientWidth;
+  const scrolling=matchMedia('(max-width:740px) and (min-height:501px),(max-width:640px)').matches;
+  const pixels=Math.ceil((width||(scrolling?Math.max(114,.31*innerWidth):innerWidth/8))*devicePixelRatio);
   const size=!hero&&pixels<=small.width&&!sheets.has(full)?small:full;
   if(!sheets.has(size)){
     const image=new Image();

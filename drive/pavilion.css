@@ -113,7 +113,7 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
 /* Each picture occupies one third of the square. Measure the full bleed
    area, independent of button padding, and centre the requested exposure. */
 #events{--embedded:url("EVENTS_PREVIEW");--plates:var(--embedded)}
-#events[data-large]{--plates:url("./art/events.webp?v=ART_HASH"),var(--embedded)}
+#events[data-large]{--plates:url("./art/events.webp?v=EVENTS_HASH"),var(--embedded)}
 #home #events .mode-image{position:absolute;inset:0;overflow:hidden;z-index:-2;container-type:size}
 #home #events .mode-image:before{content:"";position:absolute;inset:50% auto auto 50%;
   width:max(100cqw,310cqh);aspect-ratio:1;translate:-50% -16.66667%;

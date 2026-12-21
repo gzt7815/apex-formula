@@ -1,15 +1,16 @@
-import {TurboSix} from '../src/v6-audio.js';
 import {unlockContext,closeContext} from './audio-session.js';
-const revision=document.querySelector('meta[name=revision]').content;
 
-// Load the matching processor from the deployed revision. Keep game audio
-// isolated from system volume and fade the output whenever play stops.
+// Both audio paths share the exact processor delivered with this engine.
+// Only the fallback needs to evaluate it on the main thread.
 export function soundEngine() {
   let ctx,out,node,voice,current,buffer,playing=false,last=-1,stop,disposed=false;
   let ready=Promise.resolve();
-  function fallback(){
+  async function fallback(url){
+    const {TurboSix}=await import(url);
+    if(disposed)return;
     const rate=ctx.sampleRate;
     voice=new TurboSix(rate);
+    if(playing&&current)voice.drive(current);
     buffer=ctx.createScriptProcessor(1024,0,1);
     buffer.onaudioprocess=e=>{
       if(playing)voice.render(e.outputBuffer.getChannelData(0));
@@ -24,20 +25,27 @@ export function soundEngine() {
     out=ctx.createGain();
     out.gain.value=0;
     out.connect(ctx.destination);
-    if(!ctx.audioWorklet){fallback();return;}
-    // Resolve startup only once a processor is connected. Use the built-in
-    // synth if a network failure leaves the optional worklet unavailable.
+    ready=connect().catch(error=>console.warn('赛车声音无法启动',error));
+    return ready;
+  }
+  async function connect(){
+    const url=URL.createObjectURL(new Blob([APEX_MOTOR_SOURCE],{type:'text/javascript'}));
     let timeout;
-    const worklet=ctx.audioWorklet.addModule('./src/v6-audio.js?revision='+revision);
-    const expiry=new Promise((_,reject)=>{timeout=setTimeout(reject,8000);});
-    ready=Promise.race([worklet,expiry]).then(()=>{
+    try{
+      if(!ctx.audioWorklet)return await fallback(url);
+      const expiry=new Promise((_,reject)=>{timeout=setTimeout(reject,8000);});
+      await Promise.race([ctx.audioWorklet.addModule(url),expiry]);
       if(disposed)return;
       node=new AudioWorkletNode(ctx,'apex-turbo-six',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
       node.connect(out);
       if(playing && current)node.port.postMessage(current);
-    }).catch(()=>{if(!disposed){fallback();if(playing && current)voice.drive(current);}})
-      .finally(()=>clearTimeout(timeout));
-    return ready;
+    }catch(error){
+      if(!ctx.audioWorklet)throw error;
+      if(!disposed)await fallback(url);
+    }finally{
+      clearTimeout(timeout);
+      URL.revokeObjectURL(url);
+    }
   }
   function mix(s,play){
     if(disposed||!ctx)return;
