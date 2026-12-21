@@ -9,6 +9,7 @@ import { PhysicsClock } from '../src/index.js';
 import { tiltControl } from './tilt.js';
 import { liveController } from './controller.js';
 import { cycle } from './home.js';
+import { takeWheel } from '../src/flying-start.js';
 import { setDriver,guides,cameraNames,qualityNames } from '../src/preferences.js';
 import { levels } from '../src/garage.js';
 import {energyName} from '../src/formula-specs.js';
@@ -74,13 +75,14 @@ export async function start(input,config,returnToMenu){
     $('hud').toggleAttribute('data-focus',input.touch||profile.instruments==='focus');
     $('hud').toggleAttribute('data-paddles',!!config.challenge?.manual);
     if(session.demonstrating)return;
-    const demo=session.lesson==='demo';
-    const current=demo?session.studentGear:session.gearbox;
+    const demo=session.lesson==='demo',pilot=session.runIn?.automatic;
+    const current=demo?session.studentGear:pilot?session.runIn.gearbox:session.gearbox;
     if(input.touch)previousGear??=current;
     const next=input.touch?(config.challenge?.manual?'manual':'auto'):previousGear;
     if(!input.touch)previousGear=null;
     if(next&&next!==current){
       if(demo)session.studentGear=next;
+      else if(pilot)session.runIn.gearbox=next;
       else session.setGearbox(next);
     }
   }
@@ -92,12 +94,14 @@ export async function start(input,config,returnToMenu){
   applyDriver();
   write('pause-profile','个人设置 · '+levels[profile.mode][0]+(Object.keys(profile.overrides).length?'（自定义）':'')+'　/　在首页设置中调整');
   if(!config.challenge && !config.race && config.lesson) session.setLesson(config.lesson);
+  if(config.flying)session.startFlying();
+  const canFly=()=>session.config?.solo&&(session.lesson==='free'||session.lesson==='coach');
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
   hud.displays=mountDisplays(session,profile,hud,stamp,signal);
   const pulse=new SurfacePulse(),pedals=new PedalFeedback();
-  const playerDriving=()=>!session.guided&&!session.demonstrating&&session.lesson!=='demo';
+  const playerDriving=()=>!session.guided&&!session.runIn?.automatic&&!session.demonstrating&&session.lesson!=='demo';
   clock.onStep=g=>{
-    if(!input.active||g.guided)return;
+    if(!input.active||g.guided||g.runIn?.automatic)return;
     if(driver.dualsense.ready){
       if(playerDriving()&&!padNeedsNeutral)pedals.capture(g.state,g.car.brakeBias);
     }else if(profile.vibration)pulse.capture(g.state);
@@ -107,7 +111,9 @@ export async function start(input,config,returnToMenu){
   // A quiet launch applies only to this tab. Do not alter the driver's
   // saved preference, or even create an audio context while muted.
   let sound=profile.sound&&!muted;
-  if(sound && navigator.userActivation?.isActive)audio.unlock();
+  // Load the actual selected session in parallel with geometry. No clock
+  // or controls run until the first submitted frame has finished too.
+  const prepared=Promise.all([hud.displays.ready,sound?audio.unlock():null,document.fonts.ready]);
   $('sound').setAttribute('aria-pressed',sound);
   if(muted){
     $('sound').disabled=$('mobile-sound').disabled=true;
@@ -209,6 +215,14 @@ export async function start(input,config,returnToMenu){
     clear();paused=on;panel.live(true);
     $('menu').hidden=!on;
     if(on){
+      $('fly-start').hidden=!canFly();
+      $('coach-open').hidden=!!config.challenge||!!config.race||!!config.ranked||!!session.runIn?.automatic;
+      if(session.runIn?.automatic){
+        $('session-coach').hidden=true;
+        $('coach-open').setAttribute('aria-expanded','false');
+        $('coach-open').lastElementChild.textContent='＋';
+      }
+      if(!config.challenge&&!config.race)write('restart',canFly()?'静止起步':'重新起跑');
       const info=view.frameInfo?.();
       write('pause-graphics',info?qualityNames[profile.quality]+'　'+info.width+' × '+info.height+
         (info.fps?'　最近 '+info.fps.toFixed(1)+' FPS':''):'轻量俯视');
@@ -244,7 +258,7 @@ export async function start(input,config,returnToMenu){
   $('pause').onclick=()=>pause(true);
 
   $('gearbox').onclick=()=>{
-    if(input.touch || academyDemo || session.lesson==='demo' || session.guided)return;
+    if(input.touch || academyDemo || session.lesson==='demo' || session.guided || session.runIn?.automatic)return;
     session.gearChosen=true;
     session.setGearbox(session.gearbox==='auto'?'manual':'auto');
     session.feedback.current='';
@@ -459,15 +473,27 @@ export async function start(input,config,returnToMenu){
       else await document.documentElement.requestFullscreen(); }
     catch { $('full').hidden=true; }
   };
-  $('restart').onclick=()=>{
+  function startAgain(flying){
+    if(flying&&!canFly())return;
     if(academyDemo){replayAcademyDemo();return;}
     if(config.challenge){resetTraining();return;}
-    if(session.lesson!=='demo')applyDriver();
-    session.restart();session.ghost?.update(session,profile.ghost);panel.reset();hud.message('',0);
+    // Keep the player's selected gearbox for a rolling retry. On a normal
+    // restart restore the whole saved profile, even midway through a run-in.
+    const gas=flying?['KeyW','ArrowUp'].filter(key=>keys.has(key)):[];
+    if(flying)session.startFlying();
+    else{
+      takeWheel(session);
+      if(session.lesson!=='demo')applyDriver();
+      session.restart();
+    }
+    session.ghost?.update(session,profile.ghost);panel.reset();hud.message('',0);
     rankStart();seasonResult=null;
     $('career-result').hidden=$('career-next').hidden=true;
-    pause(false);
-  };
+    pause(false,false);
+    for(const key of gas)keys.add(key);
+  }
+  $('restart').onclick=()=>startAgain(false);
+  $('fly-start').onclick=()=>startAgain(true);
   $('sound').onclick=()=>{
     if(muted)return;
     sound=!sound;
@@ -517,6 +543,7 @@ export async function start(input,config,returnToMenu){
       return;
     }
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
+    if(e.code==='KeyF'&&!e.repeat&&canFly()){e.preventDefault();startAgain(true);return;}
     if(paused){input.arrow(e,$('menu'),menuDefault());return;}
     if(session.paddock&&!e.repeat){
       if(e.code==='KeyV')$('status-toggle').click();
@@ -744,9 +771,15 @@ export async function start(input,config,returnToMenu){
     if(!seen)startAcademyDemo();
   }
   const caption=performance.now();
+  const waiting=setTimeout(()=>{
+    write('arrival-status',profile.ghost&&profile.ghostSource==='coach'&&session.ghost?
+      '正在准备教练飞驰圈和赛车声音':'正在准备赛车声音和圈速数据');
+  },240);
+  try{await prepared;}finally{clearTimeout(waiting);}
+  session.ghost?.update(session,profile.ghost);
   // With an assembled grid, submit real work before the browser's
   // next turn. The progress screen can paint while the GPU is drawing.
-  await stage('frame','正在绘制起跑画面',!assembled,times.scene);
+  await stage('frame','正在准备完整赛道与起跑画面',!assembled,times.scene);
   times.frameWait=performance.now()-caption;
   // The first frame uses the same camera, field and GPU fence as the
   // live session. Redraw if a phone rotates or the context changes here.

@@ -9,6 +9,7 @@ import { entrySpeed } from '../src/assists.js';
 import { apex } from '../model/parts/studio.js';
 import { mountLessonUI } from './coach.js';
 import { raceHUD } from './race-hud.js';
+import {lapNotice} from './lap-notice.js';
 import { updateProjection } from './projection.js';
 
 const $=id=>document.getElementById(id);
@@ -43,6 +44,7 @@ export function instruments(session,input) {
   const setClock=mountClock($('time'));
   const strip=$('projection').querySelector('.signal-glass'),cue=$('cue');
   const normal=$('call'),hud=$('hud');
+  const showNotice=lapNotice(session,input);
   apex($('logo').getContext('2d'),235,50,470,100,'#ffffff');
   const path=mapPath(track);
   $('map').setAttribute('viewBox',path.viewBox);
@@ -78,7 +80,7 @@ export function instruments(session,input) {
     write('keyHelp',pairs.map(([a,t])=>a+' '+t).join('　')+'\n'+
       k.reset+' 复位　'+k.gear+' 换挡模式'+(wingEnabled?'　'+k.drs+' '+mode:'')+
       (boost?'　'+k.boost+' '+energy+(turbo?'（按住）':''):'')+'\n'+
-      k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(session.paddock?
+      (!input.active&&session.config?.solo?'F 重开飞驰圈　':'')+k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(session.paddock?
         (input.active?'按右摇杆 R3 预约 / 取消　左右改圈数　上下换胎':'I 预约 / 取消　[ ] 改圈数　T 换胎')+'\n'+
           (input.active?'十字键 ↑ 赛车状态':'V 赛车状态')+(session.race?'':input.active?'　↓ 幽灵车':'　J 幽灵车'):
         (input.active?'十字键 ↑':'H')+' 示范时切换手柄模型')+(input.active?'\n左摇杆 / 十字键 选择　'+k.go+' 确认　'+k.back+' 返回':''));
@@ -120,9 +122,9 @@ export function instruments(session,input) {
     lap=session.lap;
     const race=session.race;
     write('lap',race?'L'+Math.min(lap,race.opts.laps)+'/'+race.opts.laps:'LAP '+two(lap));
-    setClock(stamp(race?.player.finished!=null?session.last?.time:elapsed-session.lapStart));
+    setClock(stamp(session.runIn?0:race?.player.finished!=null?session.last?.time:elapsed-session.lapStart));
     const demo=session.lesson==='demo';
-    write('valid',session.challenge?'练习计时':demo?(session.last?'教练上圈 · 不计成绩':'示范圈 · 不计成绩'):
+    write('valid',session.runIn?'过线计时':session.challenge?'练习计时':demo?(session.last?'教练上圈 · 不计成绩':'示范圈 · 不计成绩'):
       session.assisted?'教学圈 · 不计成绩':invalid?'本圈无效':session.ranked?'本次最快':'最佳圈速');
     $('valid').style.color=invalid?'#ffa176':'';
     write('best',session.challenge?'—':stamp(demo?session.last?.time:session.best));
@@ -141,6 +143,7 @@ export function instruments(session,input) {
     write('gear',s.gear);write('speed',Math.round(3.6*s.speed));
     const manual=session.gearbox==='manual';
     write('rpm',Math.round(s.rpm));
+    $('gearbox').disabled=demo||!!session.runIn?.automatic;
     write('gearbox',manual?'本次切回自动挡':'本次用手动挡');
     write('shiftMode',manual?'手动':'自动');
     $('dash').classList.toggle('shift',s.gear<spec.gearKph.length && s.rpm>=spec.shiftRPM-280);
@@ -198,12 +201,13 @@ export function instruments(session,input) {
     write('message',input.touch?(session.feedback.priority>=6?explain(session.feedback.current):''):
       explain(session.feedback.current) || (elapsed<until?notice:''));
     $('prompt').toggleAttribute('hidden',!!session.race||session.started||!!session.feedback.current||session.lesson!=='free');
-    const coaching=coach(focus&&recovering);
+    const noticeVisible=showNotice();
+    const coaching=coach(noticeVisible||focus&&recovering);
     const projecting=updateProjection(session,input);
     // Decide once which instruction owns the row. Repeatedly revealing
     // it and immediately hiding it triggers extra style invalidation.
     const launch=race&&(race.phase==='grid'||race.phase==='lights');
-    normal.toggleAttribute('hidden',outside||coaching||!!session.challenge||!!launch||
+    normal.toggleAttribute('hidden',outside||noticeVisible||coaching||!!session.challenge||!!launch||
       !!session.guided||(projecting&&!steering&&!release));
     // Keep one instruction row. Move the same readable key, so turning
     // and release prompts are never duplicated or delayed by a redraw.

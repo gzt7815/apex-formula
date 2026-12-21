@@ -149,7 +149,7 @@ function surveyPanel(){
 
 function carViewer(){
   const hero=$('hero'),controls=$('inspection-views'),canvas=$('display');
-  let view,pending,shown=false,selection,disposed=false;
+  let view,pending,shown=false,selection,disposed=false,firstPortrait;
   const presented=()=>{
     portrait(null);
     hero.removeAttribute('aria-busy');
@@ -177,7 +177,7 @@ function carViewer(){
       if(!on||disposed)return;
       hero.setAttribute('aria-busy','true');
       controls.inert=true;
-      const photo=portrait(selection[0],cards);
+      const photo=firstPortrait=portrait(selection[0],cards);
       if(pending)return;
       // Allow a paint before expensive GL compilation. The selected car
       // and the strip stay usable while the GPU prepares the actual frame.
@@ -195,6 +195,7 @@ function carViewer(){
         });
       }).finally(()=>{pending=null;});
     },
+    ready(){return firstPortrait;},
     dispose(){disposed=true;selection=null;presented();view?.dispose();}
   };
 }
@@ -247,12 +248,12 @@ export function lobby(input,start,warmGrid) {
     clean.searchParams.delete('drive');
     history.replaceState(null,'',clean);
   }
-  function depart(challenge,course,handoff=false,race=null,ranked=null){
+  function depart(challenge,course,handoff=false,race=null,ranked=null,flying=false){
     home.remove();
     const use=lessonCar(car,challenge);
     const configured=desk.configured(collection.find(v=>v.id===use.id)??use,course);
     start({car:race?{...configured,compound:race.compound}:configured,track:course,freeTrack:track.id,
-      mode:profile.mode,profile,challenge,race,ranked,lesson:challenge?'coach':race||ranked?'free':lesson,activity:lesson,handoff});
+      mode:profile.mode,profile,challenge,race,ranked,flying,lesson:challenge?'coach':race||ranked?'free':lesson,activity:lesson,handoff});
   }
   const check=params.get('benchmark');
   if(check==='launch'){
@@ -373,6 +374,7 @@ export function lobby(input,start,warmGrid) {
     $('practice-light').textContent=light(track.id);
     const stops=[...track.sectors,track.length].map(Math.round);
     $('practice-splits').innerHTML=stops.slice(1).map((n,i)=>'<span><strong>'+(n-stops[i])+' m</strong>S'+(i+1)+'</span>').join('');
+    $('practice-flying').hidden=lesson!=='free'&&lesson!=='coach';
     $('lesson-name').textContent=lesson==='free'?'教程已关闭':lessons[lesson];
     $('lesson-action').textContent=lesson==='free'?'开启　↗':'更换或关闭　↗';
     for(const b of $('tracks').children)press(b,b.dataset.track===track.id);
@@ -697,7 +699,17 @@ export function lobby(input,start,warmGrid) {
     const url=new URL(location.href);url.searchParams.delete('settings');
     history.replaceState(null,'',url);
   }
-  loading.dispatchEvent(new Event('garage-ready'));
+  // Open the hub with its selected picture already decoded. Other
+  // pages, other cars and the optional photo sequence stay on demand.
+  const opening=page==='hub'?Promise.all([cover.ready(),view.ready(),document.fonts.ready]):Promise.resolve();
+  // A missing high-resolution gallery file has an embedded replacement.
+  // This bound applies only to optional menu photos, never driving assets.
+  let timeout;
+  const embedded=new Promise(resolve=>{timeout=setTimeout(resolve,5000);});
+  Promise.race([opening,embedded]).finally(()=>{
+    clearTimeout(timeout);
+    loading.dispatchEvent(new Event('garage-ready'));
+  });
   const timer=setInterval(()=>{
     if(document.hidden)return;
     const pad=input.poll();
@@ -731,16 +743,22 @@ export function lobby(input,start,warmGrid) {
     input.arrow(e,home,primary());
   }
   addEventListener('keydown',enter);
-  function launch(challenge=null,event=null,ranked=null){
+  function launch(challenge=null,event=null,ranked=null,flying=false){
     music.stop();
     race.stop();rank.close();
     removeEventListener('keydown',enter);
     clearInterval(timer);input.change=()=>{};
     settings.dispose();clearTimeout(previewTimer);motion.stop();cover.dispose();table.dispose();view.dispose();
-    depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked);
+    depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked,flying);
   }
   $('launch').onclick=()=>launch();
+  $('practice-flying').onclick=()=>launch(null,null,null,true);
   $('race-launch').onclick=()=>launch(null,race.save());
-  $('rank-launch').onclick=()=>{const driver=rank.confirm();if(driver)launch(null,null,driver);};
+  function runQualifying(flying){
+    const driver=rank.confirm();
+    if(driver)launch(null,null,driver,flying);
+  }
+  $('rank-launch').onclick=()=>runQualifying(false);
+  $('rank-flying').onclick=()=>runQualifying(true);
   $('academy-launch').onclick=()=>launch(selection);
 }

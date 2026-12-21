@@ -28,7 +28,7 @@
   retry.onclick=()=>location.reload();
   const events=new AbortController(),{signal}=events;
   // Play the short welcome at most once in this tab. Menu hydration
-  // and the welcome run concurrently. A late photo cannot extend it.
+  // and the welcome run concurrently. Await the selected garage image too.
   let ready=false,done=returning||seen||reduce.matches,leaving=false;
   const finish=()=>{
     if(leaving||!ready||!done)return;

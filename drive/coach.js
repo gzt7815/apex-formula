@@ -11,7 +11,7 @@ export function mountLessonUI(session,input,change) {
   const buttons=Object.entries(lessons).map(([id,label])=>{
     const b=document.createElement('button');
     b.textContent=label;b.dataset.lesson=id;
-    b.onclick=()=>{if(id!==session.lesson)change(id);};
+    b.onclick=()=>{if(id!==session.lesson&&!session.runIn?.automatic)change(id);};
     $('lessonMenu').append(b);
     return b;
   });

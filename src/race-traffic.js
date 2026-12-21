@@ -727,7 +727,7 @@ export class RaceTraffic {
       if(first){
         c.contact=true;
         this.contacts++;
-        game.invalid=true;
+        game.invalidate('contact');
         this.tell('与 '+c.name+' 接触 · 留出一条车道',1.5);
         if(!side&&closing>2)game.car.impact(forward?'frontWing':'rearWing',Math.min(6,.31*closing));
       }

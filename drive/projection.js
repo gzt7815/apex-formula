@@ -9,7 +9,7 @@ const put=(id,value)=>{
 export function updateProjection(game,input){
   const box=$('projection'),hud=$('hud');
   const simplified=input.touch&&(game.lesson==='free'||game.challenge?.group==='controls'&&!game.demonstrating);
-  const blocked=game.guided||simplified||!$('menu').hidden||!$('academy-result').hidden||
+  const blocked=game.guided||game.runIn?.automatic||simplified||!$('menu').hidden||!$('academy-result').hidden||
     game.demonstrating&&$('academy-demo').dataset.state==='done';
   const cue=blocked?null:brakeCue(game);
   if(!cue){

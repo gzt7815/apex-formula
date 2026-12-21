@@ -90,7 +90,21 @@ export function mountGhost(scene,container,vehicle){
   container.dataset.ghostShading='surface';
   container.dataset.ghostAxles=String(hubs.length);
   container.dataset.ghostMs=String(Math.round(performance.now()-started));
-  function draw(q){
+  let staged=false;
+  function draw(q,prime=false){
+    if(prime&&!q?.fade){
+      // Warm both transparent passes behind the loading screen without
+      // leaving a phantom car on the empty start line.
+      car.visible=staged=true;
+      mask.frustumCulled=skin.frustumCulled=false;
+      shell.setDrawRange(0,0);
+      return;
+    }
+    if(staged){
+      mask.frustumCulled=skin.frustumCulled=true;
+      shell.setDrawRange(0,Infinity);
+      staged=false;
+    }
     car.visible=!!q?.fade;
     if(!car.visible)return;
     uniforms.coat.value.setHex(q.coach?0xffdb9d:0x91d9f3);

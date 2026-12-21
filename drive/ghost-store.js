@@ -38,11 +38,13 @@ export const ghostStore={
 // Generate on demand only. Once both laps have arrived the dedicated
 // worker is released. Leaving the session aborts outstanding work.
 export function coachService(session,signal,refresh){
-  let worker,timeout;
+  let worker,timeout,finish,ready;
   const stop=()=>{
     clearTimeout(timeout);
     worker?.terminate();
     worker=null;
+    finish?.();
+    finish=null;
   };
   signal.addEventListener('abort',stop,{once:true});
   return function select(enabled,source){
@@ -52,7 +54,8 @@ export function coachService(session,signal,refresh){
       stop();
       return;
     }
-    if(worker||ghost.coaches[2]||signal.aborted)return;
+    if(worker||ghost.coaches[2]||signal.aborted)return ready;
+    ready=new Promise(resolve=>{finish=resolve;});
     ghost.unavailable=false;
     function done(){
       stop();
@@ -69,5 +72,6 @@ export function coachService(session,signal,refresh){
       timeout=setTimeout(done,90000);
       worker.postMessage({id:session.track.id,vehicle:session.vehicle,qualifying:!!session.ranked,pitLane:!!session.track.pitLane});
     }catch{done();}
+    return ready;
   };
 }

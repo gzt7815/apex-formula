@@ -1,3 +1,4 @@
+import {edgeSteps} from '../src/track-limits.js';
 import {Batch} from './course-batch.js';
 import * as T from 'three';
 import {courseFinish,coverAtlas,coverUV} from './course-finish.js';
@@ -336,7 +337,7 @@ export async function buildScenery(scene,track,route,prime,rest) {
   road.map=atlas('asphalt',true);
   grass.map=distanceTurf.map=atlas('grass',true);
   prime(road.map,grass.map);
-  const steps=Math.ceil(track.length/2), scale=track.length/steps;
+  const steps=edgeSteps(track), scale=track.length/steps;
   for(let k=0;k<steps;k+=110) {
     if(rest)await rest();
     const barrier=new Batch(),panels=[];

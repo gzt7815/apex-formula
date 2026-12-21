@@ -88,11 +88,16 @@ export function pavilion(home){
   // At normal density the embedded sheet often already has enough pixels.
   // Measure the *cropped* image, including the two panels outside the frame.
   const cards=$('events');
+  let firstPhoto,large;
   function sizeCards(){
     const face=cards.querySelector('.mode-image');
     if(!face||!active)return;
     const pixels=Math.max(face.clientWidth,3.1*face.clientHeight)*devicePixelRatio;
-    if(pixels>510&&!navigator.connection?.saveData)cards.toggleAttribute('data-large',true);
+    if(pixels>510&&!navigator.connection?.saveData&&!large){
+      const image=new Image();
+      image.src='./art/events.webp?v='+revision;
+      large=image.decode().then(()=>{if(!dispose)cards.toggleAttribute('data-large',true);},()=>{});
+    }
   }
   const sizes=new ResizeObserver(sizeCards);
   sizes.observe(cards);
@@ -107,8 +112,12 @@ export function pavilion(home){
   return {
     activate(visible){
       active=visible;
-      if(visible&&!film.hasAttribute('data-shot'))select(0);
+      if(visible&&!film.hasAttribute('data-shot'))firstPhoto??=select(0);
       schedule();
+    },
+    ready(){
+      sizeCards();
+      return Promise.all([firstPhoto,large]);
     },
     dispose(){
       dispose=true;sizes.disconnect();stop.abort();cancelAnimationFrame(frame);

@@ -3,7 +3,7 @@ import { pitMotion } from '../src/pit-motion.js';
 import { pitEquipment } from './pit-crew.js';
 import { raceSurface } from './race-surface.js';
 import { mountCourse } from './course-loading.js';
-import { clipCourse,prepareApproach } from './course-batch.js';
+import { clipCourse,prepareCourse } from './course-batch.js';
 import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
@@ -124,16 +124,17 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
       grid=null;
     }
     if(!fast)traffic?.draw(cars,s);
-    // A saved reference can appear seconds after the start. With no
-    // personal lap yet, leave the first grid and its downloads alone.
+    // The initial reference is ready before the grid. A later source
+    // change or first-ever personal best can introduce a new reference.
     const lap=session.ghost,ghost=lap?.car;
     if(!requestedGhost&&lap?.enabled&&!session.assisted&&!session.guided&&!session.invalid&&
-       (lap.reference||lap.source==='coach'||session.distance>session.track.length-950&&!navigator.connection?.saveData)){
+       (lap.reference||lap.source==='coach')){
       requestedGhost=true;
       prepareGhost(vehicle);
     }
-    if(ghost?.fade&&!reference&&ghostReady(vehicle))reference=mountGhost(scene,container,vehicle);
-    reference?.draw(ghost);
+    if(!reference&&(ghost?.fade||firstImage&&lap?.enabled&&lap.reference)&&ghostReady(vehicle))
+      reference=mountGhost(scene,container,vehicle);
+    reference?.draw(ghost,firstImage);
     container.toggleAttribute('data-ghost',!!reference&&!!ghost?.fade);
     container.toggleAttribute('data-ghost-clear',!!reference&&ghost?.fade>.84);
     updateWalls(session);
@@ -187,8 +188,8 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     boards(session,camera);
     sky.position.copy(camera.position);
     blur?.prepare(seat,s,rig,!!session.guided);
-    if(firstImage&&fast){
-      const restore=prepareApproach(scene,camera,track,p.d);
+    if(firstImage){
+      const restore=prepareCourse(scene,camera);
       try{renderer.render(scene,camera);}
       finally{restore();}
     }else renderer.render(scene,camera);

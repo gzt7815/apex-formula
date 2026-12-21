@@ -43,7 +43,8 @@ async function recover(vehicle,id){
 
 export function prepareGhost(vehicle){
   const id=modelOf(vehicle);
-  if(ghostReady(vehicle)||pending.has(id))return;
+  if(ghostReady(vehicle))return Promise.resolve();
+  if(pending.has(id))return pending.get(id);
   const controller=new AbortController();
   const expiry=setTimeout(()=>controller.abort(),8000);
   const file=APEX_GHOST_MESH[id];
@@ -53,6 +54,7 @@ export function prepareGhost(vehicle){
     .catch(()=>recover(vehicle,id))
     .catch(e=>console.warn('幽灵车外观无法载入，继续显示圈速差',e))
     .finally(()=>{clearTimeout(expiry);pending.delete(id);}));
+  return pending.get(id);
 }
 
 export function ghostParts(vehicle){

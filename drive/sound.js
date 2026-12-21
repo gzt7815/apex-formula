@@ -6,6 +6,7 @@ const revision=document.querySelector('meta[name=revision]').content;
 // isolated from system volume and fade the output whenever play stops.
 export function soundEngine() {
   let ctx,out,node,voice,current,buffer,playing=false,last=-1,stop,disposed=false;
+  let ready=Promise.resolve();
   function fallback(){
     const rate=ctx.sampleRate;
     voice=new TurboSix(rate);
@@ -18,18 +19,25 @@ export function soundEngine() {
   function unlock(){
     if(disposed)return;
     const unlocked=unlockContext();
-    if(!unlocked||ctx)return;
+    if(!unlocked||ctx)return ready;
     ctx=unlocked;
     out=ctx.createGain();
     out.gain.value=0;
     out.connect(ctx.destination);
     if(!ctx.audioWorklet){fallback();return;}
-    ctx.audioWorklet.addModule('./src/v6-audio.js?revision='+revision).then(()=>{
+    // Resolve startup only once a processor is connected. Use the built-in
+    // synth if a network failure leaves the optional worklet unavailable.
+    let timeout;
+    const worklet=ctx.audioWorklet.addModule('./src/v6-audio.js?revision='+revision);
+    const expiry=new Promise((_,reject)=>{timeout=setTimeout(reject,8000);});
+    ready=Promise.race([worklet,expiry]).then(()=>{
       if(disposed)return;
       node=new AudioWorkletNode(ctx,'apex-turbo-six',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
       node.connect(out);
       if(playing && current)node.port.postMessage(current);
-    }).catch(()=>{if(!disposed){fallback();if(playing && current)voice.drive(current);}});
+    }).catch(()=>{if(!disposed){fallback();if(playing && current)voice.drive(current);}})
+      .finally(()=>clearTimeout(timeout));
+    return ready;
   }
   function mix(s,play){
     if(disposed||!ctx)return;

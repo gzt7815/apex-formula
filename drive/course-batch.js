@@ -3,29 +3,17 @@ import {courseBlocks,visibleRange} from '../src/course-range.js';
 
 const fixed=new WeakSet(),batches=new WeakSet();
 
-// Three uploads the vertex streams of each batch on first use. Include the
-// approaches to the first bends in the stationary grid's upload. A zero
-// draw range binds their indices and materials without painting extra
-// triangles. Only touch independent batches outside the visible frustum.
-export function prepareApproach(scene,camera,track,station){
+// Submit the whole selected circuit before releasing the loading screen.
+// For off-camera batches, bind the original buffers and materials with an
+// empty draw range. No duplicate scene or extra shaded triangles.
+export function prepareCourse(scene,camera){
   camera.updateMatrixWorld();
   const f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-  const probes=[];
-  for(let gap=110;gap<1150;gap+=160){
-    const p=track.at(station+gap);
-    probes.push(new T.Vector3(p.x,p.z,-p.y));
-  }
-  let remaining=8*1024*1024;
   const extra=[];
   function upload(){this.geometry.drawRange.count=0;}
   for(const mesh of scene.children){
     if(!batches.has(mesh)||!mesh.frustumCulled||!mesh.visible||f.intersectsObject(mesh))continue;
-    const g=mesh.geometry,b=g.boundingSphere;
-    if(!probes.some(p=>p.distanceToSquared(b.center)<(b.radius+125)**2))continue;
-    let bytes=g.index.array.byteLength;
-    for(const key in g.attributes)bytes+=g.attributes[key].array.byteLength;
-    if(bytes>remaining)continue;
-    remaining-=bytes;
+    const g=mesh.geometry;
     extra.push([mesh,mesh.onBeforeRender,g.drawRange.count]);
     mesh.frustumCulled=false;
     mesh.onBeforeRender=upload;

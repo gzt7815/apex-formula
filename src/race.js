@@ -67,7 +67,8 @@ export class RaceSession extends DrivingSession {
       drs:false,drsOpening:0,frontOpening:0,throttle:0,brake:0,transferX:0,transferY:0,roll:0,pitch:0});
     s.downQueue.length=0;
     for(const w of s.wheels)Object.assign(w,{omega:0,slip:0,angle:0,steer:0});
-    this.invalid=this.lapData.invalid=true;
+    this.invalidate('reset');
+    this.lapData.invalid=true;
     this.lapData.resets.push(safe.d);
     this.pose=safe;
     this.resetPresentation();
@@ -117,7 +118,7 @@ export class RaceSession extends DrivingSession {
     }
     // The speed interlock in changeTires is active even for the pit pilot.
     if(stop.changed)this.car.changeTires({compound:stop.compound,tireTemp:78});
-    this.invalid=true;
+    this.invalidate('pit');
   }
   step(input={}) {
     const field=this.paddock,p=field.player,s=this.state;

@@ -21,7 +21,8 @@ import { DrivingData } from './coach-data.js';
 import {keySteer, padSteer, resetSteering} from './steering.js';
 export {keySteer, RELEASE_SECONDS} from './steering.js';
 
-export const offTrack=s=>s.wheels.every(w=>Math.abs(w.trackOffset)>w.trackEdge+w.width*.5);
+import {offTrack,touchesEdge} from './track-limits.js';
+export {offTrack};
 
 export class DrivingSession {
   constructor(mode='beginner',track=venue(),vehicle=garage[0],challenge=null) {
@@ -53,7 +54,7 @@ export class DrivingSession {
     // Full-lap instruction, marker boards and debrief share one reference.
     // Short academy exercises still keep their own learning targets.
     if(lesson!=='free')this.plan??=lessonPlan(this.line,this.track,this.challenge?null:this.vehicle);
-    if(this.started && lesson!==this.lesson)this.invalid=true;
+    if(this.started&&lesson!==this.lesson)this.invalidate('lesson');
     resetSteering(this);
     if(this.lesson==='demo' && lesson!=='demo' && this.studentGear){
       this.car.setAssists(this.studentAids);
@@ -97,6 +98,8 @@ export class DrivingSession {
     this.rolling=false;
     this.last=null;
     this.invalid=this.assisted;
+    this.invalidReason=null;
+    this.trackExit=null;
     this.started=false;
     this.hits=0;
     this.pose=this.track.at(drill?.start??0);
@@ -142,7 +145,11 @@ export class DrivingSession {
   setAid(name,value) {
     this.car.setAssists({[name]:value});
     this.overrides[name]=value;
-    if(this.started) this.invalid=true;
+    if(this.started)this.invalidate('aid');
+  }
+  invalidate(reason){
+    if(!this.invalidReason)this.invalidReason=reason;
+    this.invalid=true;
   }
   recover() {
     if(this.challenge){this.restart();return;}
@@ -153,7 +160,7 @@ export class DrivingSession {
     this.rack=0;
     this.pose=this.track.at(q.d);
     this.resetPresentation();
-    this.invalid ||= this.started;
+    if(this.started)this.invalidate('reset');
     if(this.started&&this.lapData){
       this.lapData.resets.push(this.pose.d);
       this.lapData.invalid=true;
@@ -180,13 +187,18 @@ export class DrivingSession {
     for(const [i,w] of s.wheels.entries()) {
       const x=w.x*c-w.y*sn;
       let y=p.offset+w.x*sn+w.y*c, d=p.d+x/Math.max(.2,1-p.k*y);
+      w.onPaint=false;
       if(Math.abs(y)>(p.edge??HALF)-1) {
-        const wheel=track.project(s.x+w.x*Math.cos(s.heading)-w.y*Math.sin(s.heading),
-          s.y+w.x*Math.sin(s.heading)+w.y*Math.cos(s.heading),p.d);
+        const wx=s.x+w.x*Math.cos(s.heading)-w.y*Math.sin(s.heading);
+        const wy=s.y+w.x*Math.sin(s.heading)+w.y*Math.cos(s.heading);
+        const wheel=track.project(wx,wy,p.d);
         y=wheel.offset;d=wheel.d;
-      }
+        w.trackEdge=wheel.edge??track.halfWidth(d);
+        const outside=Math.abs(y)-w.trackEdge;
+        if(outside>w.width*.5&&outside<w.width*.5+.25)
+          w.onPaint=touchesEdge(track,w,d,wx,wy,s.heading+w.steer,Math.sign(y));
+      }else w.trackEdge=track.halfWidth(d);
       w.trackOffset=y;
-      w.trackEdge=track.halfWidth(d);
       const mat=road.material[i]=track.material(d,y);
       const crown=smooth*.00014*Math.sin(d*2*Math.PI*480/track.length);
       road.height[i]=crown+(mat==='kerb'?track.kerbHeight(d,y):0);
@@ -238,7 +250,7 @@ export class DrivingSession {
     s.v=hit.normal*ny-hit.tangent*nx;
     s.speed=Math.hypot(s.u,s.v);
     s.yawRate*=1-.45*unit(normal/4);
-    this.invalid=true;
+    this.invalidate('wall');
   }
   step(input={}) {
     if(this.training?.result)return;
@@ -295,7 +307,10 @@ export class DrivingSession {
     const delta=wrap(d-old+track.length/2,track.length)-track.length/2;
     this.distance+=delta;
     // Keep a lap legal while any tread still overlaps the painted track.
-    if(offTrack(state)) this.invalid=true;
+    if(!this.guided&&offTrack(state)){
+      this.invalidate('limits');
+      if(!this.trackExit?.outside)this.trackExit={outside:true,time:this.elapsed,lap:this.lap};
+    }else if(this.trackExit?.outside)this.trackExit.outside=false;
     this.training?.step({pose:this.pose,state,input,elapsed:this.elapsed,distance:this.distance,
       dt:DT,priorGear,priorRPM,priorDrs,drsPressed,manual:this.gearbox==='manual',autoWing:this.car.assists.drs,invalid:this.invalid,hits:this.hits,field:this.rivals});
     if(this.runIn){
@@ -316,6 +331,7 @@ export class DrivingSession {
       if(!this.invalid) this.best=Math.min(this.best ?? Infinity,this.last.time);
       this.lapStart=this.elapsed;
       this.invalid=this.assisted;
+      this.invalidReason=null;
       this.lap++;
       if(!this.training){
         this.lastData=this.lapData;

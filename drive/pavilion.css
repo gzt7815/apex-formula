@@ -276,3 +276,23 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
   #home #hub .collection-actions button{font-size:12px;min-height:33px}
   #hub-status{bottom:-2em;font-size:11px}
 }
+
+#home .start-actions{display:flex;gap:8px;align-items:stretch}
+#home .start-actions button.ignite{flex:1;width:auto;gap:6px;padding-inline:clamp(10px,1.1vw,22px)}
+#home .start-actions button.flying,#menu #fly-start{
+  display:flex;justify-content:space-between;align-items:center;gap:7px;
+  color:var(--paper);background:#262b29;border:1px solid #b3c8b188;font-weight:650
+}
+#home .start-actions button.flying{
+  flex:0 0 37%;flex-direction:column;justify-content:center;gap:3px;
+  margin-top:6px;padding:5px 8px;font-size:clamp(15px,1.15vw,20px)
+}
+#home .start-actions button.flying small{font-size:11px;font-weight:450;letter-spacing:.05em;color:#bad5bf}
+#home .start-actions button.flying:is(:focus-visible,:hover),#menu #fly-start:is(:focus-visible,:hover){
+  background:#384740;border-color:#bfd7c2
+}
+#menu #fly-start span{font:650 18px/1 var(--read);color:#c1d7c4}
+@media(max-height:550px),(max-width:480px){
+  #home .start-actions button.flying{min-height:40px;padding-block:3px;margin-top:2px}
+  #home .start-actions button.ignite{font-size:15px;letter-spacing:.02em}
+}

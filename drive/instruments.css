@@ -201,3 +201,37 @@
     width:fit-content;max-width:min(180px,26vw);height:fit-content
   }
 }
+
+#lap-flag{
+  color:#fff;background:#8e1823f5;border-left:4px solid #ff8478;
+  padding:6px 8px;width:fit-content;max-width:100%;text-wrap:balance;
+  font:700 clamp(12px,.87vw,16px)/1.35 system-ui,"Microsoft YaHei",sans-serif
+}
+#race-notice{
+  --stripe:#ffca75;position:absolute;top:var(--signal-top);left:50%;transform:translateX(-50%);
+  display:grid;gap:.26em;width:max-content;min-width:min(270px,42vw);max-width:51vw;
+  padding:.59em 1.2em .74em;background:#101c2df2;box-shadow:0 3px 12px #02102136;
+  color:#fff;pointer-events:none;text-align:center;font:600 clamp(14px,1.14vw,20px)/1.2 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;border-left:.32em solid var(--stripe)
+}
+#race-notice strong{letter-spacing:.075em;font-size:1.32em;color:var(--stripe)}
+#race-notice span{font-size:.94em}
+#race-notice i{height:3px;position:absolute;inset:auto 0 0;background:var(--stripe);transform-origin:left}
+#race-notice[data-mode=drive]{--stripe:#7af4ca}
+#race-notice[data-mode=limits]{--stripe:#fff4ee;background:#a41c29f7;border-color:#ffb4a5}
+#race-notice[data-mode=limits] strong:before{content:'!';display:inline-block;border:1.5px solid;border-radius:50%;width:1.1em;line-height:1.1;margin-right:.5em}
+#hud[data-projecting] #race-notice{
+  top:var(--safe-top,12px);font-size:clamp(12px,1vw,17px);display:flex;
+  gap:.85em;align-items:center;padding:.46em 1em .59em;min-width:0
+}
+#hud[data-projecting] #race-notice strong{font-size:1em}
+@media(max-height:520px),(max-width:790px){
+  #race-notice{font-size:12px;padding:.42em .9em .62em;top:max(47px,var(--signal-top))}
+  #lap-flag{padding:4px 6px;font-size:11px}
+  #hud[data-projecting] #race-notice{font-size:11px;top:var(--safe-top);padding:.45em .6em .55em}
+  #hud[data-projecting] #race-notice span{display:none}
+}
+@media(orientation:portrait) and (max-width:640px){
+  #race-notice{max-width:92vw;top:max(18%,108px)}
+  #hud[data-projecting] #race-notice{top:auto;bottom:31%}
+}

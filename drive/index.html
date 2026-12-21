@@ -73,7 +73,10 @@
           aria-describedby="rank-hint rank-error" placeholder="输入昵称，最多 16 个字">
         <p id="rank-error" role="alert" hidden>用文字或数字开头，可加空格、点、短横线和下划线，共 1–16 个字。</p>
         <p id="rank-hint">有效圈按车型分别记录整圈和三个分段，公开昵称、赛车、轮胎和成绩。请勿使用真实姓名。</p>
-        <button id="rank-launch" class="ignite">开始排位 <span id="rank-key"></span></button>
+        <div class="start-actions">
+          <button id="rank-launch" class="ignite">开始排位 <span id="rank-key"></span></button>
+          <button id="rank-flying" class="flying" title="自动驶过最后一弯，接管后过线计时">飞驰圈<small>末弯自动出弯</small></button>
+        </div>
       </div>
       <section class="rank-board" aria-label="全服圈速排行">
         <div class="pit-meta"><div><div class="eyebrow">LIVE TIMING　 /　 排位赛</div><h3 id="rank-title">全服圈速排行</h3></div>
@@ -225,7 +228,10 @@
           <button data-ghost-source="coach" aria-pressed="false">教练</button>
         </div>
         <div class="practice-info"><span id="practice-length"></span><span id="practice-bends"></span><span id="practice-light"></span></div>
-        <button id="launch" class="ignite"><span>开始驾驶</span><span id="goKey"></span></button>
+        <div class="start-actions">
+          <button id="launch" class="ignite"><span>开始驾驶</span><span id="goKey"></span></button>
+          <button id="practice-flying" class="flying" title="自动驶过最后一弯，接管后过线计时">飞驰圈<small>末弯自动出弯</small></button>
+        </div>
       </section>
     </article>
     <div id="edition" data-screen="hub" role="group" aria-label="车库镜头" hidden>
@@ -393,6 +399,7 @@
       <div id="reference" hidden><span id="reference-time"></span><b id="reference-gap"></b><span id="reference-action" hidden></span></div>
       <div id="rank-status" role="status" hidden></div>
     </section>
+    <div id="lap-flag" role="status" hidden></div>
     <div id="message" role="status"></div>
     <aside id="car-status" aria-label="实时赛车状态" hidden>
       <div class="health-title"><span id="status-compound"></span><span>胎温 °C <i></i> 磨耗 %</span></div>
@@ -445,6 +452,10 @@
       <button id="pause" title="暂停与设置 Esc" aria-label="暂停与设置"><svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M8 6v12M16 6v12"/></svg></button>
     </div>
   </header>
+  <div id="race-notice" hidden>
+    <strong id="notice-title" role="status"></strong><span id="notice-detail"></span>
+    <i aria-hidden="true"></i>
+  </div>
   <div id="call" hidden><b id="arrow"></b><span><strong id="bend"></strong><small id="advice"></small></span><kbd id="cue" hidden></kbd></div>
   <aside id="coach" hidden aria-label="赛道教练">
     <div><span id="course"></span><strong id="stage"></strong><b id="lessonGear"></b></div>
@@ -625,6 +636,7 @@
         <button id="mobile-sound">引擎声音</button>
       </div>
       <div id="pause-tilt" class="mobile tilt-settings"></div>
+      <button id="fly-start" hidden>重开飞驰圈 <span class="desktop">F</span></button>
       <button id="review-open" hidden>跑后复盘 <span>→</span></button>
       <button id="academy-menu-demo" type="button" hidden>重看本关示范</button>
       <button id="coach-open">赛道教练 <span>＋</span></button>

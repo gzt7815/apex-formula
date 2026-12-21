@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {openSite} from './live.mjs';
+
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+  const page=await browser.newPage({viewport:{width:1100,height:655}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{
+    localStorage.setItem('apex.driver',JSON.stringify({quality:'fast',camera:2,instruments:'focus'}));
+  });
+  await openSite(page,'&mute=1&car=mp44&track=bahrain');
+  await page.waitForSelector('#practice-flying');
+  await page.click('#rank-open');
+  await page.fill('#rank-driver','<invalid>');
+  await page.click('#rank-flying');
+  await page.waitForSelector('#rank-error');
+  await page.fill('#rank-driver','PitCheck');
+  await page.click('#rank-flying');
+  const pilot='#hud:not([hidden]) #race-notice[data-mode=pilot]:visible';
+  await page.waitForSelector(pilot,{timeout:90000});
+  assert.equal(await page.textContent('#time'),'00:00.000');
+  await page.keyboard.down('w');
+  await page.waitForSelector('#race-notice[data-mode=drive]:visible',{timeout:50000});
+  const speed=Number(await page.textContent('#speed'));
+  assert.ok(speed>185);
+  await page.waitForFunction(()=>document.getElementById('time').textContent!=='00:00.000');
+  assert.ok(await page.isHidden('#lap-flag'));
+  console.log('QUALIFYING HANDOFF km/h',speed,await page.textContent('#speed'));
+  await page.keyboard.down('a');
+  await page.waitForSelector('#race-notice[data-mode=limits]:visible');
+  await page.keyboard.up('a');
+  await page.keyboard.up('w');
+  assert.match(await page.innerText('#lap-flag'),/超出赛道限制/);
+  await page.keyboard.press('f');
+  await page.waitForSelector(pilot);
+  assert.ok(await page.isHidden('#lap-flag'));
+  assert.equal(await page.textContent('#time'),'00:00.000');
+  await page.click('#pause');
+  await page.click('#fly-start');
+  await page.waitForSelector(pilot);
+  await page.click('#pause');
+  await page.click('#restart');
+  await page.waitForFunction(()=>document.getElementById('speed').textContent==='0');
+  assert.equal(await page.textContent('#time'),'00:00.000');
+  assert.ok(await page.isHidden('#race-notice'));
+  assert.deepEqual(errors,[]);
+  console.log('QUALIFYING invalidation, flying retry, paused retry and standing restart passed');
+}finally{await browser.close();}

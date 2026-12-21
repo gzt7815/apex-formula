@@ -100,15 +100,17 @@ export function mountDisplays(session,profile,hud,stamp,signal){
   source.hidden=ghostButton.hidden=!solo;
   $('display-options').hidden=!!session.challenge;
   function switchDisplays(){
+    let reference;
     if(solo&&profile.ghost&&!session.ghost){
       session.ghost=new PersonalGhost(session,ghostStore);
-      session.ghost.ready.then(()=>{
+      reference=session.ghost.ready.then(()=>{
         if(signal.aborted)return;
-        if(profile.ghost&&(session.ghost.best||profile.ghostSource==='coach'))prepareGhost(session.vehicle);
+        const mesh=profile.ghost&&(session.ghost.best||profile.ghostSource==='coach')?prepareGhost(session.vehicle):null;
         refresh();
+        return mesh;
       });
     }
-    select(profile.ghost&&solo,profile.ghostSource);
+    const coach=select(profile.ghost&&solo,profile.ghostSource);
     put(source,profile.ghostSource==='coach'?'教练':'个人最佳');
     source.setAttribute('aria-label','幽灵车来源 · '+source.textContent+'，按下切换');
     session.ghost?.update(session,profile.ghost);
@@ -119,6 +121,7 @@ export function mountDisplays(session,profile,hud,stamp,signal){
       put(button,name+(on?' · 开':' · 关'));
     }
     update();
+    return Promise.all([coach,reference]);
   }
   function toggle(key){
     profile[key]=!profile[key];
@@ -164,6 +167,6 @@ export function mountDisplays(session,profile,hud,stamp,signal){
     put(gap,dt==null?'':(dt<0?'−':'+')+Math.abs(dt).toFixed(3));
     gap.classList.toggle('behind',dt>0);
   }
-  switchDisplays();
+  update.ready=switchDisplays();
   return update;
 }
