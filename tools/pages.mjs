@@ -2,6 +2,7 @@ import { build,transform } from 'esbuild';
 import {player} from './player.mjs';
 import sharp from 'sharp';
 import {catalogue} from './car-art.mjs';
+import {menuArt} from './menu-art.mjs';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -205,33 +206,7 @@ const boot=`(()=>{
 // bundle. It can paint and respond to a skip while the browser is streaming.
 const outline=apexContours.map(path=>'M'+path.join('L')+'Z').join('');
 const arrival=(await read('drive/arrival.html')).replace('APEX_PATH',outline);
-// Lightweight first paint travels with the menu, even before Pages has
-// returned any other requests. Let the browser reuse full photos across builds.
-const fingerprint=data=>createHash('sha256').update(data).digest('hex').slice(0,14);
-const arrivalCar=await sharp(covers.intro).webp({quality:82,effort:6,smartSubsample:true}).toBuffer();
-const lightCar=await sharp(covers.intro).resize(896).webp({quality:78,effort:5}).toBuffer();
-const art={intro:fingerprint(arrivalCar),light:fingerprint(lightCar)};
-await writeFile('dist/art/apex-27.webp',lightCar);
-await writeFile('dist/apex-27.webp',arrivalCar);
-console.log('Intro car',arrivalCar.length,'bytes,',lightCar.length,'bytes on a slow connection');
-const previews={};
-for(const shot of ['pavilion','cockpit','rear','events']){
-  const source=covers[shot]??await readFile('drive/art/'+shot+'.jpg');
-  // The first frame and the full garage photograph may finish in the same
-  // network round trip. Bound that pair without shrinking the 3D viewport.
-  let photo;
-  for(const quality of shot==='pavilion'?[82,79,76,73,69]:[89]){
-    photo=await sharp(source).webp({quality,effort:5,smartSubsample:true}).toBuffer();
-    if(shot!=='pavilion'||photo.length+arrivalCar.length<170*1024)break;
-  }
-  art[shot]=fingerprint(photo);
-  await writeFile('dist/art/'+shot+'.webp',photo);
-  if(shot==='pavilion'||shot==='events'){
-    const thumbnail=await sharp(source).resize({width:shot==='pavilion'?640:510}).webp({quality:67}).toBuffer();
-    previews[shot]='data:image/webp;base64,'+thumbnail.toString('base64');
-    console.log(shot,thumbnail.length,'inline bytes,',photo.length,'full bytes');
-  }
-}
+const {art,previews}=await menuArt(covers);
 const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replace('/*ARRIVAL_CSS*/',await stylesheet(['arrival']))
   .replace('<!--ARRIVAL-->',()=>arrival)

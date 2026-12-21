@@ -38,7 +38,10 @@ export function pavilion(home){
   function load(i){
     if(loaded[i])return loaded[i];
     const img=shots[i];
-    img.src='./art/'+img.dataset.scene+'.webp?v='+art[img.dataset.scene];
+    const shot=art[img.dataset.scene];
+    img.sizes=art.sizes;
+    img.srcset=shot.srcset;
+    img.src=shot.src;
     return loaded[i]=img.decode().then(()=>true,()=>img.naturalWidth>0);
   }
   async function select(i,attempt=0){
@@ -121,7 +124,10 @@ export function pavilion(home){
     },
     dispose(){
       dispose=true;sizes.disconnect();stop.abort();cancelAnimationFrame(frame);
-      for(const img of shots)img.removeAttribute('src');
+      for(const img of shots){
+        img.removeAttribute('src');
+        img.removeAttribute('srcset');
+      }
     }
   };
 }

@@ -99,6 +99,7 @@ try {
   const practice=['#track-open','#aids-open','#lesson-open','#practice-car','#launch'];
   const bay=['#cal-aero','#cal-tyre','#hero','#car-apply','#tune-open','#cars'];
   await p.waitForSelector('#home[data-page=hub] #feature[data-shot="0"]');
+  assert.match(await p.locator('#feature [data-scene=pavilion]').evaluate(el=>el.currentSrc),/\/1600\/pavilion\.webp\?/);
   assert.deepEqual(await p.locator('#events strong').allTextContents(),['练习模式','排位赛','生涯模式']);
   assert.equal(await p.isVisible('#launch'),false);
   assert.ok(await p.locator('#feature .placeholder').evaluate(img=>img.naturalWidth===640&&img.src.startsWith('data:image/webp;')));
@@ -112,7 +113,9 @@ try {
   const main=await photograph(p,'home',paths);
   assert.ok(main.edges.every(e=>e.at(-1)));
   assert.deepEqual(main.collisions,[]);
-  await p.setViewportSize({width:2880,height:1800});await photograph(p,'high-dpi',paths);
+  await p.setViewportSize({width:2880,height:1800});
+  await p.waitForFunction(()=>document.querySelector('#feature [data-scene=pavilion]').currentSrc.includes('/art/pavilion.webp?'));
+  await photograph(p,'high-dpi',paths);
   await p.setViewportSize({width:1440,height:900});
   await p.click('#interior');await p.waitForSelector('#feature[data-shot="1"]');await photograph(p,'cockpit-art');
   await p.click('#tail');await p.waitForSelector('#feature[data-shot="2"]');await photograph(p,'rear-art');

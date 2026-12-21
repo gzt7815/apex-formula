@@ -366,7 +366,7 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 
 | 时机 | 入口与资源 | 释放或复用 |
 | --- | --- | --- |
-| 车库首页 | `tools/pages.mjs` 组装菜单和公共样式，`drive/entry.js` 处理选择 | 封面各自按内容缓存。选车卡片按显示宽度和像素密度选择图集。停留首页不下载驾驶引擎，不启动路面贴图线程 |
+| 车库首页 | `tools/menu-art.mjs` 生成封面和缩略图，`tools/pages.mjs` 组装页面，`drive/entry.js` 处理选择 | 封面预载与实际显示共用同一套尺寸和缓存地址。浏览器按屏幕、裁切范围和像素密度选图。停留首页不下载驾驶引擎，不启动路面贴图线程 |
 | 选择赛事 | `drive/driver-load.js` 导入驾驶模块和仪表样式，`drive/survey-store.js` 按站下载资料 | 切换选择会取消旧场景的准备，已下载的赛道数据在本页内复用 |
 | 构建赛道 | `drive/course-loading.js` 管理场景和图形上下文，`drive/course-batch.js` 组织网格 | 车道与碰撞位置保留原精度，顶点颜色和光照坐标用 16 位表示。符合条件时可短暂保留一站 |
 | 对手赛车 | `model/grid-geometry.js` 生成不同精度的网格，`model/opponents.js` 筛选车辆，`model/grid-instances.js` 提交姿态 | 同一部件的漆面和贴花共用姿态，只更新实际出镜的槽位。轮胎配方、车号或尾灯状态变化时再更新对应数据 |

@@ -15,7 +15,9 @@
   if(!light&&!returning&&!['track','activity','rank','race','academy'].some(k=>params.has(k))){
     const image=document.createElement('link');
     image.rel='preload';image.as='image';image.fetchPriority='low';
-    image.href='./art/pavilion.webp?v='+art.pavilion;
+    image.imageSizes=art.sizes;
+    image.imageSrcset=art.pavilion.srcset;
+    image.href=art.pavilion.src;
     document.head.append(image);
   }
   if(params.has('fromTrack')){
@@ -88,7 +90,11 @@
     if(performance.now()-began>360)screen.dataset.late='';
   };
   car.onerror=()=>{screen.dataset.noArt='';};
-  car.src=(light?'./art/':'./')+'apex-27.webp?v='+(light?art.light:art.intro);
+  if(!light){
+    car.sizes='(min-aspect-ratio:134/129) 134vh, 129vw';
+    car.srcset=art.intro.srcset;
+  }
+  car.src=light?art.light:art.intro.src;
   screen.addEventListener('click',e=>{if(e.target!==retry)skip();},{signal});
   addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;

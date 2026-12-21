@@ -88,6 +88,8 @@ async function sample(page,mode,dwell=0){
     const html=Math.round(n.transferSize/1024);
     const assets=entries.filter(r=>/\.m?js\b|\.webp\b|apex-27|\/survey\/|\/art\/ghost-/.test(r.name))
       .map(r=>[r.name.split('?')[0].split('/').at(-1),Math.round(r.transferSize/1024),Math.round(r.responseEnd)]);
+    const covers=entries.filter(r=>/\/(apex-27|pavilion)\.webp\?/.test(r.name))
+      .map(r=>new URL(r.name).pathname.split('/apex-formula/').at(-1));
     return {...s,first:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0),
       html,total:Math.round((n.transferSize+initial.reduce((v,r)=>v+r.transferSize,0))/1024),
       toHud:Math.round((n.transferSize+entries.reduce((v,r)=>v+r.transferSize,0))/1024),
@@ -96,7 +98,7 @@ async function sample(page,mode,dwell=0){
       rig:document.querySelector('#road canvas').dataset.buildTimes,
       shell:document.querySelector('#road canvas').dataset.bodyBuild,
       atlases:document.querySelector('#road canvas').dataset.atlases,
-      readyToDrive:s.hud-s.launch,assets};
+      readyToDrive:s.hud-s.launch,assets,covers};
   });
   console.log('STARTUP',mode,JSON.stringify(data));
   for(const name of ['garage','practice','launch','grid','scene','frame','ready','hud'])
@@ -123,11 +125,13 @@ async function sample(page,mode,dwell=0){
   }
   // The HTML now contains both initial modules. Check the whole transfer
   // and reject any wasted second copy fetched by the racing engine.
-  assert.ok(data.decoded<=530,'Keep menu styles, templates and JS below 530 KiB');
+  assert.ok(data.decoded<=518,'Keep the dashboard off the menu transfer');
   assert.ok(!data.assets.some(([name])=>name.startsWith('graphics-check-')),'Keep the benchmark off normal laps');
   if(mode.endsWith('cold')){
-    assert.ok(data.total<445,'Bound the first visit including the garage and both opening photos');
-    assert.ok(data.toHud<900,'Bound cold transfer through first drivable frame');
+    assert.equal(data.covers.filter(path=>path.endsWith('/pavilion.webp')).length,1,'Preload must match the garage');
+    assert.ok(data.covers.includes('art/1600/pavilion.webp'),'Select the matching cover for 1440 × 900');
+    assert.ok(data.total<380,'Bound the first visit including the garage and both opening photos');
+    assert.ok(data.toHud<835,'Bound cold transfer through first drivable frame');
   }
   const menuFiles=data.assets.filter(([name])=>/^(garage|common)-.*\.js$/.test(name));
   assert.equal(menuFiles.length,mode==='10M-compatibility'?2:0,'Once per module graph');
@@ -163,6 +167,8 @@ async function roundTrips(page){
       await page.waitForFunction(()=>+document.getElementById('speed').textContent>8);
       await page.keyboard.up('w');
     }
+    assert.equal(await page.locator('#timing').count(),1,'One live timer on '+course);
+    assert.equal(await page.locator('#hud:not([hidden]) #timing').count(),1);
     await page.keyboard.press('Escape');
     await page.waitForSelector('#menu');
     await page.evaluate(()=>{
@@ -188,7 +194,9 @@ async function roundTrips(page){
     console.log('RETURN',JSON.stringify({...result,navigations}));
     assert.deepEqual(navigations,[]);
     assert.equal(result.epoch,epoch);
-    assert.ok(result.elapsed>=0&&result.lost&&result.road===0&&result.hidden&&result.timers===1);
+    assert.ok(result.elapsed>=0&&result.lost&&result.road===0&&result.hidden);
+    assert.equal(result.timers,0,'The previous session must release its timer on return');
+    assert.equal(await page.locator('#hud:empty').count(),1);
     assert.match(await page.textContent('#load-times'),/上次出发到可驾驶 [\d.]+ 秒/);
     const breakdown=await page.evaluate(()=>({
       total:parseFloat(document.getElementById('load-times').textContent.split('上次出发到可驾驶 ')[1]),

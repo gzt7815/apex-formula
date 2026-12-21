@@ -3,6 +3,7 @@ import {rollup} from '@rollup/wasm-node';
 import {build,transform as compile} from 'esbuild';
 import {resolve,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {gzipSync} from 'node:zlib';
 
 // Each dependency is evaluated once, including modules reused by the race.
 // The same menu can start from the document or from ordinary external files.
@@ -83,6 +84,14 @@ export async function player(define,atlasPattern){
   });
   await bundle.close();
   const chunks=output.filter(c=>c.type==='chunk');
+  // The totals use the final minified files. List the largest contributors
+  // before minification so new accidental dependencies show up in Pages.
+  for(const c of chunks){
+    const top=Object.entries(c.modules).filter(([id])=>!id.startsWith(vendor))
+      .sort((a,b)=>b[1].renderedLength-a[1].renderedLength).slice(0,12)
+      .map(([id,m])=>path(id)+' '+m.renderedLength);
+    console.log('BUNDLE',c.fileName,Buffer.byteLength(c.code),'raw',gzipSync(c.code).length,'gzip',top.join(', '));
+  }
   const byName=new Map(chunks.map(c=>[c.fileName,c]));
   function graph(entry){
     const root=chunks.find(c=>c.facadeModuleId===entry)??chunks.find(c=>c.moduleIds.includes(entry));
