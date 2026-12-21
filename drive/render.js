@@ -71,7 +71,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   scene.add(car);
   const spray=mountSpray(scene);
   const service=track.pitLane?pitEquipment(scene,track,container,vehicle):null;
-  const line=mountLine(scene),boards=mountBoards(scene,fast?renderer:null,camera);
+  const line=mountLine(scene),boards=mountBoards(scene);
   const gl=renderer.getContext();
   const frames=new FrameQueue(gl);
   let firstImage=true;

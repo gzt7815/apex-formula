@@ -144,9 +144,19 @@ export function speedBlur(renderer,world,mode,brakeBoards,fence,pairs){
       for(let i=sceneryCount;i<marked;i++)protect(world.children[i]);
     }
   }
+  let first=true;
   function draw(camera,s,rig){
     // The next cockpit mirror pass runs before prepare(). Leave it sharp.
     wire.z=0;
+    if(first){
+      first=false;
+      if(!exposure.value){
+        // Bind the screen quad with no fragments or framebuffer copy.
+        geometry.setDrawRange(0,0);
+        try{submit();}finally{geometry.setDrawRange(0,Infinity);}
+        return;
+      }
+    }
     if(!exposure.value)return;
     const direction=s.heading+s.sideslip;
     forward.set(Math.cos(direction),Math.tan(rig.pitch),-Math.sin(direction),0)
@@ -156,6 +166,9 @@ export function speedBlur(renderer,world,mode,brakeBoards,fence,pairs){
     const projection=camera.projectionMatrix.elements;
     cutoff.value=projection[14]/(mode==='strong'?78:60)-projection[10];
     renderer.copyFramebufferToTexture(frame.value);
+    submit();
+  }
+  function submit(){
     const clear=renderer.autoClear,reset=renderer.info.autoReset;
     renderer.autoClear=renderer.info.autoReset=false;
     try{renderer.render(overlay,screen);}

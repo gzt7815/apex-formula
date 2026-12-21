@@ -5,17 +5,20 @@ import {carLayout} from '../src/car-layout.js';
 // Paint a monochrome glyph sheet once on entry. The screen is 512 by 288
 // in layout coordinates, including on the smaller smooth texture. The
 // digits occupy five columns on the left, fixed labels two on the right.
-function typeSheet(width){
+function typeSheet(width,classic=false){
   const canvas=document.createElement('canvas');
   canvas.width=width;canvas.height=width*9/16;
   const g=canvas.getContext('2d',{alpha:false});
   g.scale(width/512,width/512);
   g.fillStyle='black';g.fillRect(0,0,512,288);
   g.fillStyle='white';g.textAlign='center';
-  g.font='900 100px Raj, Arial, sans-serif';
+  const face=classic?'"Courier New",monospace':'Raj, Arial, sans-serif';
+  g.font='900 100px '+face;
   for(let i=0;i<10;i++)g.fillText(String(i),34+i%5*68,90+108*Math.floor(i/5),49);
-  g.font='900 28px Raj, Arial, sans-serif';
-  ['ERS','OVT','DRS','FIX','STR','TURN','PIT','INV','KM/H','L','%'].forEach((label,i)=>{
+  g.font='900 28px '+face;
+  const labels=classic?['KM/H','RPM','ENGINE','KERS','DRS','V8','V10']:
+    ['ERS','OVT','DRS','FIX','STR','TURN','PIT','INV','KM/H','L','%'];
+  labels.forEach((label,i)=>{
     g.fillText(label,383+i%2*86,32+48*Math.floor(i/2),78);
   });
   const texture=new T.CanvasTexture(canvas);
@@ -26,9 +29,8 @@ function typeSheet(width){
 // Only the LCD uses this shader. Read the glyph under this pixel, without
 // uploading a new canvas or drawing a separate mesh per digit. Compute the
 // screen footprint before branching so mip choice is stable near cell edges.
-const digits=`
-  uniform vec4 wheelValues, wheelBars, wheelStatus;
-  uniform vec3 wheelAccent;
+const glyphs=`
+  uniform vec4 wheelValues;
   float letter(vec2 at,vec2 local,vec2 bounds,float scale){
     if(any(greaterThan(abs(local),bounds)))return 0.;
     vec2 uv=(at+local)/vec2(512.,288.);
@@ -52,6 +54,11 @@ const digits=`
     return letter(cell,vec2((fract(x)-.5)*advance,local.y+36.),vec2(32.,52.),pixel*100./size);
   }
   float places(float v){return v>=100.?3.:v>=10.?2.:1.;}
+`;
+
+const digits=glyphs+`
+  uniform vec4 wheelBars, wheelStatus;
+  uniform vec3 wheelAccent;
   vec3 segments(float x,float width,float count,float amount,vec3 ink){
     float idx=x*count/width;
     return x<0.||x>=width||fract(idx)*width/count>width/count-2.?vec3(.012,.027,.051):
@@ -171,5 +178,73 @@ export function wheelDisplay(controls,vehicle,width,panel){
     bars.set(lit(s.brake),lit(s.throttle),Math.round(12*battery/100),s.drs?2:s.drsAvailable?1:0);
     const wing=spec.wing==='active'?(s.powerMap?.fixedWing?3:s.drs?4:5):2;
     status.set(lights,session.guided?-2:session.invalid?-1:session.lap,s.overtakeActive?1:0,wing);
+  };
+}
+
+// Period cars keep their own fixed or column-mounted instrument panel.
+// The entire atlas is uploaded once. Only two vec4s change as revs rise.
+const classicLCD=glyphs+`
+  uniform vec4 classicStatus;
+  vec3 readClassic(vec2 p){
+    float pixel=max(length(dFdx(p)),length(dFdy(p)));
+    float speed=wheelValues.x,rpm=wheelValues.y;
+    float n=rpm>=10000.?5.:rpm>=1000.?4.:places(rpm);
+    float ink=0.;
+    vec3 frame=vec3(.055,.063,.063);
+    bool warn=classicStatus.y>.5;
+    if(p.x<6.||p.x>=506.||p.y>=274.)return frame;
+    if(classicStatus.w>.5){
+      if(p.y<16.)return frame;
+      if(p.x>=477.&&p.x<493.&&p.y>=40.&&p.y<90.)
+        return warn?vec3(.99,.31,.13):vec3(.20,.10,.075);
+      if((abs(p.x-189.)<=1.5&&abs(p.y-143.)<116.)||
+         (abs(p.y-118.)<=1.75&&abs(p.x-253.)<227.))return vec3(.20,.19,.16);
+      if(p.y<118.){
+        ink=p.x<189.?labelInk(p,0.,vec2(98.,93.),55.,pixel):
+          labelInk(p,2.,vec2(281.,93.),48.,pixel)+labelInk(p,1.,vec2(404.,93.),48.,pixel);
+      }else{
+        ink=p.x<189.?numberInk(p,speed,places(speed),vec2(98.,234.),101.,pixel):
+                     numberInk(p,rpm,n,vec2(338.,234.),100.,pixel);
+      }
+      return mix(vec3(.655,.596,.443),vec3(.13,.122,.09),min(1.,ink));
+    }
+    if(p.y<38.){
+      float i=(p.x-47.)/24.8;
+      if(i<0.||i>=17.||fract(i)>.78||p.y<9.||p.y>=27.)return frame;
+      if(floor(i)>=classicStatus.x)return vec3(.204,.212,.22);
+      return i>=14.?vec3(.945,.27,.14):i>=10.?vec3(1.,.78,.208):vec3(.475,.875,.46);
+    }
+    vec3 fg=vec3(.09,.13,.114);
+    if(p.x<192.){
+      ink=p.y<110.?labelInk(p,0.,vec2(98.,95.),43.,pixel):
+        numberInk(p,speed,places(speed),vec2(98.,216.),92.,pixel);
+    }else if(p.x<309.){
+      ink=numberInk(p,wheelValues.z,1.,vec2(254.,231.),199.,pixel);
+      if(warn)fg=vec3(.88,.29,.14);
+    }else if(p.y<94.)ink=labelInk(p,1.,vec2(407.,86.),37.,pixel);
+    else if(p.y<184.)ink=numberInk(p,rpm,n,vec2(407.,163.),66.,pixel);
+    else if(classicStatus.z==3.)ink=labelInk(p,3.,vec2(364.,236.),34.,pixel)+
+      numberInk(p,wheelValues.w,places(wheelValues.w),vec2(460.,236.),43.,pixel);
+    else ink=labelInk(p,classicStatus.z,vec2(407.,236.),42.,pixel);
+    return mix(vec3(.725,.812,.678),fg,min(1.,ink));
+  }
+`;
+
+export function periodDisplay(cabin,hardware,{low,spec},width,panel){
+  const map=typeSheet(width,true);
+  const face=low?panel(cabin,map,.179,.056,.301,.652):panel(hardware,map,.124,.071,-.030,.017);
+  const values=new T.Vector4(),status=new T.Vector4();
+  face.material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{wheelValues:{value:values},classicStatus:{value:status}});
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <map_pars_fragment>','#include <map_pars_fragment>\n'+classicLCD)
+      .replace('#include <map_fragment>',
+        'diffuseColor *= sRGBTransferEOTF(vec4(readClassic(vec2(vMapUv.x,1.-vMapUv.y)*vec2(512.,288.)),1.));');
+  };
+  return s=>{
+    const rpm=s.rpm/spec.shiftRPM;
+    values.set(Math.round(s.speed*3.6),Math.round(s.rpm/100)*100,s.gear,Math.round((s.charge??0)*100));
+    const label=spec.hybrid?(s.drs?4:3):spec.cylinders===10?6:5;
+    status.set(clamp(Math.ceil((rpm-.5)/.029),0,17),rpm>.977?1:0,label,low?1:0);
   };
 }

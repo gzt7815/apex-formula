@@ -3,26 +3,37 @@ import {courseBlocks,visibleRange} from '../src/course-range.js';
 
 const fixed=new WeakSet(),batches=new WeakSet();
 
-// Submit the whole selected circuit before releasing the loading screen.
-// For off-camera batches, bind the original buffers and materials with an
-// empty draw range. No duplicate scene or extra shaded triangles.
-export function prepareCourse(scene,camera){
+// Include guidance, tyre spray and lights that are initially hidden.
+// Only these objects and real course batches may be made visible on load.
+export function addGridEffect(scene,...objects){
+  for(const mesh of objects)batches.add(mesh);
+  scene.add(...objects);
+}
+
+// Bind the selected circuit's original buffers on the loading screen.
+// The backbuffer and mirror target use different output colour spaces.
+// For the mirror a single instance of each finish covers its program.
+export function prepareCourse(scene,camera,mirror=false){
   camera.updateMatrixWorld();
   const f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-  const extra=[];
+  const extra=[],seen=mirror?new Set():null;
   function upload(){this.geometry.drawRange.count=0;}
   for(const mesh of scene.children){
-    if(!batches.has(mesh)||!mesh.frustumCulled||!mesh.visible||f.intersectsObject(mesh))continue;
+    if(!batches.has(mesh)||seen?.has(mesh.material))continue;
+    seen?.add(mesh.material);
+    if(mesh.visible&&(!mesh.frustumCulled||(mesh.isSprite?f.intersectsSprite(mesh):f.intersectsObject(mesh))))continue;
     const g=mesh.geometry;
-    extra.push([mesh,mesh.onBeforeRender,g.drawRange.count]);
+    extra.push([mesh,mesh.onBeforeRender,g.drawRange.count,mesh.visible,mesh.frustumCulled]);
     mesh.frustumCulled=false;
+    mesh.visible=true;
     mesh.onBeforeRender=upload;
   }
   return ()=>{
-    for(const [mesh,draw,count] of extra){
+    for(const [mesh,draw,count,visible,cull] of extra){
       mesh.onBeforeRender=draw;
       mesh.geometry.drawRange.count=count;
-      mesh.frustumCulled=true;
+      mesh.visible=visible;
+      mesh.frustumCulled=cull;
     }
   };
 }

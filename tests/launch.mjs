@@ -64,19 +64,22 @@ try{
     console.log('THROTTLE',race?'race':'solo',JSON.stringify(summary));
     assert.ok(summary.events.fenceSync.n>1);
     assert.equal(summary.events.texStorage2D?.n??0,0,'no delayed texture allocation');
+    assert.equal(summary.events.bufferData?.n??0,0,'prepare the grid, motion pass and brake beacons before moving');
     assert.equal(summary.events.linkProgram?.n??0,0,'all launch shaders must be ready on the grid');
     assert.equal(summary.sizes[0].size,'910×569');
     assert.ok(!summary.sizes.slice(1).some(({t})=>t<5500),'Keep the initial buffer through launch');
     assert.ok(!summary.files.some(([file])=>/graphics-check|survey|main-|three-|ghost-.*\.bin/.test(file)));
     await page.close();
   }
-  for(const [args,n] of [['&track=monza',4],['&track=bahrain&size=12&camera=cockpit',6]]){
+  for(const [args,n] of [['&track=monza',4],['&track=bahrain&size=12&camera=cockpit',6],['&track=bahrain&car=mp44&camera=cockpit&blur=off',4]]){
     const page=await visit();
     await openSite(page,'&benchmark=launch&mute=1'+args);
     await page.waitForSelector('#measure.done',{timeout:150000});
     const rows=await page.locator('#measure tbody tr').allTextContents();
     console.log('STANDING START',args,JSON.stringify(rows),await page.locator('#measure article p').allTextContents());
     assert.equal(rows.length,n);
+    const notes=await page.locator('#measure article p').allTextContents();
+    assert.doesNotMatch(notes.join(' '),/(程序|几何体|贴图)\+\d/);
     assert.ok(rows.every(row=>!/(NaN|Infinity)/.test(row)));
     assert.equal(await page.evaluate(()=>localStorage.getItem('apex.driver')),null);
     await page.close();

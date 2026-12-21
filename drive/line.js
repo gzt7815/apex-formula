@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {addGridEffect} from './course-batch.js';
 import {guideColor} from '../src/instructor.js';
 
 // Short split chevrons leave gaps in the braking zone so that paint,
@@ -13,7 +14,7 @@ export function mountLine(scene) {
   geo.setAttribute('position',xyz);geo.setAttribute('color',rgb);
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({transparent:true,opacity:.74,
     depthWrite:false,side:T.DoubleSide,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
-  scene.add(mesh);
+  addGridEffect(scene,mesh);
   mesh.frustumCulled=false;
   const color=new T.Color(),tones=[];
   let lastLine,lastStart,lastGuide;

@@ -182,7 +182,7 @@ export function mountRivals(scene,cars,container,lighting,lacquer,prepared,vehic
   // rows to the full mesh. Only vertices may participate in the merge.
   const [midMesh,farMesh]=model.levels;
   const close=level(model.exact,'full'),middle=level(midMesh,'mid'),far=level(farMesh,'far');
-  let previous='',visible=-1,prime=detail.compact;
+  let previous='',visible=-1,prime=true,primeRear=true;
   container.dataset.gridChassis=model.layout.id;
   container.dataset.gridTriangles=String(model.triangles);
   container.dataset.gridModels=String(cars.length);
@@ -218,10 +218,10 @@ export function mountRivals(scene,cars,container,lighting,lacquer,prepared,vehic
         distant++;far.add(car,pose.matrix,tools);
       }
     }
-    const prepare=prime&&!rear;
-    close.send(prepare);middle.send(prepare);far.send(prepare);
-    if(prepare)prime=false;
-    if(rear)return;
+    const prepare=rear?primeRear:prime;
+    close.send(prepare&&!rear);middle.send(prepare);far.send(prepare);
+    if(rear){primeRear=false;return;}
+    prime=false;
     if(nearby!==visible)container.dataset.nearby=String(visible=nearby);
     const lod=full+'/'+mid+'/'+distant;
     if(lod!==previous)container.dataset.gridDetail=previous=lod;

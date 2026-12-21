@@ -2,8 +2,9 @@ import * as T from 'three';
 import {carLayout} from '../src/car-layout.js';
 import { clamp } from '../src/spec.js';
 import { group,texture } from '../model/parts/studio.js';
-import { wheelDisplay } from './wheel-display.js';
+import { wheelDisplay,periodDisplay } from './wheel-display.js';
 import { fitCabin } from './cabin.js';
+import {prepareCourse} from './course-batch.js';
 
 // The cockpit is mounted on the very same column, mirrors and chassis as
 // the exterior. Local X goes forward, Y is up and positive Z is right.
@@ -13,52 +14,6 @@ const panel=(parent,map,w,h,x,y=0,z=0)=>{
   parent.add(face);
   return face;
 };
-
-// The turbo car has a fixed instrument pack behind the round wheel.
-// Pre-hybrid V8s use compact shift lamps and a segmented wheel display.
-function periodDisplay(cabin,hardware,layout){
-  const {low,spec}=layout;
-  const map=texture(640,256,()=>{});
-  map.generateMipmaps=false;map.minFilter=T.LinearFilter;
-  const screen=low?panel(cabin,map,.179,.056,.301,.652):panel(hardware,map,.124,.071,-.030,.017);
-  const g=map.image.getContext('2d');
-  const row=(text,x,y,size,colour)=>{
-    g.font='bold '+size+'px "Courier New",monospace';g.textAlign='center';
-    g.fillStyle=colour;g.fillText(text,x,y);
-  };
-  let last='';
-  return s=>{
-    const rpm=Math.round(s.rpm/100),v=Math.round(s.speed*3.6),charge=Math.round(s.charge*100);
-    const key=[rpm,s.gear,v,charge,s.drs,s.drsAvailable].join('/');
-    if(key===last)return;
-    last=key;
-    g.fillStyle='#0e1010';g.fillRect(0,0,640,256);
-    const warn=s.rpm>spec.shiftRPM*.977;
-    if(low){
-      g.fillStyle='#a79871';g.fillRect(8,15,624,226);
-      g.fillStyle='#343028';g.fillRect(235,24,3,206);g.fillRect(33,104,567,3);
-      const ink='#211f17';
-      row('KM/H',122,83,65,ink);row(v,122,207,116,ink);
-      row('ENGINE RPM',423,83,56,ink);row(rpm*100,422,210,114,ink);
-      g.fillStyle=warn?'#fc5021':'#341913';g.fillRect(596,36,20,44);
-      map.needsUpdate=true;
-      return;
-    }
-    for(let i=0;i<17;i++){
-      const active=s.rpm/spec.shiftRPM>.5+i*.029;
-      g.fillStyle=!active?'#343638':i>13?'#f14524':i>9?'#ffc735':'#79df75';
-      g.fillRect(59+i*31,8,24,16);
-    }
-    const digits='#b9cfad',ink='#17211d';
-    g.fillStyle=digits;g.fillRect(7,34,626,210);
-    row('KM/H',122,86,40,ink);row(v,122,192,90,ink);
-    row(s.gear,318,202,184,warn?'#e04b24':ink);
-    row('RPM',509,77,34,ink);row(rpm*100,509,146,65,ink);
-    if(spec.hybrid)row(s.drs?'DRS':'KERS '+charge,512,211,39,ink);
-    else row('V'+spec.cylinders,510,209,39,ink);
-    map.needsUpdate=true;
-  };
-}
 
 // One transparent print for six caps and three encoder scales. The cap
 // faces, scales and mask rotate with the same column as the driver's hands.
@@ -118,6 +73,7 @@ function rearView(mirrors,base,detail){
   let frame=-Infinity;
   return (renderer,scene,s,rig,force,prepareRear,interval)=>{
     if(!force&&s.time>=frame&&s.time-frame<interval)return;
+    const first=frame===-Infinity;
     frame=s.time;
     camera.position.copy(base.position);
     camera.position.y+=.82;
@@ -126,8 +82,9 @@ function rearView(mirrors,base,detail){
     prepareRear?.(camera);
     base.visible=false;
     renderer.setRenderTarget(target);
+    const restore=first?prepareCourse(scene,camera,true):null;
     try{renderer.render(scene,camera);}
-    finally{renderer.setRenderTarget(null);base.visible=true;}
+    finally{restore?.();renderer.setRenderTarget(null);base.visible=true;}
   };
 }
 
@@ -136,7 +93,7 @@ export function cockpitSeat(base,body,controls,vehicle,detail){
   const cabin=fitCabin(body,hardware,vehicle);
   const layout=carLayout(vehicle);
   if(!layout.low)legends(hardware);
-  const display=layout.modern?wheelDisplay(hardware,vehicle,detail.displayWidth,panel):periodDisplay(cabin,hardware,layout);
+  const display=layout.modern?wheelDisplay(hardware,vehicle,detail.displayWidth,panel):periodDisplay(cabin,hardware,layout,detail.displayWidth,panel);
   const mirrors=[];
   body.traverse(node=>{if(node.name==='Mirror with lower aero slat')mirrors.push(node);});
   const rear=rearView(mirrors,base,detail);

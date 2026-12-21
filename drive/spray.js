@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {addGridEffect} from './course-batch.js';
 
 export function mountSpray(scene) {
   const geometry=new T.BufferGeometry();
@@ -37,7 +38,7 @@ export function mountSpray(scene) {
   });
   const spray=new T.Points(geometry,material);
   spray.frustumCulled=false;
-  scene.add(spray);
+  addGridEffect(scene,spray);
   let count;
   function write(a,x,y,z,u) {
     pos.setXYZ(count,x,z,-y);

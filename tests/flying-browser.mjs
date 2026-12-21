@@ -9,6 +9,31 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
     localStorage.setItem('apex.driver',JSON.stringify({quality:'fast',camera:2,instruments:'focus'}));
+    const counters=window.classicLCD={uploads:0,changes:0,min:Infinity,max:0};
+    const glyphs=new WeakSet(),speeds=new WeakSet();
+    const text=CanvasRenderingContext2D.prototype,gl=WebGL2RenderingContext.prototype;
+    const fill=text.fillText,upload=gl.texSubImage2D,locate=gl.getUniformLocation,vector=gl.uniform4f;
+    text.fillText=function(label,...args){
+      if(label==='ENGINE'&&this.canvas.width===320&&this.canvas.height===180)glyphs.add(this.canvas);
+      return fill.call(this,label,...args);
+    };
+    gl.texSubImage2D=function(...args){
+      if(glyphs.has(args.at(-1)))counters.uploads++;
+      return upload.apply(this,args);
+    };
+    gl.getUniformLocation=function(program,name){
+      const loc=locate.call(this,program,name);
+      if(loc&&name==='wheelValues')speeds.add(loc);
+      return loc;
+    };
+    gl.uniform4f=function(loc,x,y,z,w){
+      if(speeds.has(loc)){
+        counters.changes++;
+        counters.min=Math.min(counters.min,x);
+        counters.max=Math.max(counters.max,x);
+      }
+      return vector.call(this,loc,x,y,z,w);
+    };
   });
   await openSite(page,'&mute=1&car=mp44&track=bahrain');
   await page.waitForSelector('#practice-flying');
@@ -46,6 +71,11 @@ try{
   await page.waitForFunction(()=>document.getElementById('speed').textContent==='0');
   assert.equal(await page.textContent('#time'),'00:00.000');
   assert.ok(await page.isHidden('#race-notice'));
+  await page.waitForFunction(()=>window.classicLCD.min===0);
+  const lcd=await page.evaluate(()=>window.classicLCD);
+  console.log('CLASSIC LCD',JSON.stringify(lcd));
+  assert.equal(lcd.uploads,1);
+  assert.ok(lcd.changes>=4&&lcd.max>185);
   assert.deepEqual(errors,[]);
   console.log('QUALIFYING invalidation, flying retry, paused retry and standing restart passed');
 }finally{await browser.close();}
