@@ -29,7 +29,22 @@ export function soundEngine() {
     return ready;
   }
   async function connect(){
-    const url=URL.createObjectURL(new Blob([APEX_MOTOR_SOURCE],{type:'text/javascript'}));
+    let url;
+    try{
+      url=URL.createObjectURL(new Blob([APEX_MOTOR_SOURCE],{type:'text/javascript'}));
+      await attach(url);
+    }catch{
+      // A browser that blocks script blobs needs the ordinary module as
+      // well. Use the same source already published for the live checks.
+      if(disposed)return;
+      const source=new URL('./src/v6-audio.js',document.baseURI);
+      source.searchParams.set('revision',document.querySelector('meta[name="revision"]').content);
+      await attach(source.href);
+    }finally{
+      if(url)URL.revokeObjectURL(url);
+    }
+  }
+  async function attach(url){
     let timeout;
     try{
       if(!ctx.audioWorklet)return await fallback(url);
@@ -44,7 +59,6 @@ export function soundEngine() {
       if(!disposed)await fallback(url);
     }finally{
       clearTimeout(timeout);
-      URL.revokeObjectURL(url);
     }
   }
   function mix(s,play){

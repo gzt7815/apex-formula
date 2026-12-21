@@ -1,0 +1,18 @@
+.tilt-settings{
+  flex-direction:column;gap:2px;min-width:0;padding:10px 14px 13px;border-radius:9px;
+  background:#07131f78;border:1px solid #b1cfee30;font:600 14px/1.4 system-ui;
+  font-variant-numeric:tabular-nums;
+}
+#home-tilt{max-width:600px;display:flex}
+.tilt-heading{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#home .tilt-heading button,#menu .tilt-heading button{
+  font-size:12px;min-height:40px;padding:6px 10px;width:auto;color:#f3f7fe
+}
+.tilt-heading button:disabled{opacity:.55;cursor:default}
+.tilt-settings label{display:grid;grid-template-columns:3em minmax(0,1fr) 3em;gap:8px;align-items:center}
+.tilt-settings input{width:100%;min-width:0;height:44px;margin:0;accent-color:#ff8648;touch-action:none}
+.tilt-settings b{color:#ffb585;text-align:right}
+.tilt-result{font-size:13px;color:#93ebda}
+@media(max-width:740px){
+  #settings-nav:has(#tilt-tab:not([hidden])){grid-template-columns:1fr 1fr 1.2fr}
+}

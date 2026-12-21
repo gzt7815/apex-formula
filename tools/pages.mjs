@@ -3,6 +3,7 @@ import {player} from './player.mjs';
 import sharp from 'sharp';
 import {catalogue} from './car-art.mjs';
 import {menuArt} from './menu-art.mjs';
+import {styles} from './styles.mjs';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -77,23 +78,7 @@ console.log('Surface worker',atlasWorker);
 const coachWorker=Object.keys(workerFiles).find(p=>workerFiles[p].entryPoint==='drive/coach-worker.js')
   .replace(/^dist\//,'./');
 console.log('Optional coaching worker',coachWorker);
-const styles=['style','home','controller','review','tuning','graphics-check','projection','mobile','race','instruments','pavilion','workshop'];
-async function stylesheet(names){
-  const source=(await Promise.all(names.map(name=>read('drive/'+name+'.css')))).join('\n');
-  const result=await transform(source,{loader:'css',legalComments:'none',minifyWhitespace:true,charset:'utf8'});
-  return result.code;
-}
-// Keep cascade order without shipping driving-only rules to the hub.
-// Empty slots are filled by main.js before it mounts the HUD, including
-// on browsers without import maps. No extra render-blocking request.
-const deferred=new Set(['review','projection','instruments']);
-const drivingStyles={};
-const menuStyles=await Promise.all(styles.map(async name=>{
-  const css=await stylesheet([name]);
-  if(!deferred.has(name))return '<style>'+css+'</style>';
-  drivingStyles[name]=css;
-  return '<style data-driving-style="'+name+'"></style>';
-}));
+const sheetsCSS=await styles();
 // The audio thread and legacy fallback consume the same self-contained
 // module. It travels with the engine, including on a cache hit.
 const motor=await transform(await read('src/v6-audio.js'),{format:'esm',minify:true,target:'es2022'});
@@ -103,7 +88,7 @@ const assets=JSON.stringify({atlasWorker,coachWorker,ghost,sheets,plates,emblems
 const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedded}=await player({
   APEX_MOTOR_SOURCE:JSON.stringify(motor.code),
   APEX_HUD:JSON.stringify(await read('drive/hud.html')),
-  APEX_DRIVER_STYLES:JSON.stringify(drivingStyles)
+  APEX_DRIVER_STYLES:JSON.stringify(sheetsCSS.driving)
 },atlasPattern);
 // Inline both short document scripts. The first can run during streaming,
 // before the browser has received the menu or its import map.
@@ -124,11 +109,11 @@ const outline=apexContours.map(path=>'M'+path.join('L')+'Z').join('');
 const arrival=(await read('drive/arrival.html')).replace('APEX_PATH',outline);
 const {art,previews}=await menuArt(covers);
 const html=(await read('drive/index.html')).replace('REVISION',sha)
-  .replace('/*ARRIVAL_CSS*/',await stylesheet(['arrival']))
+  .replace('/*ARRIVAL_CSS*/',()=>sheetsCSS.arrival)
   .replace('<!--ARRIVAL-->',()=>arrival)
   .replace('<!--MODULES-->',()=>modules)
   .replace('/*ARRIVAL_JS*/',()=>before)
-  .replace('/*STYLE*/',()=>fonts).replace('<!--STYLES-->',()=>menuStyles.join(''))
+  .replace('/*STYLE*/',()=>fonts).replace('<!--STYLES-->',()=>sheetsCSS.menu)
   .replace('ART_REVISIONS',JSON.stringify(art))
   .replaceAll('EVENTS_HASH',art.events)
   .replace('PAVILION_PREVIEW',previews.pavilion)

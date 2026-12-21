@@ -125,7 +125,7 @@ async function sample(page,mode,dwell=0){
   }
   // The HTML contains the menu and shared modules. Check the whole transfer
   // and reject any wasted second copy fetched by the racing engine.
-  assert.ok(data.decoded<=518,'Keep the dashboard off the menu transfer');
+  assert.ok(data.decoded<=496,'Keep the dashboard and track controls off the menu transfer');
   assert.ok(!data.assets.some(([name])=>name.startsWith('graphics-check-')),'Keep the benchmark off normal laps');
   if(mode.endsWith('cold')){
     assert.equal(data.covers.filter(path=>path.endsWith('/pavilion.webp')).length,1,'Preload must match the garage');
@@ -284,7 +284,10 @@ async function blockedPhotos(){
     assert.ok(blocked.has('apex-27.webp')&&blocked.has('pavilion.webp'));
     assert.ok(![...waiting].some(name=>/^(main|vehicle|three|bodywork|atlas)-/.test(name)),
       'The hub alone must not preload a race');
-    assert.equal(await page.locator('style[data-driving-style]:empty').count(),3);
+    const drivingStyles=['hud','review','projection','mobile','race-hud','instruments'];
+    const sheets=()=>page.locator('style[data-driving-style]').evaluateAll(nodes=>nodes.map(s=>
+      [s.dataset.drivingStyle,s.sheet.cssRules.length>0]));
+    assert.deepEqual(await sheets(),drivingStyles.map(name=>[name,false]));
     assert.equal(await page.locator('#hud:empty').count(),1,'No idle dashboard in the garage');
     assert.equal(await page.locator('link[data-engine]').count(),0);
     const preview=await page.evaluate(()=>({
@@ -305,7 +308,7 @@ async function blockedPhotos(){
     assert.equal(await page.locator('#road').getAttribute('data-renderer'),'3d');
     assert.deepEqual(errors,[]);
     assert.deepEqual(unexpected,[]);
-    assert.equal(await page.locator('style[data-driving-style]:not(:empty)').count(),3);
+    assert.deepEqual(await sheets(),drivingStyles.map(name=>[name,true]));
     report.push('', '只收到主页就能选择练习。继续阻塞开场和车库高清图，仍可进入 3D 驾驶舱。');
   }finally{
     admit();release();

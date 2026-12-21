@@ -8,11 +8,20 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({channel:'chrome',headless:true,
   args:['--mute-audio','--enable-unsafe-swiftshader','--autoplay-policy=user-gesture-required']});
 const errors=[];
-async function visit({mobile=false,quiet=false,lean=false}={}){
+async function visit({mobile=false,quiet=false,lean=false,external=false}={}){
   const page=await browser.newPage({viewport:mobile?{width:375,height:812}:{width:1050,height:720},hasTouch:mobile});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200));});
-  await page.addInitScript(({legacy,lean})=>{
+  await page.addInitScript(({legacy,lean,external})=>{
+    if(external){
+      const native=HTMLScriptElement.supports.bind(HTMLScriptElement);
+      HTMLScriptElement.supports=key=>key==='importmap'?false:native(key);
+      const create=URL.createObjectURL.bind(URL);
+      URL.createObjectURL=file=>{
+        if(file.type==='text/javascript')throw Error('Blocked script blob');
+        return create(file);
+      };
+    }
     const probe=window.probe={contexts:0,closed:0,loops:0,started:0,stopped:0,ended:0,worklets:0,legacy:0,failures:0};
     const original=AudioNode.prototype.connect,taps=new Map(),Node=window.AudioWorkletNode;
     AudioNode.prototype.connect=function(dest,...args){
@@ -89,7 +98,7 @@ async function visit({mobile=false,quiet=false,lean=false}={}){
         return kind.includes('webgl')?null:get.call(this,kind,...args);
       };
     }
-  },{legacy:mobile,lean});
+  },{legacy:mobile,lean,external});
   await openSite(page,quiet?'&mute=1':'');
   await page.waitForSelector('#home');
   const state=()=>page.evaluate(()=>({...window.probe,rms:window.volume()}));
@@ -257,6 +266,17 @@ try{
     assert.equal(await page.getAttribute('#road','data-renderer'),'plan');
     await page.keyboard.down('w');await audible();
     await engineClip(page,'apex-engine-lean.wav');
+    await page.keyboard.up('w');await page.close();
+  }
+  {
+    const {page,audible,click}=await visit({lean:true,external:true});
+    await click('#drive-open');await click('#launch');await page.waitForSelector('#hud');
+    await page.keyboard.down('w');
+    const actual=await audible();
+    console.log('External motor',JSON.stringify(actual));
+    assert.equal(actual.loops,0);
+    assert.equal(actual.worklets,1);
+    assert.equal(actual.failures,0);
     await page.keyboard.up('w');await page.close();
   }
   const {page,state,click,profile}=await visit({quiet:true});

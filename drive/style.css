@@ -4,147 +4,19 @@
 body{margin:0;background:#182333;color:white;font:600 14px system-ui,"Microsoft YaHei UI",sans-serif;user-select:none;overflow:hidden;touch-action:none}
 #road,#hud,#menu{position:fixed;inset:0}
 #road canvas{display:block;width:100%;height:100%}
-#hud{pointer-events:none;background:linear-gradient(#10223d20,transparent 20%,transparent 60%,#0e101428)}
 header{position:absolute;top:max(var(--edge),env(safe-area-inset-top));left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));display:flex;align-items:flex-start;justify-content:space-between}
 #timing,#dash,#call,#prompt>div,#message:not(:empty),button{background:var(--glass);border:1px solid #ffffff28;box-shadow:0 4px 14px #08122121}
-#timing{width:218px;border-radius:6px;overflow:hidden}
-.bar,.time,.record,.tools,.energy,.numbers,.pedals,#call,#prompt>div,#chart div,.options,#modes,#touch div{display:flex;align-items:center}
-.bar,.time,.record,.energy,.numbers{justify-content:space-between}
-.bar{padding:10px 15px;background:#080c12b8;border-bottom:1px solid #ffffff22;font-size:12px;letter-spacing:1px}
-#logo{width:82px}
 strong,b,small,#meters,#charge{font:600 18px Raj,sans-serif;font-variant-numeric:tabular-nums}
 em,h1{font:italic 800 21px Barlow,sans-serif}
-.time{padding:6px 15px 0}
-.time strong{font-size:29px;letter-spacing:.015em}
-.time em,.kicker,#section{color:var(--accent)}
-.record{padding:0 15px 8px;font-size:11px;color:#c1cbd6}
-.record b{font-size:17px}
-.sectors{display:flex;gap:3px}
-.sectors i{background:#ffffff38;height:4px;flex:1}
-.sectors i.on{background:var(--accent)}
-.tools{gap:9px}
 button{pointer-events:auto;display:grid;place-items:center;cursor:pointer;appearance:none;border-radius:6px;width:43px;height:43px;color:white;font:inherit;padding:0;touch-action:none}
 button:hover{background:#323c48}
 button:focus-visible{outline:2px solid var(--accent)}
 button svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px}
-#sound[aria-pressed=false] .slash{display:block!important;stroke:#ff8040}
-#chart{position:absolute;bottom:calc(var(--low) + var(--mobile))}
-#chart{left:var(--edge);width:196px;filter:drop-shadow(0 2px 4px #0008)}
-#map{width:100%;max-height:20vh}
-#map path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-#outline{stroke:#1219259e;stroke-width:73}
-#route{stroke:#f5f8ff;stroke-width:30}
-#progress{stroke:var(--accent);stroke-width:34}
-#start{fill:#111}
-#dot{fill:var(--accent);stroke:white;stroke-width:16}
-#chart div{justify-content:center;gap:10px;text-shadow:0 1px 3px #000;letter-spacing:.05em}
-#meters{font-size:15px}
-#prompt,#call,#message{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
-#prompt{top:28%}
-#prompt>div{border-radius:5px;font-size:13px;gap:7px;padding:9px 16px}
 kbd{font:600 16px Raj,sans-serif;border:1px solid #fff8;min-width:23px;border-radius:4px;line-height:22px;color:white}
 kbd:not(:first-child){margin-left:6px}
 kbd+kbd{margin-left:-4px!important}
-#assist{display:block;margin-top:9px;font:600 13px system-ui,sans-serif;letter-spacing:.07em;text-shadow:0 1px 5px #000,0 1px 1px #000}
-#call{top:var(--edge);border-radius:6px;padding:6px 19px 6px 13px;gap:10px;text-align:left}
-#arrow{font:700 33px system-ui;color:#ff833e}
-#bend,#advice{display:block}
-#cue{padding:3px 9px;border:0;background:#ff681c;color:#101722;font:700 14px system-ui}
-#cue.release{background:#9fefda}
-#advice{font:600 12px system-ui;color:#d5dce4}
-#message{top:23%;border-radius:4px;font-size:14px}
-#message:not(:empty){padding:9px 18px;border-left:4px solid var(--accent)}
-#dash{position:absolute;bottom:max(2.6vh,env(safe-area-inset-bottom));left:50%;width:326px;padding:10px 17px;transform:translateX(-50%);transform-origin:bottom center;border-radius:12px;background:linear-gradient(105deg,#101725e8,#070d16f5 50%,#101725e8);box-shadow:0 5px 15px #050c1f56,inset 0 2px #ffffff22}
-#rev,.pedals{display:flex;gap:4px}
-#rev i{flex:1;height:6px;border-radius:2px;transform:skewX(-15deg);background:#ffffff29}
-.numbers{margin-top:8px;display:grid;grid-template-columns:1fr 65px 1fr;gap:10px;text-align:center}
-.transmission{background:#ff681c;color:#10151a;transform:skewX(-6deg);border-radius:5px;padding:2px 0 4px}
-.shift .transmission{background:#c2bbff;box-shadow:0 0 14px #a691ff6b}
-.numbers em{display:block;font-size:46px;line-height:40px}
-#shiftMode{display:block;font-size:11px;line-height:15px}
-.velocity{font:600 14px/1 Raj,sans-serif;color:#bfcad6}
-.velocity div{margin-top:4px;letter-spacing:.05em}
-.velocity strong{font:italic 800 39px/.95 Barlow,sans-serif;color:white}
-.velocity small{font-size:12px}
-#rpm{font-size:17px;color:white}
-.energy{display:grid;grid-template-columns:auto 1fr;gap:5px;align-items:center;padding:0 4px}
-#drs{padding:0 5px;border:1px solid #ffffff45;border-radius:3px;font-size:13px;color:#a0a8b1}
-#drs.ready{color:#5af6b1;border-color:currentColor}
-#drs.open{background:#55f9ad;color:#111}
-#power,.pedals i{flex:1;background:#ffffff29;height:5px;overflow:hidden}
-#power i,.pedals b{display:block;height:100%;background:#50e5e0;transform-origin:left}
-#power{grid-column:1/-1;border-radius:3px}
-#charge{font-size:23px;min-width:34px;text-align:right}
-#charge.pass{color:#8cffe9}
-#charge.pass::before{content:'OVT';font:600 11px Raj,sans-serif;letter-spacing:.06em;margin-right:4px}
-.pedals{margin-top:7px}
-#brake{background:#ff4747;transform-origin:right}
-#gas{background:#53eda5}
-#menu{display:grid;place-items:center;pointer-events:auto;background:#0a111bb0;backdrop-filter:blur(7px);overflow:auto;touch-action:pan-y}
-#menu section{background:#111922;border:1px solid #fff2;border-top:4px solid var(--accent);width:min(92vw,420px);padding:27px;border-radius:8px}
-.kicker{font:600 14px Raj,sans-serif;letter-spacing:.16em}
 h1{font-family:system-ui,sans-serif;font-size:30px;margin:4px 0 0}
 p{font-weight:400;color:#d0d6dd;font-size:13px;line-height:1.8}
-.options,#modes{gap:7px}
-#menu button{width:100%;font-size:14px;background:#ffffff0b}
-#menu button:hover{background:#ffffff25}
-#menu button[aria-pressed=true]{border-color:var(--accent);color:#ff945a}
-#incident{color:#ffba84;line-height:1.45}
-
-@media(min-width:1800px) and (min-height:1000px){
- #dash{transform:translateX(-50%) scale(1.24);bottom:4.4vh}
- #call,#message,#prompt{transform:translateX(-50%) scale(1.2);transform-origin:top center}
-}
 @media(max-width:880px),(max-height:700px){
  :root{--edge:12px}
- #timing{transform:scale(.76);transform-origin:top left}
- .tools{gap:5px}
- .tools button{height:35px;width:35px}
- #chart{width:137px}
- #dash{transform:translateX(-50%) scale(.82);bottom:max(1.5vh,env(safe-area-inset-bottom))}
- #prompt>div{padding:7px 10px;font-size:12px}
- #call{top:60px;transform:translateX(-50%) scale(.85)}
-}
-@media(max-width:700px){
- #prompt{top:max(110px,18%)}
- #call{top:110px}
- #message{top:max(169px,24%);font-size:12px}
- #chart{width:84px;top:112px;bottom:auto}
- #chart div{display:none}
- #dash{bottom:calc(var(--low) + 76px);transform:translateX(-50%) scale(.72)}
-}
-@media(max-width:370px){
- #timing{transform:scale(.64)}
- .tools button{width:31px;height:31px}
- #chart{display:none}
- #dash{transform:translateX(-50%) scale(.61)}
- #cue{padding:3px 6px;font-size:12px}
-}
-@media(max-height:550px){
- #chart{top:92px;bottom:auto;width:91px}
- #chart div{display:none}
- #dash{transform:translateX(-50%) scale(.64);bottom:max(7px,env(safe-area-inset-bottom))}
- #timing{transform:scale(.62)}
- #prompt{top:23%}
- #prompt>div{gap:4px}
- #prompt small{font-size:10px}
- #call{top:6px}
- #message{top:24%;font-size:12px}
- #menu section{padding:12px 20px}
- #menu p{margin:5px 0}
-}
-@media(max-width:620px) and (max-height:550px){
- #dash{transform:translateX(-50%) scale(.52);bottom:calc(var(--low) + 59px)}
- #call,#prompt{top:65px}
- #message{top:120px}
- #chart{display:none}
-}
-@media(max-width:700px) and (min-height:551px) and (max-height:740px){
- #dash{transform:translateX(-50%) scale(.61)}
-}
-@media(max-width:700px) and (min-height:551px){
- #chart{top:32%;width:68px}
-}
-@media(max-width:360px) and (min-height:551px){
- #dash{transform:translateX(-50%) scale(.58)}
 }
