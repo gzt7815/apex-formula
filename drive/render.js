@@ -225,7 +225,8 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     get completed(){return frames.completed;},
     busy:()=>frames.busy(),
     suspend:()=>resolution.suspend(),
-    frameInfo:()=>({width:canvas.width,height:canvas.height,fps:resolution.fps,triangles:renderer.info.render.triangles}),
+    frameInfo:()=>({width:canvas.width,height:canvas.height,fps:resolution.fps,triangles:renderer.info.render.triangles,
+      programs:renderer.info.programs.length,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries}),
     setQuality(value,width,height){quality=value;resize(width,height);},
     // Only queried on explicit request, never during a normal drive.
     graphicsInfo(){

@@ -1,22 +1,27 @@
 import { FrameTimes,RefreshWatch,recommendQuality,insufficient } from '../src/frame-times.js';
 import { cameraNames,qualityNames,motionNames,saveProfile } from '../src/preferences.js';
 import { createView } from './render.js';
+import { startTrace,showStarts } from './start-trace.js';
 
 const $=id=>document.getElementById(id);
 const modeNames=['chase','roof','cockpit'];
 const comparisons=['auto','fast','native','fine'].flatMap(quality=>[0,2].map(camera=>({quality,camera})));
-const warm=1800;
 const pace={throttle:1};
 
 export async function checkGraphics(session,clock,hud,input,profile,scope){
   document.title='APEX Formula · 性能检测';
   document.body.classList.add('measuring');
-  const stint=scope==='stint',full=stint||scope==='screen';
+  const params=new URLSearchParams(location.search);
+  const launch=scope==='launch',stint=scope==='stint';
+  const full=stint||scope==='screen'||launch&&params.get('pixels')==='screen';
+  const warm=launch?0:1800;
   // An explicit comparison never changes the saved profile or offers
   // to apply an estimate obtained with a different effects setting.
-  const motion=new URLSearchParams(location.search).get('blur')==='off'?'off':profile.motion;
-  const trials=stint?[{quality:'fast',camera:2}]:comparisons;
+  const motion=params.get('blur')==='off'?'off':profile.motion;
+  const start={quality:params.get('quality')==='auto'?'auto':'fast',camera:params.get('camera')==='cockpit'?2:0};
+  const trials=launch?[start,start]:stint?[{quality:'fast',camera:2}]:comparisons;
   const windowMs=stint?600000:8200;
+  let trace;
   const road=$('road'),inCar=$('hud');
   const dialog=document.createElement('section');
   dialog.id='measure';
@@ -28,11 +33,13 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     '<button id="measure-again" hidden>重新检测</button><button id="measure-use" hidden></button></div></article>';
   dialog.setAttribute('aria-labelledby','measure-title');
   document.body.append(dialog);
+  if(launch)dialog.querySelector('.measure-id').textContent=session.track.name+' · '+(session.race?'12 车':'单人');
   const title=$('measure-title'),info=$('measure-info'),progress=$('measure-progress');
   const back=$('measure-back'),retry=$('measure-again'),apply=$('measure-use');
   const target=()=>[full?screen.width:innerWidth,full?screen.height:innerHeight];
   const exit=()=>{
     const url=new URL(location.href);
+    if(launch)for(const key of ['pixels','size','quality','camera'])url.searchParams.delete(key);
     url.searchParams.delete('blur');url.searchParams.delete('benchmark');url.searchParams.delete('drive');
     url.searchParams.set('settings','display');
     location.replace(url);
@@ -76,6 +83,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
   inCar.inert=true;
   const showReport=()=>{
     stop();
+    if(launch)return showStarts(dialog,results,start,view.motion);
     if(stint){
       const result=results[0];
       title.textContent='斯帕 · 12 车座舱长测';
@@ -185,12 +193,18 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     renderBound=false;checkAt=Infinity;
     report=new FrameTimes();refresh=new FrameTimes();submitted=false;
     lateTick=false;lateGaps=skips=0;
-    work=stint?{sim:0,hud:0,draw:0,submitted:0,triangles:0}:null;
+    work=stint||launch?{sim:0,hud:0,draw:0,submitted:0,triangles:0}:null;
     road.dataset.camera=inCar.dataset.camera=modeNames[camera];
     const {width,height}=view.graphicsInfo();
     title.textContent=stint?'流畅 · 12 车座舱 · 10 分钟':(index+1)+' / '+trials.length+'　'+qualityNames[quality]+' · '+cameraNames[camera];
     info.textContent=width+' × '+height+'　正在预热';
     progress.value=index/trials.length;
+    if(launch){
+      title.textContent=(index?'同场重启':'首次发车')+' · '+qualityNames[quality]+' · '+cameraNames[camera];
+      info.textContent='正在绘制起跑画面';
+      view.draw(session,camera,0,true,session.rivals,clock.remainder);
+      trace=startTrace(view.frameInfo());
+    }
     waitingSince=performance.now();
   }
   const advance=()=>{
@@ -218,6 +232,16 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
       info.textContent='检测暂停 · 窗口被限到约 1 FPS。切回游戏并保持窗口可见，恢复后会自动重测这一项。';
       return;
     }
+    if(launch&&begin===null){
+      if(!view.ready()){
+        if(performance.now()-waitingSince>20000)unavailable();
+        return;
+      }
+      // The stationary grid has finished. Include the very first wait from
+      // pressing the throttle to a signalled frame, even if it is a hitch.
+      report.complete(now);
+      $('loading').hidden=true;inCar.hidden=false;
+    }
     advance();
     const hudStart=work&&report.first!==null?performance.now():null;
     hud.update();
@@ -230,8 +254,9 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
       lateTick ||= refresh.last!==null&&now-refresh.last>100;
       refresh.complete(now);
     }
+    if(launch&&!trace.moving&&(!session.race||session.race.phase==='running'))trace.release(elapsed);
     const ready=view.ready(true);
-    if(elapsed>windowMs+warm+6000&&!view.completed){unavailable();return;}
+    if((launch?performance.now()-waitingSince>10000:elapsed>windowMs+warm+6000)&&!view.completed){unavailable();return;}
     if(!ready){if(report.first!==null)skips++;return;}
     if(view.completed)waitingSince=performance.now();
     if(submitted&&view.completed&&elapsed>=warm){
@@ -239,9 +264,11 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
       lateTick=false;
       report.complete(now);
     }
-    if(elapsed>=windowMs+warm&&submitted&&view.completed){
+    const duration=launch?trace.end:windowMs+warm;
+    if(elapsed>=duration&&submitted&&view.completed){
+      if(launch)trace.finish(report,work,refresh);
       const pass=road.dataset.quality+'-'+road.dataset.camera;
-      results.push({...trials[index],pass,lateGaps,skips,longFrames:report.times.filter(ms=>ms>100).length,refresh:refresh.result().fps,...view.graphicsInfo(),...report.result()});
+      results.push({...trials[index],pass,lateGaps,skips,trace,longFrames:report.times.filter(ms=>ms>100).length,refresh:refresh.result().fps,...view.graphicsInfo(),...report.result()});
       index++;retries=0;stage();return;
     }
     if(submitted)view.complete(now);
@@ -249,7 +276,9 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
     view.draw(session,trials[index].camera,drawTime?(now-drawTime)*.001:0,!drawTime,session.rivals,clock.remainder);
     if(work&&report.first!==null){
       work.draw+=performance.now()-drawStart;
-      work.triangles+=view.frameInfo().triangles;
+      const image=view.frameInfo();
+      if(launch)trace.sample(elapsed,image);
+      work.triangles+=image.triangles;
       work.submitted++;
     }
     checkAt=drawStart+350;
@@ -262,7 +291,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
       const stamp=stint?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'　':'';
       info.textContent=stamp+road.firstElementChild.width+' × '+road.firstElementChild.height+'　'+
         (Number.isFinite(hz)?hz.toFixed(1)+' FPS':'正在预热');
-      progress.value=(index+Math.min(1,elapsed/(warm+windowMs)))/trials.length;
+      progress.value=(index+Math.min(1,elapsed/duration))/trials.length;
       update=now;
     }
   };

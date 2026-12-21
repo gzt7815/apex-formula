@@ -77,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [physics, startup, model, driving, lobby, academy, graphics, race, strategy, handover, surface, timing, season-1, season-2, season-3, season-4, audio, arrival, interface, chassis-1, chassis-2, chassis-3, chassis-4]
+        suite: [physics, startup, launch, model, driving, lobby, academy, graphics, race, strategy, handover, surface, timing, season-1, season-2, season-3, season-4, audio, arrival, interface, chassis-1, chassis-2, chassis-3, chassis-4]
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.suite == 'graphics' && contains(github.event.head_commit.message, '[stint]') && 20 || 12 }}
     steps:

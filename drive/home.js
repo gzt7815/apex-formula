@@ -255,6 +255,14 @@ export function lobby(input,start,warmGrid) {
       mode:profile.mode,profile,challenge,race,ranked,lesson:challenge?'coach':race||ranked?'free':lesson,activity:lesson,handoff});
   }
   const check=params.get('benchmark');
+  if(check==='launch'){
+    home.remove();loading.hidden=false;
+    loading.dispatchEvent(new Event('arrival-dispose'));
+    $('arrival-status').textContent='正在准备发车检测';
+    const race=params.get('size')==='12'?{distance:'50%',size:12,level:'club',grid:'mid'}:{solo:true};
+    start({car:garage[0],track,mode:'beginner',profile,check,race,lesson:'demo'});
+    return;
+  }
   if(check==='screen'||check==='1'||check==='stint'){
     home.remove();loading.hidden=false;
     loading.dispatchEvent(new Event('arrival-dispose'));
