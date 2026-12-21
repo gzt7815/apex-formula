@@ -12,6 +12,8 @@ export const qualityNames={auto:'自适应',native:'原生',fine:'超采样',fas
 export const motionNames={standard:'标准',strong:'增强',off:'关闭'};
 export const musicNames={off:'关',soft:'轻柔',normal:'标准'};
 export const padNames={auto:'示范与复盘',review:'仅复盘',off:'隐藏'};
+export const feedbackLevels=Object.freeze([0,.35,.72,1]);
+const gain=v=>feedbackLevels.includes(v)?v:.72;
 export function driverProfile(raw={}) {
   const r=raw&&typeof raw==='object'?raw:{};
   const mode=modes.includes(r.mode)?r.mode:'beginner';
@@ -38,7 +40,7 @@ export function driverProfile(raw={}) {
       r.steeringCurve:stickDefaults.steeringCurve,
     deadzone:stickDeadzones.includes(r.deadzone)?r.deadzone:stickDefaults.deadzone,
     ...tiltSettings(r),
-    vibration:[0,.35,.72,1].includes(r.vibration)?r.vibration:.72};
+    vibration:gain(r.vibration),brakeForce:gain(r.brakeForce),throttleForce:gain(r.throttleForce)};
 }
 export function readProfile(storage){
   try{

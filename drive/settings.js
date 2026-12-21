@@ -3,7 +3,7 @@ import {tiltFields} from './tilt.js';
 import {stickDefaults,stickDeadzones,stickCurves,stickOutput} from '../src/gamepad.js';
 import { PRESETS, aidLevels } from '../src/spec.js';
 import { levels } from '../src/garage.js';
-import { drivingAids, guides, qualityNames, motionNames, cameraNames, padNames, musicNames, saveProfile } from '../src/preferences.js';
+import { drivingAids, guides, qualityNames, motionNames, cameraNames, padNames, musicNames, saveProfile, feedbackLevels } from '../src/preferences.js';
 import { muted } from './audio-session.js';
 
 const $=id=>document.getElementById(id);
@@ -16,13 +16,13 @@ export function preferences(input,profile,onChange) {
   const fields=[];
   let previousMusic=profile.music==='off'?'soft':profile.music;
   let tab='driving';
-  const tester=inputTester();
-  const rumble=input.driver.rumble;
+  const tester=inputTester(profile);
+  const {rumble,dualsense}=input.driver;
   const test=$('rumble-test'),report=$('rumble-state');
   const messages={
     disconnected:'连接手柄后，在游戏里按一下手柄按键。',
     layout:'未识别手柄布局，请切换到 XInput 模式后重连。',
-    off:'震动已关闭。调高震动强度后可测试。',
+    off:'握把震动已关闭。调高强度后可测试。',
     unsupported:'已识别按键，浏览器未提供震动。可尝试用 USB 连接并切换到 XInput。',
     ready:'点「测试震动」可按当前强度短震一次。',
     testing:'正在发送震动信号…',
@@ -33,15 +33,20 @@ export function preferences(input,profile,onChange) {
     timeout:'未收到浏览器回应。请保持窗口在前台，重连后再试。'
   };
   function showRumble(){
-    const state=!profile.vibration?'off':input.driver.unsupported?'layout':rumble.status;
+    const state=!profile.vibration?'off':dualsense.ready?(dualsense.status==='vibration'?'testing':'ready'):
+      input.driver.unsupported?'layout':rumble.status;
     if(state===report.dataset.state)return;
     report.dataset.state=state;
     report.textContent=messages[state];
     test.disabled=['disconnected','layout','unsupported','off'].includes(state);
     test.textContent=state==='testing'?'测试中…':'测试震动';
   }
-  test.onclick=()=>{rumble.test(profile.vibration);showRumble();};
-  const stopTest=()=>{if(report.dataset.state==='testing')input.driver.stopFeedback();};
+  test.onclick=()=>{
+    if(dualsense.ready)dualsense.test('vibration',profile.vibration);
+    else rumble.test(profile.vibration);
+    showRumble();
+  };
+  const stopTest=()=>input.driver.stopFeedback();
   const events=new AbortController(),{signal}=events;
   addEventListener('blur',stopTest,{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTest();},{signal});
@@ -112,7 +117,7 @@ export function preferences(input,profile,onChange) {
     profile.ghost=true;profile.ghostSource=b.dataset.ghostSource;commit();
   };
   function switchTab(page) {
-    if(tab!==page){tester.close();stopTest();}
+    if(tab!==page)leave();
     tab=page;
     for(const el of document.querySelectorAll('[data-pref]'))el.setAttribute('aria-pressed',el.dataset.pref===page);
     for(const p of document.querySelectorAll('[data-pref-page]'))p.hidden=p.dataset.prefPage!==page;
@@ -144,9 +149,59 @@ export function preferences(input,profile,onChange) {
     Object.assign(profile,stickDefaults);commit();
     $('pad-center').focus({preventScroll:true});
   };
-  add('pad-settings','rumble','vibration','震动强度',[0,.35,.72,1],percent,'仅接地压过路肩或草地触发，短触地也会发出一次脉冲');
+  const basic='基础模式仅在车轮压过路肩或草地时震动';
+  add('pad-settings','rumble','vibration','握把震动',feedbackLevels,percent,basic);
   $('rumble').addEventListener('click',()=>{stopTest();showRumble();});
   add('pad-settings','show-controller','pad','手柄模型',Object.keys(padNames),labels(padNames),'示范时按 H 或十字键 ↑ 切换');
+  add('pedal-forces','brake-force','brakeForce','L2 刹车阻力',feedbackLevels,percent,'短行程，逐渐变硬');
+  add('pedal-forces','throttle-force','throttleForce','R2 油门阻力',feedbackLevels,percent,'轻回弹，细调给油');
+  const connect=$('dualsense-connect'),brake=$('test-brake'),gas=$('test-throttle');
+  const prompts={
+    unsupported:'当前浏览器不支持自适应扳机。可用桌面版 Chrome 或 Edge 尝试连接。',
+    noPad:'拟真反馈可选。用 USB 或蓝牙连接 PS5 手柄，在这里按一下手柄按键。',
+    multiple:'检测到多只同型号手柄。请只保留驾驶用的这一只，再连接拟真反馈。',
+    idle:'点击连接并选择正在使用的手柄，启用拟真震动和自适应扳机。仅本页有效。',
+    connecting:'请在浏览器中选择手柄…',
+    cancelled:'已取消，保留基础震动。',
+    denied:'未获授权。请用鼠标点击连接并在浏览器中允许访问。',
+    incompatible:'手柄输出格式不兼容或已被占用。请尝试 USB 直连。',
+    failed:'写入失败，已恢复基础模式。请检查连接后再试。',
+    lost:'连接已断开。请重新连接手柄后再试。',
+    ready:'拟真反馈已开启。按下扳机感受阻力，每次测试持续 2.5 秒。',
+    brakeForce:'请慢慢压下 L2，感受刹车受力点。',
+    throttleForce:'请慢慢压下 R2，感受油门回弹。',
+    vibration:'正在测试握把震动。'
+  };
+  let lastStatus;
+  function showPedals(){
+    const status=dualsense.status;
+    if(status===lastStatus)return;
+    lastStatus=status;
+    const active=dualsense.ready;
+    $('dualsense').toggleAttribute('data-connected',active);
+    $('dualsense-controls').hidden=!active;
+    $('dualsense-state').textContent=(active?dualsense.transport+' · ':'')+prompts[status];
+    $('rumble').querySelector('small').textContent=active?'传递轮胎滑移、路面和底盘冲击':basic;
+    connect.disabled=['unsupported','noPad','multiple','connecting'].includes(status);
+    connect.textContent=active?'断开 DualSense':'连接 DualSense';
+    brake.setAttribute('aria-pressed',status==='brakeForce');
+    gas.setAttribute('aria-pressed',status==='throttleForce');
+  }
+  fields.push(()=>{
+    brake.disabled=!profile.brakeForce;
+    gas.disabled=!profile.throttleForce;
+  });
+  connect.onclick=()=>{
+    stopTest();
+    if(dualsense.ready)dualsense.disconnect();
+    else dualsense.connect();
+    showPedals();showRumble();
+  };
+  $('brake-force').addEventListener('click',stopTest);
+  $('throttle-force').addEventListener('click',stopTest);
+  for(const [button,key] of [[brake,'brakeForce'],[gas,'throttleForce']]){
+    button.onclick=()=>dualsense.status===key?stopTest():dualsense.test(key,profile[key]);
+  }
   add('graphics-settings','quality','quality','画质',Object.keys(qualityNames),labels(qualityNames));
   const hints={
     auto:'以 60 FPS 为目标，按负载调整三维画面。仪表保持清晰，暂停可查看近期帧率。',
@@ -201,6 +256,7 @@ export function preferences(input,profile,onChange) {
   function monitor(p){
     if(tab!=='controls')return;
     showRumble();
+    showPedals();
     tester.update(input);
     const v=input.driver.visual;
     const raw=v?v.x:.25,output=v?-p.steer:stickOutput(raw,profile);
@@ -218,6 +274,9 @@ export function preferences(input,profile,onChange) {
   $('settings-state').textContent='适用于所有赛道和课程';
   tiltFields($('home-tilt'),profile,showSaved);
   update();switchTab('driving');keys();
-  const leave=()=>{tester.close();stopTest();};
+  function leave(){
+    tester.close();stopTest();
+    if(dualsense.status==='connecting')dualsense.disconnect();
+  }
   return {keys,monitor,leave,dispose(){events.abort();leave();}};
 }

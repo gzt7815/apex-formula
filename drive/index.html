@@ -337,6 +337,19 @@
               <button id="rumble-test" type="button" aria-describedby="rumble-state" disabled>测试震动</button>
               <span id="rumble-state" role="status"></span>
             </div>
+            <section id="dualsense" aria-label="DualSense 拟真反馈">
+              <div class="rumble-check">
+                <button id="dualsense-connect" type="button" aria-describedby="dualsense-state" disabled>连接 DualSense</button>
+                <span id="dualsense-state" role="status"></span>
+              </div>
+              <div id="dualsense-controls" hidden>
+                <div id="pedal-forces" class="fields"></div>
+                <div class="pedal-tests">
+                  <button id="test-brake" type="button">测试 L2 刹车</button>
+                  <button id="test-throttle" type="button">测试 R2 油门</button>
+                </div>
+              </div>
+            </section>
             <section id="pad-monitor" aria-label="左摇杆响应预览">
               <div class="stick-head"><span id="stick-status"></span><button type="button" id="stick-default">恢复摇杆推荐值</button></div>
               <div class="stick-read"><span>摇杆推量</span><i class="stick-scale"><i id="stick-zone"></i><i id="stick-raw"></i></i><b id="stick-input"></b></div>

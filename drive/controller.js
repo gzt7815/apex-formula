@@ -1,9 +1,32 @@
 import {activeButtons,stickText,ButtonTrail,emptyPad,showingDemo,showController,controlFrame} from '../src/control-trace.js';
+import {dualSenseProduct} from '../src/dualsense.js';
+import {zoneForce} from '../src/dualsense-report.js';
 
 const $=id=>document.getElementById(id);
 const put=(el,text)=>{if(el.textContent!==text)el.textContent=text;};
 const pct=v=>Math.round(v*100)+'%';
-function make(parent){
+function pedalChart(host,profile){
+  host.classList.add('pedal-chart');
+  host.innerHTML='<div><b>基础阻力</b><span>L2 刹车</span><span>R2 油门</span></div>'+
+    '<div class="zones" aria-hidden="true">'+'<i><i></i><i></i></i>'.repeat(10)+'</div>'+
+    '<div><span>松开</span><span>扳机行程</span><span>压到底</span></div>';
+  const zones=[...host.querySelector('.zones').children];
+  let previous='';
+  return v=>{
+    const settings=profile.brakeForce+'/'+profile.throttleForce;
+    for(const [i,zone] of zones.entries()){
+      for(const [side,key] of ['brakeForce','throttleForce'].entries()){
+        const bar=zone.children[side];
+        if(previous!==settings)bar.style.height=pct(zoneForce(key,i,profile[key])/8);
+        const travel=side?v.rt:v.lt;
+        bar.classList.toggle('pressed',travel>0&&Math.min(9,Math.floor(travel*10))===i);
+      }
+    }
+    previous=settings;
+  };
+}
+
+function make(parent,driver,profile){
   const el=document.createElement('aside');
   el.className='controller';el.setAttribute('aria-label','手柄操作');
   el.innerHTML='<div class="ctrl-title"><b></b><span></span></div>'+
@@ -17,19 +40,24 @@ function make(parent){
   const shoulders=[...el.querySelectorAll('.shoulders span')];
   const sticks=[...el.querySelectorAll('.sticks span')];
   let model,current,destroyed=false;
-  import('../model/controller.js').then(({gameSirModel})=>{
+  const chart=profile&&pedalChart(find('.handset'),profile);
+  if(!chart)import('../model/controller.js').then(({gameSirModel})=>{
     if(destroyed)return;
     model=gameSirModel(find('.handset'));
     if(current)model.draw(current);
   }).catch(e=>console.warn('手柄模型未能加载，操作读数仍然可用',e));
   let before='';
   function show(v=emptyPad,label){
-    const key=[v.buttons,v.source,label,...[v.x,v.y,v.rx,v.ry,v.lt,v.rt].map(n=>Math.round(n*100))].join('/');
+    const sony=!!dualSenseProduct(driver.model);
+    const key=[sony,v.buttons,v.source,label,profile?.brakeForce,profile?.throttleForce,
+      ...[v.x,v.y,v.rx,v.ry,v.lt,v.rt].map(n=>Math.round(n*100))].join('/');
     if(key===before)return;
     before=key;
     el.dataset.input=v.source;
     put(title,label??(v.source==='pad'?'手柄输入':v.source==='coach'?'教练操作':'按键映射'));
-    put(buttons,activeButtons(v));
+    put(buttons,activeButtons(v,sony));
+    put(find('.ctrl-lt b'),sony?'L2':'LT');put(find('.ctrl-rt b'),sony?'R2':'RT');
+    put(shoulders[0],sony?'L1 降挡':'LB 降挡');put(shoulders[1],sony?'R1 升挡':'RB 升挡');
     const pedals=[v.lt,v.rt];
     for(let i=0;i<2;i++){
       const p=pct(pedals[i]);
@@ -38,16 +66,16 @@ function make(parent){
     }
     put(sticks[0],'L '+stickText(v.x,v.y));
     put(sticks[1],'R '+stickText(v.rx,v.ry));
-    current=v;model?.draw(v);
+    current=v;model?.draw(v);chart?.(v);
   }
   return {el,show,destroy(){destroyed=true;model?.destroy();el.remove();}};
 }
 
-export function liveController(session,profile,blocked) {
+export function liveController(session,profile,blocked,driver) {
   const dock=$('driver-pad'),report=$('review-pad'),trail=new ButtonTrail();
   let widget=null,last=0,demoOverride=null,review=false,reviewVisible=profile.pad!=='off';
   const where=target=>{
-    if(!widget)widget=make(target);
+    if(!widget)widget=make(target,driver);
     else if(widget.el.parentNode!==target)target.append(widget.el);
   };
   function live(force=false){
@@ -90,11 +118,15 @@ export function liveController(session,profile,blocked) {
 }
 
 // Settings have their own short-lived test view and never take over a race.
-export function inputTester(){
-  let widget;
+export function inputTester(profile){
+  let widget,adaptive;
   return {
     update(input){
-      widget??=make($('pad-preview'));
+      if(adaptive!==input.driver.dualsense.ready){
+        adaptive=input.driver.dualsense.ready;
+        widget?.destroy();widget=null;
+      }
+      widget??=make($('pad-preview'),input.driver,adaptive?profile:null);
       const frame=input.driver.visual?controlFrame({hardware:input.driver.visual}):emptyPad;
       widget.show(frame,input.driver.visual?'实时输入':'手柄预览');
     },

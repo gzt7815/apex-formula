@@ -5,6 +5,10 @@ const xbox={go:'A',back:'B',gas:'RT',brake:'LT',steer:'左摇杆',down:'LB',up:'
 const sony={...xbox,go:'×',back:'○',gas:'R2',brake:'L2',down:'L1',up:'R1',drs:'×',boost:'○',camera:'□',reset:'△',pause:'Options',gear:'Share'};
 export function devices() {
   const driver=new GamepadDriver();
+  addEventListener('pagehide',()=>{
+    driver.stopFeedback();
+    driver.dualsense.disconnect();
+  });
   // Resizing a desktop window must never turn it into a phone. A touch
   // laptop follows the active input, a handset stays mobile in landscape.
   const compact=matchMedia('(pointer:coarse) and (max-width:1024px), (pointer:coarse) and (max-height:560px)');

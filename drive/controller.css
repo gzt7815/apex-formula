@@ -28,6 +28,16 @@
 @media(min-width:391px) and (max-width:540px){#settings #pad-settings{grid-template-columns:1fr}}
 #pad-preview .controller{padding:12px 17px}
 #pad-preview .handset{max-width:295px;margin:auto}
+.pedal-chart>div{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-block:6px;color:#b9ccdd;font-size:11px}
+.pedal-chart>div:first-child{margin-top:6px}
+.pedal-chart b{margin-right:auto;color:#fff}
+.pedal-chart>div:first-child span{color:var(--salmon)}
+.pedal-chart>div:first-child span+span{color:var(--mint)}
+.pedal-chart .zones{height:90px;padding:0;border-block:1px solid #aecde53b;background:repeating-linear-gradient(to top,#d7ecff18 0 1px,transparent 1px 25%)}
+.zones>i{flex:1;display:flex;height:100%;align-items:flex-end;gap:2px}
+.zones>i>i{flex:1;min-height:2px;background:var(--salmon);border-radius:2px 2px 0 0}
+.zones>i>i+i{background:var(--mint)}
+.zones .pressed{outline:1px solid white;box-shadow:0 0 8px #ffffffe6}
 #pref-pages [data-pref-page=controls]{grid-template-columns:minmax(0,1fr) minmax(205px,36%);column-gap:22px}
 [data-pref-page=controls] #pad-preview{grid-row:1/7;grid-column:2}
 #control-map{column-gap:14px}
@@ -47,8 +57,16 @@
 #stick-filtered{background:#6af2d1;box-shadow:0 0 6px #42f1b93b}
 #stick-hint{margin:0;color:#bacbd8;line-height:1.55}
 .rumble-check{display:flex;align-items:center;gap:12px;color:#c6d5e0;font:550 12px/1.55 system-ui;min-width:0}
-#home #rumble-test{flex:none;min-height:39px;padding:7px 13px;font-size:13px;color:#ffad73;background:#ff813312;border-color:#ff813396}
-#home #rumble-test:disabled{color:#8da2b5;border-color:#9bb1cd35;background:transparent;cursor:default}
+#home :is(.rumble-check,.pedal-tests) button{flex:none;min-height:39px;padding:7px 13px;font-size:13px;color:#ffad73;background:#ff813312;border-color:#ff813396}
+#home :is(.rumble-check,.pedal-tests) button:disabled{color:#8da2b5;border-color:#9bb1cd35;background:transparent;cursor:default}
+#dualsense{display:grid;gap:8px;border-block:1px solid #9bb1cd35;padding:10px 0}
+#dualsense[data-connected] #dualsense-state{color:#80ebcc}
+.pedal-tests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+#home .pedal-tests button[aria-pressed=true]{background:#ff81332b;color:#fff}
+@media(max-width:540px){
+ #settings #pedal-forces{grid-template-columns:1fr}
+ #dualsense .rumble-check{flex-wrap:wrap;gap:5px}
+}
 #rumble-state[data-state=complete]{color:#80ebcc}
 #rumble-state:is([data-state=failed],[data-state=unsupported],[data-state=timeout]){color:#ffbb89}
 @media(max-width:510px){
