@@ -1,7 +1,44 @@
 import * as T from 'three';
 import {courseBlocks,visibleRange} from '../src/course-range.js';
 
-const fixed=new WeakSet();
+const fixed=new WeakSet(),batches=new WeakSet();
+
+// Three uploads the vertex streams of each batch on first use. Include the
+// approaches to the first bends in the stationary grid's upload. A zero
+// draw range binds their indices and materials without painting extra
+// triangles. Only touch independent batches outside the visible frustum.
+export function prepareApproach(scene,camera,track,station){
+  camera.updateMatrixWorld();
+  const f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const probes=[];
+  for(let gap=110;gap<1150;gap+=160){
+    const p=track.at(station+gap);
+    probes.push(new T.Vector3(p.x,p.z,-p.y));
+  }
+  let remaining=8*1024*1024;
+  const extra=[];
+  function upload(){this.geometry.drawRange.count=0;}
+  for(const mesh of scene.children){
+    if(!batches.has(mesh)||!mesh.frustumCulled||!mesh.visible||f.intersectsObject(mesh))continue;
+    const g=mesh.geometry,b=g.boundingSphere;
+    if(!probes.some(p=>p.distanceToSquared(b.center)<(b.radius+125)**2))continue;
+    let bytes=g.index.array.byteLength;
+    for(const key in g.attributes)bytes+=g.attributes[key].array.byteLength;
+    if(bytes>remaining)continue;
+    remaining-=bytes;
+    extra.push([mesh,mesh.onBeforeRender,g.drawRange.count]);
+    mesh.frustumCulled=false;
+    mesh.onBeforeRender=upload;
+  }
+  return ()=>{
+    for(const [mesh,draw,count] of extra){
+      mesh.onBeforeRender=draw;
+      mesh.geometry.drawRange.count=count;
+      mesh.frustumCulled=true;
+    }
+  };
+}
+
 // Install only on the smooth preset. A parked course can later be used at
 // any quality, so clear the old view's hooks and draw ranges on return.
 export function clipCourse(scene){
@@ -124,6 +161,7 @@ export class Batch {
     }
     g.setIndex(order(this.count));
     const mesh=new T.Mesh(g,material);
+    batches.add(mesh);
     if(stationary&&this.count>=96)fixed.add(mesh);
     scene.add(mesh);
     return g.getAttribute('position');

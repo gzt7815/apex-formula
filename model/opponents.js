@@ -110,7 +110,7 @@ export function mountGhost(scene,container,vehicle){
 // in the menu and resume synchronously on the first frame of an early start.
 function* neutralGrid(vehicle,compact){
   const atlas=gridAtlas();
-  const model=yield* gridGeometry(atlas,[.039,.11],vehicle,compact);
+  const model=yield* gridGeometry(atlas,compact?[.055,.135]:[.039,.11],vehicle,compact);
   model.common=atlas.common;
   return model;
 }

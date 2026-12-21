@@ -127,6 +127,8 @@ export function speedBlur(renderer,world,mode,brakeBoards,fence,pairs){
     frame.value?.dispose();
     const texture=frame.value=new T.FramebufferTexture(width,height);
     texture.minFilter=texture.magFilter=T.LinearFilter;
+    // Allocate with the main surface, before speed first opens the shutter.
+    renderer.initTexture(texture);
   }
   function prepare(seat,s,rig,service){
     const width=renderer.domElement.width;

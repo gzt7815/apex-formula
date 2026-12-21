@@ -65,7 +65,7 @@ export class FrameTimes {
 // Use completed images, never input ticks or queued renders. Give the
 // camera and the new drawing buffer time to settle after a transition.
 export class AdaptiveResolution {
-  step=initialStep;
+  constructor(start=initialStep){this.step=start;}
   fps=0;
   #last=null;
   #start=0;

@@ -3,7 +3,7 @@ import { pitMotion } from '../src/pit-motion.js';
 import { pitEquipment } from './pit-crew.js';
 import { raceSurface } from './race-surface.js';
 import { mountCourse } from './course-loading.js';
-import { clipCourse } from './course-batch.js';
+import { clipCourse,prepareApproach } from './course-batch.js';
 import { mountSpray } from './spray.js';
 import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
@@ -11,7 +11,7 @@ import { cancelMaps,canRetainCourse } from './atlas-loader.js';
 import { drivingBody } from './driving-body.js';
 import { createPlanView } from './plan-view.js';
 import { chaseFraming, displayPose } from '../src/chase.js';
-import { detailFor, initialStep, renderScale } from '../src/graphics.js';
+import { detailFor, initialStep, openingStep, renderScale } from '../src/graphics.js';
 import { AdaptiveResolution,FrameQueue } from '../src/frame-times.js';
 import { speedBlur } from './motion.js';
 import { clamp } from '../src/spec.js';
@@ -71,9 +71,10 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   scene.add(car);
   const spray=mountSpray(scene);
   const service=track.pitLane?pitEquipment(scene,track,container,vehicle):null;
-  const line=mountLine(scene),boards=mountBoards(scene);
+  const line=mountLine(scene),boards=mountBoards(scene,fast?renderer:null,camera);
   const gl=renderer.getContext();
   const frames=new FrameQueue(gl);
+  let firstImage=true;
   let traffic,reference,grid=planned?.rivals,requestedGhost=false;
   planned=null;
   let resolution,width,height,density,lenses,budget=detail;
@@ -93,7 +94,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     // The cockpit owns its own projection. All other views hold their
     // chosen distance and lens through acceleration, braking and turns.
     lenses=[chase,'roof',null,'high'].map(view=>view&&chaseFraming(view,camera.aspect));
-    resolution=new AdaptiveResolution();
+    resolution=new AdaptiveResolution(openingStep(quality));
     density=null;
     setBuffer();
     container.dataset.quality=quality;
@@ -127,7 +128,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     // personal lap yet, leave the first grid and its downloads alone.
     const lap=session.ghost,ghost=lap?.car;
     if(!requestedGhost&&lap?.enabled&&!session.assisted&&!session.guided&&!session.invalid&&
-       (lap.reference||lap.source==='coach'||session.elapsed>10&&!navigator.connection?.saveData)){
+       (lap.reference||lap.source==='coach'||session.distance>session.track.length-950&&!navigator.connection?.saveData)){
       requestedGhost=true;
       prepareGhost(vehicle);
     }
@@ -186,8 +187,13 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     boards(session,camera);
     sky.position.copy(camera.position);
     blur?.prepare(seat,s,rig,!!session.guided);
-    renderer.render(scene,camera);
+    if(firstImage&&fast){
+      const restore=prepareApproach(scene,camera,track,p.d);
+      try{renderer.render(scene,camera);}
+      finally{restore();}
+    }else renderer.render(scene,camera);
     blur?.draw(camera,s,rig);
+    firstImage=false;
     frames.submit();
   }
   function lostContext(){

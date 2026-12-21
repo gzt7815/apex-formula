@@ -63,7 +63,9 @@ try{
     });
     console.log('THROTTLE',race?'race':'solo',JSON.stringify(summary));
     assert.ok(summary.events.fenceSync.n>1);
-    assert.ok(!summary.files.some(([file])=>/graphics-check|survey|main-|three-/.test(file)));
+    assert.equal(summary.sizes[0].size,'910×569');
+    assert.ok(!summary.sizes.slice(1).some(({t})=>t<5500),'Keep the initial buffer through launch');
+    assert.ok(!summary.files.some(([file])=>/graphics-check|survey|main-|three-|ghost-.*\.bin/.test(file)));
     await page.close();
   }
   for(const [args,n] of [['&track=monza',4],['&track=bahrain&size=12&camera=cockpit',6]]){

@@ -34,13 +34,20 @@ function beacon(g,w,h){
   }
 }
 
-export function mountBoards(scene){
+export function mountBoards(scene,renderer,camera){
   const surface=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
     new T.MeshBasicMaterial({map:texture(128,512,crossing),side:T.DoubleSide,toneMapped:false,
       transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
   const material=new T.SpriteMaterial({map:texture(192,384,beacon),transparent:true,depthWrite:false,toneMapped:false});
   const left=new T.Sprite(material),right=new T.Sprite(material);
   for(const side of [left,right]){side.center.set(.5,0);side.scale.set(2.05,4.1,1);}
+  if(renderer){
+    // These programs and the two atlases first become visible at speed.
+    // Link and upload them before the first braking prompt.
+    renderer.compile(new T.Group().add(surface,left,right),camera,scene);
+    renderer.initTexture(material.map);
+    renderer.initTexture(surface.material.map);
+  }
   scene.add(surface,left,right);
   const pin=new T.Vector3();
   return (game,camera)=>{

@@ -2,6 +2,9 @@
 // particular, native 3440x1440 and 3840x2160 displays fit at 1:1.
 export const adaptiveSteps=[.64,.75,.87,1,1.14,1.28];
 export const initialStep=adaptiveSteps.indexOf(1);
+// Smooth starts within its existing minimum budget. Grow only after a
+// sustained run of completed frames. Native and fine remain fixed.
+export const openingStep=quality=>quality==='fast'?0:initialStep;
 export function renderScale(width,height,dpr,quality='native',step=initialStep) {
   if(quality==='fast'){
     // Keep a small canvas at its chosen size. Only larger buffers have
@@ -28,7 +31,7 @@ const fast={asphalt:4,landscape:2,antialias:false,compact:true,displayWidth:320,
   full:14,middle:65,rearMiddle:28,mirrorInterval:.061,blurPairs:3};
 // Let the existing completed-frame controller handle hysteresis. Shed
 // scenery-independent work instead of cutting the minimum pixel budget.
-const busy={...fast,full:9,middle:40,rearMiddle:14,mirrorInterval:.092};
+const busy={...fast,full:6.8,middle:31,rearMiddle:12,mirrorInterval:.092};
 export function detailFor(quality,step=initialStep){
   if(quality!=='fast')return standard;
   return step<=1?busy:fast;

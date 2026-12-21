@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FrameTimes,FrameQueue,AdaptiveResolution,RefreshWatch,recommendQuality,insufficient} from '../src/frame-times.js';
-import {renderScale,initialStep,adaptiveSteps,detailFor} from '../src/graphics.js';
+import {renderScale,initialStep,openingStep,adaptiveSteps,detailFor} from '../src/graphics.js';
 
 test('绘制队列 · 首帧等待完成，行驶中最多三帧在途，同一刷新确认多帧只计一次',()=>{
   let next=0,done=0;
@@ -191,4 +191,19 @@ test('流畅 · 高分屏不超过 115.2 万像素，持续慢帧降档且不放
   play(60,45);
   assert.equal(control.step,initialStep);
   assert.equal(detailFor('fast',control.step),detail);
+});
+
+test('流畅 · 从现有低负载档起步，慢帧不再触发连续重分配，稳定后恢复细节',()=>{
+  const control=new AdaptiveResolution(openingStep('fast'));
+  const scale=()=>renderScale(1440,900,2,'fast',control.step);
+  const grid=scale();
+  assert.equal(control.step,0);
+  assert.equal(detailFor('fast',control.step),detailFor('fast',0));
+  let now=0;
+  for(let i=0;i<360;i++)assert.equal(control.complete(now+=1000/30,true,initialStep),false);
+  assert.equal(scale(),grid);
+  for(let i=0;i<1800;i++)control.complete(now+=1000/60,true,initialStep);
+  assert.equal(control.step,initialStep);
+  assert.ok(scale()>grid);
+  for(const mode of ['auto','native','fine'])assert.equal(openingStep(mode),initialStep);
 });
