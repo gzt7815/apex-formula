@@ -5,8 +5,7 @@
   if(studio){
     document.title='APEX Formula · 赛车展厅';
     document.head.append(document.getElementById('typefaces'));
-    document.querySelector('style').textContent=APEX_STUDIO_CSS;
-    document.body.innerHTML=APEX_STUDIO_HTML;
+    document.body.replaceChildren();
   }
   let entry=studio?files.studio[0]:files.menu[0];
   const inline=HTMLScriptElement.supports?.('importmap');

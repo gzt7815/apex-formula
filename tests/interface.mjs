@@ -45,7 +45,7 @@ async function photograph(p,name,required=[]){
   console.log('VIEW',name,JSON.stringify(metrics));
   const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|live|camera|orange/.test(name)?96:85,path:join(folder,name+'.jpg'),
     mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)'),p.locator('#rank-parts em')]:[]});
-  if(['home','service','grid','phone','landscape','garage','phone-garage','data-apex','data-mp44','data-phone'].includes(name))
+  if(['home','news','service','grid','phone','landscape','garage','phone-garage','data-apex','data-mp44','data-phone'].includes(name))
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
 }
@@ -95,7 +95,7 @@ async function checkPicker(width,height,touch){
 }
 try {
   const p=await open(1440,900);
-  const paths=['#current-car','#choose-car','#hub-tune','#car-prev','#car-next','#drive-open','#rank-open','#race-open','#settings-open','#academy-open','#studio-toggle'];
+  const paths=['#current-car','#choose-car','#hub-tune','#car-prev','#car-next','#drive-open','#rank-open','#race-open','#settings-open','#academy-open','#studio-toggle','#news-open','#music'];
   const practice=['#track-open','#aids-open','#lesson-open','#practice-car','#launch'];
   const bay=['#cal-aero','#cal-tyre','#hero','#car-apply','#tune-open','#cars'];
   await p.waitForSelector('#home[data-page=hub] #feature[data-shot="0"]');
@@ -113,6 +113,22 @@ try {
   const main=await photograph(p,'home',paths);
   assert.ok(main.edges.every(e=>e.at(-1)));
   assert.deepEqual(main.collisions,[]);
+  assert.equal(await p.locator('#news-open[data-unread]').count(),1);
+  const downloads=()=>p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/code/news-')).length);
+  assert.equal(await downloads(),0);
+  const version=await p.getAttribute('meta[name=game-version]','content');
+  await p.click('#news-open');
+  await p.waitForSelector('#dispatch[open] #bulletins');
+  assert.ok((await p.textContent('#bulletins')).includes('v'+version));
+  assert.ok((await p.textContent('#bulletins aside')).includes('活动'));
+  assert.equal(await p.locator('#news-open[data-unread]').count(),0);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('apex.bulletin.seen')),version);
+  await photograph(p,'news');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#dispatch',{state:'hidden'});
+  await p.click('#news-open');
+  await p.click('#dispatch .dispatch-bar button');
+  assert.equal(await downloads(),1);
   await p.setViewportSize({width:2880,height:1800});
   await p.waitForFunction(()=>document.querySelector('#feature [data-scene=pavilion]').currentSrc.includes('/art/pavilion.webp?'));
   await photograph(p,'high-dpi',paths);
@@ -369,6 +385,17 @@ try {
   for(const [name,width,height] of [['phone',390,844],['landscape',844,390],['compact',320,560],['short',667,375],['tablet',1024,768]]){
     await touch.setViewportSize({width,height});
     const m=await photograph(touch,name,paths);
+    assert.equal(await touch.evaluate(()=>{
+      const node=document.querySelector('#news-open');
+      const r=node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }),true,name+' announcement button');
+    if(name==='compact'){
+      await touch.tap('#news-open');
+      await touch.waitForSelector('#bulletins');
+      assert.ok(await touch.locator('#dispatch').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await touch.tap('#dispatch .dispatch-bar button');
+    }
     for(const item of m.edges)if(!item.at(-1))cropped.push([name,...item]);
     for(const pair of m.collisions)cropped.push([name,...pair]);
   }

@@ -368,6 +368,8 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 
 每轮逐项复查目录职责、重复文件、首屏与驾驶的依赖、单站资源、临时对象释放和旧缓存复用。能合并的重复实现直接合并，低频功能按需加载。发布流程检查版本递增，列出首页、驾驶增量和最大单站文件的压缩体积，再用正式站检查冷启动与二次进入。首页解压后不超过 496 KiB，首次打开传输小于 350 KiB，进入驾驶累计小于 815 KiB，驾驶增量最多 4 个脚本。超标时先定位新增依赖。
 
+在 [车库公告](drive/community/notices.json) 的 `updates` 首位写本次版本、标题和玩家能感受到的改动。首页右上角的铃铛每个版本提醒一次，成功展示后才在该浏览器标为已读。活动放在 `activities`，保留 `title` 和 `detail`。构想标 `idea: true`，确定后改为带时区的 ISO 时间 `start` 和 `end`，按玩家当地时间显示。没有活动时使用空数组。公告和独立展厅的界面均按需加载。
+
 ### 从哪里修改游戏
 
 浏览器端的四个入口文件放在 [drive](drive) 顶层。页面结构和基础样式分别在 `index.html` 和 `style.css`，`entry.js` 管理选单和出发准备，`main.js` 管理从接管到退出的一局驾驶。物理与规则在 [src](src)，赛车零件在 [model](model)。
@@ -381,6 +383,7 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 | 计时、进站提示、教练、幽灵车与圈后分析 | [hud](drive/hud) |
 | 键盘、手柄、触控与体感转向 | [controls](drive/controls) |
 | 主页音乐、引擎声与音频设备 | [audio](drive/audio) |
+| 车库通知与活动 | [community](drive/community) |
 
 这些目录按功能组织源文件。发布时由 [打包脚本](tools/player.mjs) 根据实际依赖生成下载文件。[样式清单](tools/styles.mjs) 固定层叠顺序，`hud/` 下的样式随驾驶程序加载。车库入口意外引入赛道、仪表或三维渲染代码时，构建会报错。
 

@@ -16,12 +16,9 @@
 #home .pit-footer{letter-spacing:.05em;font-weight:430}
 #home .eyebrow{color:var(--action);font-size:clamp(11px,.79vw,15px);font-weight:500;letter-spacing:.135em}
 #home .eyebrow i{display:none}
-#home button,#menu button{border-radius:0}
 #home button.ignite,#menu button.ignite{
-  color:#161615;background:#eee7d9 linear-gradient(100deg,#f2eee3,#dfd4bf);
-  font-family:var(--face);font-weight:650;letter-spacing:.08em;border:0;border-radius:0
+  font-family:var(--face);font-weight:650;letter-spacing:.08em
 }
-#home button.ignite:is(:hover,:focus-visible),#menu button.ignite:is(:hover,:focus-visible){filter:brightness(1.08)}
 #home #device{font-weight:420;gap:.7em}
 #home #device:before{background:var(--ready);box-shadow:none;width:5px;height:5px}
 #home #music[aria-pressed=true]{color:var(--paper)}
@@ -80,7 +77,6 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
 #home[data-page=hub] #sections{gap:clamp(8px,2.1vw,55px);display:flex;grid-column:2;grid-row:1;align-items:center}
 #home[data-page=hub] #sections button{height:52%;min-height:40px;padding-inline:.65em;
   color:#eeeae4;font-size:clamp(14px,1.04vw,24px);letter-spacing:.15em;text-shadow:0 1px 9px #0d0c0a}
-#home[data-page=hub] #sections button[aria-pressed=true]:after{inset:auto 17% 0;background:#ecdbbe}
 #home[data-page=hub] #pit-content{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--bar);
   align-items:stretch;gap:0;min-height:0;padding:0}
 #hub{display:grid;grid-template-columns:29% minmax(0,1fr);min-width:0;min-height:0;align-items:stretch}
@@ -101,9 +97,8 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
   white-space:nowrap;margin:.105em 0 .06em;color:#fcfaf5}
 #car-type{font-size:clamp(12px,1.03vw,22px);font-weight:420;letter-spacing:.15em;color:#d7d1c7}
 .collection-actions{margin-top:clamp(16px,3.15vh,59px);gap:clamp(14px,2.3vw,49px)}
-#home #hub .collection-actions button{border-block:1px solid transparent;border-bottom-color:#ddceba96}
-#home #hub .collection-actions button:after{content:"↗";font-family:system-ui;font-weight:400;color:#dbcaad}
-#home #hub .collection-actions button:is(:focus-visible,:hover){border-color:transparent;border-bottom-color:white}
+#home #hub .collection-actions button{padding:0 .94em}
+#home #hub .collection-actions button:after{content:"↗";font-family:system-ui;font-weight:530;color:#ff975e}
 #hub-status{position:absolute;bottom:.9em;color:var(--ready);font:450 .9em var(--face)}
 #events{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.32vw,45px);position:relative}
 #home #events button{display:grid;grid-template-rows:auto 1fr auto;place-items:start;
@@ -135,8 +130,10 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
   color:#f2efe9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #home[data-page=hub] .pit-footer{border:none;min-height:0;padding:0;color:#c6c1b7;font-size:clamp(11px,.82vw,17px);font-weight:420}
 #home[data-page=hub] :is(#pit-context,.map-credit){display:none}
-#home:not([data-page=hub]) #build-number{display:none}
-#build-number{margin-left:auto;color:#d2d5d7;letter-spacing:.07em;font:600 14px/1 Raj,system-ui;white-space:nowrap}
+#home #news-open{display:flex;align-items:center;justify-content:center;gap:9px;padding:0 12px;min-height:42px}
+#news-open svg{width:19px;height:19px}
+#news-open[data-unread]:after{content:"";position:absolute;top:7px;left:26px;width:7px;height:7px;background:#ff7225;border-radius:50%;box-shadow:0 0 0 2px #242527}
+#build-number{letter-spacing:.07em;font:600 16px/1 Raj,system-ui;white-space:nowrap}
 #home #edition{position:fixed;bottom:env(safe-area-inset-bottom);height:var(--base);
   display:flex;align-items:center;right:max(var(--gutter),env(safe-area-inset-right));gap:3px;z-index:1}
 #home #edition button{padding:0;display:grid;place-items:center;min-width:0;width:clamp(32px,3vw,75px);
@@ -203,7 +200,7 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
   }
   #home[data-page=hub] .identity{grid-row:1;grid-column:1;margin:0;justify-self:start}
   #home[data-page=hub] #brand{width:clamp(64px,17.4vw,116px)}
-  #home[data-page=hub] .pit-nav{grid-template-columns:auto 1fr 42px;column-gap:3px}
+  #home[data-page=hub] .pit-nav{grid-template-columns:auto 1fr auto;column-gap:3px}
   #home[data-page=hub] #sections{justify-self:center;justify-content:center;width:max-content;gap:clamp(3px,2.1vw,20px)}
   #home[data-page=hub] #sections button{padding-inline:.46em;font-size:clamp(12px,3.3vw,17px);letter-spacing:.05em;min-height:36px}
   #home[data-page=hub] .pit-status{grid-column:3;align-self:center}
@@ -275,7 +272,7 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
   #car-type{font-size:11px}
   #home #hub .collection-index button{min-height:32px}
   #home #hub .collection-actions{gap:12px;margin-top:1.9vh}
-  #home #hub .collection-actions button{font-size:12px;min-height:33px}
+  #home #hub .collection-actions button{font-size:12px;min-height:33px;padding-inline:.48em;white-space:nowrap}
   #hub-status{bottom:-2em;font-size:11px}
 }
 
@@ -283,17 +280,25 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
 #home .start-actions button.ignite{flex:1;width:auto;gap:6px;padding-inline:clamp(10px,1.1vw,22px)}
 #home .start-actions button.flying,#menu #fly-start{
   display:flex;justify-content:space-between;align-items:center;gap:7px;
-  color:var(--paper);background:#262b29;border:1px solid #b3c8b188;font-weight:650
+  font-weight:650
 }
 #home .start-actions button.flying{
   flex:0 0 37%;flex-direction:column;justify-content:center;gap:3px;
   margin-top:6px;padding:5px 8px;font-size:clamp(15px,1.15vw,20px)
 }
-#home .start-actions button.flying small{font-size:11px;font-weight:450;letter-spacing:.05em;color:#bad5bf}
-#home .start-actions button.flying:is(:focus-visible,:hover),#menu #fly-start:is(:focus-visible,:hover){
-  background:#384740;border-color:#bfd7c2
+#home .start-actions button.flying small{font-size:11px;font-weight:450;letter-spacing:.05em;color:#ffd0ad}
+#menu #fly-start span{font:650 18px/1 var(--read);color:#ffad75}
+@media(max-width:620px){
+  #home[data-page=hub] .pit-status{gap:5px}
+  #home #news-open{min-height:36px;min-width:36px;padding:0}
+  #news-open[data-unread]:after{top:5px;left:23px}
+  #build-number{display:none}
+  #home[data-page=hub] #sections{gap:3px}
 }
-#menu #fly-start span{font:650 18px/1 var(--read);color:#c1d7c4}
+@media(max-width:370px){
+  #home[data-page=hub] #sections button{padding-inline:.2em;letter-spacing:0}
+  #home[data-page=hub] #brand{width:56px}
+}
 @media(max-height:550px),(max-width:480px){
   #home .start-actions button.flying{min-height:40px;padding-block:3px;margin-top:2px}
   #home .start-actions button.ignite{font-size:15px;letter-spacing:.02em}

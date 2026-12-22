@@ -1,4 +1,5 @@
 import {cancelMaps} from '../startup/atlas-loader.js';
+import {notifications} from '../community/panel.js';
 import {prepareSurvey} from '../startup/survey-store.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {flag} from '../startup/grid-loading.js';
@@ -263,6 +264,8 @@ export function lobby(input,start,warmGrid) {
   const byId=id=>!id||id===track.id?track:venue(id);
   const meta=t=>venues.find(v=>v.id===t.id);
   home.hidden=false;
+  const dispatch=$('dispatch');
+  notifications($('news-open'));
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
   const view=carViewer(),table=surveyPanel(),motion=pageMotion(home);
   let selection=requested??challenges[0],group=selection.group;
@@ -701,6 +704,10 @@ export function lobby(input,start,warmGrid) {
       if(input.press(0)||input.press(9))$('skip-intro')?.click();
       return;
     }
+    if(dispatch.open){
+      if(input.active)input.navigate(dispatch,dispatch.querySelector('button'),()=>dispatch.close());
+      return;
+    }
     if(page==='settings')settings.monitor(pad);
     if(!input.active)return;
     if(sheet.open){dossier.pad(input);return;}
@@ -714,7 +721,7 @@ export function lobby(input,start,warmGrid) {
     input.navigate(home,primary(),back);
   },20);
   function enter(e){
-    if(home.inert||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(home.inert||dispatch.open||e.ctrlKey||e.altKey||e.metaKey)return;
     if(sheet.open){dossier.key(e,input);return;}
     if(e.target===$('rank-driver')){
       if(!e.isComposing&&e.code==='Enter'&&!e.repeat){e.preventDefault();$('rank-launch').click();}

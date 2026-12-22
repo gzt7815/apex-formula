@@ -9,6 +9,9 @@ import { contacts } from './contacts.js';
 import { createCar } from './car.js';
 import { inspectionRatio } from './studio-pixels.js';
 
+// Keep the separate full-screen showroom out of the playable landing page.
+document.querySelector('style').textContent=APEX_STUDIO_CSS;
+document.body.innerHTML=APEX_STUDIO_HTML;
 const $=id=>document.getElementById(id);
 function drawLogo(dark) {
   const g=$('wordmark').getContext('2d');

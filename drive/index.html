@@ -18,6 +18,7 @@
 <script>/*ARRIVAL_JS*/</script>
 <style id="typefaces">/*STYLE*/</style>
 <!--STYLES-->
+<dialog id="dispatch" aria-label="车库消息"></dialog>
 <template id="tilt-fields">
   <div class="tilt-heading"><strong>手机体感转向</strong><button type="button">恢复默认</button></div>
   <label>灵敏度 <input type="range" name="tiltSensitivity" aria-label="手机转向灵敏度"><b></b></label>
@@ -45,6 +46,10 @@
       <button id="settings-open" data-page="settings">设置</button>
     </div>
     <div class="pit-status">
+      <button id="news-open" data-screen="hub" aria-haspopup="dialog" aria-controls="dispatch" title="通知与活动">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7Zm5 10q2 3 4 0M12 2v1"/></svg>
+        <span id="build-number">vGAME_VERSION</span>
+      </button>
       <button id="music" aria-label="主页音乐" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 17V6.5L20 4v11M9 10l11-2.5"/>
@@ -386,7 +391,7 @@
       </div>
     </article>
   </div>
-  <footer class="pit-footer"><div id="homeHelp"></div><span id="pit-context"></span><a class="map-credit" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap 贡献者 · ODbL</a><span id="build-number" aria-label="游戏版本 vGAME_VERSION">vGAME_VERSION</span></footer>
+  <footer class="pit-footer"><div id="homeHelp"></div><span id="pit-context"></span><a class="map-credit" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap 贡献者 · ODbL</a></footer>
 </section>
 <main id="road" aria-label="赛道"></main>
 <div id="hud" hidden></div>

@@ -6,6 +6,7 @@ import {styles} from './styles.mjs';
 import {fingerprint} from './fingerprint.mjs';
 import {surveys} from './surveys.mjs';
 import {version,reportSize} from './release.mjs';
+import {extras} from './extras.mjs';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {routeModule} from './route-code.mjs';
@@ -61,8 +62,11 @@ const audio={
 };
 // Keep changing asset addresses out of the JS dependency hashes. All
 // clients read these paths from the same document as the module map.
-const assets=JSON.stringify({atlasWorker,coachWorker,ghost,sheets,plates,emblems,audio}).replaceAll('<','\\u003c');
+const panels=await extras(version);
+const assets=JSON.stringify({atlasWorker,coachWorker,ghost,sheets,plates,emblems,audio,panels}).replaceAll('<','\\u003c');
 const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedded}=await player({
+  APEX_STUDIO_HTML:JSON.stringify(studio),
+  APEX_STUDIO_CSS:JSON.stringify((await transform(css.slice(css.indexOf(':root')),{loader:'css',minify:true})).code),
   APEX_MOTOR_SOURCE:JSON.stringify(motor.code),
   APEX_HUD:JSON.stringify(await read('drive/hud/hud.html')),
   APEX_DRIVER_STYLES:JSON.stringify(sheetsCSS.driving)
@@ -78,8 +82,7 @@ async function inlineScripts(names,define={}){
   return code;
 }
 const before=await inlineScripts(['preload','arrival']);
-const boot=await inlineScripts(['boot'],{APEX_STUDIO_CSS:JSON.stringify(css.slice(css.indexOf(':root'))),
-  APEX_STUDIO_HTML:JSON.stringify(studio)});
+const boot=await inlineScripts(['boot']);
 // Put the self-contained opening before the fonts, UI and large engine
 // bundle. It can paint and respond to a skip while the browser is streaming.
 const outline=apexContours.map(path=>'M'+path.join('L')+'Z').join('');
