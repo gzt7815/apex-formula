@@ -19,6 +19,7 @@ import {menuMusic} from '../audio/music.js';
 import {setupDesk} from './tuning.js';
 import {raceSetup} from './race-setup.js';
 import {qualifying} from './qualifying.js';
+import {formatLap} from '../../src/timing.js';
 import {loadCareer} from '../../src/career.js';
 const $=id=>document.getElementById(id);
 
@@ -265,7 +266,13 @@ export function lobby(input,start,warmGrid) {
   const meta=t=>venues.find(v=>v.id===t.id);
   home.hidden=false;
   const dispatch=$('dispatch');
-  notifications($('news-open'));
+  notifications($('news-open'),(id,model)=>{
+    choices.rank=id;
+    car=collection.find(c=>c.id===model);
+    rank.resetSelection(model);
+    show('rank',$('rank-driver'));
+    $('rank-driver').scrollIntoView({block:'nearest'});
+  },{route,formatLap});
   $('community-open').onclick=()=>contribute();
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
   const view=carViewer(),table=surveyPanel(),motion=pageMotion(home);

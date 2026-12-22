@@ -2,6 +2,7 @@ import {build,transform} from 'esbuild';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {gzipSync} from 'node:zlib';
 import {fingerprint} from './fingerprint.mjs';
+import {duel} from '../timing/worker/duel.js';
 
 const read=name=>readFile('drive/community/'+name,'utf8');
 
@@ -27,6 +28,7 @@ async function css(name){
 
 export async function extras(version){
   const news=JSON.parse(await read('notices.json'));
+  news.activities.unshift(duel);
   if(news.updates[0]?.version!==version||news.updates.some(x=>!x.title||!x.notes?.length))
     throw Error('Write a player-facing update for v'+version);
   for(const event of news.activities){
@@ -38,6 +40,7 @@ export async function extras(version){
   await mkdir('dist/code',{recursive:true});
   return {
     news:await feature('news',6,{APEX_NEWS:JSON.stringify(news),APEX_NEWS_CSS:await css('news')}),
+    duel:await feature('duel',6,{APEX_DUEL_CSS:await css('duel')}),
     recording:await feature('recorder',4,{}),
     submit:await feature('submission',14,{
       APEX_SUBMIT_CSS:await css('submission'),

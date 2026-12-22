@@ -7,6 +7,9 @@
 #hud[data-solo] #pit-actions button{padding-inline:10px;min-height:32px;min-width:60px;width:auto}
 #hud[data-solo] #race-overlay[data-pitting] #pit-actions{display:none}
 #hud[data-solo][data-touch] #race-pits{right:var(--right,10px);top:calc(var(--safe-top,8px) + 48px)}
+/* Keep both controls reachable while recording, including an expanded tyre picker. */
+#hud[data-solo]:has(>#record-live:not([hidden])) #race-pits{top:calc(var(--edge) + 94px)}
+#hud[data-solo][data-touch]:has(>#record-live:not([hidden])) #race-pits{top:calc(var(--safe-top) + 89px)}
 #hud[data-solo][data-touch] #pit-actions button{font-size:12px;min-height:39px}
 #hud[data-solo] #race-overlay:not([data-pitting]) #race-pits:has(#pit-call[aria-pressed=false]):not(:hover,:focus-within) #pit-cycle{display:none}
 #hud[data-solo] #pit-radio{max-width:168px}

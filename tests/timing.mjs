@@ -1,5 +1,6 @@
 import {openSite} from './live.mjs';
 import {rankedLap} from './ranked-lap.mjs';
+import {startDuel} from './duel.mjs';
 import {chromium} from 'playwright';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -41,6 +42,7 @@ try{
   // Use the required wall-clock interval to check the real entry points.
   const drivers=[a,b];
   const tickets=await Promise.all(drivers.map(p=>p.evaluate(()=>window.starts)));
+  const finishDuel=await startDuel(browser,origin);
   const wait=new Promise(resolve=>setTimeout(resolve,66000));
   await a.bringToFront();
   await a.waitForSelector('#home:not([inert])[data-page=hub]');
@@ -103,6 +105,7 @@ try{
     window.starts=ids;
   },{run,sha:process.env.GITHUB_SHA,ids:tickets[i]})));
   await wait;
+  await finishDuel();
   assert.equal((await finish(a,0,'计时甲',60000,'soft')).improved,true);
   assert.equal((await finish(b,0,'计时乙',59000)).improved,true);
   assert.equal((await a.evaluate(()=>client.page())).rows[0].compound,null);

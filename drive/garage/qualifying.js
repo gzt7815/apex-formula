@@ -158,5 +158,5 @@ export function qualifying(input,getTrack,getCar,maps){
   $('rank-prev').onclick=()=>refresh(Math.max(0,offset-pageSize));
   $('rank-next').onclick=()=>refresh(offset+pageSize);
   $('rank-refresh').onclick=()=>refresh();
-  return {open,close,keys,confirm};
+  return {open,close,keys,confirm,resetSelection(key){model=key;part=offset=0;}};
 }

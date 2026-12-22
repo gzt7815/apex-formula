@@ -101,6 +101,12 @@ async function captureCheck(){
   assert.equal(await page.getAttribute('#sound','aria-pressed'),'true');
   await page.keyboard.press('b');
   await page.waitForSelector('#record-live');
+  const overlap=await page.evaluate(()=>{
+    const rect=id=>document.getElementById(id).getBoundingClientRect();
+    const a=rect('record-live'),b=rect('race-pits');
+    return b.width&&b.height?Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top):0;
+  });
+  assert.ok(overlap<=0,'The recording timer cannot cover the pit controls');
   await page.keyboard.down('w');
   await page.waitForFunction(()=>Number(document.getElementById('speed').textContent)>40,null,{timeout:60000});
   // On software WebGL an expensive first draw can take over a second.

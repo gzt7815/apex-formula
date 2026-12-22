@@ -6,6 +6,7 @@
 #dispatch :is(li,p){font-size:.98em;line-height:1.72;margin:.5em 0 0;color:#ced0d3}
 #dispatch ul{padding-left:1.3em;margin:0}
 #dispatch li::marker{color:#ff8744}
+#dispatch #news-duel{margin-top:1em;width:100%;color:#ffbd8e;border-color:#d18053}
 #dispatch details{border-top:1px solid #ffffff26;padding-top:.25em}
 #dispatch summary{cursor:pointer;padding:.8em 0;color:#e7e6e4;font-weight:550}
 #dispatch summary::marker{color:#ff9b55}

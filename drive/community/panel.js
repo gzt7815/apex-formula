@@ -14,7 +14,7 @@ export async function optional(name){
 let last;
 try{last=localStorage.getItem(seen);}catch{}
 
-export function notifications(button){
+export function notifications(button,join,display){
   const version=document.querySelector('meta[name=game-version]').content;
   function paint(){
     const fresh=last!==version;
@@ -22,11 +22,13 @@ export function notifications(button){
     button.setAttribute('aria-label','通知与活动，版本 '+version+(fresh?'，有新消息':''));
   }
   paint();
+  const event=()=>openPanel('duel',null,{join,...display});
+  document.getElementById('rank-duel').onclick=event;
   button.onclick=()=>openPanel('news',()=>{
     last=version;
     try{localStorage.setItem(seen,last);}catch{}
     paint();
-  });
+  },{event});
 }
 
 async function openPanel(name,ready,options){
@@ -37,7 +39,7 @@ async function openPanel(name,ready,options){
   stop.onclick=()=>box.close();
   note.textContent='正在载入…';
   box.replaceChildren(stop,note);
-  box.setAttribute('aria-label',name==='news'?'车库公告':'录像与反馈');
+  box.setAttribute('aria-label',({news:'车库公告',duel:'活动排位榜',submit:'录像与反馈'})[name]);
   const current=()=>box.open&&box.onclose===close;
   function close(){
     dispose?.();

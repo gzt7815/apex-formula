@@ -1,5 +1,6 @@
 import {submit} from './submit.js';
 import {inbox} from './inbox.js';
+import {duel,opens,phase} from './duel.js';
 
 // Only the public game origin needs browser access to timing and submissions.
 // The review pages do not share these CORS headers.
@@ -93,9 +94,20 @@ async function handle(request,db) {
   const probe=url.searchParams.get('probe');
   if(probe!==null&&!/^[a-f0-9]{32}$/.test(probe))return reject('invalid_probe');
   const course=probe?'~'+id+probe:id;
+  // Reuse the board index without mixing event laps, personal records or
+  // the isolated diagnostic partition. Clients cannot specify a write key.
+  const eventCourse=probe?'~@'+duel.id+probe:'@'+duel.id;
   if(request.method==='GET'){
     const offset=Number(url.searchParams.get('offset')??0);
     if(!Number.isSafeInteger(offset)||offset<0||offset>1000000)return reject('invalid_offset');
+    if(url.searchParams.has('event')){
+      if(id!==duel.track||url.searchParams.get('event')!==duel.id)return reject('unknown_event',404);
+      const query=skip=>db.prepare('SELECT name,ms FROM records WHERE course=? AND model=? AND part=0 '+
+        'ORDER BY ms,achieved,driver LIMIT 11 OFFSET ?').bind(eventCourse,duel.model,skip);
+      const [page,top]=await db.batch(offset?[query(offset),query(0)]:[query(0)]);
+      return reply({event:duel.id,track:id,model:duel.model,start:duel.start,end:duel.end,now,phase:phase(now),
+        leader:(top??page).results[0]??null,rows:page.results.slice(0,10),more:page.results.length>10});
+    }
     const board=url.searchParams.get('board'),model=url.searchParams.get('model');
     const part=board===null?0:boards.indexOf(board);
     if(part<0||model!==null&&!models.includes(model))return reject('invalid_board');
@@ -149,12 +161,21 @@ async function handle(request,db) {
   // All four comparisons and ticket consumption share one transaction.
   // A slower valid lap can improve individual sectors, with the correct
   // tyre, name and source lap retained for each of them.
-  const writes=marks.map((time,part)=>db.prepare(`INSERT INTO records
+  const record=(time,part,destination=course,params=claim)=>db.prepare(`INSERT INTO records
     (course,driver,model,part,name,ms,lap_ms,compound,achieved)
     SELECT ?,driver,?,?,?,?,?,?,? FROM starts WHERE ${valid}
     ON CONFLICT(course,driver,model,part) DO UPDATE SET ms=excluded.ms,
       name=excluded.name, achieved=excluded.achieved, compound=excluded.compound, lap_ms=excluded.lap_ms
-    WHERE excluded.ms < records.ms`).bind(course,model,part,name,time,ms,compound,now,...claim));
+    WHERE excluded.ms < records.ms`).bind(destination,model,part,name,time,ms,compound,now,...params);
+  const writes=marks.map((time,part)=>record(time,part));
+  // The start ticket must have opened in the same event. Saving a weekly
+  // fastest lap is independent of beating an all-time personal best.
+  const eligible=id===duel.track&&model===duel.model&&phase(now)==='live';
+  if(eligible){
+    const since=claim.slice();
+    since[3]=Math.max(since[3],opens);
+    writes.push(record(ms,0,eventCourse,since));
+  }
   const [before,...results]=await db.batch([
     best(db,course,model,0,driver),...writes,
     db.prepare('DELETE FROM starts WHERE '+valid).bind(...claim),
@@ -162,8 +183,10 @@ async function handle(request,db) {
   ]);
   const personal=results.pop().results[0],used=results.pop();
   if(!used.meta.changes)return reject('invalid_start',409);
+  const eventBest=eligible&&results.pop().meta.changes>0;
   const improved=ms<(before.results[0]?.ms??Infinity);
   return reply({improved,best:personal.ms,compound:personal.compound,
+    ...(eventBest?{eventBest:duel.title}:{}),
     ...(modern?{model,segments:results.slice(1).map(r=>!!r.meta.changes)}:{})});
 }
 export default {async fetch(request,env) {
