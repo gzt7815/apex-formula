@@ -121,7 +121,14 @@ function mp44Lock(session,command){
   const v2=s.speed*s.speed;
   const lateral=c.mu*(G+c.lift*v2/s.mass);
   const angle=Math.atan(c.wheelbase*lateral/v2)+.020;
-  const limit=Math.min(1,angle/rackTravel(s,1));
+  const base=rackTravel(s,1);
+  let limit=Math.min(1,angle/base);
+  // While moving, ease the last part of lock beyond an 8 m geometric
+  // turning radius. Additional travel still tightens the turn. Blend back
+  // to the entire mechanical range at walking pace for parking and resets.
+  const travel=base*(s.rackScale??1);
+  const extra=limit*travel-Math.atan(c.wheelbase/8);
+  if(extra>0)limit-=ramp((s.u-5)/2)*extra*extra/((extra+.020)*travel);
   // As the car slows, the available rack travel grows just as the rear
   // unloads. Ease the same-side demand near the rear tyre peak. Average
   // both contact patches to cancel toe. Retain the full opposite lock.

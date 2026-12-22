@@ -1,5 +1,5 @@
 import { angle } from './circuit.js';
-import { CAR, DT } from './spec.js';
+import { CAR, DT, REAR_PEAK_RATIO } from './spec.js';
 import { barriers } from './barriers.js';
 
 // Detect persistent loss of grip. A transient over a kerb or a brief TC cut
@@ -11,8 +11,12 @@ function handling(s) {
   if(s.downshiftAge<.8 && s.engineBrakeTorque>50 && Math.abs(s.steerAngle)>.022 &&
       [rl,rr].some(w=>w.grounded && w.slip<-.055 && w.demand>1))
     return '降挡后后轮制动滑移 · 缓松刹车，减少转向';
-  if(Math.abs(s.sideslip)>.15 ||
-    (Math.max(Math.abs(rl.angle),Math.abs(rr.angle))>.135 && Math.abs(s.yawRate)>.32))
+  // In a hairpin the centre of mass can travel inward relative to the
+  // chassis while the rear contact patches roll almost straight. Check
+  // the velocity at the rear axle before reporting that as a tail slide.
+  const sideways=Math.abs(s.sideslip)>.15 && (s.sideslip*s.yawRate<=0 ||
+    Math.abs(s.v+s.yawRate*rl.x)>Math.abs(s.u)*REAR_PEAK_RATIO);
+  if(sideways || (Math.max(Math.abs(rl.angle),Math.abs(rr.angle))>.135 && Math.abs(s.yawRate)>.32))
     return '车尾侧滑 · 缓收油，向滑动一侧修正';
   if((rl.spinning || rr.spinning) && s.throttle>.32) return '后轮空转 · 减小油门';
   if(Math.abs(s.steerAngle)>.03 && Math.max(Math.abs(fl.angle),Math.abs(fr.angle))>.134 &&

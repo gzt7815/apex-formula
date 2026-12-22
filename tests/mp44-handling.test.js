@@ -7,6 +7,7 @@ import {baseline,loadTune,planFor,prepareCar} from '../src/setup.js';
 import {keySteer,padSteer,resetSteering} from '../src/steering.js';
 import {RaceSession} from '../src/race.js';
 import {venue} from '../src/venues.js';
+import {DriverFeedback} from '../src/feedback.js';
 
 const stock=garage.find(c=>c.id==='mp44');
 const degrees=180/Math.PI;
@@ -87,7 +88,7 @@ test('MP4/4 measured low-speed full lock and medium / fast turns in both directi
 function transition(vehicle,range,device,entry,action){
   const drive=driver(entry,vehicle.setup,{...vehicle,range});
   const swap=action==='switch';
-  let peak=0,scrub=0,first=0,second=0,s;
+  let peak=0,scrub=0,first=0,second=0,atPeak,s;
   for(let i=0;i<Math.round(2.4/DT);i++){
     const t=i*DT;
     const raw=t>=1.65?0:swap&&t>=.8?-1:1;
@@ -98,11 +99,16 @@ function transition(vehicle,range,device,entry,action){
     const path=s.heading+s.sideslip;
     if(t<.8)first=path;
     if(t<1.65)second=path;
-    if(s.speed>7)peak=Math.max(peak,Math.abs(s.sideslip)*degrees);
+    if(s.speed>7&&Math.abs(s.sideslip)*degrees>peak){
+      peak=Math.abs(s.sideslip)*degrees;
+      const rear=s.v+s.yawRate*s.wheels[2].x;
+      atPeak={kmh:round(s.speed*3.6),body:round(s.sideslip*degrees),
+        rear:round(Math.atan2(rear,s.u)*degrees),yaw:round(s.yawRate)};
+    }
     const outer=s.wheels[raw<0?0:1];
     if(raw&&Math.abs(Math.tan(outer.angle))>.110)scrub+=DT;
   }
-  return {peak:round(peak),end:round(Math.abs(s.sideslip)*degrees),scrub:round(scrub),
+  return {peak:round(peak),atPeak,end:round(Math.abs(s.sideslip)*degrees),scrub:round(scrub),
     path:round((swap?first-second:second)*degrees),exit:round(s.u*3.6)};
 }
 
@@ -117,15 +123,41 @@ test('MP4/4 standard controls under power, lift, trail braking and a direction c
           const r=transition(vehicle,range,device,entry,action);
           const record={preset,range,device,entry,...r};
           cases.push(record);
-          if(!(r.peak<9&&r.end<3&&r.path>0&&r.exit>0))failures.push({action,...record});
+          const hairpin=entry===14&&(action==='lift'||action==='trail');
+          if(!(r.peak<9&&r.end<3&&r.path>(hairpin?80:0)&&r.exit>0))failures.push({action,...record});
         }
       }
     }
     const worst=key=>cases.reduce((a,b)=>a[key]>b[key]?a:b);
+    const tight=cases.filter(r=>r.entry===14);
+    const example=cases.find(r=>r.entry===22&&r.preset==='stock'&&r.range===1.2&&r.device==='pad');
     console.log('MP44 LOAD',action,JSON.stringify({count:cases.length,peak:worst('peak'),end:worst('end'),
-      scrub:worst('scrub'),minTurn:cases.reduce((a,b)=>a.path<b.path?a:b),lost:cases.filter(r=>r.peak>=9).length}));
+      scrub:worst('scrub'),minSlow:Math.min(...tight.map(r=>r.path)),example,lost:cases.filter(r=>r.peak>=9).length}));
   }
   assert.equal(failures.length,0,JSON.stringify(failures.slice(0,4)));
+});
+
+test('A tight rolling turn is distinct from outward rear sliding in either direction',()=>{
+  for(const side of [1,-1]){
+    const s=new FormulaCar({model:'mp44',speed:6,setup:stock.setup}).state;
+    const feedback=new DriverFeedback();
+    const tick=()=>{
+      for(let i=0;i<32;i++){
+        s.time+=DT;
+        feedback.step(s,{heading:s.heading},{},false);
+      }
+    };
+    s.sideslip=side*.17;
+    s.u=s.speed*Math.cos(s.sideslip);
+    s.v=s.speed*Math.sin(s.sideslip);
+    s.yawRate=-s.v/s.wheels[2].x;
+    tick();
+    assert.equal(feedback.current,'');
+    s.v*=-1;
+    s.sideslip*=-1;
+    tick();
+    assert.match(feedback.current,/车尾侧滑/);
+  }
 });
 
 test('MP4/4 eases an overloaded rear axle without suppressing countersteer',()=>{
