@@ -1,0 +1,122 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {FormulaCar} from '../src/vehicle.js';
+import {DT,setupFor} from '../src/spec.js';
+import {garage} from '../src/garage.js';
+import {baseline,loadTune,planFor,prepareCar} from '../src/setup.js';
+import {keySteer,padSteer,resetSteering} from '../src/steering.js';
+import {RaceSession} from '../src/race.js';
+import {venue} from '../src/venues.js';
+
+const stock=garage.find(c=>c.id==='mp44');
+const degrees=180/Math.PI;
+const round=value=>Math.round(value*1000)/1000;
+
+// Same chassis, dry medium, 24 kg, initial speed and driver commands.
+// Only the wheel and pedals move. Measure the path of the centre of mass
+// rather than assuming that a rotating chassis is following a tighter line.
+function turn(speed,setup,device,angle,side=1){
+  const car=new FormulaCar({model:'mp44',speed,setup,assists:'standard',fuel:24});
+  const s=car.state;
+  s.rackScale=1.1;
+  const controls={state:s,spec:car.spec,mode:'standard',response:'smooth'};
+  resetSteering(controls);
+  let scrub=0,front=0,rear=0,tail=0,work=0,carry=0;
+  const hold=.095+.000064*speed*speed;
+  for(let i=0;i<Math.round(1.65/DT);i++){
+    const raw=side*angle;
+    const steer=device==='key'?keySteer(controls,raw):device==='pad'?padSteer(controls,raw):raw;
+    car.step({throttle:hold,steer,smooth:true,hardware:device==='pad'});
+    const [fl,fr,rl,rr]=s.wheels;
+    const outside=side>0?fr:fl;
+    front=Math.max(front,Math.abs(fl.angle),Math.abs(fr.angle));
+    rear=Math.max(rear,Math.abs(rl.angle),Math.abs(rr.angle));
+    tail=Math.max(tail,Math.abs(s.sideslip));
+    if(Math.abs(Math.tan(outside.angle))>.110)scrub+=DT;
+    if(i*DT>.5){
+      work+=(fl.slipPower+fr.slipPower)*DT;
+      carry+=side*(s.ay*Math.cos(s.sideslip)-s.ax*Math.sin(s.sideslip))*DT;
+    }
+  }
+  return {inward:round(side*s.y),turn:round(side*(s.heading+s.sideslip)*degrees),
+    kmh:round(s.speed*3.6),front:round(front*degrees),rear:round(rear*degrees),
+    tail:round(tail*degrees),scrub:round(scrub),lossKJ:round(work/1000),lateral:round(carry/1.15)};
+}
+
+test('MP4/4 differential, wing and axle balance are real, editable garage settings',()=>{
+  const plan=baseline(stock);
+  const qualified=prepareCar(stock,planFor(stock,'qualifying'));
+  assert.deepEqual(qualified.setup,setupFor(stock.setup));
+  assert.equal(qualified.compound,'soft');
+  assert.equal(qualified.fuel,8);
+  const saved=loadTune(stock,{id:'bahrain'},{getItem:()=>JSON.stringify({frontWing:98,rollFront:49,diffPower:111})});
+  assert.equal(saved.frontWing,98);assert.equal(saved.rollFront,49);assert.equal(saved.diffPower,111);
+  assert.equal(saved.diffCoast,plan.diffCoast);
+  assert.deepEqual(garage.filter(c=>c!==stock).map(c=>c.setup),Array(7).fill({}));
+  const generic=new FormulaCar({model:'mp44',speed:60,setup:{}}).step();
+  const tuned=new FormulaCar({model:'mp44',speed:60,setup:stock.setup}).step();
+  assert.equal(tuned.spec,generic.spec);
+  assert.ok(tuned.aeroFront>generic.aeroFront&&tuned.aeroFront<.44);
+  assert.ok(tuned.dragX<generic.dragX*1.04);
+});
+
+test('MP4/4 measured low-speed full lock and medium / fast turns in both directions',()=>{
+  for(const [speed,angle] of [[22,.85],[32,.73],[45,.57],[58,.47]]){
+    for(const [device,command] of [['rack',angle],['key',1],['pad',1]]){
+      const neutral=turn(speed,{},device,command);
+      const tuned=turn(speed,stock.setup,device,command);
+      const right=turn(speed,stock.setup,device,command,-1);
+      console.log('MP44 CORNER',speed,device,JSON.stringify({neutral,tuned}));
+      assert.ok(tuned.inward>0&&right.inward>0);
+      assert.ok(Math.abs(right.turn-tuned.turn)<.15);
+      assert.ok(tuned.tail<9,'Excessive rear slide at '+speed+' m/s on '+device);
+    }
+  }
+});
+
+// Reproduce the qualifying controls with a fresh track and identical tyres.
+// Use the dashboard update frequency to decide when to press a direction.
+function bahrain(vehicle){
+  const track=venue('bahrain');
+  const game=new RaceSession('beginner',track,vehicle,{solo:true});
+  game.ranked=true;
+  game.startFlying();
+  let axis=0,near=Infinity,scrub=0,slide=0,peak=0;
+  const bends=track.turns.map(()=>({min:Infinity,margin:Infinity,front:0}));
+  for(let tick=0;tick<235/DT&&game.lap===1;tick++){
+    const s=game.state,p=game.pose,d=p.d;
+    if(!game.runIn&&tick%16===0){
+      const b=track.turns.find(t=>t.end>d)??track.turns[0];
+      const gap=d>=b.start&&d<b.end?0:(b.start-d+track.length)%track.length;
+      axis=gap<s.speed*.65?b.side:0;
+    }
+    if(!game.runIn){
+      const ix=track.turns.findIndex(b=>d>=b.start&&d<=b.end);
+      const front=Math.max(...s.wheels.slice(0,2).map(w=>Math.abs(w.angle)))*degrees;
+      const margin=p.edge-Math.abs(p.offset);
+      near=Math.min(near,margin);
+      if(ix>=0){
+        const bend=bends[ix];
+        bend.min=Math.min(bend.min,s.speed*3.6);
+        bend.front=Math.max(bend.front,front);
+        bend.margin=Math.min(bend.margin,margin);
+        if(front>Math.atan(.110)*degrees)scrub+=DT;
+        if(Math.abs(s.sideslip)>.1)slide+=DT;
+      }
+      peak=Math.max(peak,s.speed*3.6);
+    }
+    game.step({throttle:1,axis});
+  }
+  return {valid:!!game.last?.valid,hits:game.hits,seconds:round(game.last?.time),peak:round(peak),
+    near:round(near),scrub:round(scrub),slide:round(slide),
+    turns:bends.map(b=>[round(b.min),round(b.front),round(b.margin)])};
+}
+
+test('MP4/4 Bahrain qualifying from the final turn with steering keys',()=>{
+  for(const preset of ['stock','qualifying']){
+    const lap=car=>bahrain(prepareCar(car,planFor(car,preset)));
+    const neutral=lap({...stock,setup:{}}),tuned=lap(stock);
+    console.log('MP44 BAHRAIN',preset,JSON.stringify({neutral,tuned}));
+    assert.ok(tuned.valid&&tuned.hits===0);
+  }
+});
