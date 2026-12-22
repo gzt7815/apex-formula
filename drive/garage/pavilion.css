@@ -10,9 +10,7 @@
 #home .pit-nav,#home .pit-footer{flex-shrink:0}
 #home .identity{gap:1em;color:var(--paper);font:600 clamp(11px,.9vw,17px)/1 system-ui;letter-spacing:.33em}
 #home #brand{display:block}
-#home #sections button{font-weight:520;letter-spacing:.085em;background:none}
-#home #sections button[aria-pressed=true]{color:#fff}
-#home #sections button[aria-pressed=true]:after{height:1px;inset:auto 6% -1px;transform:none}
+#home #sections button{font-weight:520;letter-spacing:.085em}
 #home .pit-footer{letter-spacing:.05em;font-weight:430}
 #home .eyebrow{color:var(--action);font-size:clamp(11px,.79vw,15px);font-weight:500;letter-spacing:.135em}
 #home .eyebrow i{display:none}
@@ -21,7 +19,6 @@
 }
 #home #device{font-weight:420;gap:.7em}
 #home #device:before{background:var(--ready);box-shadow:none;width:5px;height:5px}
-#home #music[aria-pressed=true]{color:var(--paper)}
 #home .pit-meta,#home :is(.pit-title,.race-toolbar,.rank-setup,.rank-board,.eyebrow){font-variant-numeric:tabular-nums}
 #home #tracks button small{display:flex;align-items:center;gap:.7em;line-height:1.3}
 #home #tracks em{margin-left:auto;font-style:normal}
@@ -54,7 +51,6 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
 #home #sections .mode-tag,#home #sections .mode-image,#home #sections small{display:none}
 #home #sections strong{font:inherit;letter-spacing:inherit}
 #home #sections button{display:grid;place-items:center}
-#home #sections button:is(:hover,:focus-visible){color:white;background:#ffffff0a}
 #home #sections button:focus-visible{outline-offset:-4px}
 #home #sections{gap:.7vw}
 #home[data-page=hub]{

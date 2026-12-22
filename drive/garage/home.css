@@ -23,9 +23,7 @@
 #music:disabled{opacity:.6}
 body[data-controller=pad] :is(#home,#menu,#academy-result,#academy-demo) :is(button,input):focus{outline:3px solid #adf8f3;outline-offset:3px;box-shadow:0 0 0 4px #103b43,0 0 22px #38ded143;z-index:2;scroll-margin:14px}
 #sections{align-self:stretch;gap:clamp(6px,1vw,30px)}
-#sections button{height:100%;background:none;border:none;padding-inline:clamp(10px,1.4vw,28px);letter-spacing:.025em;color:var(--muted);border-radius:0;white-space:nowrap}
-#sections button[aria-pressed=true]{color:white;background:linear-gradient(transparent 48%,#ff884710)}
-#sections button[aria-pressed=true]:after{content:"";height:3px;background:var(--orange);position:absolute;inset:auto 10% -1px;transform:skewX(-23deg)}
+#sections button{white-space:nowrap}
 #sections button:focus-visible{outline-offset:-5px}
 #device,.pit-footer,.pit-meta,.full-page>small,#track-note,#lesson-open span,.hero-actions button span{color:var(--muted);font:550 clamp(12px,.85vw,15px)/1.5 system-ui}
 .pit-footer{min-height:clamp(42px,6vh,64px);border-top:1px solid var(--hair);gap:12px;letter-spacing:.02em}
