@@ -1,4 +1,4 @@
-import {S, tau, mix, spline, patch, plate, rod, path, box, oval, group, label, apex, title} from './studio.js';
+import {S, tau, mix, spline, patch, plate, rod, path, box, oval, group, label, gZone, title} from './studio.js';
 
 // Profiles are visual fits to the 2025 launch views, in metres. Each section
 // has a rounded nose and a thin trailing edge. Decals and fasteners use the
@@ -15,7 +15,7 @@ export function foil(o, mat, section, thickness, spans = 64) {
   return face;
 }
 
-const wordmark = (ink='#fffdf7')=>label((g,w,h)=>apex(g,w/2,h/2,w*.94,h*.84,ink));
+const wordmark = (ink='#fffdf7')=>label((g,w,h)=>gZone(g,w/2,h/2,w*.94,h*.84,ink));
 
 // Half span, leading and trailing X, then the heights of five chord stations.
 // The centre is dished below the nose, the shoulders crest inboard of the
@@ -37,7 +37,7 @@ const front = spline([
 
 export function frontWing(car,m) {
   const o=group(car,'Swept front wing & adjusters');
-  const sponsor=wordmark(), serial=label((g,w,h)=>title(g,'A / '+m.number,w/2,h/2,w*.89,h*.75,'#fafafa'));
+  const sponsor=wordmark(), serial=label((g,w,h)=>title(g,'GZ / '+m.number,w/2,h/2,w*.89,h*.75,'#fafafa'));
   serial.name='Endplate serial';
   const chord=[0,.347,.683,.849,1];
   const span=[.97,.951,.931,.914];

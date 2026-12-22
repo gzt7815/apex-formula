@@ -5,7 +5,7 @@ import {surroundings} from '../../src/surroundings.js';
 import {FrameQueue} from '../../src/frame-times.js';
 import {outlinePoints} from './map-outline.js';
 
-const colours=['#ff8946','#9ddaf0','#efe5b1'];
+const colours=['#53c8ff','#aea5ff','#57edd0'];
 const clamp=T.MathUtils.clamp;
 const lerp=T.MathUtils.lerp;
 

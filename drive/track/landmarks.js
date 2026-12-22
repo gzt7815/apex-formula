@@ -3,7 +3,7 @@ import {protection} from '../../src/barriers.js';
 import {drawEventBridges} from './event-bridges.js';
 import {drawAnderson,drawOverpass} from './overpass.js';
 import {standBase,terraceGroups} from '../../src/trackside.js';
-import {title,texture} from '../../model/parts/studio.js';
+import {title,texture,gZone} from '../../model/parts/studio.js';
 import {bowl,motorway} from './madring.js';
 import {seated} from './landscape.js';
 import {additions} from '../../src/calendar.js';
@@ -23,13 +23,16 @@ const sites={
   spa:{name:'SPA-FRANCORCHAMPS',accent:'#efc652',flag:['#131719','#f0d343',red]},
   interlagos:{name:'INTERLAGOS',accent:'#3aa65e',flag:['#249550','#efc542','#305caf']},
 };
-export const livery=id=>sites[id]?.accent??'#ff641b';
-export const venueName=id=>sites[id]?.name??'APEX';
+export const livery=id=>sites[id]?.accent??'#087aff';
+export const venueName=id=>sites[id]?.name??'GZONE TRACK';
 export function gantry(id){
-  const site=sites[id]??{name:(id||'APEX').toUpperCase(),accent:livery(id),flag:[navy,white,navy]};
+  const site=sites[id]??{name:(id||'GZONE TRACK').toUpperCase(),accent:livery(id),flag:[navy,white,navy]};
   return texture(2048,256,(g,w,h)=>{
     const paint=c=>{g.fillStyle=c;g.fillRect(0,0,w,h);};
-    const lettering=(color=white)=>title(g,site.name,w/2,127,Math.min(1200,500+site.name.length*76),134,color,false);
+    const lettering=(color=white)=>{
+      gZone(g,w/2,47,362,52,color,true);
+      title(g,site.name,w/2,155,Math.min(1180,440+site.name.length*74),108,color,false);
+    };
     if(['vegas','singapore','jeddah','miami'].includes(id)){
       const cyan='#32f0f4',pink='#ff619b',night=id!=='miami';
       const grad=g.createLinearGradient(0,0,w,h);

@@ -10,8 +10,8 @@
 }
 .tilt-heading button:disabled{opacity:.55;cursor:default}
 .tilt-settings label{display:grid;grid-template-columns:3em minmax(0,1fr) 3em;gap:8px;align-items:center}
-.tilt-settings input{width:100%;min-width:0;height:44px;margin:0;accent-color:#ff8648;touch-action:none}
-.tilt-settings b{color:#ffb585;text-align:right}
+.tilt-settings input{width:100%;min-width:0;height:44px;margin:0;accent-color:var(--accent);touch-action:none}
+.tilt-settings b{color:var(--ice);text-align:right}
 .tilt-result{font-size:13px;color:#93ebda}
 @media(max-width:740px){
   #settings-nav:has(#tilt-tab:not([hidden])){grid-template-columns:1fr 1fr 1.2fr}

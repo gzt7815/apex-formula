@@ -10,7 +10,7 @@ import {extras} from './extras.mjs';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {routeModule} from './route-code.mjs';
-import { apexContours } from '../model/parts/wordmark.js';
+import { brandSvg } from '../model/parts/wordmark.js';
 
 const sha=process.env.GITHUB_SHA;
 if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Missing GitHub revision');
@@ -87,11 +87,12 @@ const before=await inlineScripts(['preload','arrival']);
 const boot=await inlineScripts(['boot']);
 // Put the self-contained opening before the fonts, UI and large engine
 // bundle. It can paint and respond to a skip while the browser is streaming.
-const outline=apexContours.map(path=>'M'+path.join('L')+'Z').join('');
-const arrival=(await read('drive/startup/arrival.html')).replace('APEX_PATH',outline);
+const arrival=(await read('drive/startup/arrival.html')).replace('<!--WORDMARK-->',()=>brandSvg());
+const icon='data:image/svg+xml,'+encodeURIComponent(brandSvg(true));
 const {art,previews}=await menuArt(covers);
 const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replaceAll('GAME_VERSION',version)
+  .replace('GAME_ICON',icon)
   .replace('/*ARRIVAL_CSS*/',()=>sheetsCSS.arrival)
   .replace('<!--ARRIVAL-->',()=>arrival)
   .replace('<!--MODULES-->',()=>modules)

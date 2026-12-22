@@ -6,7 +6,7 @@ export async function play(request,env,row,policy,label,download=false){
   const range=request.headers.get('Range'),size=row.bytes;
   const headers={...policy,'Content-Type':row.mime,'Accept-Ranges':'bytes'};
   const action=download?'attachment':'inline';
-  headers['Content-Disposition']=action+'; filename="APEX-'+label.slice(0,12)+'.'+row.mime.split('/')[1]+'"';
+  headers['Content-Disposition']=action+'; filename="GZone-Track-'+label.slice(0,12)+'.'+row.mime.split('/')[1]+'"';
   let offset=0,length=size;
   if(range){
     const parts=/^bytes=(\d*)-(\d*)$/.exec(range);

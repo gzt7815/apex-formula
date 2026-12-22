@@ -62,7 +62,7 @@ function platform(layout){
         tick(x,1.26*sign,(x>0?-.29:.29),.017*sign,'#ebeef4ad');
       }
       for(const axle of layout.axles.map(a=>a.x+layout.shift)){
-        tick(axle-.016,sign*1.1,.032,.26*sign,'#e6753e');
+        tick(axle-.016,sign*1.1,.032,.26*sign,'#37baff');
         tick(axle-.15,sign*1.38,.3,.017,'#9099a5');
       }
       for(let k=0;k<14;k++)tick(-4.1+.105*k,sign*1.98,.056,.023,'#77808979');
@@ -107,7 +107,7 @@ function backWall(){
       }
     }
     for(const x of [15,531,1162,1894]){
-      g.fillStyle='#c95d21';g.fillRect(x,354,138,3);
+      g.fillStyle='#138aff';g.fillRect(x,354,138,3);
     }
   });
 }

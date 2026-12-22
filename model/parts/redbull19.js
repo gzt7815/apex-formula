@@ -1,4 +1,4 @@
-import {S,mix,spline,tau,power,group,patch,joined,plate,path,rod,oval,box,label,apex,title} from './studio.js';
+import {S,mix,spline,tau,power,group,patch,joined,plate,path,rod,oval,box,label,gZone,title} from './studio.js';
 import {loop} from './body.js';
 import {foil} from './aero.js';
 import {badge} from './survival-cell.js';
@@ -38,7 +38,7 @@ function pod(x,t,s,h=0){
 }
 export function radiators19(car,m){
   const o=group(car,'RB19 · underbite and downwash ramp');
-  const word=label((g,w,h)=>apex(g,w/2,h/2,w*.952,h*.793,'#fafbff'));
+  const word=label((g,w,h)=>gZone(g,w/2,h/2,w*.952,h*.793,'#fafbff'));
   const mark=label((g,w,h)=>title(g,'V E C T O R',w/2,h/2,w*.934,h*.707,'#f2f6fa',false));
   for(const s of S){
     const p=(x,t,h=0)=>pod(x,t,s,h);
@@ -118,7 +118,7 @@ function back(x,t,s,d=0){
 export function cowling19(car,m,l){
   const o=group(car,'RB19 · cooling shelf and roll structure');
   const number=badge(m,'Fin number'),at=-.545,tail=-2.07;
-  const flash=label((g,w,h)=>title(g,'A P E X',w*.5,h*.5,w*.92,h*.801,'#faf6ef'));
+  const flash=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.92,h*.801,'#f5faff'));
   const line=label((g,w,h)=>title(g,'R A C I N G',w*.5,h*.5,w*.948,h*.71,'#f0b849',false));
   for(const s of S){
     const p=(x,t,d)=>back(x,t,s,d);
@@ -189,7 +189,7 @@ export function front19(car,m,l){
     [.923,  2.47, 1.959,.093,.121,.134,.163,.197],
     [.971,  2.453,1.973,.097,.116,.137,.166,.197]
   ]);
-  const marks=label((g,w,h)=>apex(g,w/2,h/2,w*.951,h*.763,'#fffefd'));
+  const marks=label((g,w,h)=>gZone(g,w/2,h/2,w*.951,h*.763,'#fffefd'));
   const number=badge(m,'Endplate serial');
   const limits=[0,.355,.645,.839,1];
   const w=[.971,.959,.944,.927];

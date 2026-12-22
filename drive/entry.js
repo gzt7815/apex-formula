@@ -113,7 +113,7 @@ function warmGrid(track,desktop,motion,previous,vehicle,carry,career,quality){
 }
 async function drive(input,config,returnToMenu){
   const start=performance.now();
-  document.title='APEX Formula · '+config.track.name;
+  document.title='GZone Track · '+config.track.name;
   // Resume audio in the original user gesture even on a slow first import.
   if(!config.check&&config.profile.sound&&!muted&&navigator.userActivation?.isActive)unlockContext();
   config.planned=leaveEvent(config.challenge||config.check?null:config.track);

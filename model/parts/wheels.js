@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {carLayout} from '../../src/car-layout.js';
-import {material,texture,tau,S,solid,group,rod,box,oval,path,patch,mix,power,label,apex,title,spline} from './studio.js';
+import {material,texture,tau,S,solid,group,rod,box,oval,path,patch,mix,power,label,emblem,title,spline} from './studio.js';
 
 // Metres. The fitted tyre bulges beyond the nominal 305 / 405 mm tread.
 // The 490.6 mm rim lip is not the 18-inch bead-seat diameter.
@@ -64,8 +64,8 @@ function periodInk(g,compound,model){
     // Period stencilling, repeated at half turns. A small compound dot
     // remains for pit identification, without a modern circumferential band.
     for(const angle of [.31,.31+Math.PI]){
-      arc(turbo?'APEX':'VECTOR',angle,turbo?.945:1.012,turbo?91:71,paint,true);
-      arc(turbo?'RACING':'RACING  /  AX',angle+1.414,.946,turbo?31:42,turbo?'#a49b87':paint);
+      arc(turbo?'GZONE':'VECTOR',angle,turbo?.945:1.012,turbo?91:71,paint,true);
+      arc(turbo?'RACING':'RACING  /  GZ',angle+1.414,.946,turbo?31:42,turbo?'#a49b87':paint);
       g.save();g.rotate(angle+.741);g.fillStyle=compoundInk[compound]??paint;
       g.beginPath();g.arc(0,-377,6,0,tau);g.fill();g.restore();
     }
@@ -125,7 +125,7 @@ export function sidewall(compound,size=1536,rim=18,model='') {
     for(const angle of [1.04,2.1,4.2,5.22]) {
       g.save();g.rotate(angle);
       g.font='bold 14px Arial';g.fillStyle='#555458';g.textAlign='center';
-      g.fillText('AX     /     '+rim,0,396);g.restore();
+      g.fillText('GZ     /     '+rim,0,396);g.restore();
     }
     g.rotate(.73);
     g.fillStyle='#d7d2bd';g.fillRect(-34,401,68,18);
@@ -687,7 +687,7 @@ export function* runningGear(car,m,articulated=car.userData.driving,layout=carLa
   const badge=label((g,w,h)=>{
     g.beginPath();g.arc(w/2,h/2,w*.47,0,tau);g.fillStyle='#f1f1ee';g.fill();
     g.beginPath();g.arc(w/2,h/2,w*.432,0,tau);g.fillStyle='#202529';g.fill();
-    apex(g,w*.5,h*.5,w*.78,h*.26,'#ff6c0b');
+    emblem(g,w*.5,h*.5,w*.59);
   },256,256);
   const mark=label((g,w,h)=>title(g,'VECTOR',w/2,h/2,w*.96,h*.89,'#f8f6ee'),512,96);
   const hub=group(car,'Wheels & uprights');

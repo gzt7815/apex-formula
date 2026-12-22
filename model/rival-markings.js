@@ -15,7 +15,7 @@ const panels={
   'Rim cover':[1254,5,246,246]
 };
 const width=1504,height=256,tyres=Object.keys(compoundInk);
-const shortName=name=>name==='林澈'?'LIN':name==='卢昱'?'LU':name||'APEX';
+const shortName=name=>name==='林澈'?'LIN':name==='卢昱'?'LU':name||'GZONE';
 const accent=['#f3fdff','#ffdb92','#cdeeff','#ed452f','#323537','#efbefe',
   '#ffeded','#14364b','#1e3652','#ecff73','#741d4f'];
 
@@ -38,7 +38,7 @@ function drawEntry(g,car,i,id){
     title(g,number,79,h/2,112,87,contrast,false);
     title(g,shortName(car.name),395,h/2,377,84,white,false);
   });
-  block('Endplate serial',(w,h)=>title(g,'A / '+number,w*.5,h*.5,w*.86,h*.79,contrast));
+  block('Endplate serial',(w,h)=>title(g,'GZ / '+number,w*.5,h*.5,w*.86,h*.79,contrast));
   block('Endplate number',(w,h)=>title(g,number,w*.5,h*.5,w*.85,h*.8,contrast));
   block('Fin number',(w,h)=>title(g,number,w*.5,h*.5,w*.83,h*.84,white));
   block('Nose number',(w,h)=>{

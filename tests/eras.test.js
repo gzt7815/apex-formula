@@ -79,7 +79,9 @@ test('同一条直道上，主动空气动力、经典 DRS 和固定空气动力
 
 test('车库、座舱、轮组和维修枪共用尺寸，教程只在不兼容时换车',()=>{
   assert.deepEqual(garage.map(c=>c.id),Object.keys(generations));
-  assert.equal(garage[0].name,'APEX 27');
+  assert.equal(garage[0].name,'GZone 27');
+  assert.equal(garage[0].id,'apex','Retain record and tune keys across the rebrand');
+  assert.equal(garage[0].trim,0x056bff);
   for(const c of garage){
     const l=carLayout(c),s=new FormulaCar({model:c.model}).state;
     for(const [i,a] of l.axles.entries()){

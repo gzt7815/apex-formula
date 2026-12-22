@@ -148,7 +148,7 @@
 #race-board [data-intent=box] .race-intent{color:#85edc8}
 @media(max-width:1050px){#race-board :is(td,th):nth-child(5){display:none}}
 @media(max-width:370px), (min-width:741px) and (max-width:815px){#race-board :is(td,th):nth-child(7){display:none}}
-#race-board .my-rank{background:#ff914015;color:#ffb486;box-shadow:inset 3px 0 #ff853e}
+#race-board .my-rank{background:#2b9cff29;color:var(--ice);box-shadow:inset 3px 0 var(--accent)}
 #menu #race-caption{font-size:12px;margin-top:13px}
 #menu[data-results] :is(#coach-open,#controls-open,#session-keys,#pause-profile,#incident,.mobile.options){display:none!important}
 @media(min-width:741px) and (max-width:970px){

@@ -79,7 +79,7 @@ function seek(p,key,target){
 export class PersonalGhost {
   constructor(game,store){
     const {id,model}=game.vehicle;
-    // Before model selection, APEX 27 was the SF-25. The 2026 entry
+    // Before model selection, GZone 27 was the SF-25. The 2026 entry
     // must never replay the old body or mistake an old PB for its own.
     const code=model==='apex'?'apex-26':model==='sf25'?'apex':id;
     this.source='personal';

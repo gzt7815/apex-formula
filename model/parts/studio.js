@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {spanCount,ringCount,surfaceGrid} from '../../src/mesh-grid.js';
-export {apex} from './wordmark.js';
+export {gZone,emblem} from './wordmark.js';
 
 export const tau = Math.PI * 2;
 export const mix = (a,b,t) => a + (b-a)*t;
@@ -78,7 +78,7 @@ export function palette() {
     color, roughness:.26, metalness:.22, clearcoat:.5, clearcoatRoughness:.22, side:T.DoubleSide
   });
   return {
-    orange:paint(0xff6108), ember:paint(0xff3604), pearl:paint(0xf5f6ef), red:paint(0xcc1322),
+    orange:paint(0xb3c5db), ember:paint(0x056bff), pearl:paint(0xf5f6ef), red:paint(0xcc1322),
     black:paint(0x101419), carbon:material(0xffffff,.4,.31,{map:weave}),
     satin:material(0x24272c,.38,.5), dark:material(0x101214,.68,.05),
     hole:material(0x040509,.95,0), steel:material(0xbec3cb,.29,.85),

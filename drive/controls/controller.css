@@ -52,17 +52,17 @@
 .stick-scale{position:relative;height:6px;border-radius:3px;background:#d5e4f42a}
 .stick-scale:after{position:absolute;content:"";top:-2px;bottom:-2px;left:50%;width:1px;background:#e3effe89}
 .stick-scale i{position:absolute;top:0;bottom:0}
-#stick-zone{left:50%;transform:translateX(-50%);background:#fb955b80;border-inline:1px solid #ffa46a}
+#stick-zone{left:50%;transform:translateX(-50%);background:#328bff80;border-inline:1px solid #57bfff}
 #stick-raw{z-index:1;top:-3px;bottom:-3px;width:3px;transform:translateX(-50%);background:#fff;border-radius:2px}
 #stick-filtered{background:#6af2d1;box-shadow:0 0 6px #42f1b93b}
 #stick-hint{margin:0;color:#bacbd8;line-height:1.55}
 .rumble-check{display:flex;align-items:center;gap:12px;color:#c6d5e0;font:550 12px/1.55 system-ui;min-width:0}
-#home :is(.rumble-check,.pedal-tests) button{flex:none;min-height:39px;padding:7px 13px;font-size:13px;color:#ffad73;background:#ff813312;border-color:#ff813396}
+#home :is(.rumble-check,.pedal-tests) button{flex:none;min-height:39px;padding:7px 13px;font-size:13px;color:var(--ice);background:#228fff19;border-color:#289fff96}
 #home :is(.rumble-check,.pedal-tests) button:disabled{color:#8da2b5;border-color:#9bb1cd35;background:transparent;cursor:default}
 #dualsense{display:grid;gap:8px;border-block:1px solid #9bb1cd35;padding:10px 0}
 #dualsense[data-connected] #dualsense-state{color:#80ebcc}
 .pedal-tests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
-#home .pedal-tests button[aria-pressed=true]{background:#ff81332b;color:#fff}
+#home .pedal-tests button[aria-pressed=true]{background:#138dff38;color:#fff}
 @media(max-width:540px){
  #settings #pedal-forces{grid-template-columns:1fr}
  #dualsense .rumble-check{flex-wrap:wrap;gap:5px}

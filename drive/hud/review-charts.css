@@ -4,7 +4,7 @@
 #review-checks{align-self:start}
 #review-checks .review-check{width:100%;min-height:47px;display:grid;grid-template-columns:22px 1fr auto;gap:2px 6px;align-items:center;justify-items:start;padding:5px 0;border-radius:0;border:0;border-top:1px solid #ffffff12;background:transparent}
 #review-checks button:hover{background:#ffffff08}
-.review-check i{grid-row:1/3;display:grid;place-content:center;width:18px;height:18px;border-radius:50%;font-style:normal;color:#ffa574;background:#ff945229}
+.review-check i{grid-row:1/3;display:grid;place-content:center;width:18px;height:18px;border-radius:50%;font-style:normal;color:var(--ice);background:#2797ff29}
 .review-check[data-ok=true] i{color:#70edb9;background:#62eec91c}
 .review-check span{font:600 14px Rajdhani,system-ui;font-variant-numeric:tabular-nums;color:#dbefff}
 .review-check small{grid-column:2/4;color:#a8bbce;font:500 11px/1.2 system-ui}
@@ -25,8 +25,8 @@
 #trace-own{color:var(--trace)!important}
 #trace-values span:last-child{text-align:right}
 #review-focus,#review-note{grid-column:1/-1}
-#academy-result #review-focus{display:flex;gap:12px;border-left:2px solid var(--accent);background:#ff95430e;padding:11px 14px;margin:4px 0 0}
-#review-focus strong{flex-shrink:0;color:#ffa976}
+#academy-result #review-focus{display:flex;gap:12px;border-left:2px solid var(--accent);background:#259cff14;padding:11px 14px;margin:4px 0 0}
+#review-focus strong{flex-shrink:0;color:var(--ice)}
 #review-tabs,#event-nav,#event-jumps,#trace-playback{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #review-splits{display:grid;clear:both;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
 #academy-result #review-splits button{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;text-align:left;padding:7px 10px;gap:2px 6px;font:600 14px Raj,system-ui;font-variant-numeric:tabular-nums}
@@ -55,12 +55,12 @@
 #event-metre{display:block;margin:4px 0 7px}
 #event-card{padding:10px 14px;background:#203143;border-radius:8px;margin-bottom:8px}
 #academy-result :is(#review-tabs,#event-card,#trace-playback) button{font-size:12px;min-height:29px;padding:3px 11px}
-#academy-result #review-tabs [aria-pressed=true]{color:#ffc594;border-color:#ff934d9e;background:#ff7c2c16}
+#academy-result #review-tabs [aria-pressed=true]{color:var(--ice);border-color:#3ab0ff9e;background:#408bff21}
 #academy-result #event-nav button:not(#event-filter){font:600 20px/1 system-ui;min-width:33px}
 #event-index{min-width:78px;text-align:center;font-size:12px}
 #event-filter{margin-left:auto}
 #event-current{display:grid;grid-template-columns:auto 1fr;gap:4px;align-items:baseline;padding:9px 0}
-#event-title{font-size:clamp(14px,1.23vw,19px);color:#ffac73;line-height:1.4}
+#event-title{font-size:clamp(14px,1.23vw,19px);color:var(--ice);line-height:1.4}
 #event-points{font-size:11px;text-align:right;color:#d6e5f0}
 #academy-result #event-body{font-size:13px;color:#eff5fb;grid-column:1/-1;margin:0;line-height:1.55}
 #event-detail{grid-column:1/-1;font-size:11px;color:#b2ccdf}
@@ -69,7 +69,7 @@
 #academy-result #event-jumps button{font-size:11px;min-height:26px;background:none;border-color:#bcdfff38}
 #academy-result #event-jumps button:hover{background:#91adbd26}
 #trace-playback{margin-top:8px;gap:5px}
-#trace-playback #trace-play{background:#ff823e;color:#190e03;border:0;font-weight:800}
+#trace-playback #trace-play{background:var(--accent);color:#031425;border:0;font-weight:800}
 #trace-time{font:700 15px Raj,system-ui;color:#e1eded;margin-right:auto}
 #trace-playback #trace-swap[aria-pressed=true]{background:#57c9c526;color:#99fff1;border-color:#9af4eea1}
 #academy-result #trace-telemetry{font:600 12px/1.4 system-ui;color:#c2d4e2;text-align:center;padding-top:8px;border-top:1px solid #fffdff29;margin:0;font-variant-numeric:tabular-nums}

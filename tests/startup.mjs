@@ -11,8 +11,8 @@ const browser=await chromium.launch({channel:'chrome',headless:true,
   args:['--enable-unsafe-swiftshader','--mute-audio']});
 const report=['### 进入车库和起跑 · 实际页面毫秒数','',
   '正常开场，不跳过。固定 1440 × 900。10M 设为 10 Mbit/s、80 ms 延迟，2M 设为 2 Mbit/s、320 ms 延迟。渲染使用云端软件 GPU。','',
-  '| 条件 | 首屏 | 车库可操作 | 开始驾驶 → 驾驶舱 | 从打开到驾驶 | HTML KiB | 首次操作前 KiB |',
-  '| --- | ---: | ---: | ---: | ---: | ---: | ---: |'];
+  '| 条件 | 首屏 | 车库可操作 | 开始驾驶 → 驾驶舱 | 从打开到驾驶 | HTML KiB | 首次操作前 KiB | 其中片头 KiB |',
+  '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'];
 function observe(){
   const stamps=window.garageTimes={};
   const mark=s=>stamps[s]??=Math.round(performance.now());
@@ -85,13 +85,15 @@ async function sample(page,mode,dwell=0){
     const s=window.garageTimes,n=performance.getEntriesByType('navigation')[0];
     const entries=performance.getEntriesByType('resource').filter(r=>r.startTime<=s.hud);
     const initial=entries.filter(r=>r.responseEnd<=s.garage);
+    const clip=rows=>Math.round(rows.filter(r=>new URL(r.name).pathname.endsWith('/art/gzone-track.mp4'))
+      .reduce((sum,r)=>sum+r.transferSize,0)/1024);
     const html=Math.round(n.transferSize/1024);
-    const assets=entries.filter(r=>/\.m?js\b|\.webp\b|apex-27|\/survey\/|\/art\/ghost-/.test(r.name))
+    const assets=entries.filter(r=>/\.m?js\b|\.webp\b|\/survey\/|\/art\/ghost-/.test(r.name))
       .map(r=>[r.name.split('?')[0].split('/').at(-1),Math.round(r.transferSize/1024),Math.round(r.responseEnd)]);
-    const covers=entries.filter(r=>/\/(apex-27|pavilion)\.webp\?/.test(r.name))
+    const covers=entries.filter(r=>/\/pavilion\.webp\?/.test(r.name))
       .map(r=>new URL(r.name).pathname.split('/apex-formula/').at(-1));
     return {...s,first:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0),
-      html,total:Math.round((n.transferSize+initial.reduce((v,r)=>v+r.transferSize,0))/1024),
+      html,film:clip(initial),filmToHud:clip(entries),total:Math.round((n.transferSize+initial.reduce((v,r)=>v+r.transferSize,0))/1024),
       toHud:Math.round((n.transferSize+entries.reduce((v,r)=>v+r.transferSize,0))/1024),
       decoded:Math.round(n.decodedBodySize/1024),responseEnd:Math.round(n.responseEnd),
       course:document.querySelector('#road canvas').dataset.courseBuild,
@@ -134,10 +136,14 @@ async function sample(page,mode,dwell=0){
   if(mode.endsWith('cold')){
     assert.equal(data.covers.filter(path=>path.endsWith('/pavilion.webp')).length,1,'Preload must match the garage');
     assert.ok(data.covers.includes('art/1600/pavilion.webp'),'Select the matching cover for 1440 × 900');
-    assert.ok(data.total<350,'Bound the first visit including the garage and both opening photos');
-    assert.ok(data.toHud<815,'Bound cold transfer through first drivable frame');
+    // Retain the original budget for the game. Account separately for
+    // the skippable four-second video, including HTTP range overhead.
+    assert.ok(data.total-data.film<350,'Bound first-visit game and garage bytes');
+    assert.ok(data.toHud-data.filmToHud<815,'Bound game bytes through first drivable frame');
+    assert.ok(data.filmToHud<1200,'Only one copy of the intro may travel');
   }
   if(mode.endsWith('warm')){
+    assert.equal(data.filmToHud,0,'No repeated clip in a warm tab');
     const files=data.assets.filter(([name])=>/^(main|vehicle|three|bodywork)-.*\.js$/.test(name));
     console.log('WARM CACHE',mode,JSON.stringify(files));
     assert.deepEqual(files.map(([name])=>name.split('-')[0]).sort(),['bodywork','main','three','vehicle']);
@@ -149,7 +155,7 @@ async function sample(page,mode,dwell=0){
   const timeLabel=await page.evaluate(()=>window.menuReading);
   assert.match(timeLabel,/菜单可操作 [\d.]+ 秒/);
   assert.ok(Math.abs(parseFloat(timeLabel.split('菜单可操作 ')[1])*1000-data.garage)<100);
-  report.push('| '+[mode,data.first,data.garage,data.readyToDrive,data.hud,data.html,data.total].join(' | ')+' |');
+  report.push('| '+[mode,data.first,data.garage,data.readyToDrive,data.hud,data.html,data.total,data.film].join(' | ')+' |');
   await page.keyboard.down('w');
   await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>=8,null,{timeout:30000});
   await page.keyboard.up('w');
@@ -281,7 +287,7 @@ async function blockedPhotos(){
     unexpected.push(r.request().url());return r.abort();
   });
   page.on('pageerror',err=>errors.push(err.message));
-  await page.route(/\/(?:apex-27|pavilion|events)\.webp\?/,async route=>{
+  await page.route(/\/(?:(?:pavilion|events)\.webp|gzone-track\.mp4)\?/,async route=>{
     blocked.add(new URL(route.request().url()).pathname.split('/').pop());
     await paused;
     await route.continue();
@@ -290,7 +296,9 @@ async function blockedPhotos(){
     await openSite(page,'&mute=1','domcontentloaded');
     await page.waitForSelector('#home[data-page=hub]:not([inert])');
     await page.waitForSelector('#loading',{state:'hidden'});
-    assert.ok(blocked.has('apex-27.webp')&&blocked.has('pavilion.webp'));
+    assert.ok(blocked.has('pavilion.webp'));
+    assert.ok(blocked.has('gzone-track.mp4')||await page.evaluate(()=>navigator.connection?.saveData||
+      /2g/.test(navigator.connection?.effectiveType)||navigator.connection?.downlink<=2.5));
     assert.ok(![...waiting].some(name=>/^(main|vehicle|three|bodywork|atlas)-/.test(name)),
       'The hub alone must not preload a race');
     const drivingStyles=['hud','review','projection','mobile','race-hud','instruments'];
@@ -667,7 +675,7 @@ async function stalledPair(){
     assert.equal(await page.getAttribute('meta[name=revision]','content'),process.env.GITHUB_SHA);
     await page.tap('#launch');
     await page.waitForSelector('#hud:not([hidden])',{timeout:65000});
-    assert.match(await page.getAttribute('#road canvas','aria-label'),/APEX 27.*马德里/);
+    assert.match(await page.getAttribute('#road canvas','aria-label'),/GZone 27.*马德里/);
     console.log('RETRY manual',held.length,await page.getAttribute('#road canvas','aria-label'));
   }finally{
     release();

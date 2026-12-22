@@ -1,7 +1,7 @@
 // Stable leaderboard IDs. The original six packages all ran on one
 // SF-25 platform. Keep untagged records and old personal traces in 2025.
 export const generations={
-  apex:{name:'APEX 27',year:2026,make:'Ferrari',type:'SF-26'},
+  apex:{name:'GZone 27',year:2026,make:'Ferrari',type:'SF-26'},
   sf25:{name:'SF-25',year:2025,make:'Ferrari',type:'SF-25'},
   rb19:{name:'RB19',year:2023,make:'Red Bull',type:'RB19'},
   rb9:{name:'RB9',year:2013,make:'Red Bull',type:'RB9'},

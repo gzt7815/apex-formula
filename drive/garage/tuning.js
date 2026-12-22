@@ -33,7 +33,7 @@ export function setupDesk(apply){
   });
   function switchSets(team){
     toggle.setAttribute('aria-pressed',String(team));
-    toggle.textContent=team?'通用预设　↔':'APEX 快捷调校　↔';
+    toggle.textContent=team?'通用预设　↔':'GZone 快捷调校　↔';
     const items=$('tune-presets');
     items.replaceChildren();
     const choices=team?packages.map(p=>[p.id,p]):Object.entries(presets);

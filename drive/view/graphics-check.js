@@ -9,7 +9,7 @@ const comparisons=['auto','fast','native','fine'].flatMap(quality=>[0,2].map(cam
 const pace={throttle:1};
 
 export async function checkGraphics(session,clock,hud,input,profile,scope){
-  document.title='APEX Formula · 性能检测';
+  document.title='GZone Track · 性能检测';
   document.body.classList.add('measuring');
   const params=new URLSearchParams(location.search);
   const launch=scope==='launch',stint=scope==='stint';
@@ -25,7 +25,7 @@ export async function checkGraphics(session,clock,hud,input,profile,scope){
   const road=$('road'),inCar=$('hud');
   const dialog=document.createElement('section');
   dialog.id='measure';
-  dialog.innerHTML='<article><div class="measure-id">APEX　 /　 SPA　 ·　 APEX 27</div>'+
+  dialog.innerHTML='<article><div class="measure-id">GZone Track　 /　 SPA　 ·　 GZone 27</div>'+
     '<h1 id="measure-title">性能检测</h1><p id="measure-info"></p>'+
     '<progress id="measure-progress" aria-label="检测进度" max="1" value="0"></progress>'+
     '<div id="measure-pairs"></div><p id="measure-device"></p><p id="measure-detail"></p>'+

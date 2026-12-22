@@ -3,7 +3,7 @@
   const files=JSON.parse(document.getElementById('game-code').textContent);
   const studio=location.hash==='#showroom';
   if(studio){
-    document.title='APEX Formula · 赛车展厅';
+    document.title='GZone Track · 赛车展厅';
     document.head.append(document.getElementById('typefaces'));
     document.body.replaceChildren();
   }
@@ -78,7 +78,9 @@
     console.error(error);
     const status=document.getElementById('arrival-status'),retry=document.getElementById('arrival-retry');
     if(status&&retry){
-      document.getElementById('loading').dataset.scene='error';
+      const loading=document.getElementById('loading');
+      loading.dispatchEvent(new Event('arrival-dispose'));
+      loading.dataset.scene='error';
       status.textContent='未能载入游戏，请检查连接后重试';
       retry.hidden=false;
     }else{

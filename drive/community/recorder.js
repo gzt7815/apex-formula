@@ -65,7 +65,7 @@ export function start(canvas,audio,live){
       if(!bytes)return fail();
       settled=true;
       const type=recorder.mimeType.split(';')[0];
-      const file=new File(chunks,'APEX-'+Date.now()+'.'+type.split('/')[1],{type});
+      const file=new File(chunks,'GZone-Track-'+Date.now()+'.'+type.split('/')[1],{type});
       release();
       resolve({file,seconds:elapsed(),sound:!!tap?.track});
     };

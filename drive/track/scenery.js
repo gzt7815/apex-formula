@@ -5,7 +5,7 @@ import {courseFinish,coverAtlas,coverUV} from './course-finish.js';
 import {drawOldCity} from './old-city.js';
 import {drawQuay} from './quay.js';
 import {roadLight} from './road-light.js';
-import { apex, texture, title } from '../../model/parts/studio.js';
+import { gZone, texture, title } from '../../model/parts/studio.js';
 import { HALF } from '../../src/circuit.js';
 import { protection,dividerGap,railDepth,wallDeflection } from '../../src/barriers.js';
 import { ground } from './landscape.js';
@@ -26,7 +26,7 @@ import { raceLight,lightPoles } from '../../src/lighting.js';
 import { floodlights } from './floodlights.js';
 
 const tau=Math.PI*2;
-const ink='#15202d',orange='#ff641b',white='#f4f5ef';
+const ink='#0b1d39',white='#f4f8ff';
 const mat=(map,options={})=>new T.MeshBasicMaterial({map,vertexColors:true,
   side:T.DoubleSide,toneMapped:false,...options});
 function tile(w,h,draw) {
@@ -96,7 +96,7 @@ function meshFence(){
 function billboard(track){
   return tile(1024,128,(g,w,h)=>{
     g.fillStyle=ink;g.fillRect(0,0,w,h);
-    apex(g,201,63,263,57,white);
+    gZone(g,213,64,366,51,white,true);
     g.fillStyle=straightFor(track).trim;g.fillRect(428,26,8,76);
     title(g,venueName(track.id),728,66,464,53,'#f0efe8',false);
   });

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {gZone} from '../../model/parts/wordmark.js';
 import {mountCar} from '../view/vehicle-view.js';
 import {pitEquipment} from '../view/pit-crew.js';
 import {pitMotion} from '../../src/pit-motion.js';
@@ -46,8 +47,7 @@ function boxFloor(team){
       line(j*2.5,2.79*s,1.45,.031,'#c3d1e555');
   }
   line(3.15,0,.12,3.1,'#ffcb35');line(-2.7,0,.044,3.1,'#e5e6e9');
-  g.fillStyle='#edf1fa';g.font='italic 800 .6px sans-serif';g.textAlign='center';
-  g.fillText('A P E X',.14,-2.02,2.8);
+  gZone(g,.14,-2.21,3.52,.46,'#edf5ff',true);
   const map=new T.CanvasTexture(plate);
   map.colorSpace=T.SRGBColorSpace;
   map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,3);map.anisotropy=4;

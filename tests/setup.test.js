@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {garage,packages} from '../src/garage.js';
+import {garage,packages,blueFinish,hasBlueFinish,paintKey} from '../src/garage.js';
 import {presets,baseline,planFor,prepareCar,saveTune,loadTune,fields,groups} from '../src/setup.js';
 import {FormulaCar} from '../src/vehicle.js';
 import {DrivingSession} from '../src/session.js';
@@ -30,7 +30,19 @@ test('原厂值无损往返，八车各预设都改变实际气动力或机械�
   assert.equal(aero.size,8);
 });
 
-test('APEX 快捷调校只改变设定，沿用石墨银和 SF-26 动力',()=>{
+test('27 号第二款涂装沿用旧车位，布局与调校保持一致',()=>{
+  const [stock]=garage;
+  const alternate={...stock,...blueFinish};
+  assert.notEqual(stock.paint,alternate.paint);
+  assert.equal(alternate.model,stock.model);
+  assert.equal(alternate.setup,stock.setup);
+  for(const [value,expected] of [['orange',true],['blue',true],['silver',false],[null,false]]){
+    assert.equal(hasBlueFinish({getItem(key){assert.equal(key,paintKey);return value;}}),expected);
+  }
+  assert.equal(hasBlueFinish({getItem(){throw Error('no storage');}}),false);
+});
+
+test('GZone 快捷调校只改变设定，沿用冰川银和 SF-26 动力',()=>{
   const car=garage[0];
   assert.equal(car.model,'apex');assert.equal(car.titanium,true);
   assert.equal(packages.length,6);

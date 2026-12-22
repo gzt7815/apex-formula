@@ -24,8 +24,8 @@
 #hud[data-touch] .tools button{width:44px;height:44px}
 #hud[data-touch] #tilt{
   width:auto;align-items:center;justify-content:center;gap:6px;
-  font:700 12px system-ui;padding:0 10px;color:#ffbf93;
-  background:#f8782719;border-right:1px solid #ffffff29;border-radius:6px 0 0 6px;
+  font:700 12px system-ui;padding:0 10px;color:var(--ice);
+  background:#218bff2b;border-right:1px solid #ffffff29;border-radius:6px 0 0 6px;
 }
 #hud[data-touch][data-tilt=active] #tilt{color:#88ffdb;background:#32d4a715}
 #hud[data-touch] #tilt:disabled{color:#e4e7ed}
@@ -66,7 +66,7 @@
   width:32px;height:13px;transform:skew(-15deg);
   background:repeating-linear-gradient(90deg,var(--paint) 0 4px,transparent 4px 7px)
 }
-#touch [data-input=KeyW]{--paint:#ff9c51;background:linear-gradient(165deg,#b64d1199,#54280ca1)}
+#touch [data-input=KeyW]{--paint:#70d4ff;background:linear-gradient(165deg,#0664e49c,#031b4ba1)}
 #touch .paddle{position:absolute;bottom:calc(100% + var(--gap)*2 + var(--row));font-size:24px}
 #touch [data-input=KeyE]{right:0}
 #touch [data-input=KeyQ]{left:0}

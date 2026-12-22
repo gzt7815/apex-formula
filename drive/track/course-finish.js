@@ -1,10 +1,10 @@
-import {apex,title} from '../../model/parts/studio.js';
+import {gZone,title} from '../../model/parts/studio.js';
 
 // Reusable fabric covers in the same atlas and collision-deformation
 // batch as the Armco, tyres and blocks. Original event artwork, no
 // reproduction of the real circuits' commercial signage.
 const inks={
-  graphite:'#171c23',navy:'#142142',cobalt:'#104e9b',red:'#ca2428',
+  graphite:'#0a1322',navy:'#061b44',cobalt:'#0744b2',red:'#ca2428',
   teal:'#008984',gold:'#ffc526',green:'#006442',grape:'#493390',
   ice:'#e6e9ee',sky:'#36b1cf',claret:'#721432',ochre:'#f46419',
   violet:'#293998',wine:'#8a293d',mint:'#00a878',grey:'#66717c'
@@ -22,7 +22,7 @@ export function coverAtlas(g,place){
     g.fillStyle='#161d2066';g.fillRect(0,74,512,6);
     g.fillStyle='#0506091c';
     for(let j=0;j<512;j+=128)g.fillRect(j,0,1.45,80);
-    apex(g,97,39,113,24,ink);
+    gZone(g,99,39,161,24,ink,true);
     g.fillStyle=ink;g.fillRect(193,25,2,28);
     title(g,place,333,39,Math.min(236,place.length*22),30,ink,false);
     g.restore();

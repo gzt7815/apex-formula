@@ -6,7 +6,7 @@ import { levels } from '../../src/garage.js';
 import { tyreName } from '../../src/setup.js';
 import {wingName,energyName} from '../../src/formula-specs.js';
 import { entrySpeed } from '../../src/assists.js';
-import { apex } from '../../model/parts/studio.js';
+import { gZone } from '../../model/parts/studio.js';
 import { mountLessonUI } from './coach.js';
 import { raceHUD } from './race-hud.js';
 import {lapNotice} from './lap-notice.js';
@@ -45,7 +45,7 @@ export function instruments(session,input) {
   const strip=$('projection').querySelector('.signal-glass'),cue=$('cue');
   const normal=$('call'),hud=$('hud');
   const showNotice=lapNotice(session,input);
-  apex($('logo').getContext('2d'),235,50,470,100,'#ffffff');
+  gZone($('logo').getContext('2d'),240,60,480,120);
   const path=mapPath(track);
   $('map').setAttribute('viewBox',path.viewBox);
   for(const id of ['outline','route','progress']) $(id).setAttribute('d',path.d);

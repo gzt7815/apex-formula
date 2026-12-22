@@ -2,7 +2,7 @@
 // liveries into a detached canvas. Never open or initialise the game.
 import * as T from 'three';
 import {overview} from '../model/studio-pixels.js';
-import {garage,orangeFinish} from '../src/garage.js';
+import {garage,blueFinish} from '../src/garage.js';
 import {lightRig} from '../drive/garage/workshop-room.js';
 import {mountExhibit,release} from '../drive/garage/exhibit-car.js';
 import {referenceShell} from '../model/grid-geometry.js';
@@ -48,7 +48,7 @@ export function plates(){
   const close=lightRig(scene,renderer);
   camera.position.set(...eye);
   camera.lookAt(...aim);
-  const cars=[{...garage[0],...orangeFinish},...garage];
+  const cars=[{...garage[0],...blueFinish},...garage];
   try{
     return cars.map(car=>{
       const rig=new T.Group();

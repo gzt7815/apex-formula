@@ -1,4 +1,4 @@
-import {tau,mix,S,power,spline,group,plate,patch,joined,path,box,rod,oval,label,title,apex} from './studio.js';
+import {tau,mix,S,power,spline,group,plate,patch,joined,path,box,rod,oval,label,title,gZone} from './studio.js';
 import {cascade} from './cooling.js';
 
 // The SF-25 high-cooling cowling includes the centre ridge in the shell.
@@ -85,7 +85,7 @@ export function powerUnit(car,m) {
   const o=group(car,'SF-25 · engine cover and triangular intake');
   const no=label((g,w,h)=>title(g,m.number,w/2,h/2,w*.882,h*.836,'#ffffff'),512,368);
   no.name='Fin number';
-  const brand=label((g,w,h)=>apex(g,w/2,h/2,w*.92,h*.737,'#1a2437'));
+  const brand=label((g,w,h)=>gZone(g,w/2,h/2,w*.92,h*.737,'#1a2437'));
   const stripe=label((g,w,h)=>title(g,'S T R A T A',w/2,h/2,w*.958,h*.746,'#fcfbf5',false));
   for(const s of S) {
     // The white band around the induction trunk flows all the way to

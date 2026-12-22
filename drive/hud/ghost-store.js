@@ -69,7 +69,7 @@ export function coachService(session,signal,refresh){
       refresh();
     }
     try{
-      worker=new Worker(assets().coachWorker,{name:'APEX Coach'});
+      worker=new Worker(assets().coachWorker,{name:'GZone Track Coach'});
       worker.onmessage=({data})=>{
         if(data.done)return done();
         if(ghost.receive(data.number,data.lap))refresh();

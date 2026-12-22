@@ -34,7 +34,7 @@ async function fromPages(path, check) {
 const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 await fromPages('', html => html.includes('<meta name="revision" content="' + sha + '">')&&
   html.includes('<meta name="game-version" content="'+version+'">')&&html.includes('>v'+version+'</span>'));
-console.log('Published APEX Formula v'+version);
+console.log('Published GZone Track v'+version);
 await Promise.all(files.map(async file => {
   const local = new URL(file, sourceRoot);
   const expected = await readFile(local, 'utf8');

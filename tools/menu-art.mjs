@@ -18,7 +18,7 @@ async function candidates(name,source,full,original,widths,quality){
     urls.push(url+' '+width+'w');
     sizes.push([width,data.length]);
   }
-  const src=await save((name==='apex-27'?'':'art/')+name+'.webp',full);
+  const src=await save('art/'+name+'.webp',full);
   urls.push(src+' '+original+'w');
   console.log('COVER',name,JSON.stringify([...sizes,[original,full.length]]));
   return {src,srcset:urls.join(', ')};
@@ -27,11 +27,10 @@ async function candidates(name,source,full,original,widths,quality){
 export async function menuArt(covers){
   const widths=[1280,1600,1920];
   await Promise.all(widths.map(w=>mkdir('dist/art/'+w,{recursive:true})));
-  const intro=await sharp(covers.intro).webp({quality:82,effort:6,smartSubsample:true}).toBuffer();
-  const light=await sharp(covers.intro).resize(896).webp({quality:78,effort:5}).toBuffer();
+  // Publish exactly the supplied four-second film, including its mixed audio.
+  const intro=await readFile('drive/art/gzone-track.mp4');
   const art={
-    light:await save('art/apex-27.webp',light),
-    intro:await candidates('apex-27',covers.intro,intro,2048,[1280,1600],84),
+    intro:await save('art/gzone-track.mp4',intro),
     // Mirror the cover/contain breakpoints in pavilion.css. Allow for
     // horizontal cropping when the slot is narrower than the photograph.
     sizes:'(max-aspect-ratio:3/2) 100vw, (min-aspect-ratio:19/10) 177.77vh, (min-aspect-ratio:16/9) 100vw, 177.77vh'
@@ -42,7 +41,7 @@ export async function menuArt(covers){
     let photo;
     for(const quality of shot==='pavilion'?[82,79,76,73,69]:[89]){
       photo=await sharp(source).webp({quality,effort:5,smartSubsample:true}).toBuffer();
-      if(shot!=='pavilion'||photo.length+intro.length<170*1024)break;
+      if(shot!=='pavilion'||photo.length<120*1024)break;
     }
     if(shot==='events'){
       await writeFile('dist/art/events.webp',photo);

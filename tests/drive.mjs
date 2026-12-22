@@ -24,7 +24,7 @@ try {
         const s=getComputedStyle(b);
         return [s.backgroundColor,s.backgroundImage.includes('linear-gradient'),s.color,s.boxShadow.includes('inset')];
       });
-      assert.deepEqual(values,['rgb(255, 121, 39)',true,'rgb(39, 21, 8)',true],selector+' orange key contrast and edge');
+      assert.deepEqual(values,['rgb(7, 90, 212)',true,'rgb(255, 255, 255)',true],selector+' blue key contrast and edge');
     };
     await page.mouse.move(2,2);await check();
     await target.hover();await check();
@@ -35,7 +35,7 @@ try {
   };
   await primaryButton('#launch');
   await page.click('#academy-open');await primaryButton('#academy-launch');
-  await page.click('#drive-open');console.log('CONTROL orange keys at rest, hover and keyboard focus');
+  await page.click('#drive-open');console.log('CONTROL blue keys at rest, hover and keyboard focus');
   await page.click('#settings-open');
   assert.equal(await page.isVisible('#tilt-tab'),false);
   assert.equal(await page.isVisible('#controls-tab'),true);

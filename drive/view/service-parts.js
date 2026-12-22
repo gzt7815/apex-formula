@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {sidewall,spareWheel} from '../../model/parts/wheels.js';
-import {palette} from '../../model/parts/studio.js';
+import {palette,gZone} from '../../model/parts/studio.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const tau=Math.PI*2,sgnPow=(x,n)=>Math.sign(x)*Math.abs(x)**n;
@@ -41,33 +41,33 @@ function suit(g,w,h){
   // Looking at the back from -X, screen right points down +Z.
   // U runs from the rear seam towards -Z, so compensate before lettering.
   g.translate(w,0);g.scale(-1,1);
-  g.fillStyle='#272d34';g.fillRect(0,0,w,h);
+  g.fillStyle='#0a2042';g.fillRect(0,0,w,h);
   function label(str,x,y,size){
     g.font='italic 900 '+size+'px Arial, sans-serif';g.textAlign='center';g.fillStyle='#eff2f1';
     g.fillText(str,x,y);
   }
   for(const x of [0,512,1024]){
-    g.fillStyle='#14191f';g.fillRect(x-99,0,198,h);
-    g.strokeStyle='#525866';g.lineWidth=2.5;
+    g.fillStyle='#06132a';g.fillRect(x-99,0,198,h);
+    g.strokeStyle='#1b75ef';g.lineWidth=2.5;
     for(const s of [-1,1]){
       g.beginPath();g.moveTo(x+s*188,12);g.lineTo(x+s*123,144);
       g.lineTo(x+s*123,313);g.lineTo(x+s*178,430);g.stroke();
       g.fillStyle='#343b44';g.fillRect(x+s*142-9,154,18,163);
-      g.fillStyle='#cbd1d4';g.fillRect(x+s*146-3,167,6,119);
+      g.fillStyle='#57c9ff';g.fillRect(x+s*146-3,167,6,119);
       for(let i=0;i<14;i++){
         g.fillStyle='#15191e';g.fillRect(x+s*143-19,188+i*9,38,2);
       }
     }
   }
   for(const x of [0,1024]){
-    label('APEX',x,214,57);label('M O T O R S P O R T',x,242,15);
+    gZone(g,x,191,169,42,'#eff6ff');label('T R A C K',x,242,16);
     g.fillStyle='#636a6e';g.fillRect(x-91,256,182,2);
     label('P I T   C R E W',x,286,16);
     for(let i=-2;i<3;i++){g.fillStyle='#48525b';g.fillRect(x-18,338+i*7,36,3);}
   }
   g.fillStyle='#888f94';g.fillRect(510,52,4,370);
   g.fillStyle='#090e14';g.fillRect(516,52,8,370);
-  label('APEX',453,204,30);
+  gZone(g,453,194,86,23,'#eff6ff');
   label('RACING',578,201,18);
   g.fillStyle='#e8e9e9';g.fillRect(544,213,68,6);
   for(let y=248;y<=405;y+=22){

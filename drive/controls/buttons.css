@@ -1,8 +1,8 @@
-/* One moulded edge for push-buttons, separate from lists and sliders. */
+/* Deep blue controls and a single swept edge echo the title crossbar. */
 :is(#home,#menu,#dispatch,#hud>header) button{
-  --lip:inset 0 1px #fff3,inset 0 -1px #05070880,0 2px #08090a,0 3px 4px #05060861;
-  --cap:linear-gradient(#34383d,#24272b 58%,#232629);
-  --ring:#ffffff2b;
+  --lip:inset 0 1px #c4eaff16,0 2px 5px #01081745;
+  --cap:linear-gradient(118deg,#172b48ed,#0e1b31ed);
+  --ring:#91c7ff42;
 }
 #home #hub :is(.collection-actions,.collection-index) button,
 #home .pit-nav :is(#sections button,#music,#news-open),
@@ -10,37 +10,40 @@
 #home :is(button.race-field,button.pit-back,#rank-scope,#rank-refresh,#rank-films,#tune-open),
 #hud>header button,#menu button,#dispatch button{
   color:#f1f2f3;background:var(--cap);border:1px solid var(--ring);
-  border-radius:7px;box-shadow:var(--lip);text-shadow:0 1px 1px #111
+  border-radius:4px;box-shadow:var(--lip);text-shadow:0 1px 1px #031535
 }
 #home #hub .collection-index{gap:.5em}
 #home #hub .collection-index button,#home .pit-nav #music{border-radius:50%;aspect-ratio:1}
 #home #hub .collection-index button{min-height:1.9em;min-width:1.9em}
 #home #sections button{align-self:center;height:auto}
 #home:not([data-page=hub]) #sections{gap:4px;align-items:center}
-#home #sections button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 28% 3px;background:#ff843c;height:2px;border-radius:1px}
-#home #events button{border-radius:9px;overflow:hidden;box-shadow:var(--lip)}
-#home #events button:after{background:#ff843c}
-#home #events .mode-tag{border-left:3px solid #ff823b;padding-left:.6em}
+#home #sections button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 24% 0;background:var(--accent);height:2px;transform:skew(-30deg)}
+#home #events button{border-radius:4px;overflow:hidden;box-shadow:var(--lip)}
+#home #events button:after{background:linear-gradient(100deg,var(--accent),var(--blue))}
+#home #events .mode-tag:before{
+  content:"";display:inline-block;width:1.65em;height:.52em;margin-right:.65em;
+  background:linear-gradient(100deg,#71ddff,#0871ff);clip-path:polygon(28% 0,100% 0,86% 100%,0 100%)
+}
 #home .pit-nav :is(#sections button,#music)[aria-pressed=true],
 #home :is(.hero-actions,.race-toolbar,.ghost-choice,#settings-nav,#tune-presets,#rank-parts,#inspection-views) button[aria-pressed=true],
 #menu button[aria-pressed=true]{
-  --cap:linear-gradient(#30241f,#493226);--ring:#ff884479;color:#ffb37f;
-  --lip:inset 0 2px 4px #140b0799,0 1px #ffffff18
+  --cap:linear-gradient(115deg,#163e73,#102d55);--ring:#51bcffad;color:#ceefff;
+  --lip:inset 0 2px 4px #00163580,0 1px #ffffff18
 }
 #home .start-actions button.flying,#menu #fly-start{
-  color:#ffb079;border:1px solid #fc8537a3;border-radius:7px;
-  background:linear-gradient(135deg,#423029,#242327 62%);box-shadow:var(--lip)
+  color:var(--ice);border:1px solid #3eadffad;border-radius:4px;
+  background:linear-gradient(115deg,#143d74,#0a1d3e 75%);box-shadow:var(--lip)
 }
 :is(#home,#menu,#dispatch) button.ignite{
-  background:linear-gradient(110deg,transparent 73%,#ffffff29 73% 75%,transparent 75% 76%,#ffffff20 76% 77%,transparent 77%),
-    linear-gradient(#ff9b54,#ff731e 74%,#fb701d) #ff7927;
-  color:#271508;border:1px solid #ffac67;border-bottom-color:#f77a32;border-radius:8px;
-  text-shadow:0 1px #ffc38970;box-shadow:inset 0 1px #ffcb99,0 3px #97390f,0 5px 7px #0005
+  background:linear-gradient(118deg,transparent 71%,#84dfff36 71% 77%,transparent 77% 79%,#50c5ff52 79% 81%,transparent 81%),
+    linear-gradient(112deg,#085edc,#003ead 92%) var(--blue);
+  color:#fff;border:1px solid #379dff;border-bottom-color:#194fac;border-radius:4px;
+  text-shadow:0 1px #002b8b;box-shadow:inset 0 1px #65caff91,0 2px #042459,0 5px 14px #003c9a42
 }
 :is(#home,#menu,#dispatch,#hud>header) button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 :is(#home,#menu,#dispatch,#hud>header) button:disabled{opacity:.5;cursor:not-allowed}
 @media(hover:hover){
-  :is(#home,#menu,#dispatch,#hud>header) button:not(:disabled):hover{filter:brightness(1.16);--ring:#ff995ca6}
+  :is(#home,#menu,#dispatch,#hud>header) button:not(:disabled):hover{filter:brightness(1.16);--ring:#65c9ffd9}
 }
 @media(prefers-reduced-motion:no-preference){
   :is(#home,#menu,#dispatch,#hud>header) button{transition:box-shadow .09s,border-color .12s,color .12s}
@@ -57,11 +60,11 @@
 }
 #dispatch{
   color-scheme:dark;width:min(820px,94vw);max-width:100%;max-height:90vh;max-height:90dvh;
-  overflow:auto;padding:clamp(17px,3.1vw,34px);background:linear-gradient(135deg,#24272a,#141618 67%);
-  border:1px solid #515357;border-radius:13px;color:#f8f8f8;font:430 clamp(14px,1.1vw,17px)/1.55 system-ui;
+  overflow:auto;padding:clamp(17px,3.1vw,34px);background:linear-gradient(135deg,#122441,#060f1e 67%);
+  border:1px solid #345172;border-radius:13px;color:#f8f8f8;font:430 clamp(14px,1.1vw,17px)/1.55 system-ui;
   box-shadow:0 24px 80px #0009;overscroll-behavior:contain;touch-action:pan-y;user-select:text
 }
 #dispatch::backdrop{background:#07090dba}
 #dispatch button{width:auto;height:auto;min-height:40px;padding:.46em 1.15em;touch-action:manipulation;font-weight:580}
 .dispatch-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff25;padding-bottom:1em}
-.dispatch-bar h2{font-size:1.55em;line-height:1.25;letter-spacing:.03em;border-left:4px solid #ff7927;margin:0;padding-left:.58em}
+.dispatch-bar h2{font-size:1.55em;line-height:1.25;letter-spacing:.03em;border-left:4px solid var(--accent);margin:0;padding-left:.58em}

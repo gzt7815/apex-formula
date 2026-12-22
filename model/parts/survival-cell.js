@@ -1,4 +1,4 @@
-import {S,tau,mix,power,spline,group,joined,patch,plate,box,path,rod,oval,label,title,apex} from './studio.js';
+import {S,tau,mix,power,spline,group,joined,patch,plate,box,path,rod,oval,label,title,gZone} from './studio.js';
 import {cellSection,cellOpening} from './body.js';
 
 // Longitudinal stations in the front structure, starting at the scuttle.
@@ -75,7 +75,7 @@ export function survivalCell(car,m,l){
   };
   patch(o,m.carbon,68,68,(u,v)=>skin(mix(aft,-.432,u),tau*v),true);
   oval(o,m.hole,[aft,.275,0],[.008,.106,.089]);
-  const strip=l.active?.012:.028;
+  const strip=l.active?.146:.028;
   const bull=id==='rb19'||id==='rb9',pointed=id==='bgp001';
   const colourAt=tip-(id==='rb9'?.274:bull?.396:pointed?.107:.118);
   const ranges=[[-.432,-.278,16],[-.278,.358,80],[.358,.519,20],[.519,front-.218,66],
@@ -169,8 +169,8 @@ export function survivalCell(car,m,l){
     for(const s of S)oval(o,m.carbon,[tip-.313,.241,s*.071],[.039,.023,.023]);
     for(const s of S)plate(o,m.orange,[[1.713,s*.11],[1.556,s*.118],[1.566,s*.214],[1.666,s*.201]],.416,.012,.003,true);
   }
-  const mark=label((g,w,h)=>apex(g,w*.5,h*.5,w*.94,h*.83,id!=='mp427'&&m.orange.color.getHSL({}).l<.51?'#f2f4f6':'#1c2126'));
-  const brand=label((g,w,h)=>title(g,'R A C I N G',w*.5,h*.5,w*.84,h*.63,'#f5f1e7',false));
+  const mark=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.94,h*.83,id!=='mp427'&&m.orange.color.getHSL({}).l<.51?'#f2f4f6':'#1c2126'));
+  const brand=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.91,h*.74,m.orange.color.getHSL({}).l<.52?'#f0f7ff':'#102447',true));
   const station=l.active?1.189:id==='rb9'?1.679:id==='rb19'?1.186:front-.103;
   patch(o,badge(m,'Nose number'),34,28,(u,v)=>roof(station+.113-.226*v,(.5-u)*.227,.0032));
   const textAt=l.active?1.962:id==='rb9'?1.977:tip-.448;

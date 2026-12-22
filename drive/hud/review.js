@@ -74,7 +74,7 @@ function locationMap(track,m){
       pen.fillStyle=color;pen.fill();
     };
     if(goal!=null)dot(goal,'#fff',15);
-    dot(d,'#070f19',11);dot(d,'#ff853e',8);
+    dot(d,'#070f19',11);dot(d,'#4ccaff',8);
     put('event-metre','赛道 '+round(d)+' m'+(goal!=null?'　·　白点为示范':''));
   }
   return draw;

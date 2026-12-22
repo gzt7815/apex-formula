@@ -1,4 +1,4 @@
-import {S,tau,mix,spline,group,patch,plate,path,rod,box,oval,label,apex,title} from './studio.js';
+import {S,tau,mix,spline,group,patch,plate,path,rod,box,oval,label,gZone,title} from './studio.js';
 import {foil} from './aero.js';
 import {badge} from './survival-cell.js';
 import {activeWing} from './ferrari26.js';
@@ -12,7 +12,6 @@ function hinge(o,name,x,y){
   skin.position.copy(pivot.position).negate();
   return skin;
 }
-const logo=()=>label((g,w,h)=>apex(g,w/2,h/2,w*.9,h*.78,'#f6f6ef'));
 
 // Front wing families follow the 2004, 2009 and late V8 planforms.
 // X, height and incidence are specified at common span stations so that
@@ -52,7 +51,7 @@ export function frontPlanes(car,m,l){
   const air=group(car,'Front wing · '+id);
   const serial=label((g,w,h)=>title(g,m.number,w*.5,h*.5,w*.796,h*.767,mp||brawn?'#131821':'#fffdf4'));
   serial.name='Endplate serial';
-  const text=label((g,w,h)=>apex(g,w*.5,h*.5,w*.938,h*.756,white?'#14181d':'#fafcfc'));
+  const text=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.938,h*.756,white?'#14181d':'#fafcfc'));
   function wing(z,t){
     const [a,b,y,q]=profile(Math.abs(z));
     return [mix(a,b,t),mix(y,q,t*(.39+.61*t)),z];
@@ -278,9 +277,9 @@ export function tailPlanes(car,m,l){
       patch(joint,m.ember,74,3,(u,v)=>face(u,.147+.096*v,side,.0016));
     }
   }else if(!ten)patch(joint,mp?m.black:m.orange,74,3,(u,v)=>face(u,.948+.052*v,1,.0014));
-  const mark=brawn||ten?label((g,w,h)=>apex(g,w/2,h/2,w*.88,h*.73,'#15181c')):logo();
+  const mark=label((g,w,h)=>gZone(g,w/2,h/2,w*.93,h*.76,brawn||ten?'#101931':'#f3f8ff',true));
   mark.name='Rear identity';
-  patch(joint,mark,72,18,(u,v)=>face(active?.271+.458*u:brawn?.156+.688*u:.103+.794*u,brawn?.269+.714*v:.103+.767*v,-1,.0021));
+  patch(joint,mark,72,18,(u,v)=>face(active?.111+.778*u:brawn?.156+.688*u:.103+.794*u,brawn?.269+.714*v:.103+.767*v,-1,.0021));
   if(!modern){
     patch(joint,mark,72,18,(u,v)=>face(brawn?.86-.72*u:.913-.826*u,brawn?.256+.725*v:.066+.884*v,1,.0023));
     for(const z of [-.23,.23]){

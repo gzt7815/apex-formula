@@ -11,7 +11,7 @@ function daylight(canvas){
     const w=Math.min(1560,innerWidth*devicePixelRatio),h=Math.round(w*canvas.clientHeight/Math.max(1,canvas.clientWidth));
     if(canvas.width!==Math.floor(w)||canvas.height!==h){canvas.width=w;canvas.height=h;}
     else ctx.clearRect(0,0,w,h);
-    ctx.fillStyle='#fff3dc';
+    ctx.fillStyle='#cceaff';
     for(const grain of grains){
       const {x,y,z,speed,phase}=grain;
       const a=((x+.006*time+.018*Math.sin(time*.26+phase))%1-.5)*1.6/z+.57;

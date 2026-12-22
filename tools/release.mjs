@@ -29,7 +29,7 @@ export async function reportSize(html,drive,sheets){
   console.log('RELEASE',JSON.stringify(sizes));
   const kb=n=>(n/1024).toFixed(1)+' KiB';
   await appendFile(process.env.GITHUB_STEP_SUMMARY,[
-    '### APEX Formula v'+version+' · 构建体积（gzip）','',
+    '### GZone Track v'+version+' · 构建体积（gzip）','',
     '| 首页 | 驾驶新增代码 | 赛道数量 | 最大单站数据 |',
     '| --- | --- | --- | --- |',
     '| '+kb(sizes.html)+' | '+kb(sizes.drive)+' · '+sizes.files+' 个文件 | '+sizes.venues+' | '+kb(sizes.largestVenue)+' |',''

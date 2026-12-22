@@ -1,4 +1,4 @@
-import {S,mix,spline,power,group,patch,joined,plate,path,rod,oval,label,apex,title} from './studio.js';
+import {S,mix,spline,power,group,patch,joined,plate,path,rod,oval,label,gZone,title} from './studio.js';
 import {intake,tCamera} from './cooling.js';
 import {badge} from './survival-cell.js';
 import {foil} from './aero.js';
@@ -71,7 +71,7 @@ export function engineCover(car,m,l){
   };
   const fin=badge(m,'Fin number');
   const ink=ten||mp||brawn?'#14181d':'#f8f6f1';
-  const titlePanel=label((g,w,h)=>apex(g,w*.5,h*.5,w*.926,h*.684,ink));
+  const titlePanel=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.926,h*.684,ink));
   const gear=label((g,w,h)=>title(g,ten?'V10':'V8',w*.5,h*.5,w*.82,h*.771,ink,false));
   const lip=(a,k)=>{
     const c=power(Math.cos(a),mp?.816:brawn?.899:.911);

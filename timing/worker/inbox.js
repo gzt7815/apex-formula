@@ -12,15 +12,15 @@ const text=(value,status)=>new Response(value,{status,headers:policy});
 // pages need same-origin referrers. Keep downloads and external links private.
 function page(body,status=200){
   return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8">'+
-    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>APEX · 投稿审核</title>'+
-    '<style>html{color-scheme:dark;background:#121416;color:#f2f2f2;font:16px/1.6 system-ui}'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>GZone Track · 投稿审核</title>'+
+    '<style>html{color-scheme:dark;background:#061225;color:#f2f2f2;font:16px/1.6 system-ui}'+
     'body{width:min(92%,860px);margin:3em auto}section{margin:1.2em 0;background:#1e2124;border:1px solid #393c41;padding:1.25em;border-radius:10px}'+
-    'h1{font-size:1.65em}h2{font-size:1.13em;margin:.35em 0}small{color:#bbc0c6}strong,a,summary{color:#ffa66c}a{text-underline-offset:.25em}'+
-    'summary{cursor:pointer}details{border:1px solid #a66033;padding:1em;border-radius:7px}details button{background:#ff812f;color:#18130e;font-weight:700}'+
+    'h1{font-size:1.65em}h2{font-size:1.13em;margin:.35em 0}small{color:#bbc0c6}strong,a,summary{color:#85d4ff}a{text-underline-offset:.25em}'+
+    'summary{cursor:pointer}details{border:1px solid #206ac8;padding:1em;border-radius:7px}details button{background:#52caff;color:#041122;font-weight:700}'+
     'p,h2{white-space:pre-wrap;overflow-wrap:anywhere}video{display:block;width:100%;max-height:60vh;background:#111;border-radius:6px}'+
     'nav,form{display:flex;gap:.75em;flex-wrap:wrap;align-items:center;margin:1em 0}nav a,button{background:#282c31;border:1px solid #565b61;border-radius:6px;padding:.5em 1em;font:inherit;text-decoration:none;cursor:pointer}'+
-    '[aria-current=page]{background:#ff812f;color:#191511}article{border-left:3px solid #ff812f;padding-left:1em}</style>'+
-    '<body><strong>APEX　/　车库</strong><h1>投稿审核箱</h1>'+body+'</body></html>',
+    '[aria-current=page]{background:#52caff;color:#041122}article{border-left:3px solid #52caff;padding-left:1em}</style>'+
+    '<body><strong>GZone Track　/　车库</strong><h1>投稿审核箱</h1>'+body+'</body></html>',
     {status,headers:{...policy,'Referrer-Policy':'same-origin','Content-Type':'text/html; charset=utf-8'}});
 }
 const encode=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

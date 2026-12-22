@@ -6,9 +6,9 @@ import {flag} from '../startup/grid-loading.js';
 import {mapPath} from './map-outline.js';
 import {activeLane} from '../../src/pit-lane.js';
 import {raceLight} from '../../src/event-light.js';
-import {apex} from '../../model/parts/wordmark.js';
+import {gZone} from '../../model/parts/wordmark.js';
 import {catalogue,paintCar,paintCards,portrait} from './plates.js';
-import {garage,levels,silver,orangeFinish,packages,lessonCar} from '../../src/garage.js';
+import {garage,levels,silver,blueFinish,hasBlueFinish,paintKey,packages,lessonCar} from '../../src/garage.js';
 import {defaultVenue,venues,venue,rounds,outline,origins} from '../../src/venues.js';
 import {generations} from '../../src/generations.js';
 import {compoundLabel} from '../../src/setup.js';
@@ -192,10 +192,8 @@ export function lobby(input,start,warmGrid) {
   input.configure(profile);
   const home=$('home'),loading=$('loading');
   const collection=garage.map(v=>({...v}));
-  const paintKey='apex.27.finish';
-  let orange=false;
-  try{orange=localStorage.getItem(paintKey)==='orange';}catch{}
-  const setPaint=()=>Object.assign(collection[0],orange?orangeFinish:silver);
+  let blue=hasBlueFinish();
+  const setPaint=()=>Object.assign(collection[0],blue?blueFinish:silver);
   setPaint();
   let car=collection.find(v=>v.id===params.get('car'))??collection[0];
   const season=loadCareer();
@@ -274,7 +272,28 @@ export function lobby(input,start,warmGrid) {
     $('rank-driver').scrollIntoView({block:'nearest'});
   },{route,formatLap});
   $('community-open').onclick=()=>contribute();
-  apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
+  gZone($('brand').getContext('2d'),464,60,928,120,undefined,true);
+  $('replay-intro').onclick=()=>{
+    const video=document.createElement('video'),close=document.createElement('button');
+    const art=JSON.parse(document.querySelector('meta[name=art]').content);
+    video.id='intro-replay';video.playsInline=true;
+    video.muted=params.get('mute')==='1';
+    video.src=art.intro;
+    video.setAttribute('aria-label','GZone Track 开场动画');
+    close.textContent='关闭';
+    close.onclick=video.onended=()=>dispatch.close();
+    dispatch.setAttribute('aria-label','重播开场动画');
+    dispatch.replaceChildren(close,video);
+    dispatch.onclose=()=>{
+      video.pause();video.removeAttribute('src');video.load();
+      dispatch.replaceChildren();dispatch.onclose=null;
+    };
+    dispatch.showModal();
+    video.onerror=()=>{video.replaceWith('片头暂时无法载入');};
+    video.play().catch(()=>{
+      if(dispatch.open&&!video.error)video.controls=true;
+    });
+  };
   const view=carViewer(),table=surveyPanel(),motion=pageMotion(home);
   let selection=requested??challenges[0],group=selection.group;
   let page='',parent='hub',previewCar=car;
@@ -340,11 +359,11 @@ export function lobby(input,start,warmGrid) {
     $('race-wing').textContent=car.id==='apex'?(track.id==='monaco'?'本站锁止':'主动前后翼'):['bgp001','f2004','mp44'].includes(car.id)?'固定翼':'经典 DRS';
     $('current-car').textContent=car.name;
     $('car-index').textContent=numbered(collection.indexOf(car)+1)+'　/　'+numbered(collection.length);
-    $('car-type').textContent=generations[car.model].make+'　·　'+car.role+(car===collection[0]?'　·　'+(orange?'竞速橙':'石墨银'):'');
+    $('car-type').textContent=generations[car.model].make+'　·　'+car.role+(car===collection[0]?'　·　'+(blue?'电光蓝':'冰川银'):'');
     $('practice-car').querySelector('b').textContent=car.name+' · '+compoundLabel(spec.compound);
     $('cars').firstElementChild.style.setProperty('--paint',collection[0].accent);
     $('finish').hidden=v.id!=='apex';
-    $('finish').textContent=orange?'竞速橙':'石墨银';
+    $('finish').textContent=blue?'电光蓝':'冰川银';
     displayCar(v,tuned,spec);
   }
   collection.forEach(v=>{
@@ -528,7 +547,7 @@ export function lobby(input,start,warmGrid) {
       cancelMaps();
       warmGrid(id==='school'?null:undefined,!input.touch,null,null,id);
     }
-    document.title='APEX Formula · '+headings[id];
+    document.title='GZone Track · '+headings[id];
     for(const el of home.querySelectorAll('[data-screen]'))el.hidden=!el.dataset.screen.split(' ').includes(id);
     const section=['tracks','garage','tuning'].includes(id)?parent:id;
     for(const b of nav)press(b,b.dataset.page===(section==='lessons'?'drive':section));
@@ -606,8 +625,8 @@ export function lobby(input,start,warmGrid) {
   $('car-next').onclick=()=>changeCar(1);
   $('studio-toggle').onclick=()=>{galleryMode=!galleryMode;chooseCar(car);};
   $('finish').onclick=()=>{
-    orange=!orange;setPaint();
-    try{localStorage.setItem(paintKey,orange?'orange':'silver');}catch{}
+    blue=!blue;setPaint();
+    try{localStorage.setItem(paintKey,blue?'blue':'silver');}catch{}
     chooseCar(previewCar);
   };
   $('hub-tune').onclick=()=>openSetup($('hub-tune'));
@@ -674,7 +693,7 @@ export function lobby(input,start,warmGrid) {
     $('homeHelp').textContent=input.active?'左摇杆 选择　'+k.go+' 确认　'+k.back+' 返回　'+k.down+' / '+k.up+' 切页':'方向键 选择　Enter 确认　Esc 返回';
     if(page==='tuning')$('homeHelp').textContent=input.active?'上下选择　左右调整　LB / RB 切换分类　B 返回':'↑ ↓ 选择　← → 调整　Esc 返回';
     if(input.touch)$('homeHelp').textContent='进入赛道后，点「体感转向」并握稳手机';
-    $('pit-context').textContent=page==='school'?'教练示范不计成绩':page==='drive'?'APEX　/　个人练习':headings[page];
+    $('pit-context').textContent=page==='school'?'教练示范不计成绩':page==='drive'?'GZone Track　/　个人练习':headings[page];
     settings.keys();
     if(page==='school')selectChallenge(selection);
     if(page==='race')race.update();

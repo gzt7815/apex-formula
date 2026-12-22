@@ -43,9 +43,9 @@ async function photograph(p,name,required=[]){
     return {edges,collisions,scroll:root?[root.scrollWidth-innerWidth,root.scrollHeight-innerHeight]:[]};
   },required);
   console.log('VIEW',name,JSON.stringify(metrics));
-  const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|live|camera|orange/.test(name)?96:85,path:join(folder,name+'.jpg'),
+  const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|live|camera|blue/.test(name)?96:85,path:join(folder,name+'.jpg'),
     mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)'),p.locator('#rank-parts em')]:[]});
-  if(['home','news','service','grid','phone','landscape','garage','phone-garage','data-apex','data-mp44','data-phone'].includes(name))
+  if(['home','news','service','grid','phone','landscape','garage','electric-blue','rear-art','phone-garage','data-apex','data-mp44','data-phone'].includes(name))
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
 }
@@ -95,7 +95,7 @@ async function checkPicker(width,height,touch){
 }
 try {
   const p=await open(1440,900);
-  const paths=['#current-car','#choose-car','#hub-tune','#car-prev','#car-next','#drive-open','#rank-open','#race-open','#settings-open','#academy-open','#studio-toggle','#news-open','#music'];
+  const paths=['#brand','#current-car','#choose-car','#hub-tune','#car-prev','#car-next','#drive-open','#rank-open','#race-open','#settings-open','#academy-open','#studio-toggle','#news-open','#music'];
   const practice=['#track-open','#aids-open','#lesson-open','#practice-car','#launch'];
   const bay=['#cal-aero','#cal-tyre','#hero','#car-apply','#tune-open','#cars'];
   await p.waitForSelector('#home[data-page=hub] #feature[data-shot="0"]');
@@ -107,7 +107,21 @@ try {
     const face=getComputedStyle(el,':before');
     return parseFloat(face.width)>=el.clientHeight*3&&face.backgroundImage.includes('data:image/webp;');
   }));
-  assert.match(await p.textContent('#current-car'),/APEX 27/);
+  assert.match(await p.textContent('#current-car'),/GZone 27/);
+  assert.match(await p.title(),/^GZone Track · /);
+  assert.match(await p.getAttribute('#replay-intro','aria-label'),/GZone Track/);
+  assert.match(await p.getAttribute('link[rel=icon]','href'),/^data:image\/svg\+xml,/);
+  assert.ok(await p.evaluate(()=>{
+    const logo=document.getElementById('brand'),ctx=logo.getContext('2d');
+    const rgba=ctx.getImageData(0,0,logo.width,logo.height).data;
+    let blue=0,chrome=0;
+    for(let i=0;i<rgba.length;i+=4){
+      if(rgba[i+3]<230)continue;
+      if(rgba[i+2]-rgba[i]>110)blue++;
+      if(rgba[i]>180&&rgba[i+2]>200)chrome++;
+    }
+    return blue>2000&&chrome>6000;
+  }),'Paint both the blue crossbar and polished lettering');
   assert.equal(await p.getAttribute('#display','data-view'),null,'Start without a live GPU garage');
   assert.equal(await p.locator('#tracks button svg').count(),0,'no off-screen track grid on launch');
   assert.equal(await p.locator('#tune-section canvas').count(),0,'no tuning canvas in a fresh garage');
@@ -177,10 +191,10 @@ try {
   const garage=await photograph(p,'garage',bay);
   assert.ok(garage.edges.every(e=>e.at(-1)));assert.deepEqual(garage.collisions,[]);
   const silver=await p.locator('#cars canvas').first().getAttribute('data-finish');
-  await p.click('#finish');assert.match(await p.textContent('#finish'),/竞速橙/);
+  await p.click('#finish');assert.match(await p.textContent('#finish'),/电光蓝/);
   await p.waitForFunction(previous=>document.querySelector('#cars canvas').dataset.finish!==previous,silver);
-  await photograph(p,'original-orange');
-  await p.click('#finish');assert.match(await p.textContent('#finish'),/石墨银/);
+  await photograph(p,'electric-blue');
+  await p.click('#finish');assert.match(await p.textContent('#finish'),/冰川银/);
   await p.waitForFunction(expected=>document.querySelector('#cars canvas').dataset.finish===expected,silver);
   assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/art/garage-')).length),1);
   await p.emulateMedia({reducedMotion:'no-preference'});

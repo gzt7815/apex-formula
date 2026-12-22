@@ -85,7 +85,7 @@ async function deliver(page,kind,shareTrack='',reopen=false){
     const pending=await page.evaluate(async url=>{
       const r=await fetch(url,{cache:'no-store',credentials:'omit'});
       if(!r.ok)throw Error('Gallery '+r.status);
-      return (await r.json()).items.some(i=>i.author==='APEX 自动验收');
+      return (await r.json()).items.some(i=>i.author==='GZone 自动验收');
     },serviceOrigin+'/highlights/'+shareTrack);
     assert.equal(pending,false,'Consent alone never publishes a recording');
   }else assert.equal(scope,null);
@@ -184,7 +184,7 @@ async function captureCheck(){
   assert.equal(await page.inputValue('#post-circuit'),'monza');
   assert.equal(await page.isDisabled('#post-circuit'),true);
   await snapshot(page,'permission');
-  await page.fill('#post-author','APEX 自动验收');
+  await page.fill('#post-author','GZone 自动验收');
   await page.fill('#post-message','正式站录制检查，完成后自动撤回。');
   await deliver(page,'file','monza');
   await page.click('#post-more');
@@ -233,7 +233,7 @@ async function commentCheck(){
   assert.equal(await phone.isVisible('#post-share'),false);
   assert.ok(await phone.locator('#dispatch').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await phone.selectOption('#feedback-category',{label:'性能'});
-  await phone.fill('#post-author','APEX 自动验收');
+  await phone.fill('#post-author','GZone 自动验收');
   await phone.fill('#post-message','正式站反馈检查，完成后自动撤回。');
   await phone.locator('#post-message').pressSequentially('mfrw');
   assert.equal(await phone.getAttribute('#home','data-page'),'hub');

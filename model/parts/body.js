@@ -1,4 +1,4 @@
-import {tau,mix,S,power,spline,group,plate,patch,joined,path,box,rod,oval,label,apex,title} from './studio.js';
+import {tau,mix,S,power,spline,group,plate,patch,joined,path,box,rod,oval,label,gZone,emblem,title} from './studio.js';
 
 import {cascade} from './cooling.js';
 
@@ -68,7 +68,7 @@ export function monocoque(car,m) {
   }
   oval(o,m.orange,[2.704,.179,0],[.0016,.006,.015]);
   oval(o,m.dark,[-2.277,.291,0],[.008,.114,.091]);
-  const mark=label((g,w,h)=>apex(g,w/2,h/2,w*.96,h*.86,'#faf9f6'));
+  const mark=label((g,w,h)=>gZone(g,w/2,h/2,w*.96,h*.86,'#faf9f6'));
   const partners=label((g,w,h)=>title(g,'V O L T A',w/2,h/2,w*.921,h*.78,'#f3f4f7'));
   for (const s of S) {
     patch(o,mark,30,7,(u,v)=>{
@@ -105,8 +105,7 @@ export function monocoque(car,m) {
   const logo=label((g,w,h)=>{
     g.fillStyle='#15161a';g.beginPath();g.moveTo(7,12);g.lineTo(w-7,12);
     g.lineTo(w-7,h*.59);g.lineTo(w*.5,h*.97);g.lineTo(7,h*.59);g.fill();
-    g.fillStyle='#ff641b';g.beginPath();g.moveTo(w*.5,h*.17);g.lineTo(w*.8,h*.65);
-    g.lineTo(w*.51,h*.447);g.lineTo(w*.19,h*.65);g.fill();
+    emblem(g,w*.5,h*.435,w*.56);
   },256,256);
   patch(o,logo,16,16,(u,v)=>bonnet(1.957-.164*v,(.5-u)*.168,.002));
   const crest=label((g,w,h)=>{
@@ -171,7 +170,7 @@ export function cockpit(car,m,layout) {
   const {modern=true,drop=0}=layout??{};
   const o=group(car,modern?'Cockpit and halo':'Open cockpit');
   o.position.y=-drop;
-  const inset=label((g,w,h)=>apex(g,w/2,h/2,w*.947,h*.874,'#f7f8fa'));
+  const inset=label((g,w,h)=>gZone(g,w/2,h/2,w*.947,h*.874,'#f7f8fa'));
   const padding=group(o,'Headrest and harness');
   const bolsters=group(padding,'Outer headrest pads');
   for(const s of S) {
@@ -330,7 +329,7 @@ function duct(o,m,s) {
 
 export function sidepods(car,m) {
   const o=group(car,'Overbite sidepod intakes and downwash channels');
-  const mark=label((g,w,h)=>apex(g,w/2,h/2,w*.94,h*.856,'#f9f7f2'));
+  const mark=label((g,w,h)=>gZone(g,w/2,h/2,w*.94,h*.856,'#f9f7f2'));
   const alt=label((g,w,h)=>title(g,'V O L T A',w/2,h/2,w*.923,h*.817,'#fafbf7'));
   for(const s of S) {
     // Keep the rear channel in bare composite. The rectangular window

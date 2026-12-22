@@ -7,7 +7,7 @@ try {
   for(const [i,name,chassis,quality,clicks] of [
     [1,'上海国际赛车场','SF-25','fast',3],
     [2,'蒙扎国家赛车场','RB19','fine',2],
-    [3,'红牛环','APEX 27','auto',0]
+    [3,'红牛环','GZone 27','auto',0]
   ]) {
     const page=await browser.newPage({viewport:{width:920,height:660}});
     const errors=[];

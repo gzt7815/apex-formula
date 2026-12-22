@@ -1,8 +1,14 @@
 import {generations} from './generations.js';
 
 // One model per chassis. Livery numbers and artwork belong to this garage.
-export const silver={paint:0x9d9e9e,trim:0xad7956,accent:'#ccb99f',titanium:true};
-export const orangeFinish={paint:0xff6108,trim:0xff3604,accent:'#ff792e',titanium:false};
+export const silver={paint:0xb3c5db,trim:0x056bff,accent:'#62caff',titanium:true};
+export const blueFinish={paint:0x073eae,trim:0x49ceff,accent:'#49beff',titanium:false};
+// Preserve the second livery slot for drivers who picked it before the rename.
+export const paintKey='apex.27.finish';
+export function hasBlueFinish(storage){
+  try{return ['orange','blue'].includes((storage??localStorage).getItem(paintKey));}
+  catch{return false;}
+}
 function entry(id,number,finish,role,note,setup={}){
   return {id,model:id,name:generations[id].name,number,...finish,role,note,setup,bias:.565};
 }

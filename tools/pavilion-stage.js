@@ -12,7 +12,6 @@ function canvas(w,h){
 }
 
 const lenses={
-  intro:   {eye:[8.9,1.09,0],target:[0,.49,0],centre:[.5,.519],limits:[.85,.663]},
   pavilion:{eye:[5.56,2.16,-8.97],target:[.28,.495,0],centre:[.635,.51],limits:[.666,.54]},
   rear:    {eye:[-6.55,1.24,-1.37],target:[-.93,.51,0],centre:[.662,.501],limits:[.583,.56]},
   cockpit: {eye:[-.41,2.34,-1.67],target:[.44,.68,0],centre:[.677,.494],span:1.26}
@@ -77,20 +76,20 @@ export function covers(){
   const result={};
   try{
     for(const [shot,lens] of Object.entries(lenses)){
-      const w=shot==='intro'?2048:2880,h=w*9/16;
+      const w=2880,h=w*9/16;
       renderer.setSize(w,h,false);
       const g=canvas(w,h);
       architecture(g,w,h,shot);
       frame(camera,rig,shade,lens);
       shade.visible=false;
-      renderer.toneMappingExposure=shot==='intro'?1.21:1.025;
-      if(shot!=='cockpit')reflection(renderer,scene,camera,g,w,h,shot==='intro'?.31:.55);
+      renderer.toneMappingExposure=1.025;
+      if(shot!=='cockpit')reflection(renderer,scene,camera,g,w,h,.55);
       shade.visible=true;
       renderer.render(scene,camera);
       g.drawImage(renderer.domElement,0,0);
       if(shot==='cockpit'){
         const mask=g.createLinearGradient(0,0,w*.6,0);
-        mask.addColorStop(0,'#0c0b0afa');mask.addColorStop(.38,'#0c0b0adf');mask.addColorStop(1,'#0c0b0a00');
+        mask.addColorStop(0,'#041021fa');mask.addColorStop(.38,'#041021df');mask.addColorStop(1,'#04102100');
         g.fillStyle=mask;g.fillRect(0,0,w,h);
       }
       result[shot]=g.canvas.toDataURL('image/png').split(',')[1];
@@ -125,23 +124,17 @@ function architecture(g,w,h,shot){
     l.addColorStop(0,col);l.addColorStop(1,'#0000');
     fill(l,-1,-1,2,2);g.restore();
   }
-  if(shot==='intro'){
-    fill('#030303');
-    pool(.5,.53,.54,.49,'#373737');
-    pool(.5,.82,.5,.16,'#4b4b49');
-    g.restore();return;
-  }
   if(shot==='cockpit'){
-    fill(ramp(.13,.62,.83,.09,[[0,'#121210'],[.61,'#6a6963'],[.94,'#dfd9cc'],[1,'#fff6e8']]));
-    pool(.56,.72,.73,.44,'#22211e');
+    fill(ramp(.13,.62,.83,.09,[[0,'#030d22'],[.61,'#446a96'],[.94,'#c7e3ff'],[1,'#f3faff']]));
+    pool(.56,.72,.73,.44,'#0b1932');
     g.restore();return;
   }
   // A long clear opening in a concrete wall. Haze reduces contrast at
   // each ridge. Every angle has a distinct vanishing point and sill.
   const rear=shot==='rear',x=rear?.32:.386,y=rear?.53:.506;
-  fill(ramp(0,.06,0,.55,[[0,'#938e84'],[.34,'#d7d1c7'],[.63,'#f6f0e5'],[1,'#cbbead']]));
+  fill(ramp(0,.06,0,.55,[[0,'#395e91'],[.34,'#a5c7ec'],[.63,'#e6f4ff'],[1,'#93aecb']]));
   for(let d=0;d<5;d++){
-    const points=[[0,.6]],colour=['#ded9ce','#c7c5ba','#b5b3a9','#98998e','#77796d'][d];
+    const points=[[0,.6]],colour=['#c1daf6','#9ab9db','#799ac3','#53759e','#304d72'][d];
     let rough=0;
     for(let i=0;i<=1920;i++){
       const s=i/1920,theta=s*5.8+d*4.73+(rear?2.9:0);
@@ -152,37 +145,44 @@ function architecture(g,w,h,shot){
     }
     panel(colour,...points,[1,.6]);
   }
-  pool(.815,.356,.61,.268,'#fff6e2bc');
-  panel(ramp(0,.04,0,.25,[[0,'#0d0d0c'],[.77,'#1c1b19'],[1,'#292724']]),
+  pool(.815,.356,.61,.268,'#f0fcffb0');
+  panel(ramp(0,.04,0,.25,[[0,'#030c1a'],[.77,'#0c192d'],[1,'#162c4c']]),
     [0,0],[1,0],[1,.135],[x,.253],[0,.253]);
   for(let i=0;i<4;i++){
     const offset=i*.012;
-    panel('#0808078a',[x,.245-offset*.46],[1,.117-offset],[1,.119-offset],[x,.246-offset*.46]);
+    panel('#030c198a',[x,.245-offset*.46],[1,.117-offset],[1,.119-offset],[x,.246-offset*.46]);
   }
-  panel('#484742',[x,.25],[1,.13],[1,.133],[x,.253]);
-  panel(ramp(x-.042,0,x,0,[[0,'#49453e'],[1,'#a39c8f']]),[x-.038,.214],[x,.253],[x,y],[x-.038,y+.012]);
-  fill(ramp(0,0,x,0,[[0,'#0b0b0a'],[.75,'#22211e'],[1,'#3e3b36']]),0,0,x-.038,y+.013);
+  // Recessed electric-blue strips run along the roof reveal. Reflect the
+  // jamb light on the floor, behind the car's real mirrored geometry.
+  panel('#137aff',[x,.247],[1,.127],[1,.133],[x,.253]);
+  panel('#85dfff',[x,.251],[1,.131],[1,.132],[x,.252]);
+  panel(ramp(x-.042,0,x,0,[[0,'#263d63'],[1,'#6f91bc']]),[x-.038,.214],[x,.253],[x,y],[x-.038,y+.012]);
+  fill(ramp(0,0,x,0,[[0,'#050e1d'],[.75,'#0b1932'],[1,'#1c3657']]),0,0,x-.038,y+.013);
   for(const dx of [.115,.247,x-.039]){
-    fill('#13120e77',dx,0,.0009,y+.01);
-    fill('#eeeadc14',dx+.0009,0,.0007,y+.01);
+    fill('#03102277',dx,0,.0009,y+.01);
+    fill('#b8dcff1e',dx+.0009,0,.0007,y+.01);
   }
-  for(let i=0;i<3;i++)fill('#0c0c0b55',0,.118+i*.163,x-.039,.001);
+  for(let i=0;i<3;i++)fill('#02102a55',0,.118+i*.163,x-.039,.001);
   // Polished stone floor. A diffuse sky reflection, expansion joints and
   // the displaced pool of sun from the right establish depth at wheel level.
   const horizon=y+.012;
-  fill(ramp(0,y,0,1,[[0,'#79786e'],[.119,'#8d8a81'],[.41,'#64635e'],[.8,'#343331'],[1,'#171715']]),0,horizon,1,.51);
-  panel('#35332e',[0,horizon],[x-.038,horizon],[x,y],[1,y-.022],[1,horizon]);
-  panel('#99968c',[x,y],[1,y-.023],[1,horizon],[x-.038,horizon]);
-  pool(.811,.559,.48,.365,'#eee6d6a8');
-  panel(ramp(.77,.6,.86,.82,[[0,'#fcefd15c'],[1,'#c2b89d09']]),[x,y],[1,y-.021],[1,.73],[.01,.895]);
+  fill(ramp(0,y,0,1,[[0,'#3a5475'],[.119,'#6486a7'],[.41,'#445d80'],[.8,'#132740'],[1,'#050d1c']]),0,horizon,1,.51);
+  panel('#142c4a',[0,horizon],[x-.038,horizon],[x,y],[1,y-.022],[1,horizon]);
+  panel('#8eafd6',[x,y],[1,y-.023],[1,horizon],[x-.038,horizon]);
+  pool(.811,.559,.48,.365,'#c0e3ffad');
+  panel(ramp(.77,.6,.86,.82,[[0,'#badbff5c'],[1,'#7194e009']]),[x,y],[1,y-.021],[1,.73],[.01,.895]);
+  fill('#1299ff',x-.003,.253,.003,y-.253);
+  pool(x,y,.081,.15,'#318fff80');
+  panel(ramp(0,y,0,.87,[[0,'#53caff99'],[1,'#0066ff00']]),
+    [x-.004,y],[x,y],[x-.079,.89],[x-.107,.89]);
   for(const d of [-1.6,-.76,-.23,.35,1.78]){
     const k=.69+.14*d;
-    panel('#17161553',[k,horizon],[k+d,1],[k+d+.0014,1]);
-    panel('#d7d1c933',[k,horizon],[k+d+.0014,1],[k+d+.0023,1]);
+    panel('#0b143153',[k,horizon],[k+d,1],[k+d+.0014,1]);
+    panel('#c5e2fa33',[k,horizon],[k+d+.0014,1],[k+d+.0023,1]);
   }
-  for(const h of [.032,.112,.318])fill('#14131029',0,horizon+h,1,.0005+h*.002);
-  fill(ramp(.026,.43,.61,.716,[[0,'#0b0b0af9'],[.405,'#100f0dea'],[.74,'#1a181541'],[1,'#15151500']]),0,horizon,1,.54);
-  fill(ramp(0,0,.52,0,[[0,'#070706bd'],[.44,'#0c0b0a61'],[1,'#0a090800']]));
+  for(const h of [.032,.112,.318])fill('#07162b42',0,horizon+h,1,.0005+h*.002);
+  fill(ramp(.026,.43,.61,.716,[[0,'#050e1df9'],[.405,'#081327ea'],[.74,'#0c1c3641'],[1,'#09172a00']]),0,horizon,1,.54);
+  fill(ramp(0,0,.52,0,[[0,'#020813bd'],[.44,'#04102161'],[1,'#030b1b00']]));
   g.restore();
   // Fine aggregate with a slight horizontal grain at grazing angles.
   const block=g.getImageData(0,0,w,h),pixels=block.data;

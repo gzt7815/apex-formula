@@ -1,35 +1,10 @@
-<div id="loading" data-scene="intro" aria-label="APEX Formula">
-  <div id="launch-studio" aria-hidden="true">
-    <div class="studio-shot"><img id="launch-car" alt="" width="1672" height="941" fetchpriority="high" decoding="async"></div>
-  </div>
-  <div id="launch-brand" aria-hidden="true">
-    <svg viewBox="0 0 470 148" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="launch-metal" x2="0" y2="1">
-          <stop stop-color="#fff"/><stop offset=".55" stop-color="#f5f8fa"/><stop offset="1" stop-color="#b1bece"/>
-        </linearGradient>
-        <linearGradient id="launch-beam">
-          <stop stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff"/>
-          <stop offset=".61" stop-color="#e5dbcd"/><stop offset="1" stop-color="#e2ccab" stop-opacity="0"/>
-        </linearGradient>
-        <clipPath id="launch-shape"><path transform="matrix(1 0 -.19 1 19 0)" clip-rule="evenodd" d="APEX_PATH"/></clipPath>
-      </defs>
-      <g clip-path="url(#launch-shape)">
-        <rect width="470" height="100" fill="url(#launch-metal)"/>
-        <g transform="skewX(-24)"><rect class="launch-shine" x="-200" width="166" height="100" fill="url(#launch-beam)"/></g>
-      </g>
-      <g class="launch-formula">
-        <path fill="#d5c2a0" d="M11 132H79L76 138H8ZM390 132H458L455 138H387Z"/>
-        <g transform="translate(103 124) skewX(-9)" stroke="currentColor" fill="none" stroke-width="4.4">
-          <path d="M0 22V2H23M0 11H19M48 2H58Q62 2 62 6V16Q62 20 58 20H48Q40 20 40 16V6Q40 2 48 2Z
-            M80 22V2H98Q102 2 102 6V8Q102 12 98 12H80M92 12L103 21
-            M121 22V2H123L133 16L143 2H145V22M165 0V16Q165 20 169 20H182Q186 20 186 16V0
-            M206 0V20H227M242 21L252 2H256L266 21M246 15H262"/>
-        </g>
-      </g>
-    </svg>
-  </div>
-  <div id="launch-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div id="loading" data-scene="intro" aria-label="GZone Track">
+  <div id="launch-brand" aria-hidden="true"><!--WORDMARK--></div>
+  <video id="launch-film" aria-label="GZone Track 开场动画" playsinline disablepictureinpicture preload="none"></video>
+  <button type="button" id="intro-audio" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+    <span>开启原声</span>
+  </button>
   <button type="button" id="skip-intro" aria-label="跳过开场动画">跳过
     <svg viewBox="0 0 22 16" aria-hidden="true"><path d="m2 2 7 6-7 6m9-12 7 6-7 6"/></svg>
   </button>
@@ -46,7 +21,7 @@
         <svg id="arrival-map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
           <path class="route-shadow"/><path class="route-base"/><path class="route-glow" pathLength="100"/>
           <path class="route-tail" pathLength="100"/><path class="route-point" pathLength="100"/>
-          <circle id="arrival-line" fill="#fff" stroke="#cfb893" stroke-width="2"/>
+          <circle id="arrival-line" fill="#fff" stroke="#38bfff" stroke-width="2"/>
         </svg>
       </div>
     </div>

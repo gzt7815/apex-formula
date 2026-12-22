@@ -1,4 +1,4 @@
-import {S,tau,mix,power,spline,group,patch,joined,rod,plate,path,box,oval,label,title,apex} from './studio.js';
+import {S,tau,mix,power,spline,group,patch,joined,rod,plate,path,box,oval,label,title,gZone} from './studio.js';
 import {loop} from './body.js';
 import {foil} from './aero.js';
 import {intake,gills,tCamera} from './cooling.js';
@@ -35,15 +35,15 @@ export function activeWing(car,m,l){
   pivot.position.set(tip-.401,.154,0);
   const flap=group(pivot,'Moving surfaces');
   flap.position.copy(pivot.position).negate();
-  const mark=label((g,w,h)=>apex(g,w*.5,h*.5,w*.948,h*.79,'#f0f2f5'));
-  const identifier=label((g,w,h)=>title(g,'A   /   '+m.number,w*.5,h*.5,w*.73,h*.53,'#dbdcdc',false));
+  const mark=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.948,h*.79,'#f0f2f5'));
+  const identifier=label((g,w,h)=>title(g,'GZ   /   '+m.number,w*.5,h*.5,w*.73,h*.53,'#dbdcdc',false));
   identifier.name='Endplate serial';
   for(const s of S){
     const blade=(i,u,t)=>section(s*mix(root,out-.012,u),i,t);
     const lower=foil(flap,m.black,(u,t)=>blade(1,u,t),.0071,74);
     const upper=foil(flap,m.carbon,(u,t)=>blade(2,u,t),.0073,74);
-    patch(flap,m.orange,62,4,(u,v)=>upper(u,.948+v*.052,1,.0008));
-    patch(flap,m.ember,62,2,(u,v)=>lower(u,.91+v*.027,1,.00065));
+    patch(flap,m.ember,62,4,(u,v)=>upper(u,.88+v*.12,1,.0008));
+    patch(flap,m.pearl,62,2,(u,v)=>lower(u,.91+v*.027,1,.00065));
     patch(flap,mark,36,12,(u,v)=>lower(.524+s*(.5-u)*.523,.19+v*.62,1,.0011));
     // Return both pylons from the side of the crash cone to the top of
     // the mainplane. Nothing spans across the opening underneath.
@@ -143,8 +143,8 @@ function wingMirror(o,m,s){
     const k=Math.sqrt(Math.max(.03,1-Math.abs(2*u-1)**16));
     return [(.033+d)*power(Math.cos(t),.493)*k,.005*(2*u-1)+(.028+d)*power(Math.sin(t),.479)*k,s*z];
   };
-  patch(base,m.orange,48,40,shell,true);
-  for(const u of [0,1])patch(base,m.orange,4,40,(a,v)=>{
+  patch(base,m.ember,48,40,shell,true);
+  for(const u of [0,1])patch(base,m.ember,4,40,(a,v)=>{
     const p=shell(u,v);return [p[0]*(1-a),mix(p[1],.005*(2*u-1),a),p[2]];
   },true);
   patch(base,m.dark,39,13,(u,v)=>[-.033-.0017*Math.sin(Math.PI*u),
@@ -162,13 +162,16 @@ function wingMirror(o,m,s){
 
 export function intakes26(car,m){
   const o=group(car,'SF-26 · undercut intakes and mirrors');
-  const mark=label((g,w,h)=>apex(g,w*.5,h*.5,w*.92,h*.73,m.orange.color.getHSL({}).l<.52?'#f7f5f0':'#101316'));
+  const mark=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.92,h*.72,m.orange.color.getHSL({}).l<.52?'#f5faff':'#0b1931'));
   for(const s of S){
     const skin=(u,v,d=0)=>body(mix(-1.825,.338,u),v,s,d);
     joined(o,146,u=>{
       const edge=6.075-.914*u**2+.185*Math.sin(u*Math.PI);
-      return [0,edge-.07,edge,9.047,12];
-    },[[m.orange,68],[m.ember,3],[m.carbon,34],[m.satin,33]],skin,true);
+      // A tapering sweep over the shoulder leaves the side lettering on
+      // uninterrupted paint. All stripes share the original body's normals.
+      const band=1.42+1.84*(1-u)+.28*Math.sin(2*Math.PI*u);
+      return [0,band,band+.065,edge-.17,edge,9.047,12];
+    },[[m.ember,27],[m.pearl,2],[m.orange,39],[m.ember,3],[m.carbon,34],[m.satin,33]],skin,true);
     const lip=(v,depth,k)=>{
       const [x,y,z]=skin(1,12*v);
       return [x-depth,mix(.526,y,k),s*mix(.392,Math.abs(z),k)];
@@ -232,7 +235,10 @@ export function cowling26(car,m,l){
     // this with a transverse cap would block the intake above the halo.
     for(const [a,b,nu] of [[from,-1.55,44],[-1.55,-1.038,49],[-1.038,-.677,41],[-.677,at,21]]){
       const p=(u,v,d=0)=>surface(mix(a,b,u),v,d);
-      patch(o,m.orange,nu,44,(u,v)=>p(u,3.22*v));
+      joined(o,nu,u=>{
+        const edge=1.08-.66*(mix(a,b,u)-from)/(at-from);
+        return [0,edge,edge+.064,3.22];
+      },[[m.ember,10],[m.pearl,2],[m.orange,32]],p);
       if(b===-.677){
         gills(o,m,(u,v,d)=>p(u,mix(3.22,4.26,v),d),5,.019,.009);
       }else patch(o,m.orange,nu,21,(u,v)=>p(u,mix(3.22,4.26,v)));

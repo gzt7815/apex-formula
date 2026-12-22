@@ -1,4 +1,4 @@
-import {S,mix,tau,spline,group,plate,patch,joined,path,rod,oval,label,apex,title} from './studio.js';
+import {S,mix,tau,spline,group,plate,patch,joined,path,rod,oval,label,gZone,title} from './studio.js';
 import {foil} from './aero.js';
 import {loop} from './body.js';
 
@@ -109,7 +109,7 @@ export function radiators(car,m,l){
   const {id}=l,v10=id==='f2004',brawn=id==='bgp001',mp=id==='mp427';
   const o=group(car,'Radiator ducts and return lips · '+id);
   const {inlet,tail,reach,ditch,sweep,curves}=pods[id],profile=spline(curves);
-  const word=label((g,w,h)=>apex(g,w/2,h/2,w*.927,h*.776,brawn?'#15181a':'#f6f7f8'));
+  const word=label((g,w,h)=>gZone(g,w/2,h/2,w*.927,h*.776,brawn?'#15181a':'#f6f7f8'));
   const code=label((g,w,h)=>title(g,'V E C T O R',w*.5,h*.5,w*.921,h*.724,brawn||mp?'#151a1c':'#f5f7fb',false));
   for(const s of S){
     const flank=(u,t,delta=0)=>{

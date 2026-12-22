@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {texture,apex,group,material,patch,spline,oval,rod,path,mix,tau,S} from './studio.js';
+import {texture,gZone,group,material,patch,spline,oval,rod,path,mix,tau,S} from './studio.js';
 
 const black='#151c27',white='#f4f6f8',edge='#a4aebc';
 const paint=color=>'#'+new T.Color(color).getHexString();
@@ -57,7 +57,7 @@ function raceSuit(color){
     }
     g.fillStyle=paint(color);g.fillRect(0,196,w,10);
     g.fillStyle=white;g.fillRect(0,183,w,3);
-    apex(g,256,159,91,20,white);
+    gZone(g,256,159,91,20,white);
     const shadow=g.createLinearGradient(0,0,0,h);
     shadow.addColorStop(0,'#0a10182a');shadow.addColorStop(.30,'#00000000');
     shadow.addColorStop(.72,'#080e1655');shadow.addColorStop(1,'#02060cd0');
@@ -82,7 +82,7 @@ function backhand(color){
       }
       g.restore();
     }
-    apex(g,256,300,102,30,'#f0f1ef');
+    gZone(g,256,300,102,30,'#f0f1ef');
     g.fillStyle=paint(color);g.fillRect(222,327,68,4);
     stitch(g,[[153,359],[245,373],[348,357]],2,'#919ba4');
     // The raised ribs are transverse to the index metacarpal. Keep the
@@ -281,12 +281,12 @@ export function helmetWrap(color,number){
     sweep(158,109,black,41);sweep(138,11,white,41);
     sweep(375,12,white,16);sweep(395,19,black,16);
     g.fillStyle=black;g.beginPath();g.roundRect(397,191,230,72,16);g.fill();
-    apex(g,512,227,202,52,white);
+    gZone(g,512,227,202,52,white);
     g.textAlign='center';g.font='italic 900 87px Arial';
     g.fillStyle=white;g.fillText(number,512,349);
     for(const x of [240,784]){
       g.fillStyle=black;g.fillRect(x-74,279,148,43);
-      apex(g,x,301,127,32,white);
+      gZone(g,x,301,127,32,white);
     }
   });
 }
@@ -314,7 +314,7 @@ export function helmet(driver,color,number,compact=false){
       ramp.addColorStop(x,c);
     g.fillStyle=ramp;g.fillRect(0,0,w,h);
     g.fillStyle='#0a111b';g.fillRect(0,0,w,25);
-    apex(g,w/2,13,82,18,white);
+    gZone(g,w/2,13,82,18,white);
   })});
   const glass=(u,v,d)=>{
     const a=(u-.5)*3.29;

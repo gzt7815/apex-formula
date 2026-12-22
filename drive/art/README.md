@@ -1,8 +1,14 @@
 # Garage artwork
 
-The intro, overview, cockpit detail and rear study come directly from the
-APEX 27 model. The Pages build uses the same surfaces, loaded suspension,
-rims, tyres, lamp rig and graphite finish as the interactive workshop.
+The four-second opening film is the supplied GZone Track Arena V5 master.
+The build publishes the MP4 once, with its original audio. The matching
+vector artwork in `model/parts/wordmark.js` follows the title at 2.6 seconds.
+The G is used at badge size, GZone on narrow surfaces and GZone Track on
+the start gantry, garage and loading screens.
+
+The overview, cockpit detail and rear study come directly from the
+GZone 27 model. The Pages build uses the same surfaces, loaded suspension,
+rims, tyres, lamp rig and glacier silver and blue finish as the interactive workshop.
 `tools/pavilion-stage.js` builds the backdrop, reflection and cameras.
 The interactive garage, full-screen studio and race never depend on the
 cover images for their geometry.

@@ -6,10 +6,10 @@
 <meta name="game-version" content="GAME_VERSION">
 <meta name="art" content='ART_REVISIONS'>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#030406">
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#040b18">
+<link rel="icon" href="GAME_ICON">
 <link rel="license" href="./credits.txt">
-<title>APEX Formula · 驾驶主页</title>
+<title>GZone Track · 驾驶主页</title>
 <style>/*ARRIVAL_CSS*/</style>
 </head>
 <body>
@@ -36,7 +36,7 @@
     <canvas id="daylight"></canvas>
   </div>
   <nav class="pit-nav" aria-label="主菜单">
-    <div class="identity"><canvas id="brand" width="470" height="100" aria-label="APEX"></canvas><span>FORMULA</span></div>
+    <div class="identity"><button id="replay-intro" type="button" aria-label="GZone Track · 重播开场动画" title="重播开场动画" aria-haspopup="dialog"><canvas id="brand" width="928" height="120" aria-hidden="true"></canvas></button></div>
     <div id="sections">
       <button id="hub-open" data-page="hub">车库</button>
       <button id="drive-open" data-page="drive"><span class="mode-image"></span><span class="mode-tag">PRACTICE</span><strong>练习模式</strong><small id="practice-date"></small></button>
@@ -262,7 +262,7 @@
       </div>
       <div id="tune-layout">
         <div id="tune-side">
-          <div class="tune-summary"><div id="tune-count"></div><button id="tune-sheets" hidden aria-pressed="false" aria-controls="tune-presets">APEX 快捷调校　↔</button></div>
+          <div class="tune-summary"><div id="tune-count"></div><button id="tune-sheets" hidden aria-pressed="false" aria-controls="tune-presets">GZone 快捷调校　↔</button></div>
           <div id="tune-groups" aria-label="调校分类"></div>
           <figure id="mechanics"><div id="tune-section" role="img" aria-label="所选部件的调校示意"></div>
             <figcaption>机械示意　·　角度及间距已放大</figcaption></figure>

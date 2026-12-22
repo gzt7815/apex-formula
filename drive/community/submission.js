@@ -92,7 +92,7 @@ export function show(box,{draft,context,track}){
     blobURL=URL.createObjectURL(media);
     const download=$('download-clip');
     download.href=blobURL;
-    download.download=ours?media.name:'APEX.'+media.type.slice(6);
+    download.download=ours?media.name:'GZone-Track.'+media.type.slice(6);
     video.onloadeddata=()=>{
       if(video.currentSrc!==blobURL||video.videoWidth<1)return;
       decoded=true;

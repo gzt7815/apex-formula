@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { apex } from './parts/studio.js';
-import {garage,orangeFinish} from '../src/garage.js';
+import { gZone } from './parts/studio.js';
+import {garage,blueFinish,hasBlueFinish} from '../src/garage.js';
 import {generations} from '../src/generations.js';
 import {carLayout} from '../src/car-layout.js';
 import { contacts } from './contacts.js';
@@ -15,8 +15,8 @@ document.body.innerHTML=APEX_STUDIO_HTML;
 const $=id=>document.getElementById(id);
 function drawLogo(dark) {
   const g=$('wordmark').getContext('2d');
-  g.clearRect(0,0,564,120);
-  apex(g,282,60,564,120,dark?'#fff':'#141518');
+  g.clearRect(0,0,928,120);
+  gZone(g,464,60,928,120,dark?undefined:'#102039',true);
 }
 
 async function start(){
@@ -24,17 +24,16 @@ async function start(){
   const params=new URLSearchParams(location.search);
   const vehicle={...(garage.find(c=>c.id===params.get('car'))??garage[0])};
   if(vehicle.id==='apex'){
-    try{if(localStorage.getItem('apex.27.finish')==='orange')Object.assign(vehicle,orangeFinish);}catch{}
+    if(hasBlueFinish())Object.assign(vehicle,blueFinish);
   }
   const info=generations[vehicle.model],layout=carLayout(vehicle);
   const id=info.type.replace(/[^a-z0-9]/gi,'');
-  document.title=vehicle.name+' · APEX 赛车展厅';
+  document.title=vehicle.name+' · GZone Track 赛车展厅';
   $('series').textContent=info.make.toUpperCase()+'  /  '+info.year;
   $('model-title').textContent=info.type;
   const number=document.createElement('span');
   number.textContent=vehicle.number;
   $('model-title').append(number);
-  document.body.style.setProperty('--accent',vehicle.titanium?'#ae7b53':'#'+vehicle.trim.toString(16).padStart(6,'0'));
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
   const scene=new T.Scene(), hero=new T.PerspectiveCamera(28,1,.035,120);
   const ortho=new T.OrthographicCamera(-4,4,2,-2,.01,65);
@@ -47,7 +46,7 @@ async function start(){
   renderer.toneMappingExposure=.92;
   const canvas=renderer.domElement;
   canvas.dataset.chassis=vehicle.model;
-  canvas.setAttribute('aria-label','可旋转的 '+info.type+' 赛车模型，APEX '+vehicle.number+' 号原创涂装');
+  canvas.setAttribute('aria-label','可旋转的 '+info.type+' 赛车模型，GZone Track '+vehicle.number+' 号原创涂装');
   $('studio').append(canvas);
 
   const room=new RoomEnvironment();
@@ -182,7 +181,7 @@ async function start(){
       const binary=await new GLTFExporter().parseAsync(car,{binary:true,onlyVisible:true});
       const url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));
       const a=document.createElement('a');
-      a.download='APEX-'+id+'-'+vehicle.number+'.glb';
+      a.download='GZone-Track-'+id+'-'+vehicle.number+'.glb';
       a.href=url;
       a.click();
       setTimeout(()=>URL.revokeObjectURL(url),30000);

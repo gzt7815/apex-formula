@@ -2,9 +2,9 @@
 #post-tabs,#post-sources,.post-line,#post-upload{display:flex;align-items:center;gap:8px;justify-content:space-between}
 #post-tabs{margin:1.15em 0;justify-content:start}
 #post-tabs button{flex:1;max-width:170px}
-#dispatch button[aria-pressed=true]{color:#ffb781;border-color:#f88343aa;background:#422e25;box-shadow:inset 0 2px 4px #1a0d0759}
+#dispatch button[aria-pressed=true]{color:var(--ice);border-color:#4ccaffaa;background:#0f3767;box-shadow:inset 0 2px 4px #0a184059}
 #dispatch button:not(:disabled){cursor:pointer}
-#dispatch button:focus-visible,#dispatch a:focus-visible,#post-form :is(input,select,textarea):focus-visible{outline:2px solid #ffad78;outline-offset:2px}
+#dispatch button:focus-visible,#dispatch a:focus-visible,#post-form :is(input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #post-form fieldset{border:0;padding:0;margin:0;min-width:0}
 #post-layout{display:grid;grid-template-columns:1.05fr 1fr;gap:1.5em}
 #post-form[data-feedback] #post-layout{display:block}
@@ -18,13 +18,13 @@
 #post-form :is(input:not([type=checkbox]),textarea,select){font:inherit;width:100%;padding:.55em .68em;user-select:text;background:#101316;color:white;border:1px solid #ffffff35;border-radius:5px;resize:vertical}
 #post-form input::file-selector-button{background:#363b42;color:white;border:1px solid #ffffff3b;border-radius:5px;padding:8px;cursor:pointer}
 #post-form .post-check{display:flex;align-items:flex-start;gap:.6em;font-size:.89em;margin:0}
-#post-form input[type=checkbox]{accent-color:#ff823b;margin:.14em 0 0;min-width:18px;height:18px}
+#post-form input[type=checkbox]{accent-color:var(--accent);margin:.14em 0 0;min-width:18px;height:18px}
 #post-public{border:1px solid #ffffff30;border-radius:7px;background:#1c2024;padding:.8em}
 #post-public:has(:checked){border-color:#dd925e;background:#30271f}
 #post-routing{margin-top:.75em}
-#post-routing p,#recall p{font-size:.88em;margin:.6em 0 0;color:#f2caaa}
+#post-routing p,#recall p{font-size:.88em;margin:.6em 0 0;color:#c6e6ff}
 #post-proof,#recall{margin:1em 0;font-size:.92em}
-#dispatch :is(#recall,#post-proof) summary{cursor:pointer;color:#ffb887;min-height:35px}
+#dispatch :is(#recall,#post-proof) summary{cursor:pointer;color:var(--ice);min-height:35px}
 #dispatch :is(#recall,#post-proof) input{display:block;width:100%;color:white;background:#101316;border:1px solid #ffffff44;user-select:text;font:16px ui-monospace,monospace;margin:.5em 0;padding:.65em}
 #recall-value{-webkit-text-security:disc}
 #dispatch #copy-proof{min-height:36px}
@@ -33,14 +33,14 @@
 #post-media video{display:block;width:100%;background:#07090a;max-height:36vh;min-height:108px;aspect-ratio:16/9;border-radius:5px;touch-action:manipulation}
 #post-form #post-send{font-weight:700;min-height:46px}
 #post-privacy{border-top:1px solid #ffffff20;margin-top:1.3em;padding-top:1em}
-#dispatch a{color:#ffae73;text-underline-offset:3px}
+#dispatch a{color:var(--ice);text-underline-offset:3px}
 #inbox-link{white-space:nowrap}
-#post-notice{color:#ffc8a3;overflow-wrap:anywhere;margin:.8em 0}
+#post-notice{color:#b4e4ff;overflow-wrap:anywhere;margin:.8em 0}
 #post-notice:empty{display:none}
 #post-result h3{margin:0}
 #post-result .post-line{flex-wrap:wrap}
 #post-upload{margin-top:1em}
-#post-upload progress{accent-color:#ff7927;flex:1;min-width:0}
+#post-upload progress{accent-color:var(--accent);flex:1;min-width:0}
 @media(max-width:655px){
   #post-layout,#post-form[data-feedback] #post-copy{grid-template-columns:minmax(0,1fr);gap:.9em}
   #post-media{padding:.65em}

@@ -26,7 +26,7 @@ try {
   const [download]=await Promise.all([
     page.waitForEvent('download',{timeout:60000}),page.click('#export')
   ]);
-  assert.equal(download.suggestedFilename(),'APEX-SF26-27.glb');
+  assert.equal(download.suggestedFilename(),'GZone-Track-SF26-27.glb');
   const glb=await readFile(await download.path());
   const report=await validateBytes(new Uint8Array(glb),{maxIssues:1000});
   console.log('GLB:',glb.length,'bytes',report.info?.totalTriangleCount,'triangles');

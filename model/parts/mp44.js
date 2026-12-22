@@ -1,4 +1,4 @@
-import {tau,S,mix,spline,power,material,group,patch,joined,path,plate,rod,oval,box,label,title,apex} from './studio.js';
+import {tau,S,mix,spline,power,material,group,patch,joined,path,plate,rod,oval,box,label,title,gZone} from './studio.js';
 import {foil} from './aero.js';
 
 // 1988 low-line chassis. Sections fitted to Honda gallery photographs
@@ -86,7 +86,7 @@ export function cell44(car,m,l){
   oval(o,m.orange,[l.tip-.001,.097,0],[.002,.004,.051]);
   const number=letters(m.number,'#e32111',true);number.name='Nose number';
   patch(o,number,36,24,(u,v)=>crown(mix(1.761,1.548,v),(.5-u)*.177));
-  const word=letters('APEX','#121214',false);
+  const word=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.85,h*.42,'#101a30'));
   patch(o,word,42,16,(u,v)=>crown(1.439-.174*v,(.5-u)*.21));
   const badge=label((g,w,h)=>{
     g.fillStyle='#b72014';g.beginPath();g.moveTo(0,h);g.lineTo(w/2,0);g.lineTo(w,h);
@@ -133,7 +133,7 @@ function pod(x,t,s,d=0){
 
 export function deck44(car,m,l){
   const o=group(car,'MP4/4 · intercooler boxes');
-  const crest=label((g,w,h)=>apex(g,w*.5,h*.5,w*.89,h*.78,'#101113'));
+  const crest=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.89,h*.78,'#101113'));
   for(const s of S){
     const p=(x,t,d=0)=>pod(x,t,s,d);
     const bands=[[0,1,42],[1,2,18],[2,3,32],[3,4,12],[4,5,18],[5,6,18]];
@@ -221,7 +221,7 @@ function blisterPoint(x,t,s,d=0){
 }
 export function engine44(car,m){
   const o=group(car,'MP4/4 · low cover and roll-over bar');
-  const mark=letters('APEX','#111314');
+  const mark=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.91,h*.82,'#101a30'));
   const type=letters('V 6   /   T U R B O','#16181c');
   for(const s of S){
     // Both colour boundaries continue into the deck at the same X.
@@ -418,7 +418,7 @@ export function floor44(car,m,l){
 export function wings44(car,m,l){
   const f=group(car,'MP4/4 · short flat front wing');
   const width=l.span-.004;
-  const word=letters('APEX','#111314',false);
+  const word=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.91,h*.74,'#101a30'));
   for(const s of S){
     const edge=(u,v)=>[1.924-.032*u-.308*v,.092+.023*v*v+.001*u,s*(.076+u*(width-.076))];
     const plane=foil(f,m.orange,edge,.0214,72);
@@ -444,7 +444,7 @@ export function wings44(car,m,l){
   const r=group(car,'MP4/4 · transaxle mounted rear wing');
   const x=l.rearEdge,w=l.tailSpan;
   const brand=label((g,width,height)=>{
-    title(g,'APEX',width*.5,height*.5,width*.525,height*.811,'#101013',true);
+    gZone(g,width*.5,height*.5,width*.56,height*.71,'#101a30',true);
     g.fillStyle='#ed3315';
     for(const centre of [.114,.886]){
       const at=width*centre;

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {texture,title,apex} from '../../model/parts/studio.js';
+import {texture,title,gZone} from '../../model/parts/studio.js';
 import {gantry,livery,venueName} from './landmarks.js';
 import {straightFor} from '../../src/start-straight.js';
 import {protection} from '../../src/barriers.js';
@@ -87,10 +87,11 @@ function facade(accent,rng,id){
         if(k*k+j*j<770)rect(x+k,y+j,4,4,'#672432');
       rect(x-40,y-43,80,6,'#0a0d11');
     }
-    rect(260,745,1750,248,ink);
-    apex(g,691,863,718,166,white);
+    rect(260,745,1750,248,grade(745,248,['#102d57','#04112b']));
+    rect(260,982,1750,9,'#177eff');
+    gZone(g,698,865,790,116,white,true);
     title(g,venueName(id),1531,868,680,94,'#d7e3ef',false);
-    rect(1150,775,12,190,accent);
+    rect(1150,790,9,152,'#46bfff');
   });
 }
 

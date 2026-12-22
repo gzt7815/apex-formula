@@ -1,16 +1,16 @@
-#settings #graphics-check{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:17px;width:min(100%,360px);padding:13px 16px;background:#ff813318;border-color:#ff813396;color:#ffaf78}
+#settings #graphics-check{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:17px;width:min(100%,360px);padding:13px 16px;background:#168bff18;border-color:#289fff96;color:#ffaf78}
 #graphics-check span{font-size:12px;color:#ebf4ff}
 #measure{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:flex-end;z-index:15;padding:var(--edge);pointer-events:none;touch-action:pan-y}
 #measure article{width:274px;padding:13px 17px;background:#0c1724e8;border-radius:10px;border:1px solid #9bb1cd4f;box-shadow:0 10px 36px #03132538;pointer-events:auto}
-#measure .measure-id{font:600 14px Raj,sans-serif;letter-spacing:.08em;color:#ffa36c}
+#measure .measure-id{font:600 14px Raj,sans-serif;letter-spacing:.08em;color:var(--ice)}
 #measure h1{margin:6px 0;font:800 18px/1.35 system-ui,sans-serif}
 #measure p{font:500 13px/1.55 system-ui;color:#d2dfee;margin:4px 0;overflow-wrap:anywhere}
-#measure progress{width:100%;height:6px;accent-color:#ff762d}
+#measure progress{width:100%;height:6px;accent-color:var(--accent)}
 #measure .measure-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:9px}
 #measure button{padding:8px 14px;border:1px solid #abc2d448;font:600 13px system-ui;white-space:nowrap;color:#eef5ff;background:#d5ecff0b;border-radius:7px;width:auto;height:auto}
-#measure button:hover{border-color:#ffc49b}
+#measure button:hover{border-color:var(--ice)}
 #measure button:focus-visible{outline:2px solid white;outline-offset:2px}
-#measure #measure-use{background:#ff802e;color:#221004;margin-left:auto}
+#measure #measure-use{background:var(--accent);color:#041728;margin-left:auto}
 #measure.done{pointer-events:auto;justify-content:center;background:#07131ece;overflow-y:auto}
 #measure.done article{width:min(100%,650px);padding:clamp(16px,3.6vw,32px);margin:auto}
 #measure.done h1{font-size:clamp(20px,3vw,28px);margin-bottom:12px}

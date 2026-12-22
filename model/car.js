@@ -63,7 +63,7 @@ export function* assembleCar({driving=false,articulated=driving,vehicle=garage[0
   const car = new THREE.Group();
   if(driving)car.userData.driving=true;
   if(driving&&compact)car.userData.compact=true;
-  car.name = 'APEX 27 - SF-26 exterior study';
+  car.name = 'GZone 27 - SF-26 exterior study';
   const m = palette(),layout=carLayout(vehicle);
   car.userData.model=layout.id;
   // Stable part roles also let the race grid batch different liveries
@@ -83,12 +83,12 @@ export function* assembleCar({driving=false,articulated=driving,vehicle=garage[0
       m.orange.roughness=.376;
       m.orange.clearcoat=.214;
     }
-    if(vehicle.titanium){
-      m.orange.roughness=.31;
-      m.orange.metalness=.68;
-      m.orange.clearcoat=.28;
-      m.pearl.color.setHex(0xad7956);
-      m.black.color.setHex(0x171715);
+    if(layout.active){
+      m.orange.roughness=vehicle.titanium?.29:.24;
+      m.orange.metalness=vehicle.titanium?.62:.36;
+      m.orange.clearcoat=.44;
+      m.pearl.color.setHex(vehicle.titanium?0x52caff:0xc9e2ff);
+      m.black.color.setHex(0x061732);
     }
   }
   const stages=layout.low?

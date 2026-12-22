@@ -15,7 +15,7 @@ export const controlChallenges = [
     skill:'加速时按住 BOOST，制动前松手，观察功率和电量的变化。',
     ready:'油门起步，按住 {boost} 释放电能。先感受加速，再练刹车回收。',result:'持续释放电能，再用制动完成电能回收'},
   {id:'straight-mode',group:'controls',venue:'monza',tag:'SF-26 · 主动空气动力',name:'03 / 直道模式',
-    skill:'驾驶 APEX 27 进入许可区，同时放平前后翼。直道模式无须跟车，制动时恢复弯道下压力。',
+    skill:'驾驶 GZone 27 进入许可区，同时放平前后翼。直道模式无须跟车，制动时恢复弯道下压力。',
     ready:'油门起步，等「直道」亮起再点 {drs}。到标记点制动。',result:'开启直道模式，并通过制动让前后翼一起复位'}
 ];
 

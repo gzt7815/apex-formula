@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {texture,apex} from '../../model/parts/studio.js';
+import {texture,gZone} from '../../model/parts/studio.js';
 import {sidewall} from '../../model/parts/wheels.js';
 
 // Camera-side wall modules lift out as a unit like the walls of a film set.
@@ -19,14 +19,14 @@ export function equipment(room,panelling){
     const sky=g.createLinearGradient(0,0,0,h);
     sky.addColorStop(0,'#434950');sky.addColorStop(.47,'#23272c');sky.addColorStop(1,'#0a0d11');
     g.fillStyle=sky;g.fillRect(0,0,w,h);
-    apex(g,483,110,672,143,'#d2d7db');
-    g.fillStyle='#f87932';g.beginPath();g.moveTo(855,38);g.lineTo(881,38);g.lineTo(846,184);g.lineTo(820,184);g.fill();
+    gZone(g,452,112,735,96,undefined,true);
+    g.fillStyle='#149aff';g.beginPath();g.moveTo(855,38);g.lineTo(881,38);g.lineTo(846,184);g.lineTo(820,184);g.fill();
   });
   const badging=new T.MeshBasicMaterial({map:plate});
   const worktop=texture(1024,384,(g,w,h)=>{
     g.fillStyle='#070b0e';g.fillRect(0,0,w,h);
     g.fillStyle='#d0d9dd';g.font='600 28px monospace';
-    g.fillText('APEX  /  POWER UNIT',25,44);
+    g.fillText('GZone Track  /  POWER UNIT',25,44);
     g.fillStyle='#599687';g.fillRect(833,25,154,16);
     for(let i=0;i<4;i++){
       const x=26+i*244;
@@ -36,7 +36,7 @@ export function equipment(room,panelling){
         const y=105+j*35;
         g.fillStyle='#8999a3';g.fillRect(x+13,y,45,6);
         g.fillStyle='#37434a';g.fillRect(x+76,y-1,130,8);
-        g.fillStyle=(j+i)%5?'#7da4a9':'#d88c4d';
+        g.fillStyle=(j+i)%5?'#7da4a9':'#208dff';
         g.fillRect(x+76,y-1,65+53*Math.sin(j*71+i),8);
       }
     }
@@ -153,7 +153,7 @@ export function lightRig(scene,renderer){
     panel(sign*4,2.11,0,.1,.17,4,0xeff9ff,8.1);
     panel(0,.36,sign*4.2,6,.57,.11,0xe7f3ff,.61);
     for(const x of [-3.1,-.9,3.1])panel(x,1.6,sign*4,.13,2.65,.12,0xe1edff,7.5);
-    panel(-3,.22,sign*4,2.1,.07,.12,0xff722e,2.45);
+    panel(-3,.22,sign*4,2.1,.07,.12,0x167aff,2.45);
   }
   const pmrem=new T.PMREMGenerator(renderer);
   const reflection=pmrem.fromScene(studio,.012,.1,16,{size:128});
@@ -166,7 +166,7 @@ export function lightRig(scene,renderer){
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
-  const key=new T.DirectionalLight(0xfff8f2,2.35);
+  const key=new T.DirectionalLight(0xf6faff,2.35);
   key.position.set(2.4,6.2,2.2);
   key.castShadow=true;
   key.shadow.mapSize.set(2048,2048);
@@ -175,6 +175,6 @@ export function lightRig(scene,renderer){
   key.shadow.normalBias=.004;
   const rim=new T.DirectionalLight(0xd6eaff,1.85);
   rim.position.set(-2.5,2.5,-4.2);
-  scene.add(key,rim,new T.HemisphereLight(0xf1f3fa,0x6a6968,.66));
+  scene.add(key,rim,new T.HemisphereLight(0xf1f3fa,0x495b77,.66));
   return ()=>{key.shadow.dispose();reflection.dispose();};
 }
