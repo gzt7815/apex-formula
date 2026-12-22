@@ -13,13 +13,14 @@ const degrees=180/Math.PI;
 const round=value=>Math.round(value*1000)/1000;
 
 // Same chassis, dry medium, 24 kg, initial speed and driver commands.
+// Both runs use the current input response to isolate setup changes.
 // Only the wheel and pedals move. Measure the path of the centre of mass
 // rather than assuming that a rotating chassis is following a tighter line.
 function turn(speed,setup,device,angle,side=1){
   const car=new FormulaCar({model:'mp44',speed,setup,assists:'standard',fuel:24});
   const s=car.state;
   s.rackScale=1.1;
-  const controls={state:s,spec:car.spec,mode:'standard',response:'smooth'};
+  const controls={car,state:s,spec:car.spec,mode:'standard',response:'smooth'};
   resetSteering(controls);
   let scrub=0,front=0,rear=0,tail=0,work=0,carry=0;
   const hold=.095+.000064*speed*speed;
@@ -61,17 +62,49 @@ test('MP4/4 differential, wing and axle balance are real, editable garage settin
 });
 
 test('MP4/4 measured low-speed full lock and medium / fast turns in both directions',()=>{
+  const failures=[];
   for(const [speed,angle] of [[22,.85],[32,.73],[45,.57],[58,.47]]){
     for(const [device,command] of [['rack',angle],['key',1],['pad',1]]){
       const neutral=turn(speed,{},device,command);
       const tuned=turn(speed,stock.setup,device,command);
       const right=turn(speed,stock.setup,device,command,-1);
       console.log('MP44 CORNER',speed,device,JSON.stringify({neutral,tuned}));
-      assert.ok(tuned.inward>0&&right.inward>0);
-      assert.ok(Math.abs(right.turn-tuned.turn)<.15);
-      assert.ok(tuned.tail<9,'Excessive rear slide at '+speed+' m/s on '+device);
+      if(!(tuned.inward>0&&right.inward>0&&Math.abs(right.turn-tuned.turn)<.15&&
+         tuned.tail<9&&right.tail<9))failures.push({speed,device,tuned,right});
     }
   }
+  assert.deepEqual(failures,[]);
+});
+
+test('MP4/4 keeps full low-speed travel, centre sensitivity, driver opt-outs and countersteer',()=>{
+  const held=(speed,stick,{model='mp44',response='smooth',mode='standard'}={})=>{
+    const car=new FormulaCar({model,speed,assists:mode,fuel:24});
+    const controls={car,state:car.state,spec:car.spec,mode,response};
+    resetSteering(controls);
+    for(let k=0;k<150;k++)padSteer(controls,stick);
+    return controls.rack;
+  };
+  assert.equal(held(0,1),1);
+  assert.equal(held(9,-1),-1);
+  for(const v of [22,32,45,58]){
+    const values=[0,.15,.35,.55,.7,.9,1].map(x=>held(v,x));
+    assert.ok(values.every((val,i)=>i===0?val===0:val>values[i-1]));
+    assert.ok(values.at(-1)<1);
+    assert.equal(held(v,.15),held(v,.15,{model:'apex'}));
+    assert.equal(held(v,-1,{response:'direct'}),-1);
+    assert.equal(held(v,1,{mode:'manual'}),1);
+    for(const other of garage.filter(c=>c!==stock))assert.equal(held(v,1,{model:other.id}),1);
+  }
+  const car=new FormulaCar({model:'mp44',speed:32,setup:stock.setup,assists:'standard',fuel:24});
+  const controls={car,state:car.state,spec:car.spec,mode:'standard',response:'smooth'};
+  resetSteering(controls);
+  for(let i=0;i<160;i++)car.step({steer:padSteer(controls,1),throttle:.15});
+  assert.ok(car.state.yawRate>.22);
+  const lock=controls.rack;
+  for(let i=0;i<84;i++)padSteer(controls,-1);
+  assert.ok(controls.rack<-lock);
+  for(let i=0;i<84;i++)padSteer(controls,0);
+  assert.equal(controls.rack,0);
 });
 
 // Reproduce the qualifying controls with a fresh track and identical tyres.

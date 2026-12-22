@@ -18,7 +18,7 @@ export const garage=[
   // with the rear, free the differential and bring the wings closer to
   // that balance. All settings are available on the player's setup desk.
   entry('mp44','12',{paint:0xf8f7f3,trim:0xf02316,accent:'#e8c4ab'},'1988 · V6 双涡轮','低坐姿、六挡手排。弯中渐进转向，回正后再给足油门。按住加力键用高功率。',
-    {frontWing:1.12,rearWing:1.02,rollFront:.442,diffCoast:.88,diffPower:.94})
+    {frontWing:1.11,rearWing:1.02,rollFront:.46,diffCoast:.94,diffPower:.98})
 ];
 
 // The former six variants are mechanical setup sheets for the 2026 car.

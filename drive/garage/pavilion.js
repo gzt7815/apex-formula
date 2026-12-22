@@ -137,6 +137,7 @@ export function pavilion(home){
 // timers, competing controller focus changes and a second full-screen GPU copy.
 export function pageMotion(home){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const compact=matchMedia('(max-width:740px)');
   let running=[];
   function stop(){
     for(const animation of running)animation.cancel();
@@ -158,7 +159,9 @@ export function pageMotion(home){
       stop();
       if(reduced.matches||!from||page===from)return;
       let delay=0;
-      const dx=back?-20:22;
+      // Narrow screens have only 5vw of padding per side. Fade panels
+      // in place so the first frames cannot shift controls past that edge.
+      const dx=compact.matches?0:back?-20:22;
       for(const group of groups[page]){
         for(const item of home.querySelectorAll(group)){
           if(item.hidden)continue;

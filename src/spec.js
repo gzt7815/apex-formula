@@ -4,7 +4,7 @@ export const G = 9.81;
 export const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 export const unit = x => clamp(x, 0, 1);
 export const approach = (x, target, delta) => x + clamp(target - x, -delta, delta);
-export const rackTravel=s=>(.083+.375/(1+(s.speed/13)**2))*(s.rackScale??1);
+export const rackTravel=(s,scale=s.rackScale??1)=>(.083+.375/(1+(s.speed/13)**2))*scale;
 export const aidLevels={off:'关',trace:'微',light:'弱',medium:'中',full:'强'};
 
 export const CAR = Object.freeze({

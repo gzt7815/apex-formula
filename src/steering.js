@@ -1,4 +1,4 @@
-import {DT, unit, clamp, approach, rackTravel} from './spec.js';
+import {CAR, DT, G, unit, clamp, approach, rackTravel} from './spec.js';
 import {angle, HALF} from './circuit.js';
 import {lineSteering} from './instructor.js';
 
@@ -108,10 +108,34 @@ function glide(session,target,rate,frequency) {
   return session.rack;
 }
 
+// On the short-wheelbase car a sustained full stick can demand far more
+// lock than the tyres can use. Estimate the geometric steer for a steady
+// dry turn, plus a small slip allowance. Change only the input curve:
+// no knowledge of the road, extra grip, yaw moment or automatic steering.
+function mp44Lock(session,command){
+  const s=session.state,c=s.spec;
+  if(!command||c?.model!=='mp44'||session.response!=='smooth'||session.car.assists.stability==='off')return null;
+  if(s.u<5)return 1;
+  const v2=s.speed*s.speed;
+  const lateral=c.mu*(G+c.lift*v2/s.mass);
+  const angle=Math.atan(c.wheelbase*lateral/v2)+.020;
+  const limit=Math.min(1,angle/rackTravel(s,1));
+  // Keep the player's steering range and unblock countersteer.
+  return limit+(1-limit)*ramp(-Math.sign(command)*s.yawRate/.22);
+}
+
+function progressiveStick(stick,limit){
+  const x=Math.abs(stick);
+  if(limit===null||limit>=1||x<=limit*.6)return stick;
+  // Join the unchanged centre with unit slope. The last part of the
+  // stick still adds lock instead of hitting a hard stop halfway over.
+  const start=limit*.6,span=limit-start,u=(x-start)/(1-start);
+  return Math.sign(stick)*(start+span*u/(u+(1-u)*span/(1-start)));
+}
+
 export function keySteer(session,axis) {
   const speed=session.state.speed;
-  const rack=.083+.375/(1+(speed/13)**2);
-  const lock=clamp((3.58*16/(speed*speed+128)+.024)/rack,.19,1);
+  const lock=mp44Lock(session,axis)??clamp((CAR.wheelbase*16/(speed*speed+128)+.024)/rackTravel(session.state,1),.19,1);
   const demand=guided(session,axis,axis*lock,false);
   const unwind=!axis || demand*session.rack<0;
   const rate=unwind?6:1.15+1.6*lock;
@@ -130,7 +154,7 @@ export function padSteer(session,raw) {
   // Slightly lengthen the useful middle of the stick on fast straights.
   // Preserve the centre calibration and both full-lock endpoints.
   const fast=ramp((s.speed-15)/49);
-  const demand=direct?stick:stick*(1-.23*fast*(1-stick*stick));
+  const demand=direct?stick:progressiveStick(stick*(1-.23*fast*(1-stick*stick)),mp44Lock(session,stick));
   const target=guided(session,stick,demand,true);
   if(direct)return session.rack=target;
   const reverse=target*session.rack<0;

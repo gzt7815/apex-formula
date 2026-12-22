@@ -94,7 +94,34 @@ try{
   assert.equal(await b.isVisible('#controls-tab'),true);
   await b.click('#race-open');await b.waitForSelector('#career-progress');
   assert.match(await b.textContent('#career-progress'),/0 \/ 24/);
+  // Check the first frame and the whole panel transition even if the
+  // leaderboard takes longer to return than the animation.
+  await b.evaluate(()=>{
+    window.rankWidth=new Promise(resolve=>{
+      document.getElementById('rank-open').addEventListener('click',()=>{
+        const home=document.getElementById('home'),start=performance.now();
+        let count=0,max=0,widest='';
+        function sample(){
+          count++;
+          if(home.scrollWidth>max){
+            max=home.scrollWidth;
+            if(max>innerWidth){
+              widest=Array.from(document.querySelectorAll('#qualifying, #qualifying *'))
+                .filter(el=>el.getBoundingClientRect().right>innerWidth)
+                .map(el=>el.id||el.className).filter(x=>typeof x==='string').slice(0,5).join(',');
+            }
+          }
+          if(performance.now()-start<480)requestAnimationFrame(sample);
+          else resolve({count,max,widest,viewport:innerWidth});
+        }
+        sample();
+      },{once:true});
+    });
+  });
   await b.click('#rank-open');await b.waitForSelector('#rank-updated:not(:empty)');
+  const width=await b.evaluate(()=>window.rankWidth);
+  console.log('QUALIFYING width',JSON.stringify(width));
+  assert.ok(width.count>1&&width.max<=width.viewport);
   assert.ok(await b.evaluate(()=>document.querySelector('#home').scrollWidth<=innerWidth));
   // Both players have navigated since requesting their one-use tickets.
   // Restore the isolated API clients in their respective browser contexts.
