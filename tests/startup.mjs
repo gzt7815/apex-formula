@@ -129,6 +129,8 @@ async function sample(page,mode,dwell=0){
   assert.ok(!data.assets.some(([name])=>name.startsWith('graphics-check-')),'Keep the benchmark off normal laps');
   assert.ok(!data.assets.some(([name])=>name.startsWith('review-')),'Load comparison charts after the drive');
   assert.equal(await page.locator('#review-data canvas').count(),0,'The grid must not allocate hidden graph canvases');
+  assert.ok(!(await page.textContent('style[data-driving-style="review"]')).includes('#trace-plot'),
+    'Keep graph styles out of a normal grid');
   if(mode.endsWith('cold')){
     assert.equal(data.covers.filter(path=>path.endsWith('/pavilion.webp')).length,1,'Preload must match the garage');
     assert.ok(data.covers.includes('art/1600/pavilion.webp'),'Select the matching cover for 1440 × 900');

@@ -16,7 +16,7 @@ async function stylesheet(name){
 export async function styles(){
   // Do I/O in parallel, but serialize in declaration order. Assigning keys
   // inside concurrent reads makes the engine URL depend on disk timing.
-  const [arrival,...sheets]=await Promise.all(['startup/arrival',...order].map(stylesheet));
+  const [arrival,charts,...sheets]=await Promise.all(['startup/arrival','hud/review-charts',...order].map(stylesheet));
   const driving={};
   const menu=order.map((path,i)=>{
     if(!path.startsWith('hud/'))return '<style>'+sheets[i]+'</style>';
@@ -26,5 +26,5 @@ export async function styles(){
   }).join('');
   console.log('STYLES',Buffer.byteLength(menu),'menu',Buffer.byteLength(JSON.stringify(driving)),
     'driving',Object.keys(driving).join(' '));
-  return {arrival,menu,driving};
+  return {arrival,menu,driving,charts};
 }

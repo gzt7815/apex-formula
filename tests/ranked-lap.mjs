@@ -5,11 +5,12 @@ import {openSite} from './live.mjs';
 // Race using the same published page and keyboard bindings as a player.
 // Read direction cues from the deployed course and distance / speed from
 // the dashboard. Neither the simulation clock nor lap state is overridden.
-export async function rankedLap(browser,origin){
+export async function rankedLap(browser,origin,duel=false){
   const {venue}=await import('../src/venues.js');
   const {formatLap}=await import('../src/timing.js');
-  const track=venue('monaco'),probe=randomBytes(16).toString('hex');
-  const path=origin+'v1/monaco',actions=[],errors=[];
+  const track=venue(duel?'bahrain':'monaco'),probe=randomBytes(16).toString('hex');
+  const path=origin+'v1/'+track.id,actions=[],errors=[];
+  const name=duel?'巴林圈速':'街道圈速';
   const isolate=async (page,expectEmpty=true)=>{
     page.on('pageerror',e=>errors.push(e.message));
     // Send *all* timing requests from this test to a short-lived partition.
@@ -26,7 +27,7 @@ export async function rankedLap(browser,origin){
       url.searchParams.set('probe',probe);
       return route.continue({url:url.href});
     });
-    await openSite(page,'&mute=1&rank=1&track=monaco');
+    await openSite(page,'&mute=1&rank=1&track='+track.id);
     await page.waitForSelector('#rank-updated:not(:empty)');
     if(expectEmpty)assert.equal(await page.locator('#rank-list li').count(),0);
   };
@@ -43,17 +44,31 @@ export async function rankedLap(browser,origin){
       };
     });
     await Promise.all([isolate(driver),isolate(spectator)]);
+    if(duel){
+      await driver.click('#rank-duel');
+      await driver.waitForSelector('#duel-refresh:enabled');
+      assert.equal(await driver.textContent('#duel-phase'),'进行中');
+      await driver.click('#duel-join');
+      await driver.waitForFunction(()=>document.getElementById('rank-car').textContent.includes('MP4/4'));
+    }
     await driver.click('#rank-car');
     await driver.click('#tune-open');
     await driver.click('[data-setup=qualifying]');
     assert.equal(await driver.getAttribute('#setup-compound','aria-valuetext'),'软胎');
     await driver.click('#tune-save');await driver.click('#car-apply');
     assert.match(await driver.textContent('#rank-car'),/软胎/);
-    await driver.fill('#rank-driver','街道圈速');
-    await driver.click('#rank-launch');
+    await driver.fill('#rank-driver',name);
+    await driver.click(duel?'#rank-flying':'#rank-launch');
     await driver.waitForSelector('#rank-status');
     assert.equal(await driver.getAttribute('#sound','aria-pressed'),'false');
     assert.equal(await driver.getAttribute('#road','data-renderer'),'plan');
+    if(duel){
+      await driver.waitForSelector('#race-notice[data-mode=pilot]:visible');
+      assert.equal(actions.length,0,'A flying approach must not open a timed lap');
+      await driver.keyboard.down('w');
+      await driver.waitForFunction(()=>document.getElementById('time').textContent!=='00:00.000');
+      console.log('Bahrain flying start km/h',await driver.textContent('#speed'));
+    }
     await driver.evaluate(({turns,length})=>{
       const el=id=>document.getElementById(id);
       let held=0;
@@ -79,20 +94,20 @@ export async function rankedLap(browser,origin){
       };
       requestAnimationFrame(drive);
     },{turns:track.turns,length:track.length});
-    await driver.keyboard.down('w');
+    if(!duel)await driver.keyboard.down('w');
     await driver.waitForFunction(()=>document.getElementById('lap').textContent==='LAP 02'||
       document.getElementById('valid').textContent==='本圈无效',null,{timeout:195000});
     await driver.keyboard.up('w');
     const status=await driver.evaluate(()=>['lap','valid','time','meters','best','rank-status']
       .map(id=>document.getElementById(id).textContent));
-    console.log('Monaco keyboard lap',status);
+    console.log(duel?'Bahrain keyboard lap':'Monaco keyboard lap',status);
     assert.equal(status[0],'LAP 02');
     await driver.waitForSelector('#reference-gap:not(:empty)');
     assert.match(await driver.textContent('#reference-gap'),/^[+−]\d+\.\d{3}$/);
     await driver.keyboard.press('Escape');
-    await driver.waitForFunction(()=>/已上榜|未上传/.test(document.getElementById('rank-status').textContent));
+    await driver.waitForFunction(()=>/已上榜|未上传|本周个人最快/.test(document.getElementById('rank-status').textContent));
     const result=await driver.textContent('#rank-status');
-    assert.match(result,/已上榜.*软胎/);
+    assert.match(result,duel?/决战巴林.*本周个人最快/:/已上榜.*软胎/);
     const finishes=actions.filter(a=>a.action==='finish');
     assert.equal(finishes.length,1);
     const [{ms,compound,splits,sectors,model}]=finishes;
@@ -107,12 +122,21 @@ export async function rankedLap(browser,origin){
       await page.waitForSelector('#rank-list li');
       assert.equal(await page.locator('#rank-list li').count(),1);
       const row=page.locator('#rank-list li');
-      assert.match(await row.textContent(),/街道圈速/);
+      assert.ok((await row.textContent()).includes(name));
       assert.equal(await row.locator('strong').textContent(),formatLap(ms));
       assert.deepEqual(await page.locator('#rank-parts b').allTextContents(),
         [formatLap(ms),...sectors.map(t=>t>=60000?formatLap(t):(t/1000).toFixed(3))]);
       assert.equal(await row.locator('.rank-tyre').textContent(),'软胎');
       assert.equal(await row.locator('.rank-tyre').getAttribute('data-compound'),'soft');
+    }
+    if(duel){
+      assert.equal(model,'mp44');
+      await spectator.tap('#rank-duel');
+      await spectator.waitForSelector('#duel-list li');
+      assert.deepEqual(await spectator.locator('#duel-list li span').allTextContents(),['01',name,formatLap(ms)]);
+      assert.deepEqual(errors,[]);
+      console.log('DUEL real MP4/4 flying lap confirmed on the second browser',formatLap(ms));
+      return;
     }
     // A fresh WebGL page in the same browser must restore the preceding
     // plan-view lap from disk. A short lift lets its car pull visibly ahead.

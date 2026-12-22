@@ -105,7 +105,7 @@ try{
     window.starts=ids;
   },{run,sha:process.env.GITHUB_SHA,ids:tickets[i]})));
   await wait;
-  await finishDuel();
+  const liveDuel=await finishDuel();
   assert.equal((await finish(a,0,'计时甲',60000,'soft')).improved,true);
   assert.equal((await finish(b,0,'计时乙',59000)).improved,true);
   assert.equal((await a.evaluate(()=>client.page())).rows[0].compound,null);
@@ -184,6 +184,7 @@ try{
   }
   console.log('New valid laps can set distinct sector records. Overall and filtered times verified by two drivers.');
   await Promise.all(drivers.map(p=>p.close()));
+  if(liveDuel)await rankedLap(browser,origin,true);
   await rankedLap(browser,origin);
 }finally{await browser.close();}
 

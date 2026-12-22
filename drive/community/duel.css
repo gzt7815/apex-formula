@@ -4,6 +4,7 @@
 #duel-cover b{font:600 clamp(12px,2.4vw,16px) system-ui;color:#f8e3d3}
 #duel-phase{font-size:.85em;font-weight:640;color:#ffb178}
 #duel-phase:before{content:"";background:currentColor;display:inline-block;height:.53em;width:.53em;margin-right:.48em;border-radius:50%}
+#duel-clock:not(:empty){margin-top:.62em;color:#ffbf8b;font:650 clamp(13px,3.6vw,18px)/1.35 system-ui;font-variant-numeric:tabular-nums}
 #duel-route{width:35%;min-width:64px;flex-shrink:1}
 #duel-route svg{width:100%;height:clamp(75px,16vh,126px);display:block}
 #duel-route path{fill:none;stroke:#ffb483;stroke-width:2.3;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}

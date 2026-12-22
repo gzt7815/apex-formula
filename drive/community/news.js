@@ -18,10 +18,9 @@ function release(parent,change){
   }
   card.append(list);
 }
-function event(parent,item,now,box,open){
+function event(parent,item,box,open){
   const start=Date.parse(item.start),end=Date.parse(item.end);
-  const stage=item.idea?'征集想法':now<start?'即将开始':now<end?'进行中':'已结束';
-  const card=article(parent,'活动  /  '+stage,item.title);
+  const card=article(parent,'活动  /  征集想法',item.title);
   const detail=document.createElement('p');
   detail.textContent=item.detail;
   card.append(detail);
@@ -29,13 +28,19 @@ function event(parent,item,now,box,open){
     const dates=document.createElement('p');
     dates.textContent=beijing(start)+' 至 '+beijing(end)+'（北京时间）';
     card.append(dates);
+    let view;
     if(item.id&&open){
-      const view=document.createElement('button');
+      view=document.createElement('button');
       view.id='news-duel';
-      view.textContent=now<end?'活动榜与参赛 →':'查看赛果 →';
       view.onclick=()=>{box.addEventListener('close',open,{once:true});box.close();};
       card.append(view);
     }
+    // Keep focus and scroll position when the bulletin spans either boundary.
+    return now=>{
+      card.querySelector('small').textContent='活动  /  '+(now<start?'即将开始':now<end?'进行中':'已结束');
+      if(view)view.textContent=now<end?'活动榜与参赛 →':'查看赛果 →';
+      return now<start?start:now<end?end:Infinity;
+    };
   }
 }
 export function show(box,{event:open}){
@@ -48,8 +53,16 @@ export function show(box,{event:open}){
   close.onclick=()=>box.close();
   const column=box.querySelector('#bulletins>div'),side=box.querySelector('aside');
   release(column,updates[0]);
-  const now=Date.now();
-  for(const item of activities)event(side,item,now,box,open);
+  const dated=activities.map(item=>event(side,item,box,open)).filter(Boolean);
+  let timer;
+  function sync(){
+    clearTimeout(timer);
+    const now=Date.now();
+    const next=Math.min(...dated.map(update=>update(now)));
+    if(Number.isFinite(next)&&!document.hidden)timer=setTimeout(sync,Math.min(2147483647,next-now+10));
+  }
+  sync();
+  document.addEventListener('visibilitychange',sync);
   if(!activities.length)article(side,'活动','暂无活动安排');
   if(updates.length>1){
     const log=document.createElement('details');
@@ -59,4 +72,5 @@ export function show(box,{event:open}){
   }
   box.scrollTop=0;
   close.focus({preventScroll:true});
+  return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',sync);};
 }

@@ -10,4 +10,7 @@
 #dispatch details{border-top:1px solid #ffffff26;padding-top:.25em}
 #dispatch summary{cursor:pointer;padding:.8em 0;color:#e7e6e4;font-weight:550}
 #dispatch summary::marker{color:#ff9b55}
-@media(max-width:600px){#bulletins{grid-template-columns:1fr;margin:1em 0}}
+@media(max-width:600px){
+  #bulletins{grid-template-columns:minmax(0,1fr);margin:1em 0}
+  #bulletins aside:has(#news-duel){grid-row:1}
+}

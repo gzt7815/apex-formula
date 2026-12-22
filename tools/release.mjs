@@ -34,6 +34,6 @@ export async function reportSize(html,drive,sheets){
     '| --- | --- | --- | --- |',
     '| '+kb(sizes.html)+' | '+kb(sizes.drive)+' · '+sizes.files+' 个文件 | '+sizes.venues+' | '+kb(sizes.largestVenue)+' |',''
   ].join('\n'));
-  if(sizes.html>244*1024||sizes.drive>450*1024||sizes.files>4||sizes.venues!==24||sizes.largestVenue>100*1024)
+  if(sizes.html>244*1024||sizes.drive>430*1024||sizes.files>4||sizes.venues!==24||sizes.largestVenue>100*1024)
     throw Error('Check the release size or unexpected module dependencies');
 }

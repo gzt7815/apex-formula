@@ -3,6 +3,9 @@ import { clamp } from '../../src/spec.js';
 
 import { analyseEvents } from '../../src/review-events.js';
 
+// ESM evaluates this once. Retain the sheet's original cascade position.
+document.querySelector('style[data-driving-style="review"]').append(APEX_REVIEW_CSS);
+
 const $=id=>document.getElementById(id);
 const put=(id,v)=>{$(id).textContent=v;};
 const ticks=v=>'★'.repeat(v)+'☆'.repeat(3-v);

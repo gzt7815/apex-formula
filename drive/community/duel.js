@@ -3,9 +3,30 @@ import {serviceOrigin} from '../../src/service.js';
 
 import {beijing} from './beijing.js';
 const tags={upcoming:'即将开始',live:'进行中',ended:'已结束'};
+// Use the board response as our clock. Keep the count local and stop it
+// when hidden. Only a fresh response may open or close the competition.
+function countdown(node){
+  let timer;
+  return data=>{
+    clearTimeout(timer);
+    node.textContent='';
+    if(!data||data.phase==='ended'||document.hidden)return;
+    const upcoming=data.phase==='upcoming',until=(upcoming?opens:closes)-data.now+performance.now();
+    function tick(){
+      const left=until-performance.now();
+      if(left<=0){node.textContent='正在核对时间…';return;}
+      const seconds=Math.ceil(left/1000),days=Math.floor(seconds/86400);
+      const time=[Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60]
+        .map(n=>String(n).padStart(2,'0')).join(':');
+      node.textContent=(upcoming?'距开赛 ':'距截止 ')+(days?days+' 天 ':'')+time;
+      timer=setTimeout(tick,left-(seconds-1)*1000+8);
+    }
+    tick();
+  };
+}
 export function show(box,{join,route,formatLap}){
   box.innerHTML='<div class="dispatch-bar"><h2>活动排位榜</h2><button id="duel-close">关闭</button></div>'+
-    '<div id="duel-cover"><div><span id="duel-phase"></span><h3></h3><b>巴林国际赛车场　/　MP4/4</b></div><div id="duel-route"></div></div>'+
+    '<div id="duel-cover"><div><span id="duel-phase"></span><h3></h3><b>巴林国际赛车场　/　MP4/4</b><div id="duel-clock" role="timer"></div></div><div id="duel-route"></div></div>'+
     '<div id="duel-date"></div><p id="duel-rule"></p>'+
     '<p id="duel-note">活动期间开始并完成的有效圈自动参赛，以服务器计时为准。每位车手只取最快一圈，历史纪录不影响参赛。</p>'+
     '<div class="duel-action"><button class="ignite" id="duel-join"></button><button id="duel-refresh">刷新 ↻</button></div>'+
@@ -15,6 +36,7 @@ export function show(box,{join,route,formatLap}){
   style.textContent=APEX_DUEL_CSS;box.append(style);
   const $=id=>box.querySelector('#duel-'+id);
   const info=$('status'),list=$('list'),go=$('join'),refresh=$('refresh'),prev=$('prev'),next=$('next');
+  const clock=countdown($('clock'));
   $('cover').querySelector('h3').textContent=duel.title;
   $('route').innerHTML=route(duel.track);
   $('date').textContent=beijing(opens)+' 至 '+beijing(closes)+'（北京时间）';
@@ -44,6 +66,7 @@ export function show(box,{join,route,formatLap}){
       if(data.event!==duel.id||data.model!==duel.model||data.track!==duel.track||
         data.start!==duel.start||data.end!==duel.end||phase(data.now)!==data.phase)throw Error();
       stage(data.phase);
+      clock(data);
       const {leader,rows}=data,ended=data.phase==='ended';
       const tag=ended?'冠军':'暂列第一';
       info.textContent=leader?tag+'　'+leader.name+'　'+formatLap(leader.ms):
@@ -60,6 +83,7 @@ export function show(box,{join,route,formatLap}){
       $('pages').querySelector('span').textContent='第 '+(offset/10+1)+' 页';
       delay=ended?0:Math.min(delay,(data.phase==='live'?closes:opens)-data.now+100);
     }catch{
+      clock();
       if(!closed)info.textContent=list.childElementCount?'更新失败，下方为上次成绩。':'暂时无法读取活动榜，请稍后刷新。';
     }finally{
       clearTimeout(timeout);controller=null;
@@ -77,10 +101,10 @@ export function show(box,{join,route,formatLap}){
   refresh.onclick=()=>update();
   prev.onclick=()=>update(Math.max(0,offset-10));
   next.onclick=()=>update(offset+10);
-  const resume=()=>{if(!document.hidden)update();};
+  const resume=()=>{if(document.hidden)clock();else update();};
   document.addEventListener('visibilitychange',resume);
   box.scrollTop=0;
   $('close').focus({preventScroll:true});
   update();
-  return ()=>{closed=true;clearTimeout(timer);controller?.abort();document.removeEventListener('visibilitychange',resume);};
+  return ()=>{closed=true;clock();clearTimeout(timer);controller?.abort();document.removeEventListener('visibilitychange',resume);};
 }
