@@ -53,7 +53,9 @@ export async function rankedLap(browser,origin,duel=false){
     }
     await driver.click('#rank-car');
     await driver.click('#tune-open');
+    if(duel)assert.match(await driver.textContent('#tune-note'),/顺滑.*防甩尾/);
     await driver.click('[data-setup=qualifying]');
+    assert.match(await driver.textContent('#tune-note'),/飞驰圈/);
     assert.equal(await driver.getAttribute('#setup-compound','aria-valuetext'),'软胎');
     await driver.click('#tune-save');await driver.click('#car-apply');
     assert.match(await driver.textContent('#rank-car'),/软胎/);

@@ -12,7 +12,7 @@ export const groups=[
   {id:'brakes',name:'制动与差速器',note:'降挡时车尾不稳，先减小发动机制动。每趟只改一项，比较同一弯。',keys:['bias','brakePressure','engineBrake','diffCoast','diffPower']},
   {id:'suspension',name:'悬架与车轮',note:'碰路肩跳动明显，先试软一点的弹簧。高速触底时要留意离地间隙。',keys:['spring','damping','rollFront','camberFront','camberRear']},
   {id:'alignment',name:'前束与冷却',note:'前束改变左右轮的初始指向。散热设置影响持续高负荷时的温度。',keys:['toeFront','toeRear','radiator']},
-  {id:'stint',name:'轮胎与燃油',note:'轻油软胎适合短距离冲刺。起步圈跑完，第二圈再比飞驰圈速。燃油不足时需要重新起跑。',keys:['compound','fuel']}
+  {id:'stint',name:'轮胎与燃油',note:'轻油软胎适合短距离冲刺。排位选「飞驰圈」可从末弯开始，过线即计时。',keys:['compound','fuel']}
 ];
 
 // [label, minimum, maximum, step, multiplier, suffix, higher setting]

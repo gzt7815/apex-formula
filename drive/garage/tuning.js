@@ -81,7 +81,9 @@ export function setupDesk(apply){
       '前翼相对偏强，高速转弯时留意车尾。':
       current.bias<54.5&&current.engineBrake>110?'后轴制动较重，连续降挡时留意后轮。':
       current.rideFront<32&&current.spring<95?'前部又低又软，高速制动时可能触底。':'';
-    $('tune-note').textContent=risk||group.note;
+    const tip=selected.id==='mp44'&&group.id==='aero'?
+      '大幅转向时容易滑？试试「顺滑」响应，防甩尾选「中」或「强」。车头仍往外推，再小幅增加前翼。':group.note;
+    $('tune-note').textContent=risk||tip;
     $('tune-note').dataset.warn=String(!!risk);
   }
   function display(g){

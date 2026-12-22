@@ -39,8 +39,18 @@ export async function extras(version){
       throw Error('Each event needs a proposal flag or a valid interval with time zone');
   }
   await mkdir('dist/code',{recursive:true});
+  // Leave historical copy out of the current announcement. Only the
+  // disclosure in the bulletin requests this content-addressed file.
+  const [latest,...past]=news.updates;
+  let archive='';
+  if(past.length){
+    const data=JSON.stringify(past);
+    archive='./code/bulletins-'+fingerprint(data)+'.json';
+    await writeFile('dist/'+archive,data);
+    console.log('OPTIONAL bulletin history',past.length,'gzip',gzipSync(data).length);
+  }
   return {
-    news:await feature('news',6,{APEX_NEWS:JSON.stringify(news),APEX_NEWS_CSS:await css('news')}),
+    news:await feature('news',4,{APEX_NEWS:JSON.stringify({latest,archive,activities:news.activities}),APEX_NEWS_CSS:await css('news')}),
     duel:await feature('duel',6,{APEX_DUEL_CSS:await css('duel')}),
     highlights:await feature('highlights',5,{APEX_FILMS_CSS:await css('highlights')}),
     recording:await feature('recorder',4,{}),

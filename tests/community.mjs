@@ -51,7 +51,7 @@ async function visit(width,height,touch=false){
   await openSite(page);
   await page.waitForSelector('#home:not([inert])');
   assert.deepEqual(await page.evaluate(()=>performance.getEntriesByType('resource')
-    .filter(r=>/\/code\/(submission|recorder|news|duel|highlights)-/.test(r.name)).map(r=>r.name)),[]);
+    .filter(r=>/\/code\/(submission|recorder|news|bulletins|duel|highlights)-/.test(r.name)).map(r=>r.name)),[]);
   return page;
 }
 

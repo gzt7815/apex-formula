@@ -12,22 +12,29 @@ const stock=garage.find(c=>c.id==='mp44');
 const degrees=180/Math.PI;
 const round=value=>Math.round(value*1000)/1000;
 
+function driver(speed,setup,{fuel=24,compound='medium',range=1.1}={}){
+  const car=new FormulaCar({model:'mp44',speed,setup,assists:'standard',fuel,compound});
+  const state=car.state;
+  state.rackScale=range;
+  const controls={car,state,spec:car.spec,mode:'standard',response:'smooth'};
+  resetSteering(controls);
+  return (device,raw,throttle,brake=0)=>{
+    const steer=device==='key'?keySteer(controls,raw):device==='pad'?padSteer(controls,raw):raw;
+    return car.step({throttle,brake,steer,smooth:true,hardware:device==='pad'});
+  };
+}
+
 // Same chassis, dry medium, 24 kg, initial speed and driver commands.
 // Both runs use the current input response to isolate setup changes.
 // Only the wheel and pedals move. Measure the path of the centre of mass
 // rather than assuming that a rotating chassis is following a tighter line.
 function turn(speed,setup,device,angle,side=1){
-  const car=new FormulaCar({model:'mp44',speed,setup,assists:'standard',fuel:24});
-  const s=car.state;
-  s.rackScale=1.1;
-  const controls={car,state:s,spec:car.spec,mode:'standard',response:'smooth'};
-  resetSteering(controls);
+  const drive=driver(speed,setup);
   let scrub=0,front=0,rear=0,tail=0,work=0,carry=0;
+  let s;
   const hold=.095+.000064*speed*speed;
   for(let i=0;i<Math.round(1.65/DT);i++){
-    const raw=side*angle;
-    const steer=device==='key'?keySteer(controls,raw):device==='pad'?padSteer(controls,raw):raw;
-    car.step({throttle:hold,steer,smooth:true,hardware:device==='pad'});
+    s=drive(device,side*angle,hold);
     const [fl,fr,rl,rr]=s.wheels;
     const outside=side>0?fr:fl;
     front=Math.max(front,Math.abs(fl.angle),Math.abs(fr.angle));
@@ -74,6 +81,51 @@ test('MP4/4 measured low-speed full lock and medium / fast turns in both directi
     }
   }
   assert.deepEqual(failures,[]);
+});
+
+// Hold, unload, reverse and release at full input. No line guidance.
+function transition(vehicle,range,device,entry,action){
+  const drive=driver(entry,vehicle.setup,{...vehicle,range});
+  const swap=action==='switch';
+  let peak=0,scrub=0,first=0,second=0,s;
+  for(let i=0;i<Math.round(2.4/DT);i++){
+    const t=i*DT;
+    const raw=t>=1.65?0:swap&&t>=.8?-1:1;
+    const coasting=action==='lift'||(action==='trail'&&t<.6);
+    const gas=action==='power'?1:coasting?0:.12+.00006*entry*entry;
+    const brake=action==='trail'?.25*Math.max(0,1-t/.6):0;
+    s=drive(device,raw,gas,brake);
+    const path=s.heading+s.sideslip;
+    if(t<.8)first=path;
+    if(t<1.65)second=path;
+    if(s.speed>7)peak=Math.max(peak,Math.abs(s.sideslip)*degrees);
+    const outer=s.wheels[raw<0?0:1];
+    if(raw&&Math.abs(Math.tan(outer.angle))>.110)scrub+=DT;
+  }
+  return {peak:round(peak),end:round(Math.abs(s.sideslip)*degrees),scrub:round(scrub),
+    path:round((swap?first-second:second)*degrees),exit:round(s.u*3.6)};
+}
+
+test('MP4/4 standard controls under power, lift, trail braking and a direction change',()=>{
+  const failures=[];
+  for(const action of ['lift','power','trail','switch']){
+    const cases=[];
+    for(const preset of ['stock','qualifying']){
+      const vehicle=prepareCar(stock,planFor(stock,preset));
+      for(const range of [1,1.1,1.2])for(const device of ['key','pad']){
+        for(const entry of [14,18,22,28,36,45,58,70]){
+          const r=transition(vehicle,range,device,entry,action);
+          const record={preset,range,device,entry,...r};
+          cases.push(record);
+          if(!(r.peak<9&&r.end<3&&r.path>0&&r.exit>0))failures.push({action,...record});
+        }
+      }
+    }
+    const worst=key=>cases.reduce((a,b)=>a[key]>b[key]?a:b);
+    console.log('MP44 LOAD',action,JSON.stringify({count:cases.length,peak:worst('peak'),end:worst('end'),
+      scrub:worst('scrub'),lost:cases.filter(r=>r.peak>=9).length}));
+  }
+  assert.equal(failures.length,0,JSON.stringify(failures.slice(0,4)));
 });
 
 test('MP4/4 keeps full low-speed travel, centre sensitivity, driver opt-outs and countersteer',()=>{

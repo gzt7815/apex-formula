@@ -1,5 +1,6 @@
 import {beijing} from './beijing.js';
-const {updates,activities}=APEX_NEWS;
+const {latest,archive,activities}=APEX_NEWS;
+let historyRequest;
 function article(parent,tag,title){
   const card=document.createElement('section'),label=document.createElement('small'),heading=document.createElement('h3');
   label.textContent=tag;
@@ -17,6 +18,34 @@ function release(parent,change){
     list.append(li);
   }
   card.append(list);
+}
+function historyPanel(box){
+  const log=document.createElement('details');
+  log.innerHTML='<summary>往期更新</summary><p role="status"></p>';
+  const message=log.lastElementChild;
+  let busy=false;
+  log.ontoggle=async()=>{
+    if(!log.open||busy)return;
+    busy=true;
+    message.textContent='正在读取往期更新…';
+    try{
+      historyRequest??=fetch(archive).then(response=>{
+        if(!response.ok)throw Error('Unavailable');
+        return response.json();
+      });
+      const items=await historyRequest;
+      if(!log.isConnected)return;
+      const fragment=document.createDocumentFragment();
+      for(const change of items)release(fragment,change);
+      message.replaceWith(fragment);
+      log.ontoggle=null;
+    }catch{
+      historyRequest=undefined;
+      busy=false;
+      message.textContent='暂时无法读取。收起后再次展开即可重试。';
+    }
+  };
+  box.append(log);
 }
 function event(parent,item,box,open){
   const start=Date.parse(item.start),end=Date.parse(item.end);
@@ -52,7 +81,7 @@ export function show(box,{event:open}){
   const close=box.querySelector('button');
   close.onclick=()=>box.close();
   const column=box.querySelector('#bulletins>div'),side=box.querySelector('aside');
-  release(column,updates[0]);
+  release(column,latest);
   const dated=activities.map(item=>event(side,item,box,open)).filter(Boolean);
   let timer;
   function sync(){
@@ -64,12 +93,7 @@ export function show(box,{event:open}){
   sync();
   document.addEventListener('visibilitychange',sync);
   if(!activities.length)article(side,'活动','暂无活动安排');
-  if(updates.length>1){
-    const log=document.createElement('details');
-    log.innerHTML='<summary>往期更新</summary>';
-    for(const past of updates.slice(1))release(log,past);
-    box.append(log);
-  }
+  if(archive)historyPanel(box);
   box.scrollTop=0;
   close.focus({preventScroll:true});
   return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',sync);};

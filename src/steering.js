@@ -152,7 +152,7 @@ export function padSteer(session,raw) {
   const stick=Number.isFinite(raw)?clamp(raw,-1,1):0;
   const direct=session.response==='direct';
   // Slightly lengthen the useful middle of the stick on fast straights.
-  // Preserve the centre calibration and both full-lock endpoints.
+  // Preserve the centre calibration before applying the car's usable lock.
   const fast=ramp((s.speed-15)/49);
   const demand=direct?stick:progressiveStick(stick*(1-.23*fast*(1-stick*stick)),mp44Lock(session,stick));
   const target=guided(session,stick,demand,true);
