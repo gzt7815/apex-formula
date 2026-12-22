@@ -125,6 +125,8 @@ export async function player(define,atlasPattern){
       if(/^(drive\/community\/(recorder|news|submission|send)|drive\/garage\/tune-diagram)\.js$/.test(name))
         throw Error('Keep optional modules outside the boot graph: '+name);
       if(entry===drive&&name==='drive/view/graphics-check.js')throw Error('Keep the benchmark out of the driving graph');
+      if(entry===drive&&['drive/hud/review.js','src/review-events.js'].includes(name))
+        throw Error('Review charts must load outside the driving graph');
       if(entry===studio&&id===menu)throw Error('Showroom should not initialise the game');
     }
     return [...files].map(c=>'./code/'+c.fileName);

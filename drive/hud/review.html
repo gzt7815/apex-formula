@@ -1,0 +1,59 @@
+<div id="review-tabs">
+  <button id="review-score">训练判定</button>
+  <button id="review-ops">操作复盘</button>
+  <small id="review-mode"></small>
+</div>
+<div id="review-splits" aria-label="分段计时与教练差值" hidden></div>
+<div id="review-overview">
+  <div>
+    <div id="review-summary"><strong id="review-count"></strong><span id="review-compare"></span></div>
+    <div id="review-checks"></div>
+  </div>
+  <div id="review-tips">
+    <p id="review-focus"><strong>下一趟</strong><span id="review-advice"></span></p>
+    <small id="review-note"></small>
+    <button id="review-jump">查看关键操作　→</button>
+  </div>
+</div>
+<div id="review-detail" hidden>
+  <div id="review-analysis">
+    <div id="event-card">
+      <div id="event-nav">
+        <button id="event-prev" aria-label="上一个操作">‹</button>
+        <b id="event-index"></b>
+        <button id="event-next" aria-label="下一个操作">›</button>
+        <button id="event-filter">全部操作</button>
+      </div>
+      <div id="event-current" aria-live="polite">
+        <strong id="event-title"></strong><span id="event-points"></span>
+        <p id="event-body"></p><small id="event-detail"></small>
+      </div>
+      <div id="event-jumps"><button id="event-own">定位我的操作</button><button id="event-goal">定位教练操作</button></div>
+    </div>
+    <div id="trace-panel">
+      <strong>实线为本次数据</strong><small id="trace-origin"></small>
+  <div id="trace-channels"></div>
+  <div id="trace-graph">
+    <canvas id="trace-plot" width="840" height="244" aria-label="驾驶数据随行驶距离的变化"></canvas>
+    <i id="trace-reader"></i>
+    <input id="trace-cursor" type="range" min="0" max="100" step="1" aria-label="查看已行驶距离">
+  </div>
+  <div id="trace-axis"><span>0 m</span><b id="trace-place"></b><span id="trace-length"></span></div>
+  <div id="trace-values"><span>本次<b id="trace-own"></b></span><span>示范<b id="trace-other"></b></span><span>累计时差<b id="trace-delta"></b></span></div>
+    </div>
+    <div id="trace-playback">
+      <button id="trace-play">播放</button><button id="trace-rate">0.5×</button>
+      <span id="trace-time"></span>
+      <button id="trace-swap">看教练输入</button><button id="trace-pad">隐藏手柄</button>
+    </div>
+  </div>
+  <div id="review-drive">
+    <div id="event-location">
+      <canvas id="event-map" width="530" height="235" aria-label="赛道位置，橙色为游标，白色为教练操作点"></canvas>
+      <span id="event-metre"></span>
+    </div>
+    <div id="review-pad" hidden></div>
+    <p id="trace-telemetry"></p>
+  </div>
+</div>
+<small id="review-bindings"></small>

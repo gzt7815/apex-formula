@@ -51,16 +51,17 @@ async function visit(width,height,touch=false){
   await openSite(page);
   await page.waitForSelector('#home:not([inert])');
   assert.deepEqual(await page.evaluate(()=>performance.getEntriesByType('resource')
-    .filter(r=>/\/code\/(submission|recorder|news)-/.test(r.name)).map(r=>r.name)),[]);
+    .filter(r=>/\/code\/(submission|recorder|news|duel|highlights)-/.test(r.name)).map(r=>r.name)),[]);
   return page;
 }
 
 async function snapshot(page,name){
   await page.evaluate(()=>document.fonts.ready);
-  const shot=await page.screenshot({type:'jpeg',quality:84});
+  const shot=await page.screenshot({type:'jpeg',quality:84,
+    mask:[page.locator('#rank-list .rank-identity,#rank-parts em,#film-list bdi,#proof-value,#recall-value').filter({visible:true})]});
   console.log('COMMUNITY_JPEG',name,shot.toString('base64'));
 }
-async function deliver(page,kind){
+async function deliver(page,kind,shareTrack='',reopen=false){
   await page.check('#post-consent');
   const response=page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST',{timeout:45000});
   await page.click('#post-send');
@@ -76,6 +77,18 @@ async function deliver(page,kind){
   assert.match(receipt,/^[A-F0-9]{12}$/);
   assert.ok((await page.textContent('#post-receipt')).includes(receipt));
   assert.equal(await page.evaluate(()=>JSON.parse(probes.at(-1)).kind),kind);
+  assert.equal(await page.evaluate(()=>document.querySelector('#proof-value').value===JSON.parse(probes.at(-1)).token),true);
+  const scope=await page.evaluate(()=>JSON.parse(probes.at(-1)).share||null);
+  if(shareTrack){
+    assert.deepEqual(scope,{allow:true,scope:'qualifying-file-v1',track:shareTrack});
+    assert.match(await page.textContent('#post-receipt'),/审核通过并选入后/);
+    const pending=await page.evaluate(async url=>{
+      const r=await fetch(url,{cache:'no-store',credentials:'omit'});
+      if(!r.ok)throw Error('Gallery '+r.status);
+      return (await r.json()).items.some(i=>i.author==='APEX 自动验收');
+    },serviceOrigin+'/highlights/'+shareTrack);
+    assert.equal(pending,false,'Consent alone never publishes a recording');
+  }else assert.equal(scope,null);
   // Submit the same multipart feedback twice to exercise retry idempotency.
   if(kind==='feedback'){
     const again=await page.evaluate(async url=>{
@@ -85,9 +98,21 @@ async function deliver(page,kind){
     },url);
     assert.deepEqual(again,[200,receipt]);
   }
-  await page.click('#withdraw-post');
-  await page.click('#withdraw-post');
-  await page.waitForFunction(()=>document.querySelector('#post-result h3').textContent==='已撤回');
+  if(reopen){
+    await page.click('#close-post');
+    await page.waitForSelector('#dispatch',{state:'hidden'});
+    await page.click('#share-ride');await page.click('#recall summary');
+    // Keep the throwaway proof inside this browser, including on a test failure.
+    await page.evaluate(()=>{document.querySelector('#recall-value').value=JSON.parse(probes.at(-1)).token;});
+    await page.click('#recall-action');await page.click('#recall-action');
+    await page.waitForFunction(()=>document.querySelector('#recall-status').textContent.includes('已撤回'));
+    assert.equal(await page.inputValue('#recall-value'),'');
+    console.log('VERIFIED withdrawal after reopening');
+  }else{
+    await page.click('#withdraw-post');
+    await page.click('#withdraw-post');
+    await page.waitForFunction(()=>document.querySelector('#post-result h3').textContent==='已撤回');
+  }
   await page.evaluate(()=>{probes.pop();});
   console.log('VERIFIED',kind,'stored and withdrawn');
 }
@@ -154,10 +179,16 @@ async function captureCheck(){
   if(!(samples.width>200&&samples.height>100&&samples.size>1500&&samples.lit>200&&samples.changed>40&&samples.decoded>=2))
     errors.push('Missing moving frames in recorded lap');
   assert.deepEqual(samples.tracks.sort(),[['audio','ended'],['video','ended']]);
+  assert.equal(await page.isChecked('#post-share'),false);
+  await page.check('#post-share');
+  assert.equal(await page.inputValue('#post-circuit'),'monza');
+  assert.equal(await page.isDisabled('#post-circuit'),true);
+  await snapshot(page,'permission');
   await page.fill('#post-author','APEX 自动验收');
   await page.fill('#post-message','正式站录制检查，完成后自动撤回。');
-  await deliver(page,'file');
+  await deliver(page,'file','monza');
   await page.click('#post-more');
+  assert.equal(await page.isChecked('#post-share'),false);
   await page.click('#discard-clip');await page.click('#discard-clip');
   await page.locator('#video-file').evaluate(el=>{
     const items=new DataTransfer();
@@ -167,8 +198,15 @@ async function captureCheck(){
   });
   await page.waitForSelector('#post-send:enabled');
   assert.ok(await page.locator('#preview-clip video').evaluate(v=>v.videoWidth>200));
+  await page.check('#post-share');
+  assert.equal(await page.isEnabled('#post-circuit'),true);
+  assert.equal(await page.locator('#post-circuit option').count(),25);
+  await page.selectOption('#post-circuit','bahrain');
+  await page.check('#post-consent');
+  await page.uncheck('#post-share');
+  assert.equal(await page.isChecked('#post-consent'),false);
   assert.equal(submissions,beforeCount+1);
-  await deliver(page,'file');
+  await deliver(page,'file','',true);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#dispatch',{state:'hidden'});
   assert.ok(await page.isVisible('#menu'));
@@ -192,6 +230,7 @@ async function commentCheck(){
   await phone.tap('#community-open');
   await phone.waitForSelector('#post-form');
   await phone.tap('[data-kind=feedback]');
+  assert.equal(await phone.isVisible('#post-share'),false);
   assert.ok(await phone.locator('#dispatch').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await phone.selectOption('#feedback-category',{label:'性能'});
   await phone.fill('#post-author','APEX 自动验收');
@@ -203,9 +242,49 @@ async function commentCheck(){
   await phone.tap('#post-more');
   await phone.tap('[data-kind=clip]');
   await phone.tap('[data-source=link]');
+  assert.equal(await phone.isVisible('#post-share'),false);
   await phone.fill('#video-link','https://gzt7815.github.io/apex-formula/');
   await deliver(phone,'link');
   await phone.click('#close-post');
+}
+async function highlightsCheck(){
+  const page=await visit(390,844,true),requests=[];
+  const path=serviceOrigin+'/highlights/';
+  page.on('request',r=>{if(r.url().startsWith(path))requests.push(r.url());});
+  await page.tap('#rank-open');
+  await page.waitForSelector('#rank-driver');
+  assert.deepEqual(requests,[],'Opening a board must not download clips or their listing');
+  for(const track of ['bahrain','monza']){
+    const result=page.waitForResponse(r=>r.url().startsWith(path+track+'?'));
+    await page.tap('#rank-films');
+    const r=await result;
+    assert.equal(r.status(),200);
+    const data=await r.json();
+    assert.equal(data.track,track);
+    assert.ok(data.items.every(v=>Object.keys(v).sort().join(',')==='author,bytes,clip'&&
+      v.author&&/^[a-f0-9]{32}$/.test(v.clip)&&Number.isInteger(v.bytes)));
+    await page.waitForSelector('#film-reload:enabled');
+    assert.equal(await page.locator('#film-list button').count(),data.items.length);
+    assert.equal(await page.getAttribute('#film-view video','src'),null);
+    assert.equal(await page.isVisible('#film-view'),false);
+    assert.equal(await page.locator('#dispatch').evaluate(d=>d.scrollWidth<=d.clientWidth+1),true);
+    assert.equal(requests.filter(url=>!url.includes('?offset=')).length,0,'no autoplay or thumbnail downloads');
+    if(!data.items.length)assert.match(await page.textContent('#film-message'),/没有精选/);
+    if(track==='bahrain'){
+      assert.match(await page.textContent('#film-bar'),/巴林/);
+      await snapshot(page,'films');
+      await page.tap('#film-close');await page.tap('#rank-track');
+      await page.tap('#tracks button[data-track=monza]');
+    }else{
+      assert.match(await page.textContent('#film-bar'),/蒙扎/);
+      await page.tap('#film-add');await page.waitForSelector('#post-form');
+      assert.equal(await page.isChecked('#post-share'),false);
+      assert.equal(await page.isVisible('#post-share'),false);
+      await page.tap('#close-post');
+    }
+  }
+  assert.equal(await page.getAttribute('#home','data-page'),'rank');
+  console.log('VERIFIED per-circuit highlights, anonymous metadata, lazy playback and private defaults');
 }
 async function inboxCheck(){
   const page=await visit(1024,680);
@@ -220,7 +299,7 @@ async function inboxCheck(){
   console.log('PRIVATE INBOX anonymous visitors require sign-in');
 }
 try{
-  for(const check of [inboxCheck,commentCheck,captureCheck]){
+  for(const check of [inboxCheck,highlightsCheck,commentCheck,captureCheck]){
     try{await check();}
     catch(error){
       console.error(check.name,error.message.slice(0,520));

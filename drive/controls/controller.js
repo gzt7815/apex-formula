@@ -72,7 +72,7 @@ function make(parent,driver,profile){
 }
 
 export function liveController(session,profile,blocked,driver) {
-  const dock=$('driver-pad'),report=$('review-pad'),trail=new ButtonTrail();
+  const dock=$('driver-pad'),trail=new ButtonTrail();
   let widget=null,last=0,demoOverride=null,review=false,reviewVisible=profile.pad!=='off';
   const where=target=>{
     if(!widget)widget=make(target,driver);
@@ -107,9 +107,10 @@ export function liveController(session,profile,blocked,driver) {
       live(true);return demoOverride;
     },
     hideForReport(){review=true;dock.hidden=true;},
-    resume(){review=false;report.hidden=true;live(true);},
+    resume(){review=false;const report=$('review-pad');if(report)report.hidden=true;live(true);},
     get reviewVisible(){return reviewVisible;},
     replay(v,label){
+      const report=$('review-pad');
       report.hidden=!reviewVisible||!v;
       if(report.hidden)return;
       where(report);widget.show(v,label);

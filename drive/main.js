@@ -29,7 +29,7 @@ import { qualify } from '../src/timing.js';
 import { finishEvent } from '../src/career.js';
 import { updateProjection } from './hud/projection.js';
 import { liveTip } from '../src/coach-data.js';
-import { coachRun,showReview } from './hud/review.js';
+import { coachRun } from './hud/coach-run.js';
 
 const styles=APEX_DRIVER_STYLES;
 for(const slot of document.querySelectorAll('style[data-driving-style]')){
@@ -170,6 +170,10 @@ export async function start(input,config,returnToMenu){
   let padNeedsNeutral=!!config.handoff;
   let academyDemo=null;
   const benchmark=coachRun(session);
+  // Lessons always finish with a scored report. For free driving and
+  // qualifying, fetch it only after an explicit request while paused.
+  const loadReview=()=>import('./hud/review.js');
+  if(session.training)loadReview().catch(()=>{});
   const panel=liveController(session,profile,()=>paused||academyDemo?.finished,driver);
   function flipPad(){
     const show=panel.toggle();
@@ -311,6 +315,20 @@ export async function start(input,config,returnToMenu){
     updateProjection(session,input);
     for(const el of $('hud').children)if(el!==overlay)el.inert=open;
   }
+  async function renderReport(report,m){
+    write('review-loading','正在对齐示范数据…');
+    let module,ref;
+    try{[module,ref]=await Promise.all([loadReview(),benchmark.get(m)]);}
+    catch{
+      if(!signal.aborted&&trainingReport===report)
+        write('review-loading','复盘图表暂时无法载入，可返回菜单继续驾驶。');
+      return;
+    }
+    if(signal.aborted||trainingReport!==report)return;
+    replay=module.showReview(session,ref,m?null:lastReview,panel,m);
+    if(m)$('event-own').focus({preventScroll:true});
+    else lastReview=replay.score;
+  }
   function openStint(m){
     if(!m?.samples.length||session.training||!paused)return;
     replay?.stop();replay=null;
@@ -327,11 +345,7 @@ export async function start(input,config,returnToMenu){
       '　·　'+stamp(m.elapsed)+(m.invalid?'　·　不计成绩':''));
     $('academy-result').scrollTop=0;
     $('review-close').focus({preventScroll:true});
-    benchmark.get(m).then(ref=>{
-      if(trainingReport!==report)return;
-      replay=showReview(session,ref,null,panel,m);
-      $('event-own').focus({preventScroll:true});
-    });
+    renderReport(report,m);
   }
   function exitReview(){
     if(replay?.back())return;
@@ -452,11 +466,7 @@ export async function start(input,config,returnToMenu){
     write('academy-result-title',report.ok?'练习通过':'本次未通过');
     write('academy-result-copy',(report.ok?report.reason+' · '+stamp(report.elapsed):report.reason));
     $('academy-result').scrollTop=0;
-    benchmark.get().then(ref=>{
-      if(trainingReport!==report)return;
-      replay=showReview(session,ref,lastReview,panel);
-      lastReview=replay.score;
-    });
+    renderReport(report);
     if(report.ok){
       try {
         const storage='apex.academy.'+run.challenge.id;

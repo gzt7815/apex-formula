@@ -2,6 +2,7 @@ import {validName,displayName,formatLap,timingService} from '../../src/timing.js
 import {shortCompoundLabel as compoundLabel} from '../../src/setup.js';
 
 import {generations,carCaption} from '../../src/generations.js';
+import {highlights} from '../community/panel.js';
 
 const parts=['lap','s1','s2','s3'];
 const sectorNames=['整圈','第一计时段','第二计时段','第三计时段'];
@@ -158,5 +159,6 @@ export function qualifying(input,getTrack,getCar,maps){
   $('rank-prev').onclick=()=>refresh(Math.max(0,offset-pageSize));
   $('rank-next').onclick=()=>refresh(offset+pageSize);
   $('rank-refresh').onclick=()=>refresh();
+  $('rank-films').onclick=()=>highlights(getTrack());
   return {open,close,keys,confirm,resetSelection(key){model=key;part=offset=0;}};
 }

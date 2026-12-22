@@ -1,4 +1,5 @@
 import {send,withdraw,token,inbox} from './send.js';
+import {sharing,receipts} from './permissions.js';
 const limit=24*1024*1024;
 const size=file=>(file.size/1048576).toFixed(2)+' MiB';
 
@@ -9,7 +10,7 @@ function videoLink(value){
   }catch{return false;}
 }
 
-export function show(box,{draft,context}){
+export function show(box,{draft,context,track}){
   box.innerHTML=APEX_SUBMIT_HTML;
   const style=document.createElement('style');
   style.textContent=APEX_SUBMIT_CSS;
@@ -20,6 +21,7 @@ export function show(box,{draft,context}){
   const close=$('close-post'),notice=$('post-notice'),author=$('post-author'),message=$('post-message');
   const agree=$('post-consent'),submit=$('post-send'),withdrawButton=$('withdraw-post');
   const progress=box.querySelector('progress');
+  const permission=sharing($,track),receiptCode=receipts($);
   const version=document.querySelector('meta[name=game-version]').content;
   $('inbox-link').href=inbox;
   let feedback=false,source='file',blobURL,media=draft.clip?.file,decoded=false;
@@ -51,7 +53,8 @@ export function show(box,{draft,context}){
     box.querySelector('label[for=post-author]').textContent=feedbackLabel;
     box.querySelector('label[for=post-message]').textContent=feedback?'意见或问题':'片段说明（选填）';
     message.placeholder=feedback?'在哪个界面或弯道遇到问题？你希望它怎样改进？':'这段录像里，哪个瞬间最值得看？';
-    agree.nextElementSibling.textContent=feedback?'同意将这条反馈交给管理员查看。':'我有权提交这段录像，同意仅供管理员审核。';
+    $('post-public').hidden=!local()||!decoded||!media||media.size>limit;
+    agree.nextElementSibling.textContent=feedback?'同意将这条反馈交给管理员查看。':'我有权提交这段录像，同意交给管理员审核。';
     postingContext=local()&&recording()?draft.clip.context:feedback?context:'';
     $('post-extra').hidden=!postingContext;
     $('attach-context').nextElementSibling.textContent='附上 '+postingContext;
@@ -61,6 +64,7 @@ export function show(box,{draft,context}){
   }
   function edit(){
     attempt=null;
+    permission.reset(recording()?draft.clip.track:'');
     discard=false;
     $('discard-clip').textContent=recording()?'丢弃录像':'移除';
     agree.checked=false;
@@ -139,18 +143,21 @@ export function show(box,{draft,context}){
     form.querySelector('fieldset').disabled=close.disabled=value;
     for(const b of tabs)b.disabled=value;
     $('post-upload').hidden=!value;
+    $('recall').hidden=value||!!receipt;
     if(value){
       progress.removeAttribute('value');
       $('post-upload').scrollIntoView({block:'nearest'});
     }
   }
-  function proofOfDelivery(code){
+  function proofOfDelivery(code,sharing){
     receipt=attempt;
     attempt=null;
     $('post-tabs').hidden=form.hidden=true;
     $('post-result').hidden=false;
     box.querySelector('#post-result h3').textContent='已交给管理员审核';
-    $('post-receipt').textContent='回执 '+code+' · 仅管理员可见。关闭此页前可以撤回。';
+    $('post-receipt').textContent='回执 '+code+' · '+(sharing?
+      '目前仅管理员可见。审核通过并选入后，录像、赛道和署名将公开。':'仅管理员可见。')+'请在离开前保存撤回码，方便日后撤回。';
+    receiptCode(receipt);
     say('');
     box.scrollTop=0;
     $('post-more').focus({preventScroll:true});
@@ -163,8 +170,10 @@ export function show(box,{draft,context}){
     if(feedback&&value.length<2)return warn('请至少写两个字，描述你的意见。',message);
     const address=!feedback&&!local()?link.value.trim():'';
     if(!feedback&&!local()&&!videoLink(address))return warn('请输入有效的 HTTPS 视频分享地址。',link);
+    const share=permission.choice(local()&&decoded);
+    if(share===null)return warn('请选择希望展示的赛道。',$('post-circuit'));
     const entry={
-      kind:feedback?'feedback':source,author:name,message:value,version,link:address,consent:true,
+      kind:feedback?'feedback':source,author:name,message:value,version,link:address,consent:true,share,
       context:$('attach-context').checked?postingContext:'',
       category:feedback?$('feedback-category').value:'录像',token:attempt??=token()
     };
@@ -177,7 +186,7 @@ export function show(box,{draft,context}){
         progress.value=fraction;
         say(fraction<1?'正在上传 '+Math.floor(fraction*100)+'%':'已发送，正在等待回执…');
       },posting.signal);
-      proofOfDelivery(code);
+      proofOfDelivery(code,share);
     }catch(error){
       warn(error.message);
     }finally{posting=null;busy(false);}
@@ -185,6 +194,7 @@ export function show(box,{draft,context}){
   $('post-abort').onclick=()=>posting?.abort();
   $('post-more').onclick=()=>{
     receipt=null;
+    receiptCode(null);
     $('post-tabs').hidden=form.hidden=false;
     $('post-result').hidden=true;
     withdrawButton.hidden=false;
@@ -204,6 +214,8 @@ export function show(box,{draft,context}){
     try{
       await withdraw(receipt);
       receipt=null;
+      receiptCode(null);
+      $('recall').hidden=true;
       withdrawButton.hidden=true;
       box.querySelector('#post-result h3').textContent='已撤回';
       $('post-receipt').textContent='本次提交已移除。';
@@ -216,5 +228,5 @@ export function show(box,{draft,context}){
   preview();
   box.scrollTop=0;
   close.focus({preventScroll:true});
-  return ()=>{posting?.abort();cleanup();};
+  return ()=>{posting?.abort();cleanup();receipt=null;attempt=null;receiptCode(null);};
 }

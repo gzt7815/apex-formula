@@ -1,6 +1,7 @@
 import {submit} from './submit.js';
 import {inbox} from './inbox.js';
 import {duel,opens,phase} from './duel.js';
+import {highlights} from './highlights.js';
 
 // Only the public game origin needs browser access to timing and submissions.
 // The review pages do not share these CORS headers.
@@ -192,14 +193,18 @@ async function handle(request,db) {
 export default {async fetch(request,env) {
   const url=new URL(request.url);
   if(url.pathname==='/inbox'||url.pathname.startsWith('/inbox/')){
-    try{return await inbox(request,env,url);}
+    try{return await inbox(request,env,url,lengths);}
     catch{return new Response('暂时无法读取审核箱。',{status:503,headers:{'Cache-Control':'no-store'}});}
+  }
+  if(url.pathname.startsWith('/highlights/')){
+    try{return await highlights(request,env,url,{circuits:lengths,headers,reply,reject});}
+    catch{return reject('highlights_unavailable',503);}
   }
   if(url.pathname==='/submissions'||url.pathname==='/submissions/withdraw'){
     try{
       if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
       if(request.method!=='POST'||request.headers.get('Origin')!==origin)return reject('not_allowed',403);
-      return await submit(request,env,url.pathname,{reply,reject,hash});
+      return await submit(request,env,url.pathname,{reply,reject,hash,circuits:lengths});
     }catch{return reject('submission_unavailable',503);}
   }
   try{return await handle(request,env.DB);}catch{return reject('timing_unavailable',503);}

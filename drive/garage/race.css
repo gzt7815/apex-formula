@@ -140,6 +140,8 @@
 #home #rank-duel{color:#fff1d9;background:linear-gradient(111deg,#6e3926,#382a26 60%,#221e1f);border:1px solid #bc704d;border-left:4px solid #ff893f;border-radius:6px;box-shadow:var(--lip)}
 #rank-duel span{font:700 16px system-ui;letter-spacing:.05em}
 #rank-duel b{font:600 13px system-ui;color:#ffbd8e}
+#home #rank-films{flex:1 0 auto;justify-content:center;color:#ffcfab;font-weight:640;min-height:42px}
+#rank-films i{width:0;height:0;border:6px solid transparent;border-left:9px solid #ff904d;border-right:0}
 .rank-head,#rank-list li{display:grid;grid-template-columns:minmax(27px,8%) minmax(0,1fr) 54px max(83px,23%) max(68px,16%);align-items:center;column-gap:5px;font-variant-numeric:tabular-nums}
 .rank-head{font:500 12px system-ui;color:var(--muted);margin-top:16px;padding-block:10px;border-bottom:1px solid var(--hair)}
 .rank-head span:nth-last-child(-n+2),#rank-list strong,#rank-list small{text-align:right}

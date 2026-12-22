@@ -127,6 +127,8 @@ async function sample(page,mode,dwell=0){
   // and reject any wasted second copy fetched by the racing engine.
   assert.ok(data.decoded<=496,'Keep the dashboard and track controls off the menu transfer');
   assert.ok(!data.assets.some(([name])=>name.startsWith('graphics-check-')),'Keep the benchmark off normal laps');
+  assert.ok(!data.assets.some(([name])=>name.startsWith('review-')),'Load comparison charts after the drive');
+  assert.equal(await page.locator('#review-data canvas').count(),0,'The grid must not allocate hidden graph canvases');
   if(mode.endsWith('cold')){
     assert.equal(data.covers.filter(path=>path.endsWith('/pavilion.webp')).length,1,'Preload must match the garage');
     assert.ok(data.covers.includes('art/1600/pavilion.webp'),'Select the matching cover for 1440 × 900');

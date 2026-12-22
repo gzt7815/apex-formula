@@ -41,5 +41,6 @@ export async function send(entry,file,progress,signal){
 export async function withdraw(proof){
   const r=await fetch(url+'/withdraw',{method:'POST',body:proof,credentials:'omit',
     redirect:'error',signal:AbortSignal.timeout(20000)});
-  if(!r.ok||!(await r.json()).withdrawn)throw failure(r.status);
+  if(r.status===404)throw Error('未找到该投稿，请核对撤回码。投稿可能已被撤回或过期。');
+  if(!r.ok||!(await r.json()).withdrawn)throw Error('暂时无法撤回，请稍后重试。');
 }

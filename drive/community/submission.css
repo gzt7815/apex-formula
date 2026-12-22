@@ -19,6 +19,15 @@
 #post-form input::file-selector-button{background:#363b42;color:white;border:1px solid #ffffff3b;border-radius:5px;padding:8px;cursor:pointer}
 #post-form .post-check{display:flex;align-items:flex-start;gap:.6em;font-size:.89em;margin:0}
 #post-form input[type=checkbox]{accent-color:#ff823b;margin:.14em 0 0;min-width:18px;height:18px}
+#post-public{border:1px solid #ffffff30;border-radius:7px;background:#1c2024;padding:.8em}
+#post-public:has(:checked){border-color:#dd925e;background:#30271f}
+#post-routing{margin-top:.75em}
+#post-routing p,#recall p{font-size:.88em;margin:.6em 0 0;color:#f2caaa}
+#post-proof,#recall{margin:1em 0;font-size:.92em}
+#dispatch :is(#recall,#post-proof) summary{cursor:pointer;color:#ffb887;min-height:35px}
+#dispatch :is(#recall,#post-proof) input{display:block;width:100%;color:white;background:#101316;border:1px solid #ffffff44;user-select:text;font:16px ui-monospace,monospace;margin:.5em 0;padding:.65em}
+#recall-value{-webkit-text-security:disc}
+#dispatch #copy-proof{min-height:36px}
 #dispatch :is(#post-count,#post-media p,#post-privacy,#post-result p){color:#babfc4;font-size:.88em;line-height:1.66}
 #post-count{font-variant-numeric:tabular-nums}
 #post-media video{display:block;width:100%;background:#07090a;max-height:36vh;min-height:108px;aspect-ratio:16/9;border-radius:5px;touch-action:manipulation}

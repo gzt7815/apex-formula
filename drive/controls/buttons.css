@@ -7,7 +7,7 @@
 #home #hub :is(.collection-actions,.collection-index) button,
 #home .pit-nav :is(#sections button,#music,#news-open),
 #home :is(.hero-actions,.race-toolbar,.ghost-choice,#settings-nav,#tune-presets,#rank-parts,.rank-pages,#inspection-views) button,
-#home :is(button.race-field,button.pit-back,#rank-scope,#rank-refresh,#tune-open),
+#home :is(button.race-field,button.pit-back,#rank-scope,#rank-refresh,#rank-films,#tune-open),
 #hud>header button,#menu button,#dispatch button{
   color:#f1f2f3;background:var(--cap);border:1px solid var(--ring);
   border-radius:7px;box-shadow:var(--lip);text-shadow:0 1px 1px #111

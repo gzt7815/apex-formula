@@ -5,7 +5,8 @@ const panel=()=>document.getElementById('dispatch');
 // Only one in-memory clip. Neither it nor the player's text is put into
 // localStorage. The same object survives a session's return to the garage.
 export const draft={clip:null};
-export const contribute=(context='',refresh)=>openPanel('submit',null,{draft,context,refresh});
+export const contribute=(context='',refresh,track='')=>openPanel('submit',null,{draft,context,refresh,track});
+export const highlights=({id,name})=>openPanel('highlights',null,{id,name,submit:()=>contribute('',null,id)});
 export async function optional(name){
   const url=new URL(assets().panels[name],document.baseURI);
   try{return await import(url.href);}
@@ -39,7 +40,7 @@ async function openPanel(name,ready,options){
   stop.onclick=()=>box.close();
   note.textContent='正在载入…';
   box.replaceChildren(stop,note);
-  box.setAttribute('aria-label',({news:'车库公告',duel:'活动排位榜',submit:'录像与反馈'})[name]);
+  box.setAttribute('aria-label',({news:'车库公告',duel:'活动排位榜',submit:'录像与反馈',highlights:'车手精选'})[name]);
   const current=()=>box.open&&box.onclose===close;
   function close(){
     dispose?.();

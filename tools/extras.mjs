@@ -3,6 +3,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {gzipSync} from 'node:zlib';
 import {fingerprint} from './fingerprint.mjs';
 import {duel} from '../timing/worker/duel.js';
+import {rounds} from '../src/venues.js';
 
 const read=name=>readFile('drive/community/'+name,'utf8');
 
@@ -41,8 +42,10 @@ export async function extras(version){
   return {
     news:await feature('news',6,{APEX_NEWS:JSON.stringify(news),APEX_NEWS_CSS:await css('news')}),
     duel:await feature('duel',6,{APEX_DUEL_CSS:await css('duel')}),
+    highlights:await feature('highlights',5,{APEX_FILMS_CSS:await css('highlights')}),
     recording:await feature('recorder',4,{}),
     submit:await feature('submission',14,{
+      APEX_CIRCUITS:JSON.stringify(rounds.map(({id,name})=>[id,name])),
       APEX_SUBMIT_CSS:await css('submission'),
       APEX_SUBMIT_HTML:JSON.stringify((await read('submission.html')).replace(/>\s+</g,'><'))
     })

@@ -66,7 +66,7 @@ async function permit(request,db,hash,now){
   return counter.results[0].count<=(network?18:100);
 }
 
-export async function submit(request,env,path,{hash,reply,reject}){
+export async function submit(request,env,path,{hash,reply,reject,circuits}){
   const db=env.DB,now=Date.now(),size=Number(request.headers.get('Content-Length'));
   const type=request.headers.get('Content-Type')||'';
   if(!Number.isSafeInteger(size)||size<1)return reject('length_required',411);
@@ -93,6 +93,13 @@ export async function submit(request,env,path,{hash,reply,reject}){
   }catch{return reject('invalid_entry');}
   const file=form.get('video'),clip=data.kind==='file';
   if([...form.keys()].length!==(clip?2:1)||clip!==(file!==null)||clip&&typeof file!=='object')return reject('invalid_file',415);
+  // Old clients only asked for private review. Nothing inferred from a
+  // nickname, description, track context or generic submission consent.
+  const share=data.share;
+  if(share!==undefined&&(!clip||share?.scope!=='qualifying-file-v1'||
+    share.allow!==true||typeof share.track!=='string'||!Object.hasOwn(circuits,share.track)))
+    return reject('invalid_sharing');
+  const publicTrack=share?.track??null;
   const mime=clip?await typeOf(file):'';
   if(clip&&!mime)return reject('invalid_file',415);
   if(clip&&!env.BUCKET)return reject('storage_unavailable',503);
@@ -104,14 +111,15 @@ export async function submit(request,env,path,{hash,reply,reject}){
   const {kind,author,category,message,link,version,context}=data;
   // One SQL statement claims the capacity and an idempotency key before R2.
   const claim=await db.prepare('INSERT OR IGNORE INTO submissions '+
-    '(id,receipt_hash,kind,author,category,message,link,version,context,mime,bytes,created,ready) '+
-    'SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM submissions)<4000 '+
+    '(id,receipt_hash,kind,author,category,message,link,version,context,mime,bytes,created,ready,share_track) '+
+    'SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM submissions)<4000 '+
     'AND (?=0 OR (SELECT COALESCE(SUM(bytes),0) FROM submissions)+?<=?)')
     .bind(id,proof,kind,author.trim(),category,message.trim(),link,version,context,mime,bytes,now,clip?0:1,
-      bytes,bytes,768*MiB).run();
+      publicTrack,bytes,bytes,768*MiB).run();
   if(!claim.meta.changes){
-    const prev=await db.prepare('SELECT id,ready FROM submissions WHERE receipt_hash=?').bind(proof).first();
+    const prev=await db.prepare('SELECT id,ready,share_track FROM submissions WHERE receipt_hash=?').bind(proof).first();
     if(!prev)return reject('capacity',507);
+    if(prev.share_track!==publicTrack)return reject('different_sharing',409);
     return prev.ready===1?reply(ref(prev.id)):reject('in_progress',409);
   }
   if(clip){

@@ -69,6 +69,7 @@ const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedd
   APEX_STUDIO_CSS:JSON.stringify((await transform(css.slice(css.indexOf(':root')),{loader:'css',minify:true})).code),
   APEX_MOTOR_SOURCE:JSON.stringify(motor.code),
   APEX_HUD:JSON.stringify(await read('drive/hud/hud.html')),
+  APEX_REVIEW_HTML:JSON.stringify((await read('drive/hud/review.html')).replace(/>\s+</g,'><')),
   APEX_DRIVER_STYLES:JSON.stringify(sheetsCSS.driving)
 },atlasPattern);
 // Inline both short document scripts. The first can run during streaming,

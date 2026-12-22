@@ -51,7 +51,7 @@ export function clipControls({signal,road,config,audio,pause,active,finished,wit
       controls.frame=job.frame;
       redraw();
       loading=0;
-      draft.clip={...await job.done,context};
+      draft.clip={...await job.done,context,track:config.track.id};
       if(!signal.aborted){
         job=null;
         if(preview)open();

@@ -48,6 +48,14 @@
           <textarea id="post-message" rows="4" maxlength="1000"></textarea>
         </div>
         <label class="post-check" id="post-extra"><input type="checkbox" id="attach-context" checked><span></span></label>
+        <div id="post-public" hidden>
+          <label class="post-check"><input id="post-share" type="checkbox" autocomplete="off"><span>允许审核通过后，在排位赛「车手精选」公开这段录像和我的署名（可选）</span></label>
+          <div id="post-routing" hidden>
+            <label for="post-circuit">公开展示的赛道</label>
+            <select id="post-circuit"><option value="">请选择录像对应的赛道</option></select>
+            <p>展示期至投稿后 30 天。任何人都可观看或保存原视频，请先检查画面、声音和文件信息。说明和附加信息仅管理员可见。</p>
+          </div>
+        </div>
         <label class="post-check"><input type="checkbox" id="post-consent" required><span></span></label>
         <button type="submit" class="ignite" id="post-send"></button>
       </div>
@@ -57,6 +65,12 @@
 <div id="post-result" hidden>
   <h3>已交给管理员审核</h3>
   <p id="post-receipt"></p>
+  <details id="post-proof">
+    <summary>保存撤回码</summary>
+    <label for="proof-value">仅自己保管，持码者可以移除此投稿。</label>
+    <input type="text" readonly id="proof-value" autocomplete="off" spellcheck="false">
+    <button type="button" id="copy-proof">复制撤回码</button>
+  </details>
   <div class="post-line">
     <button type="button" id="post-more">再提交一份</button>
     <button type="button" id="withdraw-post">撤回本次提交</button>
@@ -67,4 +81,11 @@
   <button type="button" id="post-abort">取消上传</button>
 </div>
 <p id="post-notice" role="status" aria-live="polite"></p>
-<div id="post-privacy">仅管理员可查看，保留署名和游戏版本。30 天后不再展示，后续访问时清理。请勿填写联系方式或其他隐私信息。<a id="inbox-link" rel="noopener noreferrer" target="_blank">管理员审核箱 ↗</a></div>
+<details id="recall">
+  <summary>用撤回码移除以前的投稿</summary>
+  <label for="recall-value">撤回码（不等同于回执编号）</label>
+  <input type="text" id="recall-value" placeholder="粘贴 64 位撤回码" maxlength="64" autocomplete="off" spellcheck="false">
+  <button type="button" id="recall-action">撤回投稿</button>
+  <p id="recall-status" role="status"></p>
+</details>
+<div id="post-privacy">默认私密，仅管理员可见。视频文件可另选公开授权，外链和反馈始终私密。保留署名和游戏版本，30 天后不再展示，后续访问时清理。请勿填写联系方式或隐私信息。<a id="inbox-link" rel="noopener noreferrer" target="_blank">管理员审核箱 ↗</a></div>

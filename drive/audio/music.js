@@ -7,9 +7,9 @@ export function menuMusic(home,preference){
   // Both paths must use the published game's base (including its subfolder).
   const url=new URL(assets().audio.music,document.baseURI);
   let ctx,worker,score,source,gain,began=0,position=0;
-  let ready=false,loading=false,away=document.hidden;
+  let ready=false,loading=false,away=document.hidden,watching=false;
   const events=new AbortController(),{signal}=events;
-  const enabled=()=>!muted&&!signal.aborted&&!away&&ready&&level[preference]>0;
+  const enabled=()=>!muted&&!signal.aborted&&!away&&!watching&&ready&&level[preference]>0;
   function play(){
     if(!enabled()||!score||source)return;
     source=ctx.createBufferSource();
@@ -98,5 +98,15 @@ export function menuMusic(home,preference){
   addEventListener('pagehide',pause,{signal});
   addEventListener('pageshow',resume,{signal});
   document.addEventListener('visibilitychange',resume,{signal});
+  // Preserve the selected music level and position during replays.
+  const dialog=document.getElementById('dispatch');
+  function media(){
+    const video=dialog.open&&dialog.querySelector('video');
+    const on=!!video&&!video.paused&&!video.ended;
+    if(on===watching)return;
+    watching=on;
+    if(watching)fade(.1);else resume();
+  }
+  for(const event of ['play','pause','ended','emptied','close'])dialog.addEventListener(event,media,{capture:true,signal});
   return {stop,setLevel};
 }
