@@ -38,22 +38,24 @@ async function openPanel(name,ready,options){
   note.textContent='正在载入…';
   box.replaceChildren(stop,note);
   box.setAttribute('aria-label',name==='news'?'车库公告':'录像与反馈');
-  box.showModal();
-  let dispose;
-  box.onclose=()=>{
+  const current=()=>box.open&&box.onclose===close;
+  function close(){
     dispose?.();
     box.oncancel=null;
     box.onclose=null;
     box.replaceChildren();
     options?.refresh?.();
-  };
+  }
+  box.showModal();
+  let dispose;
+  box.onclose=close;
   try{
     const mod=await optional(name);
-    if(!box.open||!note.isConnected)return;
+    if(!current())return;
     dispose=mod.show(box,options);
     ready?.();
   }catch{
-    if(!box.open||box.onclose===null)return;
+    if(!current())return;
     box.replaceChildren(stop,note);
     note.textContent='暂时无法载入，请检查网络后重试。';
     const retry=stop.cloneNode();

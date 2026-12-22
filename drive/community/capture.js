@@ -1,12 +1,13 @@
 import {optional,contribute,draft} from './panel.js';
 
-export function clipControls({signal,road,config,audio,pause,active,finished,withSound,notify}){
+export function clipControls({signal,road,config,audio,pause,active,finished,withSound,redraw,notify}){
   const node=id=>document.getElementById(id);
   const action=node('record-toggle'),share=node('share-ride'),live=node('record-live'),note=node('record-note');
   const mode=config.ranked?'排位赛':config.race?'生涯模式':config.challenge?'驾驶学院':'练习模式';
   const context=[mode,config.track.name,config.car.name].filter(Boolean).join(' · ');
   const open=()=>contribute(context,paint);
   let job,loading=0,preview=false;
+  const controls={toggle,interrupt,frame:null};
 
   function paint(message=''){
     if(signal.aborted)return;
@@ -24,6 +25,7 @@ export function clipControls({signal,road,config,audio,pause,active,finished,wit
   }
   function interrupt(){
     loading=0;
+    controls.frame=null;
     if(job)job.stop();
     live.hidden=true;
     paint(draft.clip?'有一段本页录像，刷新前请保存或投稿。':'');
@@ -46,6 +48,8 @@ export function clipControls({signal,road,config,audio,pause,active,finished,wit
       if(!active())return;
       preview=false;
       job=mod.start(road.querySelector('canvas'),withSound()?audio:null,live);
+      controls.frame=job.frame;
+      redraw();
       loading=0;
       draft.clip={...await job.done,context};
       if(!signal.aborted){
@@ -59,6 +63,7 @@ export function clipControls({signal,road,config,audio,pause,active,finished,wit
       loading=0;
       tell(error.message?.startsWith('录制')?error.message:'无法开始录制，请检查浏览器或从车库上传已有视频。');
     }finally{
+      if(!job||signal.aborted)controls.frame=null;
       if(ticket===loading)loading=0;
       if(!loading&&!signal.aborted)paint(note.textContent);
     }
@@ -68,5 +73,5 @@ export function clipControls({signal,road,config,audio,pause,active,finished,wit
   signal.addEventListener('abort',interrupt,{once:true});
   addEventListener('pagehide',interrupt,{signal});
   paint();
-  return {toggle,interrupt};
+  return controls;
 }

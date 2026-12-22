@@ -19,7 +19,9 @@ function encoder(stream){
 export function start(canvas,audio,live){
   if(!canvas?.captureStream||!window.MediaRecorder?.isTypeSupported)
     throw Error('录制不可用，可从车库上传已有视频。');
-  const stream=canvas.captureStream(24);
+  const manual=typeof window.CanvasCaptureMediaStreamTrack?.prototype.requestFrame==='function';
+  const stream=canvas.captureStream(manual?0:24);
+  const track=stream.getVideoTracks()[0];
   let tap,recorder,timer,timeout,stopped=false,settled=false;
   const chunks=[];
   let bytes=0;
@@ -67,7 +69,7 @@ export function start(canvas,audio,live){
       release();
       resolve({file,seconds:elapsed(),sound:!!tap?.track});
     };
-    stream.getVideoTracks()[0].onended=stop;
+    track.onended=stop;
     try{recorder.start(500);}catch{return fail();}
     function tick(){
       const time=clock(elapsed());
@@ -79,5 +81,13 @@ export function start(canvas,audio,live){
     timer=setInterval(tick,1000);
     timeout=setTimeout(stop,maximumSeconds*1000);
   });
-  return {stop,done};
+  // Request a sample after the final render pass and before the canvas
+  // is composited. Don't run a second clock or read pixels back to JS.
+  let previous=-Infinity;
+  const frame=manual?now=>{
+    if(stopped||settled||now-previous<1000/24)return;
+    previous=now;
+    track.requestFrame();
+  }:null;
+  return {stop,done,frame};
 }

@@ -212,7 +212,7 @@ export async function start(input,config,returnToMenu){
   const finished=()=>session.race?.phase==='finished';
   const dispatch=$('dispatch');
   const clips=clipControls({signal,road,config,audio,pause,finished,notify:(s)=>hud.message(s,2.6),
-    active:()=>!entering&&!paused&&!trainingReport,withSound:()=>sound});
+    active:()=>!entering&&!paused&&!trainingReport,withSound:()=>sound,redraw:()=>{dirty=true;}});
   let seasonResult=null;
   const menuDefault=()=>$(finished()?(!$('career-next').hidden?'career-next':$('review-open').hidden?'restart':'review-open'):'resume');
   function pause(on,sample=true) {
@@ -841,6 +841,7 @@ export async function start(input,config,returnToMenu){
       if(dirty)view.suspend?.();
       else if(!document.hidden&&session.started)view.complete?.(now);
       view.draw(session,mode,dt,dirty,session.rivals,clock.remainder,academyDemo?0:tilt.wheel.roll);
+      clips.frame?.(now);
       dirty=gridRedraw=false;
       hud.update();updateTraining();lastHud=performance.now();
     } else if(!trainingReport && !paused && session.started && !academyDemo?.finished) {
