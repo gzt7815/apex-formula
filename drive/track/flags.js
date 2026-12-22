@@ -1,23 +1,28 @@
 import * as T from 'three';
 import {hostCountry} from '../../src/calendar.js';
+import {courseFlags} from '../startup/survey-store.js';
+import {assets} from '../startup/assets.js';
 
-// Only the selected host's licensed SVG is fetched. Both sides belong
-// to one continuously folded piece of cloth, lit along the folds.
-export function flagCloth(track,Batch){
-  const iso=hostCountry[track.id];
-  if(!iso)return null;
-  const fabric=new Batch();
-  const revision=document.querySelector('meta[name=revision]').content;
-  const image=new Image();
-  const canvas=document.createElement('canvas');
-  canvas.width=512;canvas.height=384;
-  const ctx=canvas.getContext('2d');
-  ctx.fillStyle=track.theme;ctx.fillRect(0,0,512,384);
-  const map=new T.CanvasTexture(canvas);
+// Decode only a circuit we are building. Keep the small menu emblem as a
+// fallback, and never request a late replacement after the first draw.
+export async function flagImage(track){
+  const small=assets().emblems[hostCountry[track.id]];
+  for(const src of [courseFlags[track.source],small]){
+    if(!src?.startsWith('data:image/webp;base64,'))continue;
+    const image=new Image();
+    image.src=src;
+    try{await image.decode();return image;}catch{}
+  }
+  return null;
+}
+
+export function flagCloth(image,Batch){
+  if(!image)return null;
+  const fabric=new Batch(),map=new T.Texture(image);
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-  image.onload=()=>{ctx.drawImage(image,0,0,512,384);map.needsUpdate=true;};
-  image.src='./flags/'+iso+'.svg?revision='+revision;
+  map.needsUpdate=true;
   return {
+    map,
     add(point,width,phase){
       const at=(u,v)=>point(width*u,-width*(.75*v+.081*u*u),
         width*(Math.sin(9*u+phase)*.057+.057)*u);

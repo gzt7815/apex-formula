@@ -68,7 +68,7 @@ try{
     assert.equal(summary.events.linkProgram?.n??0,0,'all launch shaders must be ready on the grid');
     assert.equal(summary.sizes[0].size,'910×569');
     assert.ok(!summary.sizes.slice(1).some(({t})=>t<5500),'Keep the initial buffer through launch');
-    assert.ok(!summary.files.some(([file])=>/graphics-check|survey|main-|three-|ghost-.*\.bin/.test(file)));
+    assert.ok(!summary.files.some(([file])=>/graphics-check|survey|main-|three-|ghost-.*\.bin|\.svg$/.test(file)));
     await page.close();
   }
   for(const [args,n] of [['&track=monza',4],['&track=bahrain&size=12&camera=cockpit',6],['&track=bahrain&car=mp44&camera=cockpit&blur=off',4]]){

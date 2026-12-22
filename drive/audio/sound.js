@@ -1,4 +1,5 @@
 import {unlockContext,closeContext} from './audio-session.js';
+import {assets} from '../startup/assets.js';
 
 // Both audio paths share the exact processor delivered with this engine.
 // Only the fallback needs to evaluate it on the main thread.
@@ -37,8 +38,7 @@ export function soundEngine() {
       // A browser that blocks script blobs needs the ordinary module as
       // well. Use the same source already published for the live checks.
       if(disposed)return;
-      const source=new URL('./src/v6-audio.js',document.baseURI);
-      source.searchParams.set('revision',document.querySelector('meta[name="revision"]').content);
+      const source=new URL(assets().audio.motor,document.baseURI);
       await attach(source.href);
     }finally{
       if(url)URL.revokeObjectURL(url);

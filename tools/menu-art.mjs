@@ -1,10 +1,9 @@
-import {createHash} from 'node:crypto';
+import {fingerprint} from './fingerprint.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import sharp from 'sharp';
 
 // Each source is rendered once. Only the requested pixel density travels
 // to the browser. The opening preload and the gallery use the same URLs.
-const fingerprint=data=>createHash('sha256').update(data).digest('hex').slice(0,14);
 async function save(path,data){
   await writeFile('dist/'+path,data);
   return './'+path+'?v='+fingerprint(data);

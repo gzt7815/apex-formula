@@ -130,8 +130,8 @@ async function sample(page,mode,dwell=0){
   if(mode.endsWith('cold')){
     assert.equal(data.covers.filter(path=>path.endsWith('/pavilion.webp')).length,1,'Preload must match the garage');
     assert.ok(data.covers.includes('art/1600/pavilion.webp'),'Select the matching cover for 1440 × 900');
-    assert.ok(data.total<380,'Bound the first visit including the garage and both opening photos');
-    assert.ok(data.toHud<835,'Bound cold transfer through first drivable frame');
+    assert.ok(data.total<350,'Bound the first visit including the garage and both opening photos');
+    assert.ok(data.toHud<815,'Bound cold transfer through first drivable frame');
   }
   if(mode.endsWith('warm')){
     const files=data.assets.filter(([name])=>/^(main|vehicle|three|bodywork)-.*\.js$/.test(name));

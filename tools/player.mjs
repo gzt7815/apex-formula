@@ -115,7 +115,7 @@ export async function player(define,atlasPattern){
     visit(root);
     const bytes=[...files].reduce((n,c)=>n+Buffer.byteLength(c.code),0);
     console.log('BOOT',path(entry),files.size,bytes,[...files].map(c=>c.name).join(' '));
-    if(entry===menu&&bytes>280*1024)throw Error('Unexpected menu growth '+bytes);
+    if(entry===menu&&bytes>240*1024)throw Error('Unexpected menu growth '+bytes);
     for(const chunk of files)for(const id of chunk.moduleIds){
       const name=path(id);
       if(/^src\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/.test(name))

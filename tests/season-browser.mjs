@@ -26,7 +26,25 @@ await mkdir(folder,{recursive:true});
 try{
   for(const {id,name,round,source} of courses){
     const page=await browser.newPage({viewport:{width:960,height:540}});
-    const errors=[],surveys=[];
+    const errors=[],surveys=[],flagRequests=[];
+    page.on('request',request=>{
+      if(request.url().includes('/flags/'))flagRequests.push(request.url());
+    });
+    await page.addInitScript(()=>{
+      window.hostMaps=[];
+      const gl=WebGL2RenderingContext.prototype;
+      for(const name of ['texImage2D','texSubImage2D']){
+        const original=gl[name];
+        gl[name]=function(...args){
+          const image=args.at(-1);
+          if(image instanceof HTMLImageElement&&image.naturalWidth===512&&image.naturalHeight===384){
+            window.hostMaps.push({source:image.src,ready:image.complete,
+              beforeHUD:!!document.getElementById('hud')?.hidden});
+          }
+          return original.apply(this,args);
+        };
+      }
+    });
     page.on('response',response=>{
       if(response.url().includes('/survey/'))surveys.push(response);
     });
@@ -88,7 +106,13 @@ try{
       await page.screenshot({type:'jpeg',quality:89,path:join(folder,id+'-cockpit.jpg')});
       assert.equal(surveys.length,1,id+' should share exactly one survey between preview and grid');
       assert.ok(new URL(surveys[0].url()).pathname.startsWith('/apex-formula/survey/'+id+'-'));
-      const track=venue(id),sheet=await surveys[0].json();
+      const track=venue(id),{flag,...sheet}=await surveys[0].json();
+      assert.match(flag,/^data:image\/webp;base64,/);
+      const uploads=await page.evaluate(()=>window.hostMaps);
+      assert.deepEqual(flagRequests,[],id+' should not make a separate flag request');
+      assert.ok(uploads.some(m=>m.source===flag&&m.ready&&m.beforeHUD),id+' must upload its full flag before driving');
+      assert.ok(uploads.every(m=>m.beforeHUD),id+' should not replace the flag after launch');
+      console.log('FLAG',id,uploads.length,'uploaded before driving');
       const reference={source,heights:heights[source],ridges:ridges[source],
         places:places[source],waterfronts:waterfronts[source],line:fitCourse(track)};
       assert.equal(JSON.stringify(sheet),JSON.stringify(reference),id+' delivered survey');

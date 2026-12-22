@@ -1,7 +1,7 @@
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import sharp from 'sharp';
-import {createHash} from 'node:crypto';
+import {fingerprint} from './fingerprint.mjs';
 import {writeFile} from 'node:fs/promises';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {unpackGhost} from '../src/ghost-mesh.js';
@@ -47,7 +47,7 @@ export async function catalogue(){
   const ghost={};
   for(const {id,n,faces,bytes} of outline){
     const raw=Buffer.from(bytes,'base64'),mesh=compressGhost(raw,n,faces);
-    const file='./art/ghost-'+createHash('sha256').update(mesh).digest('hex').slice(0,14)+'.bin';
+    const file='./art/ghost-'+fingerprint(mesh)+'.bin';
     await writeFile('dist/'+file,mesh);
     ghost[id]=file;
     console.log('Ghost mesh',id,n,'vertices',faces/3,'triangles',raw.length,'raw',
@@ -59,7 +59,7 @@ export async function catalogue(){
   for(const [i,{id,paint,rgba}] of surfaces.entries()){
     const key=id+'-'+paint,photo=sharp(Buffer.from(rgba,'base64'));
     const full=await photo.clone().webp({quality:93,alphaQuality:100,effort:5}).toBuffer();
-    const file='art/bay-'+createHash('sha256').update(full).digest('hex').slice(0,14)+'.webp';
+    const file='art/bay-'+fingerprint(full)+'.webp';
     await writeFile('dist/'+file,full);
     portraits[key]=file;
     console.log('Workshop',key,full.length,'bytes');
@@ -72,7 +72,7 @@ export async function catalogue(){
   async function encode(w,h){
     const plate=await sharp(strip).resize(w,h*layers.length)
       .webp({quality:91,alphaQuality:96,effort:5}).toBuffer();
-    const file='art/garage-'+createHash('sha256').update(plate).digest('hex').slice(0,14)+'.webp';
+    const file='art/garage-'+fingerprint(plate)+'.webp';
     await writeFile('dist/'+file,plate);
     console.log('Garage',layers.length+' liveries,',w+' x '+h,plate.length+' bytes');
     return {file,width:w,height:h};

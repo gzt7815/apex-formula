@@ -1,20 +1,14 @@
 import { build,transform } from 'esbuild';
 import {player} from './player.mjs';
-import sharp from 'sharp';
 import {catalogue} from './car-art.mjs';
 import {menuArt} from './menu-art.mjs';
 import {styles} from './styles.mjs';
-import { createHash } from 'node:crypto';
+import {fingerprint} from './fingerprint.mjs';
+import {surveys} from './surveys.mjs';
+import {version,reportSize} from './release.mjs';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { hostCountry } from '../src/calendar.js';
 import {routeModule} from './route-code.mjs';
-import { venues,venue } from '../src/venues.js';
-import { fitCourse } from '../src/racing-line.js';
-import { heights } from '../src/earth-heights.js';
-import { ridges } from '../src/earth-ridges.js';
-import { places } from '../src/place-data.js';
-import { waterfronts } from '../src/waterfront-data.js';
 import { apexContours } from '../model/parts/wordmark.js';
 
 const sha=process.env.GITHUB_SHA;
@@ -32,19 +26,7 @@ const css=await read('model/style.css');
 const fonts=css.slice(0,css.indexOf(':root'))
   .replace('BARLOW',await font('barlow-condensed','800-italic'))
   .replace('RAJ',await font('rajdhani','600-normal'));
-// Deliver the selected venue once. Revisions to another circuit, a menu
-// or an unrelated shader leave the cached survey for this track intact.
-const sheets={};
-await mkdir('dist/survey',{recursive:true});
-for(const {id,source} of venues){
-  if(!heights[source]||!ridges[source]||!places[source])throw Error('Missing survey '+id);
-  const file=JSON.stringify({source,heights:heights[source],ridges:ridges[source],
-    places:places[source],waterfronts:waterfronts[source],line:fitCourse(venue(id))});
-  const hash=createHash('sha256').update(file).digest('hex').slice(0,14);
-  const path='survey/'+id+'-'+hash+'.json';
-  await writeFile('dist/'+path,file);
-  sheets[source]='./'+path;
-}
+const {sheets,emblems}=await surveys();
 const atlasPattern=/^\.\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/;
 const selectSurvey={
   name:'select-venue',
@@ -56,17 +38,6 @@ const selectSurvey={
 };
 await mkdir('dist/art',{recursive:true});
 const {plates,ghost,covers}=await catalogue();
-// Tiny menu emblems travel with the cards. Opening the circuit list should
-// not queue one network request per host ahead of a selected race.
-const emblems={};
-await mkdir('dist/flags',{recursive:true});
-for(const iso of new Set(Object.values(hostCountry))){
-  const source=await readFile('node_modules/flag-icons/flags/4x3/'+iso+'.svg');
-  const thumb=await sharp(source).resize(80,60).webp({lossless:true}).toBuffer();
-  emblems[iso]='data:image/webp;base64,'+thumb.toString('base64');
-  await writeFile('dist/flags/'+iso+'.svg',source);
-}
-console.log('Host emblems',Object.keys(emblems).length,JSON.stringify(emblems).length,'inline bytes');
 const workers={atlas:'drive/startup/atlas-worker.js',coach:'drive/hud/coach-worker.js'};
 const {metafile:{outputs:workerFiles}}=await build({
   entryPoints:workers,plugins:[selectSurvey],
@@ -82,10 +53,15 @@ console.log('Optional coaching worker',coachWorker);
 const sheetsCSS=await styles();
 // The audio thread and legacy fallback consume the same self-contained
 // module. It travels with the engine, including on a cache hit.
-const motor=await transform(await read('src/v6-audio.js'),{format:'esm',minify:true,target:'es2022'});
+const motorSource=await read('src/v6-audio.js');
+const motor=await transform(motorSource,{format:'esm',minify:true,target:'es2022'});
+const audio={
+  music:'./src/menu-score.js?v='+fingerprint(await read('src/menu-score.js')),
+  motor:'./src/v6-audio.js?v='+fingerprint(motorSource)
+};
 // Keep changing asset addresses out of the JS dependency hashes. All
 // clients read these paths from the same document as the module map.
-const assets=JSON.stringify({atlasWorker,coachWorker,ghost,sheets,plates,emblems}).replaceAll('<','\\u003c');
+const assets=JSON.stringify({atlasWorker,coachWorker,ghost,sheets,plates,emblems,audio}).replaceAll('<','\\u003c');
 const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedded}=await player({
   APEX_MOTOR_SOURCE:JSON.stringify(motor.code),
   APEX_HUD:JSON.stringify(await read('drive/hud/hud.html')),
@@ -110,6 +86,7 @@ const outline=apexContours.map(path=>'M'+path.join('L')+'Z').join('');
 const arrival=(await read('drive/startup/arrival.html')).replace('APEX_PATH',outline);
 const {art,previews}=await menuArt(covers);
 const html=(await read('drive/index.html')).replace('REVISION',sha)
+  .replaceAll('GAME_VERSION',version)
   .replace('/*ARRIVAL_CSS*/',()=>sheetsCSS.arrival)
   .replace('<!--ARRIVAL-->',()=>arrival)
   .replace('<!--MODULES-->',()=>modules)
@@ -123,6 +100,7 @@ const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replace('<!--SOURCES-->',()=>Object.entries(embedded).map(([path,code])=>
     '<script type="text/plain" data-module="'+path+'">'+code+'</script>').join(''))
   .replace('/*BUNDLE*/',()=>boot);
+await reportSize(html,drivingCode,sheets);
 await writeFile('dist/credits.txt',credits.join('\n'));
 await mkdir('dist',{recursive:true});
 await writeFile('dist/index.html',html);

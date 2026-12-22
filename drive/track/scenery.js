@@ -21,7 +21,7 @@ import { landscapeFloor, shoulderLimit } from '../../src/terrain.js';
 import {straightFor} from '../../src/start-straight.js';
 import { landmarks, livery, venueName } from './landmarks.js';
 import { occupied } from '../../src/trackside.js';
-import { flagCloth } from './flags.js';
+import { flagImage,flagCloth } from './flags.js';
 import { raceLight,lightPoles } from '../../src/lighting.js';
 import { floodlights } from './floodlights.js';
 
@@ -213,6 +213,7 @@ function grove(b,q,side,rng,track,w,light,plan,depth=0) {
 }
 
 export async function buildScenery(scene,track,route,prime,rest) {
+  const hostFlag=flagImage(track);
   const lighting=raceLight(track.id),night=lighting==='night',dusk=lighting==='dusk';
   const vegasCrossings=track.id==='vegas'?
     [885,923,1203,2418,2447,2812,3488,3765,4033,4055,4756,5319,5531,5856,5883]
@@ -634,7 +635,7 @@ export async function buildScenery(scene,track,route,prime,rest) {
   const fans=new Batch();
   drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,road);
   if(rest)await rest();
-  const flags=flagCloth(track,Batch);
+  const flags=flagCloth(await hostFlag,Batch);
   paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc,flags);
   fans.mesh(scene,crowd);
   if(rest)await rest();
@@ -642,7 +643,8 @@ export async function buildScenery(scene,track,route,prime,rest) {
   flags?.attach(scene);
   if(rest)await rest();
   const sunlight=light.finish();
-  prime(light.options.lightMap);
+  if(flags)prime(light.options.lightMap,flags.map);
+  else prime(light.options.lightMap);
   // The rest of the maps need only be ready before the first draw. Attach
   // them after generating the road so a fast launch can use late arrivals.
   if(rest)await rest();

@@ -135,6 +135,8 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
   color:#f2efe9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #home[data-page=hub] .pit-footer{border:none;min-height:0;padding:0;color:#c6c1b7;font-size:clamp(11px,.82vw,17px);font-weight:420}
 #home[data-page=hub] :is(#pit-context,.map-credit){display:none}
+#home:not([data-page=hub]) #build-number{display:none}
+#build-number{margin-left:auto;color:#d2d5d7;letter-spacing:.07em;font:600 14px/1 Raj,system-ui;white-space:nowrap}
 #home #edition{position:fixed;bottom:env(safe-area-inset-bottom);height:var(--base);
   display:flex;align-items:center;right:max(var(--gutter),env(safe-area-inset-right));gap:3px;z-index:1}
 #home #edition button{padding:0;display:grid;place-items:center;min-width:0;width:clamp(32px,3vw,75px);

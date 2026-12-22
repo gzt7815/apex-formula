@@ -1,11 +1,11 @@
 import {muted,unlockContext} from './audio-session.js';
+import {assets} from '../startup/assets.js';
 
 const level={off:0,soft:.28,normal:.56};
 export function menuMusic(home,preference){
   // Dynamic import resolves relative to a split chunk, Worker to the page.
   // Both paths must use the published game's base (including its subfolder).
-  const url=new URL('./src/menu-score.js',document.baseURI);
-  url.searchParams.set('revision',document.querySelector('meta[name=revision]').content);
+  const url=new URL(assets().audio.music,document.baseURI);
   let ctx,worker,score,source,gain,began=0,position=0;
   let ready=false,loading=false,away=document.hidden;
   const events=new AbortController(),{signal}=events;
