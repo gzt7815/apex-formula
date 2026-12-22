@@ -1,4 +1,4 @@
-import { CAR, G, DT, clamp } from './spec.js';
+import { CAR, G, DT, clamp, REAR_PEAK_RATIO } from './spec.js';
 import { applySuspension } from './chassis.js';
 import { contactGrip } from './thermal.js';
 
@@ -45,7 +45,7 @@ export function envelope(q) {
 
 export function tireForces(w, slip, sideRatio) {
   const kx = slip / CAR.peakSlip;
-  const ky = sideRatio / (w.front ? .110 : .104);
+  const ky = sideRatio / (w.front ? .110 : REAR_PEAK_RATIO);
   const q = Math.sqrt(kx * kx + ky * ky);
   const scale = q > 0 ? w.capacity * envelope(q) / q : 0;
   w.fx = kx * scale;

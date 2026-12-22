@@ -92,7 +92,7 @@ function transition(vehicle,range,device,entry,action){
     const t=i*DT;
     const raw=t>=1.65?0:swap&&t>=.8?-1:1;
     const coasting=action==='lift'||(action==='trail'&&t<.6);
-    const gas=action==='power'?1:coasting?0:.12+.00006*entry*entry;
+    const gas=action==='power'?1:action==='midlift'?(t<.55?.55:0):coasting?0:.12+.00006*entry*entry;
     const brake=action==='trail'?.25*Math.max(0,1-t/.6):0;
     s=drive(device,raw,gas,brake);
     const path=s.heading+s.sideslip;
@@ -108,7 +108,7 @@ function transition(vehicle,range,device,entry,action){
 
 test('MP4/4 standard controls under power, lift, trail braking and a direction change',()=>{
   const failures=[];
-  for(const action of ['lift','power','trail','switch']){
+  for(const action of ['lift','power','trail','switch','midlift']){
     const cases=[];
     for(const preset of ['stock','qualifying']){
       const vehicle=prepareCar(stock,planFor(stock,preset));
@@ -123,9 +123,27 @@ test('MP4/4 standard controls under power, lift, trail braking and a direction c
     }
     const worst=key=>cases.reduce((a,b)=>a[key]>b[key]?a:b);
     console.log('MP44 LOAD',action,JSON.stringify({count:cases.length,peak:worst('peak'),end:worst('end'),
-      scrub:worst('scrub'),lost:cases.filter(r=>r.peak>=9).length}));
+      scrub:worst('scrub'),minTurn:cases.reduce((a,b)=>a.path<b.path?a:b),lost:cases.filter(r=>r.peak>=9).length}));
   }
   assert.equal(failures.length,0,JSON.stringify(failures.slice(0,4)));
+});
+
+test('MP4/4 eases an overloaded rear axle without suppressing countersteer',()=>{
+  const car=new FormulaCar({model:'mp44',speed:18,setup:stock.setup,assists:'standard',fuel:24});
+  const controls={car,state:car.state,spec:car.spec,mode:'standard',response:'smooth'};
+  const hold=(side,angle)=>{
+    resetSteering(controls);
+    controls.state.wheels[2].angle=controls.state.wheels[3].angle=angle;
+    for(let k=0;k<140;k++)padSteer(controls,side);
+    return Math.abs(controls.rack);
+  };
+  const normal=hold(1,0);
+  assert.equal(hold(1,.04),normal);
+  assert.equal(hold(1,-.11),normal);
+  assert.ok(hold(1,.09)<normal);
+  assert.ok(hold(1,.11)<hold(1,.09));
+  assert.equal(hold(-1,-.11),hold(1,.11));
+  assert.equal(hold(.15,.11),hold(.15,0));
 });
 
 test('MP4/4 keeps full low-speed travel, centre sensitivity, driver opt-outs and countersteer',()=>{

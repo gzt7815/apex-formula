@@ -1,4 +1,4 @@
-import {CAR, DT, G, unit, clamp, approach, rackTravel} from './spec.js';
+import {CAR, DT, G, REAR_PEAK_RATIO, unit, clamp, approach, rackTravel} from './spec.js';
 import {angle, HALF} from './circuit.js';
 import {lineSteering} from './instructor.js';
 
@@ -108,6 +108,8 @@ function glide(session,target,rate,frequency) {
   return session.rack;
 }
 
+const rearPeak=Math.atan(REAR_PEAK_RATIO);
+
 // On the short-wheelbase car a sustained full stick can demand far more
 // lock than the tyres can use. Estimate the geometric steer for a steady
 // dry turn, plus a small slip allowance. Change only the input curve:
@@ -120,8 +122,14 @@ function mp44Lock(session,command){
   const lateral=c.mu*(G+c.lift*v2/s.mass);
   const angle=Math.atan(c.wheelbase*lateral/v2)+.020;
   const limit=Math.min(1,angle/rackTravel(s,1));
-  // Keep the player's steering range and unblock countersteer.
-  return limit+(1-limit)*ramp(-Math.sign(command)*s.yawRate/.22);
+  // As the car slows, the available rack travel grows just as the rear
+  // unloads. Ease the same-side demand near the rear tyre peak. Average
+  // both contact patches to cancel toe. Retain the full opposite lock.
+  const side=Math.sign(command);
+  const usage=side*(s.wheels[2].angle+s.wheels[3].angle)/(2*rearPeak);
+  const relief=ramp((usage-.81)/.29);
+  const safe=limit*(1-.38*limit*relief);
+  return safe+(1-safe)*ramp(-side*s.yawRate/.22);
 }
 
 function progressiveStick(stick,limit){
@@ -135,9 +143,11 @@ function progressiveStick(stick,limit){
 
 export function keySteer(session,axis) {
   const speed=session.state.speed;
-  const lock=mp44Lock(session,axis)??clamp((CAR.wheelbase*16/(speed*speed+128)+.024)/rackTravel(session.state,1),.19,1);
+  const assisted=mp44Lock(session,axis);
+  const lock=assisted??clamp((CAR.wheelbase*16/(speed*speed+128)+.024)/rackTravel(session.state,1),.19,1);
   const demand=guided(session,axis,axis*lock,false);
-  const unwind=!axis || demand*session.rack<0;
+  const unwind=!axis || demand*session.rack<0 ||
+    (assisted!==null&&session.mode!=='beginner'&&Math.abs(demand)<Math.abs(session.rack));
   const rate=unwind?6:1.15+1.6*lock;
   if(session.response==='direct'){
     session.rack=approach(session.rack,demand,DT*rate);

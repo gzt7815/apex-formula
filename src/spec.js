@@ -1,6 +1,7 @@
 // SI units. Prototype calibration, not measured team data.
 export const DT = 1 / 240;
 export const G = 9.81;
+export const REAR_PEAK_RATIO = .104;
 export const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 export const unit = x => clamp(x, 0, 1);
 export const approach = (x, target, delta) => x + clamp(target - x, -delta, delta);
