@@ -229,6 +229,17 @@ try{
     await page.waitForSelector('#home:not([inert])');
     assert.equal(await page.getAttribute('#loading','data-scene'),'return');
     assert.equal(await movieCount(),0);
+    if(normal){
+      // Same browser, same cache and profile, but a fresh tab.
+      const fresh=await page.context().newPage();
+      fresh.on('pageerror',e=>errors.push(e.message));
+      await openSite(fresh,'&mute=1');
+      await fresh.waitForFunction(()=>document.getElementById('launch-film')?.currentTime>.3);
+      assert.ok(await fresh.locator('#home').evaluate(el=>el.inert));
+      await fresh.waitForSelector('#home:not([inert])');
+      assert.ok(await fresh.evaluate(()=>!!sessionStorage.getItem('gzone.track.intro')));
+      await fresh.close();
+    }
     await page.close();
   }
   const sound=await visit({},false,true);
@@ -242,6 +253,60 @@ try{
   await sound.waitForSelector('#home:not([inert])');
   assert.ok(await sound.evaluate(()=>window.intro.ended));
   await sound.close();
+
+  // An interrupted decoder can report a late timeupdate as load() resets
+  // the media clock. Keep the static title brief, then retry on reload.
+  const interrupted=await visit();
+  await interrupted.waitForFunction(()=>document.getElementById('launch-film')?.currentTime>.35);
+  await interrupted.locator('#launch-film').evaluate(v=>{
+    v.dispatchEvent(new Event('error'));
+    v.dispatchEvent(new Event('timeupdate'));
+    v.dispatchEvent(new Event('progress'));
+  });
+  await interrupted.waitForSelector('#loading[data-still] #launch-brand');
+  await interrupted.waitForSelector('#home:not([inert])',{timeout:7000});
+  assert.equal(await interrupted.evaluate(()=>sessionStorage.getItem('gzone.track.intro')),null);
+  await interrupted.reload();
+  await interrupted.waitForFunction(()=>document.getElementById('launch-film')?.currentTime>.35);
+  const pausedAt=await interrupted.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:true,configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    return document.getElementById('launch-film').currentTime;
+  });
+  await interrupted.waitForTimeout(400);
+  assert.ok(await interrupted.locator('#launch-film').evaluate((v,t)=>
+    v.paused&&Math.abs(t-v.currentTime)<.1&&document.getElementById('home').inert,pausedAt));
+  await interrupted.evaluate(()=>{
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await interrupted.waitForSelector('#home:not([inert])');
+  assert.ok(await interrupted.evaluate(()=>intro.ended&&!!sessionStorage.getItem('gzone.track.intro')));
+  await interrupted.close();
+  console.log('ARRIVAL fresh tab, interrupted playback, retry and background pause passed');
+
+  // A browser can require a user gesture even for muted playback. Keep the
+  // garage locked until that gesture starts the real movie and it ends.
+  const blocked=await browser.newPage();
+  blocked.on('pageerror',e=>errors.push(e.message));
+  await blocked.addInitScript(()=>{
+    const play=HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play=function(){
+      if(this.id==='launch-film'&&!navigator.userActivation.hasBeenActive)
+        return Promise.reject(new DOMException('A gesture is required','NotAllowedError'));
+      return play.call(this);
+    };
+  });
+  await openSite(blocked);
+  await blocked.waitForSelector('#loading[data-blocked] #intro-audio');
+  assert.equal(await blocked.textContent('#intro-audio span'),'播放片头');
+  await blocked.keyboard.press('Escape');
+  assert.ok(await blocked.locator('#home').evaluate(el=>el.inert));
+  await blocked.click('#intro-audio');
+  await blocked.waitForFunction(()=>document.getElementById('launch-film')?.currentTime>.3);
+  await blocked.waitForSelector('#home:not([inert])');
+  assert.ok(await blocked.evaluate(()=>!!sessionStorage.getItem('gzone.track.intro')));
+  await blocked.close();
 
   for(const saveData of [true,false]){
     const page=await browser.newPage();

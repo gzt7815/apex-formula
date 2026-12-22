@@ -103,8 +103,11 @@
     timer=setTimeout(complete,1800);
   }
   const watch=()=>{
+    // Resetting a partially played video can queue one last timeupdate.
+    // It must not cancel the timer that dismisses the fallback title.
+    if(done||failed||signal.aborted)return;
     clearTimeout(timer);
-    if(!document.hidden&&!done&&!failed&&!signal.aborted&&!screen.hasAttribute('data-blocked'))
+    if(!document.hidden&&!screen.hasAttribute('data-blocked'))
       timer=setTimeout(fallback,10000);
   };
   let quiet=silent;
