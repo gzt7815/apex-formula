@@ -12,12 +12,12 @@ body{margin:0;background:#020611}
   transition:opacity .16s ease-out;-webkit-tap-highlight-color:transparent
 }
 #loading[data-out]{opacity:0;pointer-events:none}
-#loading[data-skipped],#loading[data-scene=track][data-out]{transition-duration:.09s}
+#loading[data-scene=track][data-out]{transition-duration:.09s}
 #loading button{display:flex;align-items:center;justify-content:center;width:max-content;min-width:76px;height:auto;min-height:44px;gap:8px;white-space:nowrap;font:550 13px/1.4 system-ui,sans-serif;letter-spacing:.09em;cursor:pointer;color:#c3c9ce;background:none;border:0;box-shadow:none;border-radius:0;padding:0 12px;touch-action:manipulation}
 #loading[data-out] button{pointer-events:none}
 #loading button:hover,#loading button:focus-visible{color:white}
 #loading button:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
-#loading :is(#launch-film,#skip-intro,#intro-audio,#grid-arrival){display:none}
+#loading :is(#launch-film,#intro-audio,#grid-arrival){display:none}
 #launch-brand{
   position:absolute;left:50%;top:50%;width:min(82vw,112vh,920px);
   transform:translate(-50%,-50%);pointer-events:none
@@ -29,27 +29,29 @@ body{margin:0;background:#020611}
 }
 #arrival-retry{position:absolute;bottom:calc(var(--base) + 24px);left:50%;transform:translateX(-50%)}
 #loading[data-scene=intro]{background:radial-gradient(ellipse at center,#07142f,#010305 68%)}
-#loading[data-scene=intro]:not([data-waiting],[data-still]) :is(#launch-brand,#arrival-status){visibility:hidden}
+#loading[data-scene=intro]:not([data-waiting],[data-still]) #arrival-status,
+#loading[data-scene=intro]:not([data-waiting],[data-still],[data-blocked]) #launch-brand{visibility:hidden}
+#loading[data-blocked] #launch-brand{z-index:1}
 #loading[data-scene=intro]:not([data-waiting],[data-still]) #launch-film{
   display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:min(138vw,177.778vh);height:auto;aspect-ratio:16/9;pointer-events:none;
   mask-image:linear-gradient(transparent,#000 18% 82%,transparent)
 }
-#loading[data-scene=intro]:not([data-waiting],[data-still]) :is(#skip-intro,#intro-audio){
-  display:flex;position:absolute;bottom:max(var(--base),26px);transform:translateY(50%);color:#b7cde5
+#loading[data-scene=intro]:not([data-waiting],[data-still]) #intro-audio{
+  display:flex;position:absolute;bottom:max(var(--base),32px);color:#d9ebff
 }
-#loading :is(#skip-intro,#intro-audio):is(:hover,:focus-visible){color:#fff}
-#skip-intro{right:calc(var(--sides) - 10px)}
-#intro-audio{left:calc(var(--sides) - 10px)}
-#loading :is(#skip-intro,#intro-audio) svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+#loading #intro-audio:is(:hover,:focus-visible){color:#fff}
+#loading #intro-audio{left:50%;transform:translate(-50%,50%);padding:0 18px;border:1px solid #87baff4a;border-radius:24px;background:#041834ab;letter-spacing:.06em}
+#loading[data-blocked] #intro-audio{color:white;background:#075ad4}
+#loading #intro-audio svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
 #intro-audio[aria-pressed=false] svg{color:var(--hot)}
-#loading[data-scene=intro]:not([data-playing],[data-waiting],[data-still]):before,
+#loading[data-scene=intro]:not([data-playing],[data-waiting],[data-still],[data-blocked]):before,
 #loading[data-waiting] #arrival-status:after,#loading[data-scene=return] #arrival-status:after{
   content:"";position:absolute;inset:auto 0 -7px;height:2px;
   background:linear-gradient(90deg,transparent,#46caff,#176dff,transparent);
   animation:arrival-drift 1.15s ease-in-out infinite
 }
-#loading[data-scene=intro]:not([data-playing],[data-waiting],[data-still]):before{inset:50% 25% auto}
+#loading[data-scene=intro]:not([data-playing],[data-waiting],[data-still],[data-blocked]):before{inset:50% 25% auto}
 @keyframes arrival-drift{0%,100%{transform:scaleX(.12);opacity:.4}50%{transform:scaleX(1);opacity:1}}
 
 /* Race entry. Text and route come from the selected course, not a carousel. */

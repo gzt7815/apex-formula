@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
-const site = 'https://gzt7815.github.io/apex-formula/';
+const site = 'https://gzt7815.github.io/gzone-track/';
 const source = site + 'src/index.js?revision=' + process.env.GITHUB_SHA;
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || 'chrome', headless: true,

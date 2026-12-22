@@ -277,9 +277,17 @@ export function tailPlanes(car,m,l){
       patch(joint,m.ember,74,3,(u,v)=>face(u,.147+.096*v,side,.0016));
     }
   }else if(!ten)patch(joint,mp?m.black:m.orange,74,3,(u,v)=>face(u,.948+.052*v,1,.0014));
-  const mark=label((g,w,h)=>gZone(g,w/2,h/2,w*.93,h*.76,brawn||ten?'#101931':'#f3f8ff',true));
+  const mark=label((g,w,h)=>gZone(g,w/2,h/2,w*.93,h*(active?.93:.8),brawn||ten?'#101931':'#f3f8ff',true));
   mark.name='Rear identity';
-  patch(joint,mark,72,18,(u,v)=>face(active?.111+.778*u:brawn?.156+.688*u:.103+.794*u,brawn?.269+.714*v:.103+.767*v,-1,.0021));
+  // The back of a shallow flap faces the floor. Keep the reflected
+  // lettering readable in shade, preserving the blue on the same print.
+  if(active){
+    mark.metalness=.025;mark.roughness=.62;
+    mark.emissiveMap=mark.map;mark.emissive.setHex(0x929db0);
+    patch(joint,mark,72,18,(u,v)=>face(.875-.75*u,.048+.866*v,1,.0022));
+  }
+  patch(joint,mark,72,18,(u,v)=>face(active?.115+.77*u:brawn?.156+.688*u:.103+.794*u,
+    active?.04+.904*v:brawn?.269+.714*v:.103+.767*v,-1,.0021));
   if(!modern){
     patch(joint,mark,72,18,(u,v)=>face(brawn?.86-.72*u:.913-.826*u,brawn?.256+.725*v:.066+.884*v,1,.0023));
     for(const z of [-.23,.23]){

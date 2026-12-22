@@ -105,7 +105,7 @@ try{
       await page.waitForFunction(()=>window.framesDrawn.cockpit>20);
       await page.screenshot({type:'jpeg',quality:89,path:join(folder,id+'-cockpit.jpg')});
       assert.equal(surveys.length,1,id+' should share exactly one survey between preview and grid');
-      assert.ok(new URL(surveys[0].url()).pathname.startsWith('/apex-formula/survey/'+id+'-'));
+      assert.ok(new URL(surveys[0].url()).pathname.startsWith('/gzone-track/survey/'+id+'-'));
       const track=venue(id),{flag,...sheet}=await surveys[0].json();
       assert.match(flag,/^data:image\/webp;base64,/);
       const uploads=await page.evaluate(()=>window.hostMaps);

@@ -1,7 +1,7 @@
 # Built areas, water and vegetation
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Used under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-The entire derived geographic database is available under that same ODbL 1.0 license, in [src/place-data.js](src/place-data.js), including way identifiers. It can also be downloaded [from the public site](https://gzt7815.github.io/apex-formula/src/place-data.js). No online map access is needed during a race.
+The entire derived geographic database is available under that same ODbL 1.0 license, in [src/place-data.js](src/place-data.js), including way identifiers. It can also be downloaded [from the public site](https://gzt7815.github.io/gzone-track/src/place-data.js). No online map access is needed during a race.
 
 Extracted from [OpenStreetMap via Overpass](https://overpass-api.de/) on 2026-12-14 UTC. Each bounding box is listed south, west, north, east in WGS84 degrees. Ways that touch a box can extend beyond its edges.
 
@@ -39,7 +39,7 @@ The following 18 extracts use a 45 m² minimum area for closed polygons and keep
 
 ## Coastlines, lakes and harbours
 
-The additional [waterfront data](src/waterfront-data.js) is also © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. A [deployed copy](https://gzt7815.github.io/apex-formula/src/waterfront-data.js) accompanies the game. The extracts were retrieved 2026-12-15 via Overpass and the OSM map API. The Melbourne extract has a base timestamp of 2026-05-31. Source IDs include the following.
+The additional [waterfront data](src/waterfront-data.js) is also © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. A [deployed copy](https://gzt7815.github.io/gzone-track/src/waterfront-data.js) accompanies the game. The extracts were retrieved 2026-12-15 via Overpass and the OSM map API. The Melbourne extract has a base timestamp of 2026-05-31. Source IDs include the following.
 
 | Circuit | Boundary sources |
 | --- | --- |
@@ -55,7 +55,7 @@ The derived polygons join shoreline ways, close against a local window and leave
 
 ## Landmark positions and footprints
 
-The [landmark table](src/venue-sites.js) and its [deployed copy](https://gzt7815.github.io/apex-formula/src/venue-sites.js) contain further geographic data derived from OpenStreetMap and available on the same ODbL 1.0 terms. Retrieved on 2026-12-15 from the map API and Overpass. The site IDs are way IDs except Austin (node 7911006730). The hotel wings follow 1228229328 and 520940413. The stadium grandstands in Mexico City follow 377679562 and 1315400018. Orientations, clearances and dimensions have been rounded or adapted for the game.
+The [landmark table](src/venue-sites.js) and its [deployed copy](https://gzt7815.github.io/gzone-track/src/venue-sites.js) contain further geographic data derived from OpenStreetMap and available on the same ODbL 1.0 terms. Retrieved on 2026-12-15 from the map API and Overpass. The site IDs are way IDs except Austin (node 7911006730). The hotel wings follow 1228229328 and 520940413. The stadium grandstands in Mexico City follow 377679562 and 1315400018. Orientations, clearances and dimensions have been rounded or adapted for the game.
 
 Geometry is original artwork. Reference information includes the [Suzuka wheel](https://sp.suzukacircuit.jp/park/attraction/circuit-wheel/), [Singapore Flyer](https://www.singaporeflyer.com/en/fun-facts), [Austin observation tower](https://circuitoftheamericas.com/blog/2024/2/20/all-about-the-cota-tower/), [Hard Rock Stadium canopy](https://www.hok.com/projects/view/miami-dolphins-hard-rock-stadium/) and [Yas Hotel grid shell](https://www.sbp.de/en/project/yas-hotel/).
 

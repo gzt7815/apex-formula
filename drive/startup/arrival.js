@@ -3,13 +3,15 @@
   const screen=document.getElementById('loading');
   if(location.hash==='#showroom'){screen.hidden=true;return;}
   const url=new URL(location.href),params=url.searchParams;
-  let seen=false;
-  try{seen=sessionStorage.getItem('apex.opened')==='1';}catch{}
-  const returning=params.has('fromTrack')||params.has('benchmark')||params.get('drive')==='1'||params.has('settings');
-  // An early round trip or an explicit data-saving preference is more
-  // useful than a device label. Keep the full cover off the critical path.
-  const net=navigator.connection;
   const art=JSON.parse(document.querySelector('meta[name=art]').content);
+  // A completed screening is scoped to this tab and this actual movie.
+  // A previous title, a media error or a reload before the end cannot count.
+  const ticket='gzone.track.intro';
+  let seen=false;
+  try{seen=sessionStorage.getItem(ticket)===art.intro;}catch{}
+  const returning=seen||params.has('benchmark')||(params.get('drive')==='1'&&params.has('lesson'));
+  // Network hints affect optional photography only, never the opening.
+  const net=navigator.connection;
   const light=net?.saveData||/2g/.test(net?.effectiveType)||net?.downlink<=2.5||
     net?.rtt>=300||performance.getEntriesByType('navigation')[0]?.responseStart>=300;
   const cover=!params.has('car')||params.get('car')==='apex';
@@ -25,14 +27,12 @@
     params.delete('fromTrack');
     history.replaceState(history.state,'',url);
   }
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const get=id=>document.getElementById(id);
   const film=get('launch-film'),audio=get('intro-audio'),retry=get('arrival-retry');
   retry.onclick=()=>location.reload();
   const events=new AbortController(),{signal}=events;
   const silent=params.get('mute')==='1';
-  const still=returning||seen||reduce.matches;
-  let ready=false,done=still,leaving=false,timer;
+  let ready=false,done=returning,leaving=false,timer,failed=false,attempt=0;
   const slow=setTimeout(()=>{
     if(ready)return;
     get('arrival-status').textContent='载入较慢，可以继续等待或重试';
@@ -56,99 +56,115 @@
     leaving=true;
     events.abort();
     clearTimeout(timer);clearTimeout(slow);
-    try{sessionStorage.setItem('apex.opened','1');}catch{}
     get('home').inert=false;
     document.dispatchEvent(new Event('garage-open'));
     screen.dataset.out='';
     const dismiss=()=>{
-      stop();film.remove();audio.remove();get('skip-intro')?.remove();
+      stop();film.remove();audio.remove();
       if(screen.dataset.scene==='track')return;
       screen.hidden=true;
       screen.removeAttribute('data-out');
     };
-    if(still)dismiss();
-    else setTimeout(dismiss,screen.hasAttribute('data-skipped')?100:180);
+    if(returning)dismiss();
+    else setTimeout(dismiss,180);
   }
-  function elapsed(){
+  function complete(){
     if(done||signal.aborted)return;
     done=true;
-    film.pause();
+    clearTimeout(timer);
     if(!ready){
       screen.dataset.waiting='';
       stop();
     }
     finish();
   }
-  function skip(){
-    if(done)return;
-    screen.dataset.skipped='';
-    elapsed();
-  }
   screen.addEventListener('garage-ready',()=>{ready=true;finish();},{signal});
   screen.addEventListener('arrival-dispose',dispose,{signal});
-  if(still){
-    screen.dataset.scene=returning||seen?'return':'still';
+  if(returning){
+    screen.dataset.scene='return';
     return;
   }
-  screen.addEventListener('click',e=>{
-    if(!e.target.closest('#intro-audio,#arrival-retry'))skip();
-  },{signal});
+  // Do not pass keyboard actions through to the underlying, already
+  // loaded garage. The only interactive control is for film audio.
   addEventListener('keydown',e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+    if(e.target===audio||e.target===retry||e.altKey||e.ctrlKey||e.metaKey)return;
     if(!['Enter','NumpadEnter','Space','Escape'].includes(e.code))return;
-    if((e.target===audio||e.target===retry)&&e.code!=='Escape')return;
     e.stopImmediatePropagation();e.preventDefault();
-    if(!e.repeat)skip();
+    if(screen.hasAttribute('data-blocked')&&e.code!=='Escape'&&!e.repeat)audio.click();
   },{capture:true,signal});
-  reduce.addEventListener('change',e=>{if(e.matches)skip();},{signal});
-  // The static lockup is already in the document. No video request on
-  // a metered connection, a repeat visit or with reduced motion enabled.
   function fallback(){
-    if(done||signal.aborted||screen.hasAttribute('data-still'))return;
+    if(done||failed||signal.aborted)return;
+    failed=true;
     screen.dataset.still='';
+    delete screen.dataset.blocked;
     stop();
-    timer=setTimeout(elapsed,720);
+    // Only a broken or genuinely stalled stream falls back to the static
+    // title. Don't mark it as watched, so the next visit tries the movie.
+    timer=setTimeout(complete,1800);
   }
-  if(net?.saveData||/2g/.test(net?.effectiveType)||net?.downlink<=2.5){
-    fallback();return;
-  }
-  const guard=ms=>{clearTimeout(timer);timer=setTimeout(fallback,ms);};
-  film.addEventListener('ended',elapsed,{signal});
-  film.addEventListener('error',fallback,{signal});
-  film.addEventListener('playing',()=>{
-    if(done)return;
-    screen.dataset.playing='';
-    guard(5500);
-  },{signal});
-  film.addEventListener('waiting',()=>{if(!done)guard(2400);},{signal});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)skip();},{signal});
-  addEventListener('pagehide',skip,{signal});
-  // Browsers can refuse autoplay with sound. Retry muted and let a real
-  // gesture replay the entire mix, including the initial bass transient.
+  const watch=()=>{
+    clearTimeout(timer);
+    if(!document.hidden&&!done&&!failed&&!signal.aborted&&!screen.hasAttribute('data-blocked'))
+      timer=setTimeout(fallback,10000);
+  };
   let quiet=silent;
   try{quiet||=JSON.parse(localStorage.getItem('apex.driver'))?.sound===false;}catch{}
-  function soundButton(){
-    audio.hidden=silent;
+  function soundButton(blocked=false){
+    screen.toggleAttribute('data-blocked',blocked);
+    audio.hidden=silent&&!blocked;
     audio.setAttribute('aria-pressed',String(!film.muted));
-    audio.lastElementChild.textContent=film.muted?'开启原声':'静音';
+    audio.lastElementChild.textContent=blocked?'播放片头':film.muted?'开启原声':'静音';
   }
+  async function play(){
+    if(done||failed||signal.aborted||document.hidden)return;
+    const current=++attempt;
+    delete screen.dataset.blocked;
+    watch();
+    try{
+      await film.play();
+    }catch(error){
+      if(done||failed||signal.aborted||current!==attempt||document.hidden)return;
+      if(error.name==='NotAllowedError'||error.name==='AbortError'){
+        if(!film.muted){film.muted=true;return play();}
+        clearTimeout(timer);
+        soundButton(true);
+      }else fallback();
+    }
+  }
+  film.addEventListener('ended',()=>{
+    if(failed||!film.ended)return;
+    try{sessionStorage.setItem(ticket,art.intro);}catch{}
+    complete();
+  },{signal});
+  film.addEventListener('error',fallback,{signal});
+  film.addEventListener('playing',()=>{
+    if(done||failed)return;
+    screen.dataset.playing='';
+    soundButton();
+    watch();
+  },{signal});
+  film.addEventListener('timeupdate',watch,{signal});
+  film.addEventListener('progress',watch,{signal});
+  // A background tab must neither consume the one opening nor time out.
+  document.addEventListener('visibilitychange',()=>{
+    if(done||failed)return;
+    if(document.hidden){
+      ++attempt;
+      clearTimeout(timer);
+      film.pause();
+    }else play();
+  },{signal});
   audio.addEventListener('click',()=>{
-    if(done||silent)return;
-    film.muted=!film.muted;
-    if(!film.muted){
-      film.currentTime=0;
-      guard(6000);
-      film.play().catch(fallback);
+    if(done||failed)return;
+    if(screen.hasAttribute('data-blocked'))film.muted=quiet;
+    else{
+      film.muted=!film.muted;
+      if(!film.muted)film.currentTime=0;
     }
     soundButton();
+    play();
   },{signal});
   film.muted=quiet;
   film.src=art.intro;
-  guard(2600);
-  film.play().catch(()=>{
-    if(done||signal.aborted)return;
-    if(film.muted)return fallback();
-    film.muted=true;
-    return film.play();
-  }).then(soundButton).catch(fallback);
+  play();
 })();

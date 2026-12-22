@@ -4,11 +4,11 @@ import { setTimeout as wait } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 
 const sha = process.env.GITHUB_SHA;
-if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== 'gzt7815/apex-formula' ||
+if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== 'gzt7815/gzone-track' ||
     process.env.GITHUB_REF !== 'refs/heads/main' || !/^[a-f0-9]{40}$/.test(sha)) {
   throw Error('Tests run only in the main branch GitHub Pages workflow.');
 }
-const site = 'https://gzt7815.github.io/apex-formula/';
+const site = 'https://gzt7815.github.io/gzone-track/';
 const revision = '?revision=' + sha;
 const sourceRoot = new URL('../src/', import.meta.url);
 const files = (await readdir(sourceRoot, {recursive:true})).filter(f => f.endsWith('.js'));

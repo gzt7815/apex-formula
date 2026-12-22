@@ -175,7 +175,7 @@ try{
       document.getElementById('hud').remove();
       screen.hidden=true;
       screen.dataset.scene='return';
-      for(const key of ['step','out','skipped','waiting'])delete screen.dataset[key];
+      for(const key of ['step','out','waiting','playing','still','blocked'])delete screen.dataset[key];
       document.body.prepend(screen);
       input.releaseMenu();
     }

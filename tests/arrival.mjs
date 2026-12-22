@@ -12,6 +12,8 @@ async function visit(options={},freeze=false,sound=false){
   const page=await browser.newPage(options);
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(({freeze,sound})=>{
+    // An earlier game opening must never hide a new film.
+    sessionStorage.setItem('apex.opened','1');
     window.steps=[];
     window.intro={frames:0,ended:false,requests:0};
     if(sound)localStorage.setItem('apex.driver',JSON.stringify({sound:false}));
@@ -48,7 +50,14 @@ async function visit(options={},freeze=false,sound=false){
   }
   await openSite(page,(sound?'':'&mute=1')+'&track=bahrain');
   if(freeze){
-    await page.waitForSelector('#loading[data-playing]');
+    await page.waitForSelector('#loading:is([data-playing],[data-blocked],[data-still])');
+    const view=await page.locator('#loading').evaluate(el=>({
+      playing:el.hasAttribute('data-playing'),state:el.dataset.scene,
+      blocked:el.hasAttribute('data-blocked'),fallback:el.hasAttribute('data-still'),
+      hidden:document.hidden,network:navigator.connection?.effectiveType
+    }));
+    console.log('FILM',view);
+    assert.ok(view.playing&&!view.fallback&&!view.blocked);
     // A native movie has its own media clock. Seek an actual decoded
     // title frame for the viewport checks, then test playback separately.
     await page.locator('#launch-film').evaluate(async v=>{
@@ -112,11 +121,9 @@ async function shot(page,name,width,height,scene){
     const base={scene:screen.dataset.scene,viewport:[innerWidth,innerHeight],
       full:rect('loading').width>=innerWidth-1&&rect('loading').height>=innerHeight-1};
     if(scene==='intro'){
-      const film=rect('launch-film'),skip=rect('skip-intro');
-      const arrow=document.querySelector('#skip-intro svg').getBoundingClientRect();
-      return {...base,fits:fits('skip-intro')&&film.left+film.width*.2>=0&&film.left+film.width*.82<=innerWidth,
-        skip:skip.width>=76&&skip.height>=44&&arrow.width>=16&&arrow.right<=skip.right,
-        gap:film.top+.42*film.height,floor:skip.top-(film.top+.58*film.height),
+      const film=rect('launch-film');
+      return {...base,fits:film.left+film.width*.2>=0&&film.left+film.width*.82<=innerWidth,
+        gap:film.top+.42*film.height,floor:innerHeight-(film.top+.58*film.height),
         aspect:Math.abs(film.width/film.height-16/9)<.01};
     }
     const ids=['launch-brand','arrival-mode','arrival-place','arrival-name','arrival-data','arrival-map','arrival-status'];
@@ -126,7 +133,24 @@ async function shot(page,name,width,height,scene){
   console.log('ARRIVAL',name,result);
   assert.equal(result.scene,scene);
   assert.ok(result.fits&&result.full&&result.gap>0&&result.floor>0);
-  if(scene==='intro')assert.ok(result.aspect&&result.skip);
+  if(scene==='intro'){
+    assert.ok(result.aspect);
+    assert.equal(await page.locator('#skip-intro').count(),0);
+  }
+}
+
+async function finishFilm(page){
+  assert.ok(await page.locator('#home').evaluate(el=>el.inert));
+  // The inspection clock has paused only JS. Let the actual media decoder
+  // reach the end, then advance just the transition to the menu.
+  await page.locator('#launch-film').evaluate(async video=>{
+    const ended=new Promise(resolve=>video.addEventListener('ended',resolve,{once:true}));
+    await video.play();
+    await ended;
+  });
+  await page.clock.runFor(210);
+  await page.waitForSelector('#home:not([inert])');
+  assert.ok(await page.evaluate(()=>window.intro.ended));
 }
 
 try{
@@ -135,7 +159,7 @@ try{
   assert.equal(await phone.isVisible('#intro-audio'),false);
   assert.deepEqual(await phone.locator('#launch-film').evaluate(v=>[v.videoWidth,v.videoHeight,Math.round(v.duration),v.muted,v.playsInline]),[1920,1080,4,true,true]);
   const src=await phone.locator('#launch-film').evaluate(v=>v.currentSrc);
-  assert.equal(new URL(src).origin+new URL(src).pathname,'https://gzt7815.github.io/apex-formula/art/gzone-track.mp4');
+  assert.equal(new URL(src).origin+new URL(src).pathname,'https://gzt7815.github.io/gzone-track/art/gzone-track.mp4');
   const supplied=await readFile(new URL('../drive/art/gzone-track.mp4',import.meta.url));
   const live=await phone.request.get(src);
   assert.ok(live.ok()&&(await live.body()).equals(supplied),'Published movie differs from the master');
@@ -143,8 +167,7 @@ try{
   await shot(phone,'wide-intro',844,390,'intro');
   await shot(phone,'tablet-intro',768,1024,'intro');
   await phone.touchscreen.tap(384,510);
-  await phone.clock.runFor(180);
-  await phone.waitForSelector('#home');
+  await finishFilm(phone);
   assert.equal(await phone.locator('#road canvas').count(),0);
   await phone.tap('#launch');
   await phone.waitForSelector('#loading[data-step=grid]');
@@ -172,8 +195,9 @@ try{
   const desktop=await visit({viewport:{width:1440,height:900}},true);
   await shot(desktop,'desktop-intro',1440,900,'intro');
   await desktop.keyboard.press('Enter');
-  await desktop.clock.runFor(180);
-  await desktop.waitForSelector('#home');
+  await desktop.keyboard.press('Space');
+  await desktop.keyboard.press('Escape');
+  await finishFilm(desktop);
   assert.equal(await desktop.locator('#road canvas').count(),0);
   await desktop.click('#launch');
   await shot(desktop,'desktop-grid',1440,900,'track');
@@ -190,15 +214,21 @@ try{
     await page.waitForSelector('#loading',{state:'hidden'});
     const stats=await page.evaluate(()=>window.intro);
     console.log('ARRIVAL live frames',reducedMotion,stats);
-    assert.ok(normal?stats.frames>=3&&stats.ended:stats.frames===0&&stats.requests===0);
-    assert.equal(await page.getAttribute('#loading','data-scene'),normal?'intro':'still');
+    assert.ok(stats.frames>=3&&stats.ended&&stats.requests===1);
+    assert.equal(await page.getAttribute('#loading','data-scene'),'intro');
     assert.equal(await page.locator('#road canvas,#launch-film').count(),0);
-    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('gzone-track.mp4'))),normal);
-    await page.click('#replay-intro');
-    await page.waitForFunction(()=>document.querySelector('#intro-replay')?.currentTime>.15);
-    assert.ok(await page.locator('#intro-replay').evaluate(v=>v.muted&&v.playsInline));
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('#dispatch video',{state:'detached'});
+    const movieCount=()=>page.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(e=>e.name.includes('gzone-track.mp4')).length);
+    assert.ok(await movieCount()>0);
+    // A wordmark should be inert on both mouse and keyboard.
+    const box=await page.locator('#brand').boundingBox();
+    await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+    assert.equal(await page.locator('video,#dispatch[open]').count(),0);
+    assert.equal(await page.locator('.identity :is(button,a,[tabindex])').count(),0);
+    await page.reload();
+    await page.waitForSelector('#home:not([inert])');
+    assert.equal(await page.getAttribute('#loading','data-scene'),'return');
+    assert.equal(await movieCount(),0);
     await page.close();
   }
   const sound=await visit({},false,true);
@@ -208,25 +238,29 @@ try{
   assert.ok(await sound.locator('#launch-film').evaluate(v=>!v.muted&&v.currentTime<.8&&!v.paused));
   await sound.click('#intro-audio');
   assert.ok(await sound.locator('#launch-film').evaluate(v=>v.muted));
-  await sound.click('#skip-intro');
+  await sound.keyboard.press('Escape');
   await sound.waitForSelector('#home:not([inert])');
+  assert.ok(await sound.evaluate(()=>window.intro.ended));
   await sound.close();
 
   for(const saveData of [true,false]){
     const page=await browser.newPage();
     const requests=[];
-    if(saveData)await page.addInitScript(()=>Object.defineProperty(navigator.connection,'saveData',{get:()=>true}));
+    if(saveData)await page.addInitScript(()=>Object.defineProperties(navigator.connection,{
+      saveData:{get:()=>true},downlink:{get:()=>.6},effectiveType:{get:()=>'2g'}
+    }));
     await page.route('**/art/gzone-track.mp4*',route=>{
       requests.push(route.request().url());
-      return route.abort('failed');
+      return saveData?route.continue():route.abort('failed');
     });
-    await openSite(page,'&mute=1&track=monza');
+    await openSite(page,'&mute=1');
     await page.waitForSelector('#home:not([inert])');
-    assert.equal(await page.locator('#loading[data-still]').count(),1);
-    assert.equal(requests.length>0,!saveData);
+    assert.ok(requests.length>0);
+    assert.equal(await page.locator('#loading[data-still]').count(),saveData?0:1);
+    assert.equal(await page.evaluate(()=>!!sessionStorage.getItem('gzone.track.intro')),saveData);
     assert.equal(await page.locator('#launch-brand path').count(),3);
     await page.close();
   }
   assert.deepEqual(errors,[]);
-  console.log('ARRIVAL original film, touch and keyboard skips, motion preference, mute, replay, fallback and grid handoff passed');
+  console.log('ARRIVAL full first entry, static garage logo, repeat visit, audio controls, fallback and grid handoff passed');
 }finally{await browser.close();}

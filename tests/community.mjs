@@ -243,7 +243,7 @@ async function commentCheck(){
   await phone.tap('[data-kind=clip]');
   await phone.tap('[data-source=link]');
   assert.equal(await phone.isVisible('#post-share'),false);
-  await phone.fill('#video-link','https://gzt7815.github.io/apex-formula/');
+  await phone.fill('#video-link','https://gzt7815.github.io/gzone-track/');
   await deliver(phone,'link');
   await phone.click('#close-post');
 }

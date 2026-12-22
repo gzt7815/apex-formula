@@ -109,7 +109,8 @@ try {
   }));
   assert.match(await p.textContent('#current-car'),/GZone 27/);
   assert.match(await p.title(),/^GZone Track · /);
-  assert.match(await p.getAttribute('#replay-intro','aria-label'),/GZone Track/);
+  assert.equal(await p.getAttribute('#brand','aria-label'),'GZone Track');
+  assert.equal(await p.locator('.identity :is(button,a,[tabindex])').count(),0);
   assert.match(await p.getAttribute('link[rel=icon]','href'),/^data:image\/svg\+xml,/);
   assert.ok(await p.evaluate(()=>{
     const logo=document.getElementById('brand'),ctx=logo.getContext('2d');

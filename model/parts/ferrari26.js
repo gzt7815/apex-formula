@@ -42,7 +42,7 @@ export function activeWing(car,m,l){
     const blade=(i,u,t)=>section(s*mix(root,out-.012,u),i,t);
     const lower=foil(flap,m.black,(u,t)=>blade(1,u,t),.0071,74);
     const upper=foil(flap,m.carbon,(u,t)=>blade(2,u,t),.0073,74);
-    patch(flap,m.ember,62,4,(u,v)=>upper(u,.88+v*.12,1,.0008));
+    patch(flap,m.ember,62,6,(u,v)=>upper(u,.64+v*.36,1,.0011));
     patch(flap,m.pearl,62,2,(u,v)=>lower(u,.91+v*.027,1,.00065));
     patch(flap,mark,36,12,(u,v)=>lower(.524+s*(.5-u)*.523,.19+v*.62,1,.0011));
     // Return both pylons from the side of the crash cone to the top of
@@ -78,7 +78,11 @@ export function activeWing(car,m,l){
       const [base,top,w]=fence(u);
       return [mix(fx+.017,rx-.039,u),mix(base,top,v),s*(w+.012*(1-v)**2+d)];
     };
-    for(const d of [-.005,.005])patch(o,m.carbon,55,16,(u,v)=>wall(u,v,d));
+    patch(o,m.carbon,55,16,(u,v)=>wall(u,v,-.005));
+    joined(o,55,u=>{
+      const line=.075+.535*(1-u)**3;
+      return [0,line,line+.031,1];
+    },[[m.ember,5],[m.pearl,1],[m.carbon,12]],(u,v)=>wall(u,v,.005));
     for(const v of [0,1])patch(o,m.satin,55,3,(u,k)=>wall(u,v,.01*k-.005));
     for(const u of [0,1])patch(o,m.satin,3,16,(k,v)=>wall(u,v,.01*k-.005));
     patch(o,identifier,37,9,(u,v)=>wall(.566+s*(.5-u)*.61,.248+.553*v,.006));
@@ -162,16 +166,18 @@ function wingMirror(o,m,s){
 
 export function intakes26(car,m){
   const o=group(car,'SF-26 · undercut intakes and mirrors');
+  // Wrap over the outside shoulder towards the rear tyre. Leave the
+  // straight section between the two sweeps clear for the side lettering.
+  const shoulder=spline([[0,3.56,.44],[.26,4.84,1.07],[.40,4.52,.68],
+    [.53,3.86,.34],[.73,3.32,.27],[.9,2.53,.29],[1,1.84,.39]]);
   const mark=label((g,w,h)=>gZone(g,w*.5,h*.5,w*.92,h*.72,m.orange.color.getHSL({}).l<.52?'#f5faff':'#0b1931'));
   for(const s of S){
     const skin=(u,v,d=0)=>body(mix(-1.825,.338,u),v,s,d);
     joined(o,146,u=>{
-      const edge=6.075-.914*u**2+.185*Math.sin(u*Math.PI);
-      // A tapering sweep over the shoulder leaves the side lettering on
-      // uninterrupted paint. All stripes share the original body's normals.
-      const band=1.42+1.84*(1-u)+.28*Math.sin(2*Math.PI*u);
-      return [0,band,band+.065,edge-.17,edge,9.047,12];
-    },[[m.ember,27],[m.pearl,2],[m.orange,39],[m.ember,3],[m.carbon,34],[m.satin,33]],skin,true);
+      const edge=6.33-.921*u**2+.098*Math.sin(u*Math.PI);
+      const [band,hem]=shoulder(u);
+      return [0,band,band+.107,edge-hem,edge,9.047,12];
+    },[[m.ember,38],[m.pearl,2],[m.orange,28],[m.ember,6],[m.carbon,31],[m.satin,33]],skin,true);
     const lip=(v,depth,k)=>{
       const [x,y,z]=skin(1,12*v);
       return [x-depth,mix(.526,y,k),s*mix(.392,Math.abs(z),k)];
@@ -228,6 +234,7 @@ function cowling(x,t,s,d=0){
 export function cowling26(car,m,l){
   const o=group(car,'SF-26 · spine, radiator outlets and exhaust');
   const from=-2.02,at=-.539;
+  const ridge=spline([[from,2.88],[-1.76,2.66],[-1.47,1.54],[-1.22,1.12],[-.78,.93],[at,.52]]);
   const number=badge(m,'Fin number');
   for(const s of S){
     const surface=(x,t,d=0)=>cowling(x,t,s,d);
@@ -236,7 +243,7 @@ export function cowling26(car,m,l){
     for(const [a,b,nu] of [[from,-1.55,44],[-1.55,-1.038,49],[-1.038,-.677,41],[-.677,at,21]]){
       const p=(u,v,d=0)=>surface(mix(a,b,u),v,d);
       joined(o,nu,u=>{
-        const edge=1.08-.66*(mix(a,b,u)-from)/(at-from);
+        const [edge]=ridge(mix(a,b,u));
         return [0,edge,edge+.064,3.22];
       },[[m.ember,10],[m.pearl,2],[m.orange,32]],p);
       if(b===-.677){

@@ -273,27 +273,6 @@ export function lobby(input,start,warmGrid) {
   },{route,formatLap});
   $('community-open').onclick=()=>contribute();
   gZone($('brand').getContext('2d'),464,60,928,120,undefined,true);
-  $('replay-intro').onclick=()=>{
-    const video=document.createElement('video'),close=document.createElement('button');
-    const art=JSON.parse(document.querySelector('meta[name=art]').content);
-    video.id='intro-replay';video.playsInline=true;
-    video.muted=params.get('mute')==='1';
-    video.src=art.intro;
-    video.setAttribute('aria-label','GZone Track 开场动画');
-    close.textContent='关闭';
-    close.onclick=video.onended=()=>dispatch.close();
-    dispatch.setAttribute('aria-label','重播开场动画');
-    dispatch.replaceChildren(close,video);
-    dispatch.onclose=()=>{
-      video.pause();video.removeAttribute('src');video.load();
-      dispatch.replaceChildren();dispatch.onclose=null;
-    };
-    dispatch.showModal();
-    video.onerror=()=>{video.replaceWith('片头暂时无法载入');};
-    video.play().catch(()=>{
-      if(dispatch.open&&!video.error)video.controls=true;
-    });
-  };
   const view=carViewer(),table=surveyPanel(),motion=pageMotion(home);
   let selection=requested??challenges[0],group=selection.group;
   let page='',parent='hub',previewCar=car;
@@ -727,10 +706,7 @@ export function lobby(input,start,warmGrid) {
   const timer=setInterval(()=>{
     if(document.hidden)return;
     const pad=input.poll();
-    if(home.inert){
-      if(input.press(0)||input.press(9))$('skip-intro')?.click();
-      return;
-    }
+    if(home.inert)return;
     if(dispatch.open){
       if(input.active)input.navigate(dispatch,dispatch.querySelector('button'),()=>dispatch.querySelector('button')?.click());
       return;

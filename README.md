@@ -1,8 +1,8 @@
 # GZone Track
 
-[车库](https://gzt7815.github.io/apex-formula/) · [练习模式](https://gzt7815.github.io/apex-formula/?track=monza) · [排位赛](https://gzt7815.github.io/apex-formula/?rank=1) · [生涯模式](https://gzt7815.github.io/apex-formula/?race=1) · [发布和测试结果](https://github.com/gzt7815/apex-formula/actions/workflows/pages.yml)
+[车库](https://gzt7815.github.io/gzone-track/) · [练习模式](https://gzt7815.github.io/gzone-track/?track=monza) · [排位赛](https://gzt7815.github.io/gzone-track/?rank=1) · [生涯模式](https://gzt7815.github.io/gzone-track/?race=1) · [发布和测试结果](https://github.com/gzt7815/gzone-track/actions/workflows/pages.yml)
 
-首次打开时播放 4 秒片头。浏览器限制自动播放声音时，点「开启原声」从头播放。点画面或按 Enter、空格、Esc 可跳过，回车库后点左上角 GZone Track 标志可以重播。开启省流量或减少动态效果时自动略过视频。
+在新标签页首次进入游戏时完整播放 4 秒片头。浏览器限制声音时先静音播放，可在片头点「开启原声」从头听。切到后台会暂停，回到前台继续。看完后在同一标签页刷新、返回车库或点击标志都不会重播。视频损坏或持续没有响应时显示静态字标，保证仍能进入游戏。
 
 从车库首页的三张赛事卡片出发。练习模式可自由驾驶或跟车学习，排位赛按赛道比较最快有效圈，生涯模式与电脑车手同场竞技，按分站累计赛季积分。
 
@@ -16,7 +16,7 @@
 
 「设置 → 画面与声音」显示本次打开游戏的耗时。「首字节」是浏览器等到网页开始返回的时间，「菜单可操作」从打开网页开始计算，已包含前一项。跑过一次再返回，还能看到上一次从出发到可驾驶的耗时。如果驾驶程序或赛道数据到得较晚，还会单独显示这部分等候时间。展开「出发耗时明细」，可以查看上次出发时的赛道、分辨率和各阶段耗时。生涯模式的对手车装配用时已计入「提交起跑画面」。分项从点击出发开始，提前准备的时间不计入，文件同时下载只算一次。所有读数只保留在当前页面。
 
-手机和电脑各自显示适用的设置。手机可调体感转向，电脑可调键盘与手柄。两端都有驾驶辅助、画面与声音。在需要安静的场合可[静音进入](https://gzt7815.github.io/apex-formula/?mute=1)，主页和赛道都会保持静音，返回主页后也有效。静音链接不会改写已保存的声音偏好。
+手机和电脑各自显示适用的设置。手机可调体感转向，电脑可调键盘与手柄。两端都有驾驶辅助、画面与声音。在需要安静的场合可[静音进入](https://gzt7815.github.io/gzone-track/?mute=1)，主页和赛道都会保持静音，返回主页后也有效。静音链接不会改写已保存的声音偏好。
 
 首次点击主页或按键后，原创器乐曲会轻轻淡入。点击右上角的音符或按 M 可以开关音乐，在「设置 → 画面与声音 → 主页音乐」可选关、轻柔、标准。切到后台时音乐暂停，进入赛道后音乐淡出。赛车声音有独立开关。以前在设置中关闭过赛车声音的玩家，主页音乐初始也会关闭。
 
@@ -57,30 +57,30 @@ MP4/4 的原厂调校针对弯中推头调整了前后翼、前轴侧向载荷�
 
 | 站 | 赛道 | 圈长 km | 弯数 | 全程圈数 | 进站 · km/h | 练习重点 |
 | ---: | --- | ---: | ---: | ---: | --- | --- |
-| 01 | [巴林国际赛车场](https://gzt7815.github.io/apex-formula/?track=bahrain) | 5.412 | 15 | 57 | 右 · 80 | 沙漠赛道与下坡重刹 |
-| 02 | [吉达滨海赛道](https://gzt7815.github.io/apex-formula/?track=jeddah) | 6.175 | 27 | 50 | 左 · 80 | 红海沿岸高速街道 |
-| 03 | [阿尔伯特公园赛道](https://gzt7815.github.io/apex-formula/?track=melbourne) | 5.278 | 14 | 58 | 右 · 60 | 湖畔高速左右变向 |
-| 04 | [铃鹿赛道](https://gzt7815.github.io/apex-formula/?track=suzuka) | 5.807 | 18 | 53 | 右 · 80 | 八字交叉与连续 S 弯 |
-| 05 | [上海国际赛车场](https://gzt7815.github.io/apex-formula/?track=shanghai) | 5.451 | 16 | 56 | 右 · 80 | 收紧的螺旋弯 |
-| 06 | [迈阿密国际赛车场](https://gzt7815.github.io/apex-formula/?track=miami) | 5.412 | 19 | 57 | 右 · 80 | 体育场与立交桥减速弯 |
-| 07 | [吉尔·维伦纽夫赛道](https://gzt7815.github.io/apex-formula/?track=montreal) | 4.361 | 14 | 70 | 左 · 80 | 发卡弯与冠军墙 |
-| 08 | [摩纳哥街道赛道](https://gzt7815.github.io/apex-formula/?track=monaco) | 3.337 | 19 | 78 | 右 · 60 | 港湾隧道与大酒店发卡弯 |
-| 09 | [阿尔加维国际赛车场](https://gzt7815.github.io/apex-formula/?track=portimao) | 4.653 | 15 | 66 | 右 · 80 | 盲坡和高速下坡弯 |
-| 10 | [银石赛道](https://gzt7815.github.io/apex-formula/?track=silverstone) | 5.891 | 18 | 52 | 右 · 80 | 高速变向与机库直道 |
-| 11 | [红牛环](https://gzt7815.github.io/apex-formula/?track=spielberg) | 4.326 | 10 | 71 | 右 · 80 | 上坡重刹与下坡弯 |
-| 12 | [斯帕-弗朗科尔尚赛道](https://gzt7815.github.io/apex-formula/?track=spa) | 7.004 | 19 | 44 | 右 · 80 | 峡谷压缩、陡坡与高速扫弯 |
-| 13 | [亨格罗林赛道](https://gzt7815.github.io/apex-formula/?track=hungary) | 4.381 | 14 | 70 | 右 · 80 | 盆地内的低速组合弯 |
-| 14 | [蒙扎国家赛车场](https://gzt7815.github.io/apex-formula/?track=monza) | 5.793 | 11 | 53 | 右 · 80 | 极速直道与急减速 |
-| 15 | [马德里城市赛道](https://gzt7815.github.io/apex-formula/?track=madrid) | 5.414 | 22 | 57 | 右 · 80 | 会展区与大倾角长弯 |
-| 16 | [巴库城市赛道](https://gzt7815.github.io/apex-formula/?track=baku) | 6.003 | 20 | 51 | 左 · 80 | 城堡窄道与海滨长直道 |
-| 17 | [伊斯坦布尔公园赛道](https://gzt7815.github.io/apex-formula/?track=istanbul) | 5.338 | 14 | 58 | 左 · 80 | 八号弯四个弯心 |
-| 18 | [滨海湾街道赛道](https://gzt7815.github.io/apex-formula/?track=singapore) | 4.927 | 19 | 62 | 左 · 60 | 滨海街区的连续直角弯 |
-| 19 | [美洲赛道](https://gzt7815.github.io/apex-formula/?track=austin) | 5.513 | 20 | 56 | 左 · 80 | 一号弯陡坡与连续变向 |
-| 20 | [罗德里格斯兄弟赛道](https://gzt7815.github.io/apex-formula/?track=mexico) | 4.304 | 17 | 71 | 右 · 80 | 超长起步直道与棒球场 |
-| 21 | [英特拉格斯赛道](https://gzt7815.github.io/apex-formula/?track=interlagos) | 4.309 | 15 | 71 | 左 · 80 | 反时针布局、塞纳 S 弯与上坡冲线 |
-| 22 | [拉斯维加斯大道赛道](https://gzt7815.github.io/apex-formula/?track=vegas) | 6.201 | 17 | 50 | 左 · 80 | 球馆绕行与大道极速段 |
-| 23 | [卢赛尔国际赛车场](https://gzt7815.github.io/apex-formula/?track=lusail) | 5.419 | 16 | 57 | 右 · 80 | 连续高速右弯 |
-| 24 | [亚斯码头赛道](https://gzt7815.github.io/apex-formula/?track=abudhabi) | 5.281 | 16 | 58 | 右 · 80 | 游艇港与酒店穿行 |
+| 01 | [巴林国际赛车场](https://gzt7815.github.io/gzone-track/?track=bahrain) | 5.412 | 15 | 57 | 右 · 80 | 沙漠赛道与下坡重刹 |
+| 02 | [吉达滨海赛道](https://gzt7815.github.io/gzone-track/?track=jeddah) | 6.175 | 27 | 50 | 左 · 80 | 红海沿岸高速街道 |
+| 03 | [阿尔伯特公园赛道](https://gzt7815.github.io/gzone-track/?track=melbourne) | 5.278 | 14 | 58 | 右 · 60 | 湖畔高速左右变向 |
+| 04 | [铃鹿赛道](https://gzt7815.github.io/gzone-track/?track=suzuka) | 5.807 | 18 | 53 | 右 · 80 | 八字交叉与连续 S 弯 |
+| 05 | [上海国际赛车场](https://gzt7815.github.io/gzone-track/?track=shanghai) | 5.451 | 16 | 56 | 右 · 80 | 收紧的螺旋弯 |
+| 06 | [迈阿密国际赛车场](https://gzt7815.github.io/gzone-track/?track=miami) | 5.412 | 19 | 57 | 右 · 80 | 体育场与立交桥减速弯 |
+| 07 | [吉尔·维伦纽夫赛道](https://gzt7815.github.io/gzone-track/?track=montreal) | 4.361 | 14 | 70 | 左 · 80 | 发卡弯与冠军墙 |
+| 08 | [摩纳哥街道赛道](https://gzt7815.github.io/gzone-track/?track=monaco) | 3.337 | 19 | 78 | 右 · 60 | 港湾隧道与大酒店发卡弯 |
+| 09 | [阿尔加维国际赛车场](https://gzt7815.github.io/gzone-track/?track=portimao) | 4.653 | 15 | 66 | 右 · 80 | 盲坡和高速下坡弯 |
+| 10 | [银石赛道](https://gzt7815.github.io/gzone-track/?track=silverstone) | 5.891 | 18 | 52 | 右 · 80 | 高速变向与机库直道 |
+| 11 | [红牛环](https://gzt7815.github.io/gzone-track/?track=spielberg) | 4.326 | 10 | 71 | 右 · 80 | 上坡重刹与下坡弯 |
+| 12 | [斯帕-弗朗科尔尚赛道](https://gzt7815.github.io/gzone-track/?track=spa) | 7.004 | 19 | 44 | 右 · 80 | 峡谷压缩、陡坡与高速扫弯 |
+| 13 | [亨格罗林赛道](https://gzt7815.github.io/gzone-track/?track=hungary) | 4.381 | 14 | 70 | 右 · 80 | 盆地内的低速组合弯 |
+| 14 | [蒙扎国家赛车场](https://gzt7815.github.io/gzone-track/?track=monza) | 5.793 | 11 | 53 | 右 · 80 | 极速直道与急减速 |
+| 15 | [马德里城市赛道](https://gzt7815.github.io/gzone-track/?track=madrid) | 5.414 | 22 | 57 | 右 · 80 | 会展区与大倾角长弯 |
+| 16 | [巴库城市赛道](https://gzt7815.github.io/gzone-track/?track=baku) | 6.003 | 20 | 51 | 左 · 80 | 城堡窄道与海滨长直道 |
+| 17 | [伊斯坦布尔公园赛道](https://gzt7815.github.io/gzone-track/?track=istanbul) | 5.338 | 14 | 58 | 左 · 80 | 八号弯四个弯心 |
+| 18 | [滨海湾街道赛道](https://gzt7815.github.io/gzone-track/?track=singapore) | 4.927 | 19 | 62 | 左 · 60 | 滨海街区的连续直角弯 |
+| 19 | [美洲赛道](https://gzt7815.github.io/gzone-track/?track=austin) | 5.513 | 20 | 56 | 左 · 80 | 一号弯陡坡与连续变向 |
+| 20 | [罗德里格斯兄弟赛道](https://gzt7815.github.io/gzone-track/?track=mexico) | 4.304 | 17 | 71 | 右 · 80 | 超长起步直道与棒球场 |
+| 21 | [英特拉格斯赛道](https://gzt7815.github.io/gzone-track/?track=interlagos) | 4.309 | 15 | 71 | 左 · 80 | 反时针布局、塞纳 S 弯与上坡冲线 |
+| 22 | [拉斯维加斯大道赛道](https://gzt7815.github.io/gzone-track/?track=vegas) | 6.201 | 17 | 50 | 左 · 80 | 球馆绕行与大道极速段 |
+| 23 | [卢赛尔国际赛车场](https://gzt7815.github.io/gzone-track/?track=lusail) | 5.419 | 16 | 57 | 右 · 80 | 连续高速右弯 |
+| 24 | [亚斯码头赛道](https://gzt7815.github.io/gzone-track/?track=abudhabi) | 5.281 | 16 | 58 | 右 · 80 | 游艇港与酒店穿行 |
 
 练习、排位和生涯共用 24 条赛历赛道。自由练习默认从蒙扎开始，升挡、跟车、超车与赛车控制课使用蒙扎，高速弯和连续 S 弯分别在银石 Copse 和 Maggotts 练习。
 
@@ -102,7 +102,7 @@ MP4/4 的原厂调校针对弯中推头调整了前后翼、前轴侧向载荷�
 
 ### 怎样核对斯帕的示范圈速
 
-打开[斯帕教练示范](https://gzt7815.github.io/apex-formula/?track=spa&activity=demo)，选 GZone 27。原厂带 24 kg 燃油和中性胎。车库的「轻油软胎」预设从 8 kg 燃油和软胎开始。轻点油门观看。第一次过线会显示「示范起步圈」，第二次过线后看左上方短暂出现的「示范飞驰圈」。在「完整」布局中也可以随时读取「教练上圈」。比较杆位请用飞驰圈。
+打开[斯帕教练示范](https://gzt7815.github.io/gzone-track/?track=spa&activity=demo)，选 GZone 27。原厂带 24 kg 燃油和中性胎。车库的「轻油软胎」预设从 8 kg 燃油和软胎开始。轻点油门观看。第一次过线会显示「示范起步圈」，第二次过线后看左上方短暂出现的「示范飞驰圈」。在「完整」布局中也可以随时读取「教练上圈」。比较杆位请用飞驰圈。
 
 [F1 2025 年比利时站排位成绩](https://www.formula1.com/en/results/2025/races/1265/belgium/qualifying)中 Norris 的杆位为 1:40.562。[FIA 分段成绩](https://www.fia.com/sites/default/files/2025_13_bel_f1_q0_timing_qualifyingsessionsectoranalysis_v01.pdf)为 30.005、42.579、27.978 秒。游戏计时点和赛道几何基于公开资料，分段仅作近似比较。用 [OpenF1 的车速、挡位和转速采样](https://api.openf1.org/v1/car_data?session_key=9935&driver_number=4&date%3E=2025-07-26T14:50:56.500Z&date%3C=2025-07-26T14:52:38Z)估计 2–8 挡的传动比，并检查关键弯速。一挡、胎温、油量及气动为游戏标定。内燃机高转速输出参考 [F1 对前一代动力单元的说明](https://www.formula1.com/en/latest/article/fia-unveils-formula-1-regulations-for-2026-and-beyond-featuring-more-agile.75qJiYOHXgeJqsVQtDr2UB)。
 
@@ -152,7 +152,7 @@ MP4/4 的原厂调校针对弯中推头调整了前后翼、前轴侧向载荷�
 
 **基础震动（默认）**　只有着地的车轮压到路肩或草地才会触发手柄震动，每个物理步检查一次接触，短暂压过也会给马达至少 64 毫秒的起振窗口。持续压上时续振，回到路面后不再续振。路肩震感偏重，草地偏细。柏油路、砂石区、加速、换挡、转弯、重刹、锁死和碰撞都不会单独触发震动。
 
-在电脑版[设置 → 键盘与手柄](https://gzt7815.github.io/apex-formula/?settings=controls)按一下手柄按键，选择「测试震动」可按当前强度试震 0.44 秒。强度为 0 时不会驱动马达。游戏优先使用双马达，兼容只提供单通道脉冲的设备。浏览器回报完成只能确认指令执行情况，实际手感仍需握住手柄确认。
+在电脑版[设置 → 键盘与手柄](https://gzt7815.github.io/gzone-track/?settings=controls)按一下手柄按键，选择「测试震动」可按当前强度试震 0.44 秒。强度为 0 时不会驱动马达。游戏优先使用双马达，兼容只提供单通道脉冲的设备。浏览器回报完成只能确认指令执行情况，实际手感仍需握住手柄确认。
 
 **PS5 DualSense 拟真反馈（可选）**　在支持 [WebHID](https://developer.mozilla.org/zh-CN/docs/Web/API/WebHID_API) 的桌面浏览器中，先用 USB 数据线或蓝牙连接手柄，在「键盘与手柄」里按一下手柄按键，再用鼠标点「连接 DualSense」，选中驾驶用的手柄。当前页会显示 USB 或蓝牙。未授权、输出失败或格式不支持时保留标准输入和基础震动。若有多只同型号手柄，请先只保留一只。刷新或断连后需要重新连接。
 
@@ -162,7 +162,7 @@ MP4/4 的原厂调校针对弯中推头调整了前后翼、前轴侧向载荷�
 
 握把、L2、R2 三项可以分别测试和关闭，强度保存在当前浏览器。预览图按扳机行程从左到右显示十区基础阻力，白框跟随当前按压位置。每次扳机测试持续 2.5 秒，再点一次可提前结束。暂停、切到后台或返回车库时释放反馈。阻力曲线是游戏调校值，未用实车踏板力标定。手柄反馈只读取车辆状态，不修改驾驶输入或复盘记录。
 
-新存档默认开启「自适应」，已有画质选择继续保留。可在[设置 → 画面与声音](https://gzt7815.github.io/apex-formula/?settings=display)切换。自适应以 60 FPS 为目标，起步最多绘制约 160 万像素，在连续慢帧时降低三维画面分辨率，稳定后再逐步回升。暂停可看当前分辨率和近期帧率。仪表、驾驶输入与 240 Hz 物理步长独立于三维画面分辨率。
+新存档默认开启「自适应」，已有画质选择继续保留。可在[设置 → 画面与声音](https://gzt7815.github.io/gzone-track/?settings=display)切换。自适应以 60 FPS 为目标，起步最多绘制约 160 万像素，在连续慢帧时降低三维画面分辨率，稳定后再逐步回升。暂停可看当前分辨率和近期帧率。仪表、驾驶输入与 240 Hz 物理步长独立于三维画面分辨率。
 
 「追尾距离」可选近景和远景。正常驾驶时，跟车距离和视野角度固定，加速、收油、制动、换挡和连续转向都不会让镜头推拉。进站换胎时仍有独立的维修镜头。
 
@@ -170,11 +170,11 @@ MP4/4 的原厂调校针对弯中推头调整了前后翼、前轴侧向载荷�
 
 「流畅」开场从约 52 万像素的三维画面起步，连续稳定至少 6 秒后逐级提升，最高约 115 万像素。小窗口不额外放大。关闭多重采样以减少核显带宽占用，轮廓会有更多锯齿。后视镜共用 560 × 80 的实时画面，主视角和后视镜分别筛选可见车辆。远车提前切换到简化模型，周边动态模糊每侧的采样次数减半，仍保留车身、制动提示和前方视野。完成帧率持续偏低、分辨率控制器下调两级时，后视镜目标更新频率从约 16 次降至约 11 次每秒，距自己 6.8 米内的对手仍保留完整细节，其他车辆更早使用简化模型。帧率恢复稳定后会自动回升。流畅档减少车身曲面、座舱衬垫和旋钮的细分，胎肩断面不变，轮胎圆周从 64 段减为 48 段。复用车身和车阵时会核对画质，展厅仍使用完整细节。所有车继续按相同的规则参与比赛。主视角和后视镜分开检查成组的静态赛道网格，只裁掉完全在视野外的首尾区段。会随撞击移动的护墙不参与这一步。路面贴图的各向异性过滤上限为 4 倍，草地、树叶和看台观众为 2 倍。刹车距离牌沿用原有采样设置。现代方向盘和经典赛车仪表在进场时各自准备一张数字和文字贴图。车速、转速、挡位和换挡灯变化时只更新显示参数。
 
-[蒙扎单人追尾起步检测](https://gzt7815.github.io/apex-formula/?benchmark=launch&track=monza&mute=1&blur=off)和[巴林 12 车座舱起步检测](https://gzt7815.github.io/apex-formula/?benchmark=launch&track=bahrain&size=12&camera=cockpit&mute=1&blur=off)会在同一场景中对比首次出发和重开，分别记录放行后前 5 秒和后 10 秒。也可选 [MP4/4 座舱](https://gzt7815.github.io/apex-formula/?benchmark=launch&car=mp44&track=bahrain&camera=cockpit&mute=1&blur=off)。请保持窗口位于前台。
+[蒙扎单人追尾起步检测](https://gzt7815.github.io/gzone-track/?benchmark=launch&track=monza&mute=1&blur=off)和[巴林 12 车座舱起步检测](https://gzt7815.github.io/gzone-track/?benchmark=launch&track=bahrain&size=12&camera=cockpit&mute=1&blur=off)会在同一场景中对比首次出发和重开，分别记录放行后前 5 秒和后 10 秒。也可选 [MP4/4 座舱](https://gzt7815.github.io/gzone-track/?benchmark=launch&car=mp44&track=bahrain&camera=cockpit&mute=1&blur=off)。请保持窗口位于前台。
 
-「性能检测」用原厂 GZone 27 在斯帕重复起步和过 1 号弯，自适应、流畅、原生、超采样四档分别测追尾和座舱。每项预热 1.8 秒后统计约 8 秒，只计至少有一帧通过 WebGL 完成确认的刷新时刻，同一次刷新收到多个回执只记一次。最多允许三帧在途。显卡队列已满时继续接收输入和推进模拟，下一次提交会使用最新的驾驶状态。后台标签页重新采样，窗口大小变化后重新开始。FPS 反映画面完成速率，P95 是 95% 的帧间隔不超过的毫秒数，越低越稳定。自适应和流畅两行分别显示每个机位的末帧分辨率。鼠标悬停可查看帧数、末帧主画面绘制量、实际多重采样和超过 100 毫秒的帧间隔次数。切换抗锯齿时单独重建设备，准备时间不计入采样。以两种机位都能达到的档位给出建议。结果只显示在本页，需点击应用才更改画质。可直接打开[当前窗口检测](https://gzt7815.github.io/apex-formula/?benchmark=1)或[按屏幕像素检测](https://gzt7815.github.io/apex-formula/?benchmark=screen)，后者依旧在窗口中显示，受浏览器像素比和画质上限限制。检测结果不代表显示器实际扫描输出，也不代表所有赛道、车流和持续高负载的表现。
+「性能检测」用原厂 GZone 27 在斯帕重复起步和过 1 号弯，自适应、流畅、原生、超采样四档分别测追尾和座舱。每项预热 1.8 秒后统计约 8 秒，只计至少有一帧通过 WebGL 完成确认的刷新时刻，同一次刷新收到多个回执只记一次。最多允许三帧在途。显卡队列已满时继续接收输入和推进模拟，下一次提交会使用最新的驾驶状态。后台标签页重新采样，窗口大小变化后重新开始。FPS 反映画面完成速率，P95 是 95% 的帧间隔不超过的毫秒数，越低越稳定。自适应和流畅两行分别显示每个机位的末帧分辨率。鼠标悬停可查看帧数、末帧主画面绘制量、实际多重采样和超过 100 毫秒的帧间隔次数。切换抗锯齿时单独重建设备，准备时间不计入采样。以两种机位都能达到的档位给出建议。结果只显示在本页，需点击应用才更改画质。可直接打开[当前窗口检测](https://gzt7815.github.io/gzone-track/?benchmark=1)或[按屏幕像素检测](https://gzt7815.github.io/gzone-track/?benchmark=screen)，后者依旧在窗口中显示，受浏览器像素比和画质上限限制。检测结果不代表显示器实际扫描输出，也不代表所有赛道、车流和持续高负载的表现。
 
-[斯帕 12 车座舱长测](https://gzt7815.github.io/apex-formula/?benchmark=stint&mute=1)只按需加载。原厂 GZone 27 从中游起步，使用流畅画质、当前动态模糊设置和自动驾驶，按屏幕像素预算连续采样约 10 分钟。每两分钟汇总 FPS、P95 和超过 100 毫秒的间隔，跨段的慢帧完整计入开始段。另外记录浏览器调度频率、主画面平均三角形数，以及模拟、仪表和提交画面的同步用时占比。提交画面包含驱动等待，不能直接当作显卡利用率。超过 100 毫秒的完成帧间隔会区分是否同时出现了超过 100 毫秒的浏览器回调间隔，两者同时发生不足以判定具体原因。请保持窗口可见且大小不变，切到后台或调整窗口后会重新开始。按 Esc 可提前退出。不会改动存档、圈速或画质。为分辨周边动态模糊的开销，可用[关闭动态模糊的同场长测](https://gzt7815.github.io/apex-formula/?benchmark=stint&mute=1&blur=off)做对照。短测也可在检测网址末尾加 `&blur=off`，只对这次检测生效。
+[斯帕 12 车座舱长测](https://gzt7815.github.io/gzone-track/?benchmark=stint&mute=1)只按需加载。原厂 GZone 27 从中游起步，使用流畅画质、当前动态模糊设置和自动驾驶，按屏幕像素预算连续采样约 10 分钟。每两分钟汇总 FPS、P95 和超过 100 毫秒的间隔，跨段的慢帧完整计入开始段。另外记录浏览器调度频率、主画面平均三角形数，以及模拟、仪表和提交画面的同步用时占比。提交画面包含驱动等待，不能直接当作显卡利用率。超过 100 毫秒的完成帧间隔会区分是否同时出现了超过 100 毫秒的浏览器回调间隔，两者同时发生不足以判定具体原因。请保持窗口可见且大小不变，切到后台或调整窗口后会重新开始。按 Esc 可提前退出。不会改动存档、圈速或画质。为分辨周边动态模糊的开销，可用[关闭动态模糊的同场长测](https://gzt7815.github.io/gzone-track/?benchmark=stint&mute=1&blur=off)做对照。短测也可在检测网址末尾加 `&blur=off`，只对这次检测生效。
 
 座舱视角可以看到前轮、悬挂、碳纤维保护架、两侧实时后视镜、换挡灯和方向盘仪表。手套握在方向盘两侧，转向时手腕跟随握把，前臂向驾驶员一侧弯折。
 
@@ -199,7 +199,7 @@ MP4/4 的原厂调校针对弯中推头调整了前后翼、前轴侧向载荷�
 
 ## 排位赛
 
-打开[排位赛](https://gzt7815.github.io/apex-formula/?rank=1)就能看全服圈速排行。选赛道和参赛车辆，输入 1 至 16 字的公开昵称。首字用文字或数字，其余可用文字、数字、空格、点、短横线和下划线。尽量使用游戏昵称。选车时可以在「车辆调校」中换干胎。
+打开[排位赛](https://gzt7815.github.io/gzone-track/?rank=1)就能看全服圈速排行。选赛道和参赛车辆，输入 1 至 16 字的公开昵称。首字用文字或数字，其余可用文字、数字、空格、点、短横线和下划线。尽量使用游戏昵称。选车时可以在「车辆调校」中换干胎。
 
 点「飞驰圈」会从最后一弯前开始，赛车自动转向、制动、换挡和加速。可以提前按住油门，等绿色「现在接管」出现后自己开。起终点线前不启动圈表，也不记入分段和最佳圈。接管后恢复自己的辅助与换挡方式。需要重试时按 F 或暂停后点「重开飞驰圈」。普通出发和暂停菜单里的「静止起步」仍然保留。自由驾驶中也可使用，正赛和教学示范中不提供。
 
@@ -213,7 +213,7 @@ MP4/4 的原厂调校针对弯中推头调整了前后翼、前轴侧向载荷�
 
 分站人机比赛。可以从下一站继续，也可重跑指定分站。前十名依次获得 25、18、15、12、10、8、6、4、2、1 分。同分先比较胜场，再依次比较第二名、第三名等次数。每站只计算一次，重跑时只有玩家名次提高才替换整站排名。退赛不计分。生涯进度保存在当前浏览器。
 
-[直接进入比赛设置](https://gzt7815.github.io/apex-formula/?race=1) · [斯帕短赛](https://gzt7815.github.io/apex-formula/?race=1&track=spa&distance=3&size=8&level=club) · [红牛环完整正赛](https://gzt7815.github.io/apex-formula/?race=1&track=spielberg&distance=100%25&size=12&level=sport)
+[直接进入比赛设置](https://gzt7815.github.io/gzone-track/?race=1) · [斯帕短赛](https://gzt7815.github.io/gzone-track/?race=1&track=spa&distance=3&size=8&level=club) · [红牛环完整正赛](https://gzt7815.github.io/gzone-track/?race=1&track=spielberg&distance=100%25&size=12&level=sport)
 
 选好赛道、车和起步配方，再选赛程、阵容、对手水平和发车位。可选 3、5、10 圈或分站全程的 25%、50%、100%，百分比向上取整。共 4、8 或 12 辆车，包含自己的赛车。入门、进阶、专家改变电脑车的节奏，首页的个人辅助设置继续生效。先在「换胎演示」里查看本车车位、千斤顶和四轮换胎动作。
 
@@ -291,7 +291,7 @@ MP4/4 的原厂调校针对弯中推头调整了前后翼、前轴侧向载荷�
 
 只有教练正在开车示范时，右侧才显示半透明 GameSir 手柄。按 H 或十字键 ↑ 可临时切换。接管、跳过或结束示范时模型收起。自己开、循线辅助、专项教程仍会记录双摇杆、LT / RT 行程和按键，跑后在「操作复盘」中查看，可按 H 或选择「显示手柄」。键盘操作会映射到相应按钮。首页「电脑版设置 → 键盘与手柄 → 手柄模型」可选「示范与复盘」「仅复盘」或「隐藏」，设置页保留输入预览。浏览器验收使用标准映射模拟输入，实机表现取决于浏览器和连接模式。
 
-## [赛车展厅](https://gzt7815.github.io/apex-formula/#showroom)
+## [赛车展厅](https://gzt7815.github.io/gzone-track/#showroom)
 
 拖动旋转赛车，滚轮缩放。数字键 1–7 切换视角，V 换侧查看，空格控制自动旋转，L 切换灯光，R 复位，F 切换全屏。
 
@@ -400,7 +400,7 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 
 ### 决战巴林
 
-2026 年 12 月 22 日 12 时至 12 月 29 日 12 时（北京时间），驾驶 MP4/4 在巴林完成有效排位整圈即可参赛。开始计时与完赛提交都须落在活动内，含开始时刻、不含截止时刻，以计时服务收到请求为准。车库公告和排位赛均可打开活动榜，直接选好赛道和车型。活动榜根据服务器时间倒计时，切回游戏时自动校准。[普通排位入口](https://gzt7815.github.io/apex-formula/?rank=1&track=bahrain&car=mp44)同样有效。
+2026 年 12 月 22 日 12 时至 12 月 29 日 12 时（北京时间），驾驶 MP4/4 在巴林完成有效排位整圈即可参赛。开始计时与完赛提交都须落在活动内，含开始时刻、不含截止时刻，以计时服务收到请求为准。车库公告和排位赛均可打开活动榜，直接选好赛道和车型。活动榜根据服务器时间倒计时，切回游戏时自动校准。[普通排位入口](https://gzt7815.github.io/gzone-track/?rank=1&track=bahrain&car=mp44)同样有效。
 
 每位车手使用原有排位身份，活动榜只取最快整圈，同毫秒由较早提交者排前。截止后第一名成为冠军，空榜不产生冠军。活动数据与历史成绩分开，旧纪录不会进入活动榜，练习与其他车型不计。时间和参赛车辆由 [活动定义](timing/worker/duel.js) 提供，公告、活动面板和计时服务共用。新一期要使用新的活动编号。
 

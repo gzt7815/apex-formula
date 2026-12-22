@@ -91,7 +91,7 @@ async function sample(page,mode,dwell=0){
     const assets=entries.filter(r=>/\.m?js\b|\.webp\b|\/survey\/|\/art\/ghost-/.test(r.name))
       .map(r=>[r.name.split('?')[0].split('/').at(-1),Math.round(r.transferSize/1024),Math.round(r.responseEnd)]);
     const covers=entries.filter(r=>/\/pavilion\.webp\?/.test(r.name))
-      .map(r=>new URL(r.name).pathname.split('/apex-formula/').at(-1));
+      .map(r=>new URL(r.name).pathname.split('/gzone-track/').at(-1));
     return {...s,first:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0),
       html,film:clip(initial),filmToHud:clip(entries),total:Math.round((n.transferSize+initial.reduce((v,r)=>v+r.transferSize,0))/1024),
       toHud:Math.round((n.transferSize+entries.reduce((v,r)=>v+r.transferSize,0))/1024),
@@ -137,10 +137,10 @@ async function sample(page,mode,dwell=0){
     assert.equal(data.covers.filter(path=>path.endsWith('/pavilion.webp')).length,1,'Preload must match the garage');
     assert.ok(data.covers.includes('art/1600/pavilion.webp'),'Select the matching cover for 1440 × 900');
     // Retain the original budget for the game. Account separately for
-    // the skippable four-second video, including HTTP range overhead.
+    // the first-visit four-second video, including HTTP range overhead.
     assert.ok(data.total-data.film<350,'Bound first-visit game and garage bytes');
     assert.ok(data.toHud-data.filmToHud<815,'Bound game bytes through first drivable frame');
-    assert.ok(data.filmToHud<1200,'Only one copy of the intro may travel');
+    assert.ok(data.filmToHud>0&&data.filmToHud<1200,'Play one copy of the movie on first entry');
   }
   if(mode.endsWith('warm')){
     assert.equal(data.filmToHud,0,'No repeated clip in a warm tab');
@@ -297,8 +297,7 @@ async function blockedPhotos(){
     await page.waitForSelector('#home[data-page=hub]:not([inert])');
     await page.waitForSelector('#loading',{state:'hidden'});
     assert.ok(blocked.has('pavilion.webp'));
-    assert.ok(blocked.has('gzone-track.mp4')||await page.evaluate(()=>navigator.connection?.saveData||
-      /2g/.test(navigator.connection?.effectiveType)||navigator.connection?.downlink<=2.5));
+    assert.ok(blocked.has('gzone-track.mp4'));
     assert.ok(![...waiting].some(name=>/^(main|vehicle|three|bodywork|atlas)-/.test(name)),
       'The hub alone must not preload a race');
     const drivingStyles=['hud','review','projection','mobile','race-hud','instruments'];
@@ -605,6 +604,14 @@ async function hangingStart(asset){
   let release;
   const blocked=new Promise(resolve=>{release=resolve;});
   const held=[],rescued=[],errors=[];
+  // The opening lasts longer than the first network retry. Keep the
+  // real retry pending until the driver actually sees download progress.
+  let releaseRetry;
+  const showProgress=new Promise(resolve=>{releaseRetry=resolve;});
+  await page.route(/\?retry=\d+$/,async route=>{
+    await showProgress;
+    await route.continue().catch(()=>{});
+  });
   const stuck=asset==='main'?/\/code\/main-[\w-]+\.js$/:
     /\/(?:code\/vehicle-[\w-]+\.js|survey\/madrid-[\w-]+\.json)$/;
   page.on('pageerror',e=>errors.push(e.message));
@@ -624,6 +631,7 @@ async function hangingStart(asset){
     await page.waitForSelector('#loading[data-step=grid]');
     assert.equal(await page.getAttribute('#road','aria-label'),'马德里城市赛道');
     await page.waitForFunction(()=>document.getElementById('arrival-status').textContent.includes('载入'));
+    releaseRetry();
     await page.waitForSelector('#hud:not([hidden])',{timeout:45000});
     const t=await page.evaluate(()=>window.garageTimes);
     console.log('RECOVER',asset,JSON.stringify({held,rescued,files:t.scene-t.launch,elapsed:t.hud-t.launch}));
@@ -641,7 +649,7 @@ async function hangingStart(asset){
     report.push('', '模拟 '+held.length+' 个请求无响应，自动恢复。点击出发至文件就绪 '+(t.scene-t.launch)+
       ' ms，至可驾驶 '+(t.hud-t.launch)+' ms。');
   }finally{
-    release();
+    releaseRetry();release();
     await page.unrouteAll({behavior:'wait'});
     await page.close();
   }

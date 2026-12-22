@@ -70,7 +70,6 @@ export function loadGrid(config,route){
   screen.dispatchEvent(new Event('arrival-dispose'));
   screen.removeAttribute('data-out');
   screen.removeAttribute('data-waiting');
-  screen.removeAttribute('data-skipped');
   screen.dataset.scene='track';
   $('arrival-retry').hidden=true;
   $('arrival-mode').textContent=race?'生涯模式':ranked?'排位赛':challenge?'驾驶教程':'练习模式';
