@@ -37,6 +37,11 @@ export async function extras(version){
   }
   await mkdir('dist/code',{recursive:true});
   return {
-    news:await feature('news',6,{APEX_NEWS:JSON.stringify(news),APEX_NEWS_CSS:await css('news')})
+    news:await feature('news',6,{APEX_NEWS:JSON.stringify(news),APEX_NEWS_CSS:await css('news')}),
+    recording:await feature('recorder',4,{}),
+    submit:await feature('submission',14,{
+      APEX_SUBMIT_CSS:await css('submission'),
+      APEX_SUBMIT_HTML:JSON.stringify((await read('submission.html')).replace(/>\s+</g,'><'))
+    })
   };
 }

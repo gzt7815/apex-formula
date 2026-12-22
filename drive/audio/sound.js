@@ -90,5 +90,15 @@ export function soundEngine() {
     node?.disconnect();node?.port.close();out?.disconnect();
     closeContext();
   }
-  return {unlock,mix,dispose};
+  // Branch off the final game mix only for the lifetime of a recording.
+  function capture(){
+    if(!out||disposed||!ctx?.createMediaStreamDestination)return;
+    const tap=ctx.createMediaStreamDestination();
+    out.connect(tap);
+    return {track:tap.stream.getAudioTracks()[0],detach(){
+      if(!disposed)out.disconnect(tap);
+      tap.stream.getTracks().forEach(track=>track.stop());
+    }};
+  }
+  return {unlock,mix,dispose,capture};
 }

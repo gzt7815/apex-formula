@@ -110,6 +110,7 @@ try {
   assert.match(await p.textContent('#current-car'),/APEX 27/);
   assert.equal(await p.getAttribute('#display','data-view'),null,'Start without a live GPU garage');
   assert.equal(await p.locator('#tracks button svg').count(),0,'no off-screen track grid on launch');
+  assert.equal(await p.locator('#tune-section canvas').count(),0,'no tuning canvas in a fresh garage');
   const main=await photograph(p,'home',paths);
   assert.ok(main.edges.every(e=>e.at(-1)));
   assert.deepEqual(main.collisions,[]);
@@ -268,7 +269,8 @@ try {
   console.log('CAMERA 2880',await p.locator('#display').evaluate(c=>[c.width,c.height]));
   await photograph(p,'garage-large',bay);
   await p.setViewportSize({width:1440,height:900});
-  await p.click('#tune-open');await photograph(p,'tuning',['#tune-save']);
+  await p.click('#tune-open');await p.waitForSelector('#tune-section[data-group] canvas');
+  await photograph(p,'tuning',['#tune-save']);
   for(const group of ['brakes','suspension','alignment','stint']){
     await p.click('#tune-groups [data-category='+group+']');
     assert.equal(await p.getAttribute('#tune-section','data-group'),group);

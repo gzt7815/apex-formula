@@ -51,7 +51,7 @@ export function pavilion(home){
     if(!ready){
       keys[i].hidden=true;
       if(attempt+1<shots.length)return select((i+1)%shots.length,attempt+1);
-      $('edition').hidden=true;
+      play.hidden=true;
       return;
     }
     elapsed=0;

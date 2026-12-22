@@ -18,6 +18,7 @@ import { bodyReady } from './view/driving-body.js';
 export { planCourse } from './track/course-loading.js';
 import { createPlanView } from './view/plan-view.js';
 import { soundEngine } from './audio/sound.js';
+import {clipControls} from './community/capture.js';
 import { muted } from './audio/audio-session.js';
 import { stage,enterGrid,eventURL } from './startup/grid-loading.js';
 import { nextChallenge } from '../src/academy.js';
@@ -209,6 +210,9 @@ export async function start(input,config,returnToMenu){
     previous=lastSample=0;
   }
   const finished=()=>session.race?.phase==='finished';
+  const dispatch=$('dispatch');
+  const clips=clipControls({signal,road,config,audio,pause,finished,notify:(s)=>hud.message(s,2.6),
+    active:()=>!entering&&!paused&&!trainingReport,withSound:()=>sound});
   let seasonResult=null;
   const menuDefault=()=>$(finished()?(!$('career-next').hidden?'career-next':$('review-open').hidden?'restart':'review-open'):'resume');
   function pause(on,sample=true) {
@@ -217,6 +221,7 @@ export async function start(input,config,returnToMenu){
     clear();paused=on;panel.live(true);
     $('menu').hidden=!on;
     if(on){
+      clips.interrupt();
       $('fly-start').hidden=!canFly();
       $('coach-open').hidden=!!config.challenge||!!config.race||!!config.ranked||!!session.runIn?.automatic;
       if(session.runIn?.automatic){
@@ -441,7 +446,7 @@ export async function start(input,config,returnToMenu){
       return;
     }
     if(!report || trainingReport===report)return;
-    trainingReport=report;clear();dirty=true;
+    trainingReport=report;clips.interrupt();clear();dirty=true;
     setResult(true);
     $('academy-next').hidden=!report.ok||!nextLesson;
     write('academy-result-title',report.ok?'练习通过':'本次未通过');
@@ -534,7 +539,7 @@ export async function start(input,config,returnToMenu){
   }
   const driveKeys=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyX','KeyQ','KeyE'];
   addEventListener('keydown',e=>{
-    if(entering||e.ctrlKey||e.altKey||e.metaKey) return;
+    if(entering||dispatch.open||e.isComposing||e.ctrlKey||e.altKey||e.metaKey) return;
     if(trainingReport){
       if(e.repeat && !e.code.startsWith('Arrow'))return;
       if(e.code==='Escape')exitReview();
@@ -546,6 +551,7 @@ export async function start(input,config,returnToMenu){
       return;
     }
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
+    if(e.code==='KeyB'&&!e.repeat){e.preventDefault();clips.toggle();return;}
     if(e.code==='KeyF'&&!e.repeat&&canFly()){e.preventDefault();startAgain(true);return;}
     if(paused){input.arrow(e,$('menu'),menuDefault());return;}
     if(session.paddock&&!e.repeat){
@@ -608,7 +614,7 @@ export async function start(input,config,returnToMenu){
       highlight();
     };
   }
-  const away=()=>{ if(trainingReport)return;if(session.started)pause(true);else clear(); };
+  const away=()=>{ if(trainingReport||paused)return;if(session.started)pause(true);else{clips.interrupt();clear();} };
   addEventListener('blur',away,{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)away();},{signal});
   addEventListener('resize',()=>{if(!view.lost?.()) view.resize();dirty=true;},{signal});
@@ -618,6 +624,10 @@ export async function start(input,config,returnToMenu){
   function advance() {
     if(entering || document.hidden || view.lost?.()) return;
     const pad=input.poll();
+    if(dispatch.open){
+      if(input.active)input.navigate(dispatch,dispatch.querySelector('button'),()=>dispatch.querySelector('button')?.click());
+      return;
+    }
     const tilting=tilt.update(performance.now());
     if(trainingReport){
       if(input.active){

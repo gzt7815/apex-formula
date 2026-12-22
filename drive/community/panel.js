@@ -2,6 +2,15 @@ import {assets} from '../startup/assets.js';
 
 const seen='apex.bulletin.seen';
 const panel=()=>document.getElementById('dispatch');
+// Only one in-memory clip. Neither it nor the player's text is put into
+// localStorage. The same object survives a session's return to the garage.
+export const draft={clip:null};
+export const contribute=(context='',refresh)=>openPanel('submit',null,{draft,context,refresh});
+export async function optional(name){
+  const url=new URL(assets().panels[name],document.baseURI);
+  try{return await import(url.href);}
+  catch{return import(url.href+'?retry='+Date.now());}
+}
 let last;
 try{last=localStorage.getItem(seen);}catch{}
 
@@ -20,7 +29,7 @@ export function notifications(button){
   });
 }
 
-export async function openPanel(name,ready){
+async function openPanel(name,ready,options){
   const box=panel();
   if(box.open)return;
   const stop=document.createElement('button'),note=document.createElement('p');
@@ -28,20 +37,28 @@ export async function openPanel(name,ready){
   stop.onclick=()=>box.close();
   note.textContent='正在载入…';
   box.replaceChildren(stop,note);
+  box.setAttribute('aria-label',name==='news'?'车库公告':'录像与反馈');
   box.showModal();
-  box.onclose=()=>box.replaceChildren();
-  const url=new URL(assets().panels[name],document.baseURI);
+  let dispose;
+  box.onclose=()=>{
+    dispose?.();
+    box.oncancel=null;
+    box.onclose=null;
+    box.replaceChildren();
+    options?.refresh?.();
+  };
   try{
-    const mod=await import(url.href).catch(()=>import(url.href+'?retry=1'));
+    const mod=await optional(name);
     if(!box.open||!note.isConnected)return;
-    mod.show(box);
+    dispose=mod.show(box,options);
     ready?.();
   }catch{
-    if(!box.open||!note.isConnected)return;
+    if(!box.open||box.onclose===null)return;
+    box.replaceChildren(stop,note);
     note.textContent='暂时无法载入，请检查网络后重试。';
     const retry=stop.cloneNode();
     retry.textContent='重试';
-    retry.onclick=()=>{box.addEventListener('close',()=>openPanel(name,ready),{once:true});box.close();};
+    retry.onclick=()=>{box.addEventListener('close',()=>openPanel(name,ready,options),{once:true});box.close();};
     box.append(retry);
   }
 }

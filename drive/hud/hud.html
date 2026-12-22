@@ -223,6 +223,7 @@
       <span id="pit-radio" role="status" hidden></span>
     </div>
   </div>
+  <button id="record-live" hidden title="停止并预览录像 · B"></button>
   <div id="menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
     <aside id="race-board" hidden aria-label="比赛排名">
       <div class="eyebrow">CLASSIFICATION　 /　 <span id="race-venue"></span></div>
@@ -247,6 +248,11 @@
       </div>
       <div id="pause-tilt" class="mobile tilt-settings"></div>
       <button id="fly-start" hidden>重开飞驰圈 <span class="desktop">F</span></button>
+      <div class="options" id="media-controls">
+        <button id="record-toggle" title="只录游戏画面和开启的游戏声音，最多 2 分 30 秒">开始录制</button>
+        <button id="share-ride" aria-haspopup="dialog" aria-controls="dispatch">投稿与反馈</button>
+      </div>
+      <p id="record-note" role="status" hidden></p>
       <button id="review-open" hidden>跑后复盘 <span>→</span></button>
       <button id="academy-menu-demo" type="button" hidden>重看本关示范</button>
       <button id="coach-open">赛道教练 <span>＋</span></button>

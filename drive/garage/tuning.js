@@ -1,5 +1,4 @@
 import {packages} from '../../src/garage.js';
-import {sectionView} from './tune-diagram.js';
 import { groups,fields,presets,baseline,planFor,prepareCar,loadTune,saveTune,compoundLabel } from '../../src/setup.js';
 
 const $=id=>document.getElementById(id);
@@ -9,7 +8,21 @@ const format=(k,v)=>k==='compound'?compoundLabel(v):v.toFixed(fields[k][3]===.01
 const keyFor=(car,track)=>car.id+'/'+track.id;
 
 export function setupDesk(apply){
-  const transient=new Map(),section=sectionView($('tune-section'));
+  const transient=new Map(),host=$('tune-section');
+  let section,drawing;
+  function illustrate(){
+    if(section){section(group,current,selected.accent);return;}
+    if(drawing)return;
+    // A driver can launch from the hub without allocating a 1080 × 510
+    // drawing surface or fetching the diagram renderer. Sliders work even
+    // while the picture is loading. Render only the last chosen section.
+    host.textContent='正在准备部件示意图…';
+    drawing=import('./tune-diagram.js').then(({sectionView})=>{
+      if(!host.isConnected||host.closest('[hidden]')){drawing=null;return;}
+      section=sectionView(host,compoundLabel);
+      section(group,current,selected.accent);
+    }).catch(()=>{host.textContent='示意图暂不可用，仍可调整参数。';});
+  }
   let base,selected,venue,current,starting,group,items=[];
   const read=(car,t)=>transient.get(keyFor(car,t))??loadTune(car,t);
   const configured=(car,t)=>prepareCar(car,read(car,t));
@@ -38,7 +51,7 @@ export function setupDesk(apply){
   }
   toggle.onclick=()=>{switchSets(toggle.getAttribute('aria-pressed')!=='true');update();};
   function update(){
-    section(group,current,selected.accent);
+    illustrate();
     const changed=Object.keys(current).filter(k=>current[k]!==base[k]);
     const preset=Object.entries(presets).find(([k])=>same(current,planFor(selected,k)));
     const pack=selected.id==='apex'?packFor(current):null;

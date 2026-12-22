@@ -1,5 +1,8 @@
-// Only the public game origin needs browser access. No GitHub credentials,
-// cookies, contact details or full telemetry are used by the timing service.
+import {submit} from './submit.js';
+import {inbox} from './inbox.js';
+
+// Only the public game origin needs browser access to timing and submissions.
+// The review pages do not share these CORS headers.
 const origin='https://gzt7815.github.io';
 const lengths={
   bahrain:5412,jeddah:6175,melbourne:5278,suzuka:5807,shanghai:5451,miami:5412,
@@ -164,6 +167,18 @@ async function handle(request,db) {
     ...(modern?{model,segments:results.slice(1).map(r=>!!r.meta.changes)}:{})});
 }
 export default {async fetch(request,env) {
+  const url=new URL(request.url);
+  if(url.pathname==='/inbox'||url.pathname.startsWith('/inbox/')){
+    try{return await inbox(request,env,url);}
+    catch{return new Response('暂时无法读取审核箱。',{status:503,headers:{'Cache-Control':'no-store'}});}
+  }
+  if(url.pathname==='/submissions'||url.pathname==='/submissions/withdraw'){
+    try{
+      if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
+      if(request.method!=='POST'||request.headers.get('Origin')!==origin)return reject('not_allowed',403);
+      return await submit(request,env,url.pathname,{reply,reject,hash});
+    }catch{return reject('submission_unavailable',503);}
+  }
   try{return await handle(request,env.DB);}catch{return reject('timing_unavailable',503);}
 }};
 

@@ -1,5 +1,5 @@
 import {cancelMaps} from '../startup/atlas-loader.js';
-import {notifications} from '../community/panel.js';
+import {notifications,contribute} from '../community/panel.js';
 import {prepareSurvey} from '../startup/survey-store.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {flag} from '../startup/grid-loading.js';
@@ -266,6 +266,7 @@ export function lobby(input,start,warmGrid) {
   home.hidden=false;
   const dispatch=$('dispatch');
   notifications($('news-open'));
+  $('community-open').onclick=()=>contribute();
   apex($('brand').getContext('2d'),235,50,470,100,'#ffffff');
   const view=carViewer(),table=surveyPanel(),motion=pageMotion(home);
   let selection=requested??challenges[0],group=selection.group;
@@ -705,7 +706,7 @@ export function lobby(input,start,warmGrid) {
       return;
     }
     if(dispatch.open){
-      if(input.active)input.navigate(dispatch,dispatch.querySelector('button'),()=>dispatch.close());
+      if(input.active)input.navigate(dispatch,dispatch.querySelector('button'),()=>dispatch.querySelector('button')?.click());
       return;
     }
     if(page==='settings')settings.monitor(pad);

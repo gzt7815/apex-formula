@@ -1,0 +1,70 @@
+<div class="dispatch-bar"><h2>录像与反馈</h2><button type="button" id="close-post">关闭</button></div>
+<div id="post-tabs" role="group" aria-label="提交类型">
+  <button type="button" data-kind="clip" aria-pressed="true">录像投稿</button>
+  <button type="button" data-kind="feedback" aria-pressed="false">意见反馈</button>
+</div>
+<form id="post-form">
+  <fieldset>
+    <div id="post-layout">
+      <div id="post-media">
+        <div id="post-sources" role="group" aria-label="录像来源">
+          <button type="button" data-source="file">视频文件</button>
+          <button type="button" data-source="link">视频链接</button>
+        </div>
+        <div id="post-local">
+          <div id="choose-clip">
+            <label for="video-file">选择视频</label>
+            <input type="file" id="video-file" accept="video/webm,video/mp4,.webm,.mp4">
+            <p>MP4 或 WebM，最大 24 MiB。视频只在本机预览，点击提交后才会上传。</p>
+            <p>也可以在驾驶时按 B，或暂停后选「开始录制」。只录游戏画面和已开启的游戏声音，最多 2 分 30 秒。</p>
+          </div>
+          <div id="preview-clip" hidden>
+            <video controls playsinline preload="auto" aria-label="本地录像预览"></video>
+            <p id="clip-summary"></p>
+            <div class="post-line">
+              <a id="download-clip" download>保存到本机</a>
+              <button type="button" id="discard-clip">移除</button>
+            </div>
+            <p id="clip-warning">游戏内录制的片段仅保留在本页，刷新前请保存。</p>
+          </div>
+        </div>
+        <div id="post-link" hidden>
+          <label for="video-link">视频分享地址</label>
+          <input id="video-link" type="url" placeholder="https://" maxlength="1500" autocomplete="off" inputmode="url">
+          <p>请用可直接观看的 HTTPS 分享链接，不要附带登录信息或密码。</p>
+        </div>
+      </div>
+      <div id="post-copy">
+        <div id="post-category" hidden>
+          <label for="feedback-category">反馈类型</label>
+          <select id="feedback-category"><option>建议</option><option>性能</option><option>操作</option><option>画面与声音</option><option>规则</option><option>其他</option></select>
+        </div>
+        <div>
+          <label for="post-author">车手署名</label>
+          <input id="post-author" type="text" maxlength="32" autocomplete="off" placeholder="最多 16 个字，请勿使用真实姓名">
+        </div>
+        <div>
+          <div class="post-line"><label for="post-message">片段说明（选填）</label><span id="post-count"></span></div>
+          <textarea id="post-message" rows="4" maxlength="1000"></textarea>
+        </div>
+        <label class="post-check" id="post-extra"><input type="checkbox" id="attach-context" checked><span></span></label>
+        <label class="post-check"><input type="checkbox" id="post-consent" required><span></span></label>
+        <button type="submit" class="ignite" id="post-send"></button>
+      </div>
+    </div>
+  </fieldset>
+</form>
+<div id="post-result" hidden>
+  <h3>已交给管理员审核</h3>
+  <p id="post-receipt"></p>
+  <div class="post-line">
+    <button type="button" id="post-more">再提交一份</button>
+    <button type="button" id="withdraw-post">撤回本次提交</button>
+  </div>
+</div>
+<div id="post-upload" hidden>
+  <progress max="1" aria-label="上传进度"></progress>
+  <button type="button" id="post-abort">取消上传</button>
+</div>
+<p id="post-notice" role="status" aria-live="polite"></p>
+<div id="post-privacy">仅管理员可查看，保留署名和游戏版本。30 天后不再展示，后续访问时清理。请勿填写联系方式或其他隐私信息。<a id="inbox-link" rel="noopener noreferrer" target="_blank">管理员审核箱 ↗</a></div>

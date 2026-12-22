@@ -30,12 +30,12 @@ export function devices() {
   let menuPointer=null;
   addEventListener('keydown',e=>{
     menuPointer=null;
-    if(e.isComposing||e.target.type==='text')return;
+    if(e.isComposing||e.target.type==='text'||e.target.closest?.('#dispatch'))return;
     if(e.target.type==='range'&&e.code.startsWith('Arrow'))return;
     // An instrument shortcut must not interrupt held triggers or disable
     // the controller's surface feedback on the next physics update.
     if(pad&&!document.getElementById('hud')?.hidden&&
-      ['KeyV','KeyJ','KeyI','KeyT','BracketLeft','BracketRight','KeyC','KeyL','KeyM'].includes(e.code))return;
+      ['KeyV','KeyJ','KeyI','KeyT','BracketLeft','BracketRight','KeyC','KeyL','KeyM','KeyB'].includes(e.code))return;
     if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyG','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))keyboardDrive=true;
     select(false);
   },true);
@@ -46,6 +46,7 @@ export function devices() {
   }
   addEventListener('pointerdown',e=>{
     menuPointer=null;
+    if(e.target.closest('#dispatch'))return;
     if(pad&&e.pointerType==='mouse'&&e.target.closest('#race-pits,.tools'))return;
     // Tilt controls resize the pause sheet. The device label on the hub
     // also changes width, shifting the neighbouring music button. Do not

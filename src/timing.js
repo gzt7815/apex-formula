@@ -1,7 +1,7 @@
 import {modelOf} from './generations.js';
 import {shortCompoundLabel as compoundLabel} from './setup.js';
 
-const origin='https://apex-formula-timing.gongzhentao7815.chatgpt.site';
+import {serviceOrigin as origin} from './service.js';
 export const displayName=input=>String(input??'').normalize('NFKC').trim();
 export const validName=input=>/^[\p{L}\p{N}][\p{L}\p{N} _.-]{0,15}$/u.test(displayName(input));
 export const formatLap=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');

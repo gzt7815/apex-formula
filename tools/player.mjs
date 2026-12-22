@@ -122,6 +122,8 @@ export async function player(define,atlasPattern){
         throw Error('Whole season atlas in '+path(entry));
       if(entry===menu&&/^(node_modules\/three\/|model\/car\.js|drive\/((hud|view|track)\/|main\.js|audio\/sound\.js)|src\/(race-traffic|coach-data|instructor|tires|powertrain|lighting|academy|v6-audio)\.js)/.test(name))
         throw Error('Unexpected startup dependency '+name);
+      if(/^(drive\/community\/(recorder|news|submission|send)|drive\/garage\/tune-diagram)\.js$/.test(name))
+        throw Error('Keep optional modules outside the boot graph: '+name);
       if(entry===drive&&name==='drive/view/graphics-check.js')throw Error('Keep the benchmark out of the driving graph');
       if(entry===studio&&id===menu)throw Error('Showroom should not initialise the game');
     }

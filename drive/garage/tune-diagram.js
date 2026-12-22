@@ -1,8 +1,6 @@
-import {compoundLabel} from '../../src/setup.js';
-
 // Section illustrations only use saved UI units. Small rotations, damper
 // travel and ride heights are enlarged so an individual click is visible.
-export function sectionView(host){
+export function sectionView(host,compoundLabel){
   const screen=document.createElement('canvas');
   screen.width=1080;screen.height=510;
   host.replaceChildren(screen);
