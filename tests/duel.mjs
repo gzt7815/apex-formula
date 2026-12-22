@@ -22,7 +22,7 @@ export async function startDuel(browser,origin){
   await p.tap('#news-open');
   await p.waitForSelector('#news-duel');
   const note=await p.textContent('#bulletins aside');
-  for(const label of ['决战巴林','MP4/4','北京时间','12月22日','12月29日'])assert.ok(note.includes(label));
+  for(const label of ['决战巴林','MP4/4','北京时间','12月22日 12:00','12月29日 12:00'])assert.ok(note.includes(label),note);
   const board=()=>p.waitForResponse(r=>r.url().includes('event=bahrain-20261222')&&r.status()===200,{timeout:25000}).then(r=>r.json());
   const before=board();
   await p.tap('#news-duel');
@@ -34,6 +34,7 @@ export async function startDuel(browser,origin){
   const phase=t=>t<Date.parse(initial.start)?'upcoming':t<Date.parse(initial.end)?'live':'ended';
   assert.equal(initial.phase,phase(initial.now));
   await p.waitForSelector('#duel-refresh:enabled');
+  assert.ok(note.includes(await p.textContent('#duel-date')),'schedule in the bulletin and event board must agree');
   assert.ok(await p.locator('#dispatch').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await p.evaluate(async({probe,sha})=>{
     const {timingService}=await import('./src/timing.js?revision='+sha);

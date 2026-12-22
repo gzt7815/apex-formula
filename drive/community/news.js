@@ -1,5 +1,5 @@
+import {beijing} from './beijing.js';
 const {updates,activities}=APEX_NEWS;
-const when=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 function article(parent,tag,title){
   const card=document.createElement('section'),label=document.createElement('small'),heading=document.createElement('h3');
   label.textContent=tag;
@@ -27,7 +27,7 @@ function event(parent,item,now,box,open){
   card.append(detail);
   if(!item.idea){
     const dates=document.createElement('p');
-    dates.textContent=when.format(start)+' – '+when.format(end)+'（北京时间）';
+    dates.textContent=beijing(start)+' 至 '+beijing(end)+'（北京时间）';
     card.append(dates);
     if(item.id&&open){
       const view=document.createElement('button');

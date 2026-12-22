@@ -1,7 +1,7 @@
 import {duel,opens,closes,phase} from '../../timing/worker/duel.js';
 import {serviceOrigin} from '../../src/service.js';
 
-const date=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+import {beijing} from './beijing.js';
 const tags={upcoming:'即将开始',live:'进行中',ended:'已结束'};
 export function show(box,{join,route,formatLap}){
   box.innerHTML='<div class="dispatch-bar"><h2>活动排位榜</h2><button id="duel-close">关闭</button></div>'+
@@ -17,7 +17,7 @@ export function show(box,{join,route,formatLap}){
   const info=$('status'),list=$('list'),go=$('join'),refresh=$('refresh'),prev=$('prev'),next=$('next');
   $('cover').querySelector('h3').textContent=duel.title;
   $('route').innerHTML=route(duel.track);
-  $('date').textContent=date.format(opens)+' 至 '+date.format(closes)+'（北京时间）';
+  $('date').textContent=beijing(opens)+' 至 '+beijing(closes)+'（北京时间）';
   $('rule').textContent=duel.detail;
   function stage(state){
     $('phase').textContent=tags[state];
