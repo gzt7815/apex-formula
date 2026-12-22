@@ -295,7 +295,9 @@ async function inboxCheck(){
   // real submission or valid state are ever used for this check.
   const id='0'.repeat(32);
   const probe=admin+'/mark/'+id+'?tab=candidate&offset=0';
-  const gate=await page.context().newPage();
+  // visit() owns a single-page context. Open a separate, signed-out
+  // browser context for the reviewer page and its native navigation.
+  const gate=await browser.newPage();
   try{
     const locked=await gate.goto(admin);
     assert.equal(locked.status(),401);
