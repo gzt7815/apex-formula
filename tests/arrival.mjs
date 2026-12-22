@@ -9,7 +9,10 @@ await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--mute-audio','--enable-unsafe-swiftshader']});
 const errors=[];
 async function visit(options={},freeze=false,sound=false){
-  const page=await browser.newPage(options);
+  // Share a profile and HTTP cache between tabs in the same visit, while
+  // keeping each independent playback scenario in its own browser context.
+  const context=await browser.newContext(options);
+  const page=await context.newPage();
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(({freeze,sound})=>{
     // An earlier game opening must never hide a new film.
@@ -190,7 +193,7 @@ try{
   await phone.waitForSelector('#home');
   assert.equal(await phone.locator('#loading').getAttribute('data-scene'),'return');
   assert.equal(new URL(phone.url()).searchParams.has('fromTrack'),false);
-  await phone.close();
+  await phone.context().close();
 
   const desktop=await visit({viewport:{width:1440,height:900}},true);
   await shot(desktop,'desktop-intro',1440,900,'intro');
@@ -201,7 +204,7 @@ try{
   assert.equal(await desktop.locator('#road canvas').count(),0);
   await desktop.click('#launch');
   await shot(desktop,'desktop-grid',1440,900,'track');
-  await desktop.close();
+  await desktop.context().close();
 
   for(const reducedMotion of ['no-preference','reduce']){
     const page=await visit({reducedMotion,viewport:{width:1440,height:900}});
@@ -240,7 +243,7 @@ try{
       assert.ok(await fresh.evaluate(()=>!!sessionStorage.getItem('gzone.track.intro')));
       await fresh.close();
     }
-    await page.close();
+    await page.context().close();
   }
   const sound=await visit({},false,true);
   await sound.waitForFunction(()=>document.querySelector('#launch-film')?.currentTime>1);
@@ -252,7 +255,7 @@ try{
   await sound.keyboard.press('Escape');
   await sound.waitForSelector('#home:not([inert])');
   assert.ok(await sound.evaluate(()=>window.intro.ended));
-  await sound.close();
+  await sound.context().close();
 
   // An interrupted decoder can report a late timeupdate as load() resets
   // the media clock. Keep the static title brief, then retry on reload.
@@ -282,7 +285,7 @@ try{
   });
   await interrupted.waitForSelector('#home:not([inert])');
   assert.ok(await interrupted.evaluate(()=>intro.ended&&!!sessionStorage.getItem('gzone.track.intro')));
-  await interrupted.close();
+  await interrupted.context().close();
   console.log('ARRIVAL fresh tab, interrupted playback, retry and background pause passed');
 
   // A browser can require a user gesture even for muted playback. Keep the
@@ -291,8 +294,12 @@ try{
   blocked.on('pageerror',e=>errors.push(e.message));
   await blocked.addInitScript(()=>{
     const play=HTMLMediaElement.prototype.play;
+    let allowed=false;
+    document.addEventListener('click',event=>{
+      if(event.isTrusted&&event.target.closest('#intro-audio'))allowed=true;
+    },true);
     HTMLMediaElement.prototype.play=function(){
-      if(this.id==='launch-film'&&!navigator.userActivation.hasBeenActive)
+      if(this.id==='launch-film'&&!allowed)
         return Promise.reject(new DOMException('A gesture is required','NotAllowedError'));
       return play.call(this);
     };
