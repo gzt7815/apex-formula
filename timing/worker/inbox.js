@@ -8,6 +8,8 @@ const policy={
   'X-Frame-Options':'DENY'
 };
 const text=(value,status)=>new Response(value,{status,headers:policy});
+// A native form POST under no-referrer sends Origin: null. Only HTML
+// pages need same-origin referrers. Keep downloads and external links private.
 function page(body,status=200){
   return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8">'+
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>APEX · 投稿审核</title>'+
@@ -19,7 +21,7 @@ function page(body,status=200){
     'nav,form{display:flex;gap:.75em;flex-wrap:wrap;align-items:center;margin:1em 0}nav a,button{background:#282c31;border:1px solid #565b61;border-radius:6px;padding:.5em 1em;font:inherit;text-decoration:none;cursor:pointer}'+
     '[aria-current=page]{background:#ff812f;color:#191511}article{border-left:3px solid #ff812f;padding-left:1em}</style>'+
     '<body><strong>APEX　/　车库</strong><h1>投稿审核箱</h1>'+body+'</body></html>',
-    {status,headers:{...policy,'Content-Type':'text/html; charset=utf-8'}});
+    {status,headers:{...policy,'Referrer-Policy':'same-origin','Content-Type':'text/html; charset=utf-8'}});
 }
 const encode=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'});
@@ -67,6 +69,16 @@ async function moderate(db,id,state,circuits){
 }
 
 export async function inbox(request,env,url,circuits){
+  const tab=Object.hasOwn(filters,url.searchParams.get('tab'))?url.searchParams.get('tab'):'new';
+  const start=Number(url.searchParams.get('offset'));
+  const offset=Number.isSafeInteger(start)&&start>=0&&start<=4000?start:0;
+  const update=request.method==='POST'&&/^\/inbox\/mark\/([a-f0-9]{32})$/.exec(url.pathname);
+  // Check the origin independently of sign-in and before reading any state.
+  // Never accept missing or opaque origins, even with a valid login.
+  if(update&&request.headers.get('Origin')!==url.origin){
+    return page('<article><h2>操作未生效</h2><p>无法确认请求来自本站，投稿状态没有更改。请重新打开审核箱再试。</p></article>'+
+      '<nav><a href="'+path(tab,offset)+'">返回审核箱</a></nav>',403);
+  }
   // Both identity headers come from the hosted sign-in boundary. Never
   // accept a role, user ID or email address from URL parameters or forms.
   const user=request.headers.get('oai-authenticated-user-id');
@@ -78,12 +90,8 @@ export async function inbox(request,env,url,circuits){
   }
   if(!env.REVIEWER_EMAIL||email!==env.REVIEWER_EMAIL.trim().toLowerCase())return text('此账号没有审核权限。',403);
 
-  const tab=Object.hasOwn(filters,url.searchParams.get('tab'))?url.searchParams.get('tab'):'new';
-  const start=Number(url.searchParams.get('offset'));
-  const offset=Number.isSafeInteger(start)&&start>=0&&start<=4000?start:0;
-  const update=/^\/inbox\/mark\/([a-f0-9]{32})$/.exec(url.pathname);
-  if(request.method==='POST'&&update){
-    if(request.headers.get('Origin')!==url.origin||Number(request.headers.get('Content-Length'))>64)return text('无效来源。',403);
+  if(update){
+    if(Number(request.headers.get('Content-Length'))>64)return text('审核请求过大，操作未生效。',413);
     const state=(await request.formData()).get('state');
     const result=await moderate(env.DB,update[1],state,circuits);
     if(!result)return text('无效状态。',400);
