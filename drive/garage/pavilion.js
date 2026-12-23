@@ -1,45 +1,21 @@
-// The exhibition photographs stay optically still. The daylight dust is
-// projected from a slow, settling air current in front of the camera.
 const $=id=>document.getElementById(id);
-function daylight(canvas){
-  const ctx=canvas.getContext('2d'),grains=[];
-  for(let i=0;i<86;i++)grains.push({
-    x:Math.random(),y:Math.random(),z:.63+Math.random()*1.4,
-    speed:.001+Math.random()*.004,phase:i*2.17
-  });
-  return time=>{
-    const w=Math.min(1560,innerWidth*devicePixelRatio),h=Math.round(w*canvas.clientHeight/Math.max(1,canvas.clientWidth));
-    if(canvas.width!==Math.floor(w)||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    else ctx.clearRect(0,0,w,h);
-    ctx.fillStyle='#cceaff';
-    for(const grain of grains){
-      const {x,y,z,speed,phase}=grain;
-      const a=((x+.006*time+.018*Math.sin(time*.26+phase))%1-.5)*1.6/z+.57;
-      const b=((y+speed*time+.022*Math.cos(time*.3+phase))%1-.5)*1.6/z+.43;
-      const light=1-Math.abs(a+b*.47-.91)*3.45;
-      if(light<0||b>.77||b<.1)continue;
-      ctx.globalAlpha=light*Math.min(.23,b-.1,.77-b)*(.74+.26*Math.cos(time*.94+phase));
-      ctx.beginPath();ctx.arc(a*w,h*b,.82/z,0,Math.PI*2);ctx.fill();
-    }
-  };
-}
 
 export function pavilion(home){
   const art=JSON.parse(document.querySelector('meta[name=art]').content);
   const film=$('feature'),keys=[...$('edition').querySelectorAll('[data-shot]')],play=$('playback');
   const shots=[...film.querySelectorAll('img[data-scene]')],loaded=[];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const render=daylight($('daylight')),stop=new AbortController(),listen={signal:stop.signal};
+  const stop=new AbortController(),listen={signal:stop.signal};
   // Each visit opens on a still composition. Only the playback button
   // can start the optional cover sequence, including on returning devices.
-  let paused=true,index=0,requested=0,active=false,dispose=false,elapsed=0,previous=0,frame=0,time=0;
+  let paused=true,index=0,requested=0,active=false,dispose=false,elapsed=0,previous=0,frame=0;
   const still=()=>paused||reduced.matches;
   const period=12600;
   function load(i){
     if(loaded[i])return loaded[i];
     const img=shots[i];
     const shot=art[img.dataset.scene];
-    img.sizes=art.sizes;
+    img.sizes=i===0?art.spa.sizes:art.sizes;
     img.srcset=shot.srcset;
     img.src=shot.src;
     return loaded[i]=img.decode().then(()=>true,()=>img.naturalWidth>0);
@@ -50,6 +26,11 @@ export function pavilion(home){
     if(dispose||requested!==i)return;
     if(!ready){
       keys[i].hidden=true;
+      if(i===0){
+        // Even offline, keep the chosen composition behind the controls.
+        $('shot-name').textContent='SPA　/　艾尔罗格弯';
+        return;
+      }
       if(attempt+1<shots.length)return select((i+1)%shots.length,attempt+1);
       play.hidden=true;
       return;
@@ -57,6 +38,7 @@ export function pavilion(home){
     elapsed=0;
     index=i;
     film.dataset.shot=i;
+    $('shot-name').textContent=i?'GZone 27　/　'+keys[i].getAttribute('aria-label'):'SPA　/　艾尔罗格弯';
     for(const [n,key] of keys.entries()){
       key.setAttribute('aria-pressed',String(n===i));
       key.style.setProperty('--elapsed',n===i&&still()?1:0);
@@ -70,9 +52,9 @@ export function pavilion(home){
     // the intro. On a phone, the concealed shots use no WebGL resources.
     if(home.inert||now-previous<42)return;
     const delta=previous?Math.min(110,now-previous):0;
-    previous=now;time+=delta/1000;
+    previous=now;
     if(!film.hasAttribute('data-shot'))return;
-    render(time);elapsed+=delta;
+    elapsed+=delta;
     keys[index].style.setProperty('--elapsed',Math.min(1,elapsed/period));
     if(elapsed>period*.62&&requested===index)load((index+1)%shots.length);
     if(elapsed>=period&&requested===index)select((index+1)%shots.length);
@@ -88,23 +70,7 @@ export function pavilion(home){
     keys[index].style.setProperty('--elapsed',frozen?1:elapsed/period);
     if(active&&!frozen&&!document.hidden)frame=requestAnimationFrame(step);
   }
-  // At normal density the embedded sheet often already has enough pixels.
-  // Measure the *cropped* image, including the two panels outside the frame.
-  const cards=$('events');
-  let firstPhoto,large;
-  function sizeCards(){
-    const face=cards.querySelector('.mode-image');
-    if(!face||!active)return;
-    const pixels=Math.max(face.clientWidth,3.1*face.clientHeight)*devicePixelRatio;
-    if(pixels>510&&!navigator.connection?.saveData&&!large){
-      const image=new Image();
-      image.src='./art/events.webp?v='+art.events;
-      large=image.decode().then(()=>{if(!dispose)cards.toggleAttribute('data-large',true);},()=>{});
-    }
-  }
-  const sizes=new ResizeObserver(sizeCards);
-  sizes.observe(cards);
-  addEventListener('resize',sizeCards,listen);
+  let firstPhoto;
   keys.forEach((key,i)=>key.onclick=()=>select(i));
   play.onclick=()=>{
     paused=!paused;
@@ -119,11 +85,10 @@ export function pavilion(home){
       schedule();
     },
     ready(){
-      sizeCards();
-      return Promise.all([firstPhoto,large]);
+      return firstPhoto;
     },
     dispose(){
-      dispose=true;sizes.disconnect();stop.abort();cancelAnimationFrame(frame);
+      dispose=true;stop.abort();cancelAnimationFrame(frame);
       for(const img of shots){
         img.removeAttribute('src');
         img.removeAttribute('srcset');
@@ -144,7 +109,7 @@ export function pageMotion(home){
     running=[];
   }
   const groups={
-    hub:['.collection','#events button','#edition'],
+    hub:['#events button','#bulletin-dock','#edition'],
     drive:['.practice-event','.practice-options'],
     garage:['.bay-head','#calibration','.bay-controls','#cars button'],
     // Put buttons at their final hit positions as soon as the list opens.

@@ -129,9 +129,9 @@ async function shot(page,name,width,height,scene){
         gap:film.top+.42*film.height,floor:innerHeight-(film.top+.58*film.height),
         aspect:Math.abs(film.width/film.height-16/9)<.01};
     }
-    const ids=['launch-brand','arrival-mode','arrival-place','arrival-name','arrival-data','arrival-map','arrival-status'];
+    const ids=['launch-brand','arrival-mode','arrival-place','arrival-name','arrival-data','arrival-status'];
     return {...base,fits:ids.every(fits),gap:Math.round(rect('arrival-status').top-rect('arrival-data').bottom),
-      floor:Math.round(rect('arrival-status').top-rect('arrival-map').bottom)};
+      floor:Math.round(rect('arrival-name').top-rect('launch-brand').bottom)};
   },scene);
   console.log('ARRIVAL',name,result);
   assert.equal(result.scene,scene);
@@ -178,7 +178,11 @@ try{
   assert.equal(await phone.textContent('#arrival-km'),'5.412');
   assert.equal(await phone.textContent('#arrival-turns'),'15');
   assert.equal(await phone.isVisible('#hud'),false);
-  assert.ok(await phone.locator('.route-tail').evaluate(p=>p.getTotalLength()>5000&&p.getAnimations().length>0));
+  assert.equal(await phone.locator('#arrival-map,.route-tail,#loading canvas').count(),0);
+  assert.ok(await phone.locator('#launch-brand svg path:last-child').evaluate(p=>p.getAnimations().length>0));
+  await phone.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await phone.locator('#launch-brand').evaluate(el=>el.getAnimations({subtree:true}).length),0);
+  await phone.emulateMedia({reducedMotion:'no-preference'});
   await shot(phone,'phone-grid',390,844,'track');
   await shot(phone,'compact-grid',320,568,'track');
   await shot(phone,'wide-grid',844,390,'track');

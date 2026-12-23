@@ -20,7 +20,7 @@ export async function startDuel(browser,origin){
     });
   }
   await Promise.all([openSite(p,'&mute=1'),openSite(peer,'&rank=1&track=bahrain&car=mp44')]);
-  await peer.waitForSelector('#rank-driver');
+  await peer.waitForSelector('#rank-launch');
   assert.match(await peer.textContent('#rank-car'),/MP4\/4/);
   assert.match(await peer.textContent('#rank-name'),/巴林/);
   await p.bringToFront();
@@ -62,7 +62,7 @@ export async function startDuel(browser,origin){
   await photo('phone');
   if(initial.phase!=='ended'){
     await p.tap('#duel-join');
-    await p.waitForSelector('#rank-driver');
+    await p.waitForSelector('#rank-launch');
     assert.match(await p.textContent('#rank-name'),/巴林/);
     assert.match(await p.textContent('#rank-car'),/MP4\/4/);
     assert.match(await p.textContent('#rank-scope'),/MP4\/4/);

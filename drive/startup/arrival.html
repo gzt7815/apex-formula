@@ -6,25 +6,10 @@
     <span>开启原声</span>
   </button>
   <div id="grid-arrival" aria-hidden="true">
-    <div class="arrival-field"></div>
-    <div id="arrival-mode"></div>
-    <div class="arrival-layout">
-      <div class="arrival-info">
-        <div id="arrival-place"></div>
-        <div id="arrival-name"></div>
-        <div id="arrival-data"><span><b id="arrival-km"></b> KM</span><span><b id="arrival-turns"></b> 弯道</span></div>
-      </div>
-      <div class="arrival-course">
-        <svg id="arrival-map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
-          <path class="route-shadow"/><path class="route-base"/><path class="route-glow" pathLength="100"/>
-          <path class="route-tail" pathLength="100"/><path class="route-point" pathLength="100"/>
-          <circle id="arrival-line" fill="#fff" stroke="#38bfff" stroke-width="2"/>
-        </svg>
-      </div>
-    </div>
+    <div class="arrival-info"><span id="arrival-mode"></span><span id="arrival-name"></span></div>
+    <div id="arrival-data"><span id="arrival-place"></span><span><b id="arrival-km"></b> KM</span><span><b id="arrival-turns"></b> 弯道</span></div>
     <div class="arrival-meter"><div></div></div>
-    <div class="arrival-flags"><i></i><i></i><i></i></div>
   </div>
-  <div id="arrival-status" role="status" aria-live="polite" aria-atomic="true">正在准备赛车</div>
+  <div id="arrival-status" role="status" aria-live="polite" aria-atomic="true">正在载入</div>
   <button id="arrival-retry" type="button" hidden>重新加载</button>
 </div>

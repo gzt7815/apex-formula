@@ -252,7 +252,7 @@ async function highlightsCheck(){
   const path=serviceOrigin+'/highlights/';
   page.on('request',r=>{if(r.url().startsWith(path))requests.push(r.url());});
   await page.tap('#rank-open');
-  await page.waitForSelector('#rank-driver');
+  await page.waitForSelector('#rank-launch');
   assert.deepEqual(requests,[],'Opening a board must not download clips or their listing');
   for(const track of ['bahrain','monza']){
     const result=page.waitForResponse(r=>r.url().startsWith(path+track+'?'));

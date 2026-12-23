@@ -14,13 +14,12 @@
   const net=navigator.connection;
   const light=net?.saveData||/2g/.test(net?.effectiveType)||net?.downlink<=2.5||
     net?.rtt>=300||performance.getEntriesByType('navigation')[0]?.responseStart>=300;
-  const cover=!params.has('car')||params.get('car')==='apex';
-  if(cover&&!light&&!returning&&!['track','activity','rank','race','academy','lesson'].some(k=>params.has(k))){
+  if(!light&&!returning&&!['track','activity','rank','race','academy','lesson'].some(k=>params.has(k))){
     const image=document.createElement('link');
     image.rel='preload';image.as='image';image.fetchPriority='low';
-    image.imageSizes=art.sizes;
-    image.imageSrcset=art.pavilion.srcset;
-    image.href=art.pavilion.src;
+    image.imageSizes=art.spa.sizes;
+    image.imageSrcset=art.spa.srcset;
+    image.href=art.spa.src;
     document.head.append(image);
   }
   if(params.has('fromTrack')){

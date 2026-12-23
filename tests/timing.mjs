@@ -46,8 +46,11 @@ try{
   const wait=new Promise(resolve=>setTimeout(resolve,66000));
   await a.bringToFront();
   await a.waitForSelector('#home:not([inert])[data-page=hub]');
-  assert.deepEqual(await a.locator('#sections button').allTextContents(),['车库','驾驶学院','设置']);
-  assert.deepEqual(await a.locator('#events button strong').allTextContents(),['练习模式','排位赛','生涯模式']);
+  assert.deepEqual(await a.locator('#events button strong').allTextContents(),['车库','练习模式','排位赛','生涯模式','驾驶学院','设置']);
+  await a.click('#driver-open');
+  await a.fill('#driver-name','<test>');await a.click('#driver-save');await a.waitForSelector('#driver-error');
+  await a.fill('#driver-name','计时甲');await a.click('#driver-save');
+  assert.equal(await a.textContent('#driver-label'),'计时甲');
   await a.click('#drive-open');
   assert.equal(await a.textContent('#lesson-name'),'教程已关闭');
   await a.click('#lesson-open');await a.click('[data-lesson=coach]');
@@ -59,8 +62,8 @@ try{
   await a.click('#rank-track');assert.equal(await a.locator('#tracks button:visible').count(),24);
   await a.click('#tracks button[data-track=monaco]');
   assert.match(await a.textContent('#rank-name'),/摩纳哥/);
-  await a.fill('#rank-driver','<test>');await a.click('#rank-launch');await a.waitForSelector('#rank-error');
-  await a.fill('#rank-driver','计时甲');await a.click('#rank-launch');
+  assert.equal(await a.locator('#qualifying input[type=text]').count(),0);
+  await a.click('#rank-launch');
   try{
     await a.waitForSelector('#rank-status, #loading[data-scene=error]',{timeout:55000});
     assert.equal(await a.isVisible('#rank-status'),true);
@@ -68,13 +71,13 @@ try{
     console.error('Ranked load failed',await a.evaluate(()=>({
       visible:document.visibilityState,heading:document.title,stage:document.querySelector('#loading')?.dataset.step,
       renderer:document.querySelector('#road')?.dataset.renderer,home:document.querySelector('#home')?.dataset.page,
-      errorVisible:document.querySelector('#rank-error')?.hidden===false
+      errorVisible:document.querySelector('#driver-error')?.hidden===false
     })));
     throw error;
   }
   await a.click('#pause');assert.equal(await a.isVisible('#coach-open'),false);
-  await a.click('#backHome');await a.waitForSelector('#rank-driver');
-  assert.equal(await a.inputValue('#rank-driver'),'计时甲');
+  await a.click('#backHome');await a.waitForSelector('#rank-launch');
+  assert.equal(await a.evaluate(()=>localStorage.getItem('apex.timing.name')),'计时甲');
   assert.match(await a.textContent('#rank-name'),/摩纳哥/);
   await b.evaluate(()=>localStorage.setItem('apex.career.2027',JSON.stringify({
     bahrain:['bot0','player','bot2','bot1']

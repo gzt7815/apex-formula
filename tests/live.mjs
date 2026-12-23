@@ -50,7 +50,14 @@ registerHooks({
   }
 });
 
-export async function openSite(page, hash='', waitUntil='load') {
+// Navigation and performance suites use a returning driver. A null name
+// leaves storage untouched, including for the first-visit and rename cases.
+export async function openSite(page, hash='', waitUntil='load', driver='试车手') {
+  if(driver)await page.addInitScript(name=>{
+    try{
+      if(!localStorage.getItem('apex.timing.name'))localStorage.setItem('apex.timing.name',name);
+    }catch{}
+  },driver);
   const response = await page.goto(site + revision + hash,{waitUntil});
   assert.equal(response.status(), 200);
   assert.equal(page.url(), site + revision + hash);

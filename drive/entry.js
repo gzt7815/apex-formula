@@ -3,7 +3,6 @@ import {devices} from './controls/input.js';
 import {loadDriver} from './startup/driver-load.js';
 import {prepareSurvey} from './startup/survey-store.js';
 import {lobby} from './garage/home.js';
-import {mapPath} from './garage/map-outline.js';
 import {loadGrid,failed,eventURL} from './startup/grid-loading.js';
 import {muted,unlockContext} from './audio/audio-session.js';
 
@@ -146,7 +145,7 @@ async function drive(input,config,returnToMenu){
   const [game]=await Promise.all([
     driver().then(result=>{engine=true;return arrived('驾驶程序',result);}),
     prepareSurvey(config.track).then(()=>{course=true;arrived('赛道数据');}),
-    config.check?null:loadGrid(config,mapPath(config.track))
+    config.check?null:loadGrid(config)
   ]).finally(()=>{
     clearTimeout(progress);clearTimeout(slow);
     retry.hidden=true;

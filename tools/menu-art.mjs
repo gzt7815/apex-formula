@@ -35,7 +35,28 @@ export async function menuArt(covers){
     // horizontal cropping when the slot is narrower than the photograph.
     sizes:'(max-aspect-ratio:3/2) 100vw, (min-aspect-ratio:19/10) 177.77vh, (min-aspect-ratio:16/9) 100vw, 177.77vh'
   };
-  const previews={};
+  // Encode the trackside photograph at its native resolution. An inline
+  // thumbnail survives a stalled request. The other views remain opt-in.
+  const master=await readFile('drive/art/eau-rouge.png');
+  const {width}=await sharp(master).metadata();
+  const sources=[];
+  for(const w of [800,1280,1600,width]){
+    const path='art/'+(w===width?'':w+'/')+'eau-rouge.avif';
+    if(w===800)await mkdir('dist/art/800',{recursive:true});
+    let data;
+    for(const quality of [56,50,45,40]){
+      data=await sharp(master).resize(w).avif({quality,effort:5,chromaSubsampling:'4:2:0'}).toBuffer();
+      if(data.length<=106*1024||w===width)break;
+    }
+    const src=await save(path,data);
+    sources.push(src+' '+w+'w');
+    console.log('SPA',w,data.length);
+    if(w===width)art.spa={src,srcset:sources.join(', '),
+      sizes:'(orientation:portrait) 120vw, (min-aspect-ratio:2/1) 200vh, (min-aspect-ratio:16/9) 100vw, 177.77vh'};
+  }
+  const preview=async(source,width)=>'data:image/webp;base64,'+
+    (await sharp(source).resize(width).webp({quality:60}).toBuffer()).toString('base64');
+  const previews={spa:await preview(master,420)};
   for(const shot of ['pavilion','cockpit','rear','events']){
     const source=covers[shot]??await readFile('drive/art/'+shot+'.jpg');
     let photo;
@@ -47,11 +68,7 @@ export async function menuArt(covers){
       await writeFile('dist/art/events.webp',photo);
       art.events=fingerprint(photo);
     }else art[shot]=await candidates(shot,source,photo,2880,widths,shot==='pavilion'?84:89);
-    if(shot==='pavilion'||shot==='events'){
-      const thumbnail=await sharp(source).resize({width:shot==='pavilion'?640:510}).webp({quality:67}).toBuffer();
-      previews[shot]='data:image/webp;base64,'+thumbnail.toString('base64');
-      console.log(shot,thumbnail.length,'inline bytes,',photo.length,'full bytes');
-    }
+    if(shot==='events')previews.events=await preview(source,390);
   }
   return {art,previews};
 }

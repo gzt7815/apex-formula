@@ -64,7 +64,7 @@ export function eventURL(config,challenge=config.challenge?.id,drive=false,track
   return next;
 }
 
-export function loadGrid(config,route){
+export function loadGrid(config){
   const {track,race,ranked,challenge}=config;
   const screen=$('loading');
   screen.dispatchEvent(new Event('arrival-dispose'));
@@ -75,7 +75,6 @@ export function loadGrid(config,route){
   $('arrival-mode').textContent=race?'生涯模式':ranked?'排位赛':challenge?'驾驶教程':'练习模式';
   $('arrival-name').textContent=track.name;
   $('road').setAttribute('aria-label',track.name);
-  $('arrival-name').toggleAttribute('data-long',track.name.length>9);
   $('arrival-km').textContent=(track.length/1000).toFixed(3);
   $('arrival-turns').textContent=track.turnCount;
   const place=$('arrival-place'),src=flag(track.id);
@@ -86,21 +85,11 @@ export function loadGrid(config,route){
     emblem.src=src;
     place.prepend(emblem);
   }
-  const map=$('arrival-map'),line=$('arrival-line'),start=track.at(0);
-  map.setAttribute('viewBox',route.viewBox);
-  for(const path of map.querySelectorAll('path'))path.setAttribute('d',route.d);
-  line.setAttribute('cx',start.x);
-  line.setAttribute('cy',-start.y);
-  // Stroke, dash length and moving tip all live in circuit coordinates.
-  // A non-scaling stroke would make a single lap repeat on small displays.
-  const span=Math.max(...route.viewBox.split(' ').slice(2).map(Number));
-  map.style.setProperty('--pen',span*.009+'px');
-  line.setAttribute('r',span*.013);
   screen.hidden=false;
   // An active plan has both the driver and the survey in memory.
   // Paint its first caption together with setup, before building the
   // scene. The actual drawing and GPU completion checks are unchanged.
-  return stage('grid','正在准备 '+config.car.name,!config.planned);
+  return stage('grid','正在载入赛道',!config.planned);
 }
 
 // The fade starts only after the selected renderer has delivered its first

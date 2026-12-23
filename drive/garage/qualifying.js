@@ -1,4 +1,4 @@
-import {validName,displayName,formatLap,timingService} from '../../src/timing.js';
+import {formatLap,timingService} from '../../src/timing.js';
 import {shortCompoundLabel as compoundLabel} from '../../src/setup.js';
 
 import {generations,carCaption} from '../../src/generations.js';
@@ -9,11 +9,9 @@ const sectorNames=['整圈','第一计时段','第二计时段','第三计时段
 const showTime=(i,ms)=>i&&ms<60000?(ms/1000).toFixed(3):formatLap(ms);
 
 const $=id=>document.getElementById(id);
-const saved='apex.timing.name';
 const pageSize=50;
 export function qualifying(input,getTrack,getCar,maps){
-  const name=$('rank-driver'),list=$('rank-list'),notice=$('rank-notice');
-  try{name.value=localStorage.getItem(saved)??'';}catch{}
+  const list=$('rank-list'),notice=$('rank-notice');
   let active=false,request=0,course='',offset=0,more=false,busy=false,interval;
   let part=0,model='';
   const filters=$('rank-models'),scope=$('rank-scope'),tabs=$('rank-parts');
@@ -145,20 +143,9 @@ export function qualifying(input,getTrack,getCar,maps){
     interval=setInterval(()=>{if(!document.hidden&&!busy)refresh(offset,true);},30000);
   }
   function close(){active=false;request++;clearInterval(interval);}
-  function confirm(){
-    const driver=displayName(name.value);
-    if(!validName(driver)){
-      name.setAttribute('aria-invalid','true');
-      $('rank-error').hidden=false;name.focus();return null;
-    }
-    name.value=driver;
-    try{localStorage.setItem(saved,driver);}catch{}
-    return driver;
-  }
-  name.oninput=()=>{name.removeAttribute('aria-invalid');$('rank-error').hidden=true;};
   $('rank-prev').onclick=()=>refresh(Math.max(0,offset-pageSize));
   $('rank-next').onclick=()=>refresh(offset+pageSize);
   $('rank-refresh').onclick=()=>refresh();
   $('rank-films').onclick=()=>highlights(getTrack());
-  return {open,close,keys,confirm,resetSelection(key){model=key;part=offset=0;}};
+  return {open,close,keys,resetSelection(key){model=key;part=offset=0;}};
 }

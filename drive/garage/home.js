@@ -1,5 +1,7 @@
 import {cancelMaps} from '../startup/atlas-loader.js';
-import {notifications,contribute} from '../community/panel.js';
+import {notifications,contribute,highlights} from '../community/panel.js';
+import {driverCard} from './driver.js';
+import {duel,phase} from '../../timing/worker/duel.js';
 import {prepareSurvey} from '../startup/survey-store.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {flag} from '../startup/grid-loading.js';
@@ -264,14 +266,24 @@ export function lobby(input,start,warmGrid) {
   const meta=t=>venues.find(v=>v.id===t.id);
   home.hidden=false;
   const dispatch=$('dispatch');
+  const identity=driverCard(input);
   notifications($('news-open'),(id,model)=>{
     choices.rank=id;
     car=collection.find(c=>c.id===model);
     rank.resetSelection(model);
-    show('rank',$('rank-driver'));
-    $('rank-driver').scrollIntoView({block:'nearest'});
+    show('rank',$('rank-launch'));
+    $('rank-launch').scrollIntoView({block:'nearest'});
   },{route,formatLap});
   $('community-open').onclick=()=>contribute();
+  $('films-open').onclick=()=>highlights(byId(choices.rank));
+  $('event-name').textContent=duel.title;
+  $('event-class').textContent=duel.car+'　/　活动榜  ↗';
+  function eventStatus(){
+    const state=phase(Date.now());
+    $('event-phase').textContent={upcoming:'即将开始',live:'活动进行中',ended:'活动已结束'}[state];
+    $('event-open').dataset.phase=state;
+  }
+  const phaseTimer=setInterval(eventStatus,30000);
   gZone($('brand').getContext('2d'),464,60,928,120,undefined,true);
   const view=carViewer(),table=surveyPanel(),motion=pageMotion(home);
   let selection=requested??challenges[0],group=selection.group;
@@ -284,7 +296,7 @@ export function lobby(input,start,warmGrid) {
   }
   const race=raceSetup(input,params,()=>track,()=>desk.configured(car,track),maps,meta);
   const rank=qualifying(input,()=>track,()=>desk.configured(car,track),maps);
-  const headings={hub:'车库',rank:'排位赛',race:'生涯模式',tuning:'车辆调校',drive:'练习模式',school:'驾驶学院',garage:'更换赛车',settings:'设置',tracks:'选择赛道',lessons:'驾驶教程'};
+  const headings={hub:'首页',rank:'排位赛',race:'生涯模式',tuning:'车辆调校',drive:'练习模式',school:'驾驶学院',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶教程'};
   const press=(b,value)=>b.setAttribute('aria-pressed',String(value));
   function button(parent,text,fn){
     const b=document.createElement('button');
@@ -294,11 +306,10 @@ export function lobby(input,start,warmGrid) {
   const tuneTrack=()=>parent==='school'?byId(selection.venue):parent==='hub'?byId(choices.drive):track;
   function displayCar(v,tuned,spec){
     const hub=page==='hub';
-    const live=hub&&(galleryMode||!v.titanium);
+    const live=hub&&galleryMode;
     const visible=live||page==='garage';
     home.toggleAttribute('data-live',live);
-    $('studio-toggle').hidden=!v.titanium;
-    $('studio-toggle').textContent=live?'展馆镜头':'3D 看车';
+    $('studio-toggle').textContent=live?'返回封面':'3D 看车';
     cover.activate(hub&&!live);
     if(visible){
       const hero=$('hero');
@@ -311,10 +322,12 @@ export function lobby(input,start,warmGrid) {
   function events(){
     const circuit=id=>tracks.find(v=>v.id===id);
     const practice=circuit(choices.drive),target=circuit(choices.rank),round=circuit(choices.race);
-    $('practice-date').textContent=practice.name+'　·　'+(practice.length/1000).toFixed(3)+' km';
-    $('rank-date').textContent=target.name+'　·　单圈计时';
-    $('race-date').textContent=round.name+'　·　'+season.completed+' / '+tracks.length+' 站';
-    $('events').append($('drive-open'),$('rank-open'),$('race-open'));
+    $('drive-open').title=practice.name+' · '+(practice.length/1000).toFixed(3)+' km';
+    $('rank-open').title=target.name+' · 单圈计时';
+    $('race-open').title=round.name+' · '+season.completed+' / '+tracks.length+' 站';
+    $('films-open').title=target.name+' · 车手精选';
+    eventStatus();
+    $('events').append(...nav.slice(1));
   }
   function chooseCar(v){
     const course=page==='garage'||page==='tuning'?tuneTrack():page==='school'?byId(selection.venue):track;
@@ -338,7 +351,7 @@ export function lobby(input,start,warmGrid) {
     $('race-wing').textContent=car.id==='apex'?(track.id==='monaco'?'本站锁止':'主动前后翼'):['bgp001','f2004','mp44'].includes(car.id)?'固定翼':'经典 DRS';
     $('current-car').textContent=car.name;
     $('car-index').textContent=numbered(collection.indexOf(car)+1)+'　/　'+numbered(collection.length);
-    $('car-type').textContent=generations[car.model].make+'　·　'+car.role+(car===collection[0]?'　·　'+(blue?'电光蓝':'冰川银'):'');
+    $('choose-car').title=car.name+' · '+car.role+(car===collection[0]?' · '+(blue?'电光蓝':'冰川银'):'');
     $('practice-car').querySelector('b').textContent=car.name+' · '+compoundLabel(spec.compound);
     $('cars').firstElementChild.style.setProperty('--paint',collection[0].accent);
     $('finish').hidden=v.id!=='apex';
@@ -367,6 +380,7 @@ export function lobby(input,start,warmGrid) {
     $('practice-light').textContent=light(track.id);
     const stops=[...track.sectors,track.length].map(Math.round);
     $('practice-splits').innerHTML=stops.slice(1).map((n,i)=>'<span><strong>'+(n-stops[i])+' m</strong>S'+(i+1)+'</span>').join('');
+    $('rank-splits').innerHTML=$('practice-splits').innerHTML;
     $('practice-flying').hidden=lesson!=='free'&&lesson!=='coach';
     $('lesson-name').textContent=lesson==='free'?'教程已关闭':lessons[lesson];
     $('lesson-action').textContent=lesson==='free'?'开启　↗':'更换或关闭　↗';
@@ -492,7 +506,8 @@ export function lobby(input,start,warmGrid) {
       events();
       $('hub-status').textContent='';
     }else if(previous==='hub'){
-      for(const b of [$('drive-open'),$('rank-open'),$('race-open')])$('sections').insertBefore(b,$('academy-open'));
+      $('sections').append(...nav.slice(1));
+      if(id!=='tuning')galleryMode=false;
     }
     if(id==='hub')track=byId(choices.drive);
     if(Object.hasOwn(choices,id)){
@@ -532,6 +547,7 @@ export function lobby(input,start,warmGrid) {
     for(const b of nav)press(b,b.dataset.page===(section==='lessons'?'drive':section));
     if(id==='rank')rank.open();
     if(id==='school'){
+      $('academy-total').textContent='已通过 '+challenges.filter(completed).length+' / '+challenges.length+' 关';
       $('school-car').textContent=car.name+'　更换赛车 ↗';
       showGroup(group);
     }
@@ -707,6 +723,10 @@ export function lobby(input,start,warmGrid) {
     if(document.hidden)return;
     const pad=input.poll();
     if(home.inert)return;
+    if(identity.dialog.open){
+      if(input.active)input.navigate(identity.dialog,$('suggest-name'),identity.close);
+      return;
+    }
     if(dispatch.open){
       if(input.active)input.navigate(dispatch,dispatch.querySelector('button'),()=>dispatch.querySelector('button')?.click());
       return;
@@ -724,13 +744,8 @@ export function lobby(input,start,warmGrid) {
     input.navigate(home,primary(),back);
   },20);
   function enter(e){
-    if(home.inert||dispatch.open||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(home.inert||identity.dialog.open||dispatch.open||e.ctrlKey||e.altKey||e.metaKey)return;
     if(sheet.open){dossier.key(e,input);return;}
-    if(e.target===$('rank-driver')){
-      if(!e.isComposing&&e.code==='Enter'&&!e.repeat){e.preventDefault();$('rank-launch').click();}
-      if(e.code==='Escape')e.target.blur();
-      return;
-    }
     if(e.code==='Escape'&&!e.repeat){e.preventDefault();back();return;}
     if(e.code==='KeyM'&&!e.repeat&&!e.isComposing){e.preventDefault();$('music').click();return;}
     if(e.code==='Enter' && !e.repeat && !e.target.closest('button,input')){e.preventDefault();primary()?.click();return;}
@@ -741,7 +756,7 @@ export function lobby(input,start,warmGrid) {
     music.stop();
     race.stop();rank.close();
     removeEventListener('keydown',enter);
-    clearInterval(timer);input.change=()=>{};
+    clearInterval(timer);clearInterval(phaseTimer);identity.dispose();input.change=()=>{};
     settings.dispose();clearTimeout(previewTimer);motion.stop();cover.dispose();table.dispose();view.dispose();
     depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked,flying);
   }
@@ -749,8 +764,7 @@ export function lobby(input,start,warmGrid) {
   $('practice-flying').onclick=()=>launch(null,null,null,true);
   $('race-launch').onclick=()=>launch(null,race.save());
   function runQualifying(flying){
-    const driver=rank.confirm();
-    if(driver)launch(null,null,driver,flying);
+    identity.qualify(driver=>launch(null,null,driver,flying));
   }
   $('rank-launch').onclick=()=>runQualifying(false);
   $('rank-flying').onclick=()=>runQualifying(true);

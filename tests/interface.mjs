@@ -33,7 +33,7 @@ async function photograph(p,name,required=[]){
     const root=document.querySelector('#home');
     const collisions=[];
     if(['hub','garage','drive'].includes(root?.dataset.page)){
-      const boxes=[...root.querySelectorAll('.pit-nav,#current-car,.collection-index,.collection-actions button,#events button,#edition,#modelName,#hero,.hero-actions button,#inspection-views,.cal-list b,#entry button')]
+      const boxes=[...root.querySelectorAll('.pit-nav,#driver-open,.collection-index,#bulletin-dock button,#events button,#edition,#modelName,#hero,.hero-actions button,#inspection-views,.cal-list b,#entry button')]
         .map(el=>[el.id||el.className,el.getBoundingClientRect()]).filter(([,r])=>r.width*r.height>0);
       for(const [i,[name,a]] of boxes.entries())for(const [other,b] of boxes.slice(i+1)){
         if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)
@@ -94,19 +94,54 @@ async function checkPicker(width,height,touch){
   }finally{await p.close();}
 }
 try {
+  const newcomer=await browser.newPage({viewport:{width:1440,height:900}});
+  newcomer.on('pageerror',e=>errors.push(e.message));
+  await openSite(newcomer,'&mute=1','load',null);
+  await newcomer.waitForSelector('#driver-sheet[open]');
+  assert.equal(await newcomer.getAttribute('#home','inert'),null);
+  await photograph(newcomer,'first-visit');
+  await newcomer.setViewportSize({width:320,height:560});
+  await photograph(newcomer,'first-visit-small');
+  assert.ok(await newcomer.locator('#driver-sheet').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await newcomer.fill('#driver-name','<bad>');
+  await newcomer.press('#driver-name','Enter');
+  await newcomer.waitForSelector('#driver-error');
+  assert.equal(await newcomer.evaluate(()=>localStorage.getItem('apex.timing.name')),null);
+  await newcomer.click('#suggest-name');
+  assert.match(await newcomer.inputValue('#driver-name'),/^车手\d{4}$/);
+  await newcomer.fill('#driver-name','  斯帕 ２７  ');
+  await newcomer.press('#driver-name','Enter');
+  await newcomer.waitForSelector('#driver-sheet',{state:'hidden'});
+  assert.equal(await newcomer.textContent('#driver-label'),'斯帕 27');
+  await newcomer.reload();
+  await newcomer.waitForSelector('#home:not([inert])');
+  assert.ok(!await newcomer.isVisible('#driver-sheet'));
+  assert.equal(await newcomer.textContent('#driver-label'),'斯帕 27');
+  await newcomer.click('#settings-open');await newcomer.click('#edit-driver');
+  await newcomer.fill('#driver-name','午夜飞驰');await newcomer.click('#driver-save');
+  await newcomer.click('#hub-open');
+  assert.equal(await newcomer.textContent('#driver-label'),'午夜飞驰');
+  await newcomer.click('#driver-open');await newcomer.fill('#driver-name','取消');
+  await newcomer.keyboard.press('Escape');
+  assert.equal(await newcomer.textContent('#driver-label'),'午夜飞驰');
+  await newcomer.click('#rank-open');
+  assert.equal(await newcomer.locator('#qualifying input[type=text]').count(),0);
+  assert.equal(await newcomer.locator('#rank-splits span').count(),3);
+  await newcomer.close();
   const p=await open(1440,900);
-  const paths=['#brand','#current-car','#choose-car','#hub-tune','#car-prev','#car-next','#drive-open','#rank-open','#race-open','#settings-open','#academy-open','#studio-toggle','#news-open','#music'];
+  const paths=['#brand','#driver-open','#current-car','#choose-car','#event-open','#community-open','#films-open','#drive-open','#rank-open','#race-open','#settings-open','#academy-open','#studio-toggle','#news-open','#music'];
   const practice=['#track-open','#aids-open','#lesson-open','#practice-car','#launch'];
   const bay=['#cal-aero','#cal-tyre','#hero','#car-apply','#tune-open','#cars'];
   await p.waitForSelector('#home[data-page=hub] #feature[data-shot="0"]');
-  assert.match(await p.locator('#feature [data-scene=pavilion]').evaluate(el=>el.currentSrc),/\/1600\/pavilion\.webp\?/);
-  assert.deepEqual(await p.locator('#events strong').allTextContents(),['练习模式','排位赛','生涯模式']);
+  assert.match(await p.locator('#feature [data-scene=spa]').evaluate(el=>el.currentSrc),/\/1600\/eau-rouge\.avif\?/);
+  assert.deepEqual(await p.locator('#events strong').allTextContents(),['车库','练习模式','排位赛','生涯模式','驾驶学院','设置']);
   assert.equal(await p.isVisible('#launch'),false);
-  assert.ok(await p.locator('#feature .placeholder').evaluate(img=>img.naturalWidth===640&&img.src.startsWith('data:image/webp;')));
-  assert.ok(await p.locator('#events .mode-image').first().evaluate(el=>{
-    const face=getComputedStyle(el,':before');
-    return parseFloat(face.width)>=el.clientHeight*3&&face.backgroundImage.includes('data:image/webp;');
-  }));
+  assert.ok(await p.locator('#feature .placeholder').evaluate(img=>img.naturalWidth===420&&img.src.startsWith('data:image/webp;')));
+  assert.ok(await p.locator('#events button').evaluateAll(menu=>menu.every((button,i)=>{
+    const face=getComputedStyle(button,':after');
+    return face.clipPath.includes('polygon')&&button.querySelector('svg')&&
+      (!i||button.getBoundingClientRect().top>=menu[i-1].getBoundingClientRect().bottom);
+  })));
   assert.match(await p.textContent('#current-car'),/GZone 27/);
   assert.match(await p.title(),/^GZone Track · /);
   assert.equal(await p.getAttribute('#brand','aria-label'),'GZone Track');
@@ -155,19 +190,21 @@ try {
   assert.equal(await archives(),1);
   await p.click('#dispatch .dispatch-bar button');
   assert.equal(await downloads(),1);
+  await p.click('#event-open');await p.waitForSelector('#duel-close');await p.click('#duel-close');
   await p.setViewportSize({width:2880,height:1800});
-  await p.waitForFunction(()=>document.querySelector('#feature [data-scene=pavilion]').currentSrc.includes('/art/pavilion.webp?'));
+  await p.waitForFunction(()=>document.querySelector('#feature [data-scene=spa]').currentSrc.includes('/art/eau-rouge.avif?'));
   await photograph(p,'high-dpi',paths);
   await p.setViewportSize({width:1440,height:900});
-  await p.click('#interior');await p.waitForSelector('#feature[data-shot="1"]');await photograph(p,'cockpit-art');
-  await p.click('#tail');await p.waitForSelector('#feature[data-shot="2"]');await photograph(p,'rear-art');
-  await p.click('#exterior');await p.waitForSelector('#feature[data-shot="0"]');
+  await p.click('#exterior');await p.waitForSelector('#feature[data-shot="1"]');await photograph(p,'garage-art');
+  await p.click('#interior');await p.waitForSelector('#feature[data-shot="2"]');await photograph(p,'cockpit-art');
+  await p.click('#tail');await p.waitForSelector('#feature[data-shot="3"]');await photograph(p,'rear-art');
+  await p.click('#rouge');await p.waitForSelector('#feature[data-shot="0"]');
   await p.emulateMedia({reducedMotion:'no-preference'});
   await p.waitForSelector('#feature[data-still]');
   assert.equal(await p.getAttribute('#playback','aria-label'),'播放封面轮播');
   await p.click('#playback');await p.waitForSelector('#feature:not([data-still])');
   await p.waitForFunction(()=>{
-    const fraction=+document.querySelector('#exterior').style.getPropertyValue('--elapsed');
+    const fraction=+document.querySelector('#rouge').style.getPropertyValue('--elapsed');
     return fraction>.035&&fraction<1;
   });
   await p.click('#playback');await p.waitForSelector('#feature[data-still]');
@@ -178,12 +215,12 @@ try {
   await p.emulateMedia({reducedMotion:'reduce'});
   const session=await photograph(p,'practice',practice);
   assert.ok(session.edges.every(e=>e.at(-1)));assert.deepEqual(session.collisions,[]);
-  await p.keyboard.press('Escape');await p.click('#hub-tune');
+  await p.keyboard.press('Escape');await p.click('#studio-toggle');await p.click('#hub-tune');
   await p.click('[data-setup=stock]');await p.click('#tune-save');
   await p.waitForSelector('#hub-status:not(:empty)');
   await p.click('#car-next');await p.waitForSelector('#home[data-live] #hero:not([aria-busy]) #display[data-azimuth]');
   assert.match(await p.textContent('#current-car'),/SF-25/);await photograph(p,'home-live');
-  await p.click('#car-prev');assert.equal(await p.isVisible('#feature[data-still]'),true);
+  await p.click('#car-prev');await p.click('#studio-toggle');assert.equal(await p.isVisible('#feature[data-still]'),true);
   await p.click('#studio-toggle');await p.waitForSelector('#home[data-live] #display');
   await photograph(p,'car-camera');
   await p.click('#choose-car');

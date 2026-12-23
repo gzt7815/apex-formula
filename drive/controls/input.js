@@ -159,18 +159,17 @@ export function devices() {
 function neighbour(options,current,move) {
   const vertical=Math.abs(move)===2,sign=Math.sign(move);
   if(current.closest('#home[data-page="hub"]')){
-    const cards=['drive-open','rank-open','race-open'];
-    const stacked=document.getElementById('rank-open').offsetTop!==document.getElementById('drive-open').offsetTop;
-    const rows=[['hub-open','academy-open','settings-open'],['car-prev','car-next'],
-      ['choose-car','hub-tune'],...(stacked?cards.map(id=>[id]):[cards]),
-      ['studio-toggle',...options.filter(b=>b.hasAttribute('data-shot')).map(b=>b.id),'playback']]
-      .map(row=>row.map(id=>options.find(b=>b.id===id)).filter(Boolean)).filter(row=>row.length);
-    const i=rows.findIndex(row=>row.includes(current));
-    if(i>=0){
-      const row=rows[i],j=row.indexOf(current);
-      if(!vertical)return row[(j+row.length+sign)%row.length];
-      const next=rows[(i+rows.length+sign)%rows.length];
-      return next[Math.min(j,next.length-1)];
+    const groups=[
+      ['choose-car','drive-open','rank-open','race-open','academy-open','settings-open'],
+      ['driver-open','news-open','event-open','community-open','films-open','music'],
+      ['car-prev','car-next','hub-tune','rouge','exterior','interior','tail','playback','studio-toggle']
+    ].map(ids=>ids.map(id=>options.find(el=>el.id===id)).filter(Boolean));
+    const group=groups.findIndex(items=>items.includes(current));
+    if(group>=0){
+      const chain=groups[group],i=chain.indexOf(current);
+      if(vertical===(group!==2))return chain[(i+sign+chain.length)%chain.length];
+      const others=groups[(group+sign+groups.length)%groups.length];
+      return others[Math.min(i,others.length-1)]??current;
     }
   }
   if(current.closest('#home[data-page="drive"]')){

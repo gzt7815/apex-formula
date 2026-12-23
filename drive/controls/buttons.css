@@ -4,26 +4,17 @@
   --cap:linear-gradient(118deg,#172b48ed,#0e1b31ed);
   --ring:#91c7ff42;
 }
-#home #hub :is(.collection-actions,.collection-index) button,
-#home .pit-nav :is(#sections button,#music,#news-open),
+#home .pit-nav :is(#sections button,#music),
 #home :is(.hero-actions,.race-toolbar,.ghost-choice,#settings-nav,#tune-presets,#rank-parts,.rank-pages,#inspection-views) button,
 #home :is(button.race-field,button.pit-back,#rank-scope,#rank-refresh,#rank-films,#tune-open),
 #hud>header button,#menu button,#dispatch button{
   color:#f1f2f3;background:var(--cap);border:1px solid var(--ring);
   border-radius:4px;box-shadow:var(--lip);text-shadow:0 1px 1px #031535
 }
-#home #hub .collection-index{gap:.5em}
-#home #hub .collection-index button,#home .pit-nav #music{border-radius:50%;aspect-ratio:1}
-#home #hub .collection-index button{min-height:1.9em;min-width:1.9em}
+#home .pit-nav #music{border-radius:50%;aspect-ratio:1}
 #home #sections button{align-self:center;height:auto}
 #home:not([data-page=hub]) #sections{gap:4px;align-items:center}
 #home #sections button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 24% 0;background:var(--accent);height:2px;transform:skew(-30deg)}
-#home #events button{border-radius:4px;overflow:hidden;box-shadow:var(--lip)}
-#home #events button:after{background:linear-gradient(100deg,var(--accent),var(--blue))}
-#home #events .mode-tag:before{
-  content:"";display:inline-block;width:1.65em;height:.52em;margin-right:.65em;
-  background:linear-gradient(100deg,#71ddff,#0871ff);clip-path:polygon(28% 0,100% 0,86% 100%,0 100%)
-}
 #home .pit-nav :is(#sections button,#music)[aria-pressed=true],
 #home :is(.hero-actions,.race-toolbar,.ghost-choice,#settings-nav,#tune-presets,#rank-parts,#inspection-views) button[aria-pressed=true],
 #menu button[aria-pressed=true]{

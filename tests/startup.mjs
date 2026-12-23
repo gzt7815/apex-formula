@@ -88,9 +88,9 @@ async function sample(page,mode,dwell=0){
     const clip=rows=>Math.round(rows.filter(r=>new URL(r.name).pathname.endsWith('/art/gzone-track.mp4'))
       .reduce((sum,r)=>sum+r.transferSize,0)/1024);
     const html=Math.round(n.transferSize/1024);
-    const assets=entries.filter(r=>/\.m?js\b|\.webp\b|\/survey\/|\/art\/ghost-/.test(r.name))
+    const assets=entries.filter(r=>/\.m?js\b|\.(?:webp|avif)\b|\/survey\/|\/art\/ghost-/.test(r.name))
       .map(r=>[r.name.split('?')[0].split('/').at(-1),Math.round(r.transferSize/1024),Math.round(r.responseEnd)]);
-    const covers=entries.filter(r=>/\/pavilion\.webp\?/.test(r.name))
+    const covers=entries.filter(r=>/\/eau-rouge\.avif\?/.test(r.name))
       .map(r=>new URL(r.name).pathname.split('/gzone-track/').at(-1));
     return {...s,first:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0),
       html,film:clip(initial),filmToHud:clip(entries),total:Math.round((n.transferSize+initial.reduce((v,r)=>v+r.transferSize,0))/1024),
@@ -134,8 +134,9 @@ async function sample(page,mode,dwell=0){
   assert.ok(!(await page.textContent('style[data-driving-style="review"]')).includes('#trace-plot'),
     'Keep graph styles out of a normal grid');
   if(mode.endsWith('cold')){
-    assert.equal(data.covers.filter(path=>path.endsWith('/pavilion.webp')).length,1,'Preload must match the garage');
-    assert.ok(data.covers.includes('art/1600/pavilion.webp'),'Select the matching cover for 1440 × 900');
+    assert.equal(data.covers.length,1,'Preload must match the home image');
+    assert.ok(data.covers.includes('art/1600/eau-rouge.avif'),'Select the matching cover for 1440 × 900');
+    assert.ok(!data.assets.some(([path])=>/^(pavilion|cockpit|rear)\.webp$/.test(path)));
     // Retain the original budget for the game. Account separately for
     // the first-visit four-second video, including HTTP range overhead.
     assert.ok(data.total-data.film<350,'Bound first-visit game and garage bytes');
@@ -287,7 +288,7 @@ async function blockedPhotos(){
     unexpected.push(r.request().url());return r.abort();
   });
   page.on('pageerror',err=>errors.push(err.message));
-  await page.route(/\/(?:(?:pavilion|events)\.webp|gzone-track\.mp4)\?/,async route=>{
+  await page.route(/\/(?:eau-rouge\.avif|events\.webp|gzone-track\.mp4)\?/,async route=>{
     blocked.add(new URL(route.request().url()).pathname.split('/').pop());
     await paused;
     await route.continue();
@@ -296,7 +297,7 @@ async function blockedPhotos(){
     await openSite(page,'&mute=1','domcontentloaded');
     await page.waitForSelector('#home[data-page=hub]:not([inert])');
     await page.waitForSelector('#loading',{state:'hidden'});
-    assert.ok(blocked.has('pavilion.webp'));
+    assert.ok(blocked.has('eau-rouge.avif'));
     assert.ok(blocked.has('gzone-track.mp4'));
     assert.ok(![...waiting].some(name=>/^(main|vehicle|three|bodywork|atlas)-/.test(name)),
       'The hub alone must not preload a race');
@@ -308,12 +309,12 @@ async function blockedPhotos(){
     assert.equal(await page.locator('link[data-engine]').count(),0);
     const preview=await page.evaluate(()=>({
       cover:document.querySelector('#feature .placeholder').naturalWidth,
-      card:getComputedStyle(document.querySelector('#events .mode-image'),':before').backgroundImage.includes('data:image/webp;'),
+      card:getComputedStyle(document.querySelector('#event-open'),':before').backgroundImage.includes('data:image/webp;'),
       fontSources:document.querySelectorAll('style#typefaces').length,
       bundles:performance.getEntriesByType('resource').filter(e=>/\/(?:garage|shared|common)-[^/]+\.js/.test(e.name)).length
     }));
     console.log('HOLD',JSON.stringify({blocked:[...blocked],preview}));
-    assert.equal(preview.cover,640);
+    assert.equal(preview.cover,420);
     assert.ok(preview.card&&preview.fontSources===1&&preview.bundles===0);
     await page.click('#events #drive-open');
     await page.waitForSelector('#home[data-page=drive] #launch');

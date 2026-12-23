@@ -27,7 +27,7 @@ export async function rankedLap(browser,origin,duel=false){
       url.searchParams.set('probe',probe);
       return route.continue({url:url.href});
     });
-    await openSite(page,'&mute=1&rank=1&track='+track.id);
+    await openSite(page,'&mute=1&rank=1&track='+track.id,'load',expectEmpty?name:null);
     await page.waitForSelector('#rank-updated:not(:empty)');
     if(expectEmpty)assert.equal(await page.locator('#rank-list li').count(),0);
   };
@@ -59,7 +59,7 @@ export async function rankedLap(browser,origin,duel=false){
     assert.equal(await driver.getAttribute('#setup-compound','aria-valuetext'),'软胎');
     await driver.click('#tune-save');await driver.click('#car-apply');
     assert.match(await driver.textContent('#rank-car'),/软胎/);
-    await driver.fill('#rank-driver',name);
+    assert.equal(await driver.locator('#qualifying input[type=text]').count(),0);
     await driver.click(duel?'#rank-flying':'#rank-launch');
     await driver.waitForSelector('#rank-status');
     assert.equal(await driver.getAttribute('#sound','aria-pressed'),'false');
@@ -163,7 +163,7 @@ export async function rankedLap(browser,origin,duel=false){
           localStorage.setItem('apex.driver',JSON.stringify({...current,quality:'fast',camera:2,carStatus:true,ghost:true}));
         });
         await isolate(repeat,false);
-        await repeat.fill('#rank-driver','街道圈速');
+        assert.equal(await repeat.evaluate(()=>localStorage.getItem('apex.timing.name')),name);
         await repeat.click('#rank-launch');
         await repeat.waitForSelector('#hud:not([hidden]) #reference');
         await repeat.waitForFunction(time=>document.getElementById('reference-time').textContent.includes(time),formatLap(ms));

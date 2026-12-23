@@ -24,7 +24,7 @@ export function notifications(button,join,display){
   }
   paint();
   const event=()=>openPanel('duel',null,{join,...display});
-  document.getElementById('rank-duel').onclick=event;
+  document.getElementById('event-open').onclick=document.getElementById('rank-duel').onclick=event;
   button.onclick=()=>openPanel('news',()=>{
     last=version;
     try{localStorage.setItem(seen,last);}catch{}

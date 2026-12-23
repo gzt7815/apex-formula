@@ -32,18 +32,20 @@ try {
     await openSite(page);
     await page.waitForSelector('#home[data-page=hub]:not([inert])');
     if(i===1){
-      await sample(-1);await press(14);
-      assert.equal(await page.evaluate(()=>document.activeElement.id),'race-open');
+      await sample(-1);await press(12);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'choose-car');
       await press(15);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'driver-open');
+      await press(14);await press(13);
       assert.equal(await page.evaluate(()=>document.activeElement.id),'drive-open');
-      await press(15);
+      await press(13);
       assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-open');
-      await press(15);
+      await press(13);
       assert.equal(await page.evaluate(()=>document.activeElement.id),'race-open');
       await press(0);await page.waitForSelector('#race-event');
       await press(1);await page.waitForSelector('#hub');
       assert.equal(await page.evaluate(()=>document.activeElement.id),'race-open');
-      await press(15);await press(0);await page.waitForSelector('#entry');
+      await press(12);await press(12);await press(0);await page.waitForSelector('#entry');
       const stick=async(x,y)=>{
         const n=await page.evaluate(([a,b])=>window.stick(a,b),[x,y]);
         await page.waitForFunction(old=>window.samples()>=old+2,n);

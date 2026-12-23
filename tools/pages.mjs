@@ -100,7 +100,7 @@ const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replace('/*STYLE*/',()=>fonts).replace('<!--STYLES-->',()=>sheetsCSS.menu)
   .replace('ART_REVISIONS',JSON.stringify(art))
   .replaceAll('EVENTS_HASH',art.events)
-  .replace('PAVILION_PREVIEW',previews.pavilion)
+  .replace('SPA_PREVIEW',previews.spa)
   .replace('EVENTS_PREVIEW',previews.events)
   .replace('<!--ASSETS-->',()=>assets)
   .replace('<!--SOURCES-->',()=>Object.entries(embedded).map(([path,code])=>
