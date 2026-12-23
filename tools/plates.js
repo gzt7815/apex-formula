@@ -7,7 +7,6 @@ import {lightRig} from '../drive/garage/workshop-room.js';
 import {mountExhibit,release} from '../drive/garage/exhibit-car.js';
 import {referenceShell} from '../model/grid-geometry.js';
 
-export {covers} from './pavilion-stage.js';
 
 // Keep the optional reference cheap to stream. Quantisation is finer than
 // 0.13 mm. Store every wheel pivot and the surface normal, no wireframe.

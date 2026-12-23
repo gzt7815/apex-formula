@@ -110,6 +110,11 @@ async function visit({mobile=false,quiet=false,lean=false,external=false}={}){
   const click=selector=>mobile?page.tap(selector):page.click(selector);
   assert.equal((await state()).contexts,0);
   assert.equal(await page.getAttribute('#music','aria-pressed'),String(!quiet));
+  assert.equal(await page.isVisible('#music'),false,'the cover has no footer controls');
+  return {page,state,audible,silent,profile,click};
+}
+
+async function checkMusicControl(page){
   assert.equal(await page.evaluate(()=>{
     const m=document.querySelector('#music').getBoundingClientRect();
     const nav=document.querySelector('#sections').getBoundingClientRect();
@@ -117,13 +122,13 @@ async function visit({mobile=false,quiet=false,lean=false,external=false}={}){
     return m.x>=0 && m.right<=innerWidth && (m.left>=nav.right || m.bottom<=nav.top) &&
       icon.width>=18 && icon.width<=24 && icon.height===icon.width;
   }),true);
-  return {page,state,audible,silent,profile,click};
 }
 
 try{
   for(const mobile of [false,true]){
     const {page,state,audible,silent,profile,click}=await visit({mobile});
     await click('#settings-open');
+    await checkMusicControl(page);
     const music=await audible();
     console.log('Menu after gesture',mobile?'touch':'desktop',JSON.stringify(music));
     assert.equal(music.loops,1);

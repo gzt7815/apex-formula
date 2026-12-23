@@ -1,98 +1,22 @@
 const $=id=>document.getElementById(id);
 
-export function pavilion(home){
-  const art=JSON.parse(document.querySelector('meta[name=art]').content);
-  const film=$('feature'),keys=[...$('edition').querySelectorAll('[data-shot]')],play=$('playback');
-  const shots=[...film.querySelectorAll('img[data-scene]')],loaded=[];
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const stop=new AbortController(),listen={signal:stop.signal};
-  // Each visit opens on a still composition. Only the playback button
-  // can start the optional cover sequence, including on returning devices.
-  let paused=true,index=0,requested=0,active=false,dispose=false,elapsed=0,previous=0,frame=0;
-  const still=()=>paused||reduced.matches;
-  const period=12600;
-  function load(i){
-    if(loaded[i])return loaded[i];
-    const img=shots[i];
-    const shot=art[img.dataset.scene];
-    img.sizes=i===0?art.spa.sizes:art.sizes;
-    img.srcset=shot.srcset;
-    img.src=shot.src;
-    return loaded[i]=img.decode().then(()=>true,()=>img.naturalWidth>0);
+export function pavilion(){
+  const feature=$('feature'),photo=feature.querySelector('[data-scene=spa]');
+  const {spa}=JSON.parse(document.querySelector('meta[name=art]').content);
+  let pending,disposed=false;
+  async function decode(){
+    photo.sizes=spa.sizes;
+    photo.srcset=spa.srcset;
+    photo.src=spa.src;
+    try{await photo.decode();}catch{if(!photo.naturalWidth)return;}
+    if(!disposed)feature.setAttribute('data-ready','');
   }
-  async function select(i,attempt=0){
-    requested=i;
-    const ready=await load(i);
-    if(dispose||requested!==i)return;
-    if(!ready){
-      keys[i].hidden=true;
-      if(i===0){
-        // Even offline, keep the chosen composition behind the controls.
-        $('shot-name').textContent='SPA　/　艾尔罗格弯';
-        return;
-      }
-      if(attempt+1<shots.length)return select((i+1)%shots.length,attempt+1);
-      play.hidden=true;
-      return;
-    }
-    elapsed=0;
-    index=i;
-    film.dataset.shot=i;
-    $('shot-name').textContent=i?'GZone 27　/　'+keys[i].getAttribute('aria-label'):'SPA　/　艾尔罗格弯';
-    for(const [n,key] of keys.entries()){
-      key.setAttribute('aria-pressed',String(n===i));
-      key.style.setProperty('--elapsed',n===i&&still()?1:0);
-      shots[n].toggleAttribute('data-current',n===i);
-    }
-  }
-  function step(now){
-    if(!active||document.hidden||still()||dispose)return;
-    frame=requestAnimationFrame(step);
-    // No elapsed animation time is charged to playing, changing tabs or
-    // the intro. On a phone, the concealed shots use no WebGL resources.
-    if(home.inert||now-previous<42)return;
-    const delta=previous?Math.min(110,now-previous):0;
-    previous=now;
-    if(!film.hasAttribute('data-shot'))return;
-    elapsed+=delta;
-    keys[index].style.setProperty('--elapsed',Math.min(1,elapsed/period));
-    if(elapsed>period*.62&&requested===index)load((index+1)%shots.length);
-    if(elapsed>=period&&requested===index)select((index+1)%shots.length);
-  }
-  function schedule(){
-    cancelAnimationFrame(frame);
-    previous=0;
-    const frozen=still();
-    play.hidden=reduced.matches;
-    play.setAttribute('aria-label',paused?'播放封面轮播':'暂停封面轮播');
-    play.toggleAttribute('data-still',paused);
-    film.toggleAttribute('data-still',frozen);
-    keys[index].style.setProperty('--elapsed',frozen?1:elapsed/period);
-    if(active&&!frozen&&!document.hidden)frame=requestAnimationFrame(step);
-  }
-  let firstPhoto;
-  keys.forEach((key,i)=>key.onclick=()=>select(i));
-  play.onclick=()=>{
-    paused=!paused;
-    schedule();
-  };
-  document.addEventListener('visibilitychange',schedule,listen);
-  reduced.addEventListener('change',schedule,listen);
   return {
-    activate(visible){
-      active=visible;
-      if(visible&&!film.hasAttribute('data-shot'))firstPhoto??=select(0);
-      schedule();
-    },
-    ready(){
-      return firstPhoto;
-    },
+    load(){return pending??=decode();},
     dispose(){
-      dispose=true;stop.abort();cancelAnimationFrame(frame);
-      for(const img of shots){
-        img.removeAttribute('src');
-        img.removeAttribute('srcset');
-      }
+      disposed=true;
+      photo.removeAttribute('srcset');
+      photo.removeAttribute('src');
     }
   };
 }
@@ -109,7 +33,7 @@ export function pageMotion(home){
     running=[];
   }
   const groups={
-    hub:['#events button','#driver-open','#bulletin-dock','#edition'],
+    hub:['#events button','#driver-open','#bulletin-dock'],
     drive:['.practice-event','.practice-options'],
     garage:['.bay-head','#calibration','.bay-controls','#cars button'],
     // Put buttons at their final hit positions as soon as the list opens.

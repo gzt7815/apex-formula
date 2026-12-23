@@ -50,9 +50,6 @@
   <div id="feature" aria-hidden="true">
     <img class="placeholder" src="SPA_PREVIEW" alt="">
     <img data-scene="spa" alt="" decoding="async">
-    <img data-scene="pavilion" alt="" decoding="async" fetchpriority="low">
-    <img data-scene="cockpit" alt="" decoding="async" fetchpriority="low">
-    <img data-scene="rear" alt="" decoding="async" fetchpriority="low">
   </div>
   <nav class="pit-nav" aria-label="主菜单">
     <div class="identity"><canvas id="brand" width="928" height="120" role="img" aria-label="GZone Track"></canvas></div>
@@ -244,14 +241,6 @@
           </div>
         </aside>
       </div>
-      <div id="hub-stage"></div>
-      <div class="collection-index">
-        <button id="car-prev" aria-label="上一辆车">←</button>
-        <span id="car-index"></span>
-        <button id="car-next" aria-label="下一辆车">→</button>
-        <button id="hub-tune">车辆调校</button>
-      </div>
-      <small id="hub-status" role="status"></small>
     </section>
     <nav id="events" data-screen="hub" aria-label="驾驶模式" hidden>
       <button id="choose-car"><strong>车库</strong><span lang="en">GARAGE</span></button>
@@ -283,14 +272,6 @@
         </div>
       </section>
     </article>
-    <div id="edition" data-screen="hub" role="group" aria-label="车库工具与镜头" hidden>
-      <span id="shot-name"></span>
-      <button id="rouge" data-shot="0" aria-label="艾尔罗格弯"></button>
-      <button id="exterior" data-shot="1" aria-label="整车"></button><button id="interior" data-shot="2" aria-label="座舱"></button>
-      <button id="tail" data-shot="3" aria-label="尾翼"></button>
-      <button id="playback" data-still aria-label="播放封面轮播"><i></i></button>
-      <button id="studio-toggle">3D 看车</button>
-    </div>
     <aside id="fleet" data-screen="garage" aria-label="更换赛车" hidden>
       <div id="cars" aria-label="选择赛车"></div>
     </aside>

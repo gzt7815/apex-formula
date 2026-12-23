@@ -17,7 +17,7 @@ Edit the FIRST image, keep the breathtaking full climbing S-curve of the racetra
 3. Push the nearest silver and cobalt blue Formula car MUCH closer to the lens. Rear three quarter view, 32% of the full image width (in between these two references), its center about 41% across, 76% down; whole car in frame. Bright white italic "GZone" across blue rear wing and "27" on endplate. VERY IMPORTANT: pronounced long exposure directional MOTION BLUR on the near car's rear wheels, rear wing trailing edge, and near tarmac and kerbs radiating out toward bottom left. A short hot red taillight streak and an intense spray of fine glowing golden sparks trailing low diagonally towards lower left behind it. The near car and asphalt should have photographic speed blur as in the second reference, while the track ahead is in crystal clear deep focus. Make the small red formula car in the middle of the bend noticeably smaller, ONLY 3 percent of the picture width, hugging the racing line. Two even smaller cars climbing at top right.
 Film-grade warm shafts of light shining through the trees skimming the cars and racetrack, cool inky shadows. Emphasize speed, depth and scale without losing the naturalism. Entire frame a single photorealistic racing photograph, no extra text, no ads, no HUD, no watermark, no collage.
 
-## Opening and optional covers
+## Opening film
 
 The four-second opening film is the supplied GZone Track Arena V5 master.
 The build publishes the MP4 once, with its original audio. The matching
@@ -25,12 +25,8 @@ vector artwork in `model/parts/wordmark.js` follows the title at 2.6 seconds.
 The G is used at badge size, GZone on narrow surfaces and GZone Track on
 the start gantry, garage and loading screens.
 
-The overview, cockpit detail and rear study come directly from the
-GZone 27 model. The Pages build uses the same surfaces, loaded suspension,
-rims, tyres, lamp rig and glacier silver and blue finish as the interactive workshop.
-`tools/pavilion-stage.js` builds the backdrop, reflection and cameras.
-The interactive garage, full-screen studio and race never depend on the
-cover images for their geometry.
+The home screen stays at Eau Rouge. The 3D car, camera views and setup
+controls are in the garage, independent of the home illustration.
 
 ## events.jpg
 

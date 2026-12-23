@@ -44,12 +44,12 @@ function observe(){
         mark('garage');
         window.menuReading??=document.getElementById('load-times')?.textContent;
       }
-      if(el.id==='feature'&&el.dataset.shot==='0')mark('photo');
+      if(el.id==='feature'&&el.hasAttribute('data-ready'))mark('photo');
       if(el.id==='loading'&&el.dataset.step)mark(el.dataset.step);
       if(el.id==='hud'&&!el.hidden&&stamps.launch)mark('hud');
     }
   });
-  watch.observe(document,{subtree:true,attributes:true,attributeFilter:['inert','hidden','data-step','data-shot']});
+  watch.observe(document,{subtree:true,attributes:true,attributeFilter:['inert','hidden','data-step','data-ready']});
   document.addEventListener('garage-ready',()=>mark('menu'),true);
   document.addEventListener('click',e=>{
     if(e.target.closest('#drive-open')&&home()?.dataset.page==='hub')mark('practice');

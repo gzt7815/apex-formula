@@ -136,7 +136,7 @@ function surveyPanel(){
 
 function carViewer(){
   const hero=$('hero'),controls=$('inspection-views'),canvas=$('display');
-  let view,pending,shown=false,selection,disposed=false,firstPortrait;
+  let view,pending,shown=false,selection,disposed=false;
   const presented=()=>{
     portrait(null);
     hero.removeAttribute('aria-busy');
@@ -164,7 +164,7 @@ function carViewer(){
       if(!on||disposed)return;
       hero.setAttribute('aria-busy','true');
       controls.inert=true;
-      const photo=firstPortrait=portrait(selection[0],cards);
+      const photo=portrait(selection[0],cards);
       if(pending)return;
       // Allow a paint before expensive GL compilation. The selected car
       // and the strip stay usable while the GPU prepares the actual frame.
@@ -182,7 +182,6 @@ function carViewer(){
         });
       }).finally(()=>{pending=null;});
     },
-    ready(){return firstPortrait;},
     dispose(){disposed=true;selection=null;presented();view?.dispose();}
   };
 }
@@ -209,14 +208,9 @@ export function lobby(input,start,warmGrid) {
   let track=venue(selected??(params.has('race')?nextRound:params.has('rank')?rounds[0].id:defaultVenue));
   const choices={drive:selected??defaultVenue,rank:selected??rounds[0].id,race:params.has('race')&&selected||nextRound};
   let lesson=Object.hasOwn(lessons,params.get('activity'))?params.get('activity'):'free';
-  let shortcut,garageOrigin='garage',galleryMode=false;
+  let shortcut;
   const desk=setupDesk((chosen,saved)=>{
     car=chosen;
-    if(garageOrigin==='hub'){
-      show('hub',$('hub-tune'));
-      $('hub-status').textContent=saved?'调校已保存':'调校仅本次有效';
-      return;
-    }
     show('garage',$('car-apply'));
     $('tune-status').hidden=false;
     $('tune-status').textContent=saved?'调校已保存到本机，已选用此车':'未能保存到浏览器，调校仅本次有效';
@@ -304,21 +298,6 @@ export function lobby(input,start,warmGrid) {
     $(parent).append(b);return b;
   }
   const tuneTrack=()=>parent==='school'?byId(selection.venue):parent==='hub'?byId(choices.drive):track;
-  function displayCar(v,tuned,spec){
-    const hub=page==='hub';
-    const live=hub&&galleryMode;
-    const visible=live||page==='garage';
-    home.toggleAttribute('data-live',live);
-    $('studio-toggle').textContent=live?'返回封面':'3D 看车';
-    cover.activate(hub&&!live);
-    if(visible){
-      const hero=$('hero');
-      if(live)$('hub-stage').append(hero);
-      else $('garage').insertBefore(hero,document.querySelector('.bay-controls'));
-      view.show(tuned,spec);
-    }
-    view.activate(visible,page==='garage'?paintCards(collection):null);
-  }
   function events(){
     const circuit=id=>tracks.find(v=>v.id===id);
     const practice=circuit(choices.drive),target=circuit(choices.rank),round=circuit(choices.race);
@@ -350,20 +329,20 @@ export function lobby(input,start,warmGrid) {
     $('cal-state').textContent=tuned.custom?'自定义调校':'原厂调校';
     $('race-wing').textContent=car.id==='apex'?(track.id==='monaco'?'本站锁止':'主动前后翼'):['bgp001','f2004','mp44'].includes(car.id)?'固定翼':'经典 DRS';
     $('current-car').textContent=car.name;
-    $('car-index').textContent=numbered(collection.indexOf(car)+1)+'　/　'+numbered(collection.length);
     $('choose-car').title=car.name+' · '+car.role+(car===collection[0]?' · '+(blue?'电光蓝':'冰川银'):'');
     $('practice-car').querySelector('b').textContent=car.name+' · '+compoundLabel(spec.compound);
     $('cars').firstElementChild.style.setProperty('--paint',collection[0].accent);
     $('finish').hidden=v.id!=='apex';
     $('finish').textContent=blue?'电光蓝':'冰川银';
-    displayCar(v,tuned,spec);
+    if(page==='garage')view.show(tuned,spec);
+    view.activate(page==='garage',page==='garage'?paintCards(collection):null);
   }
   collection.forEach(v=>{
     const b=button('cars','<canvas width="648" height="288" aria-hidden="true"></canvas><strong>'+v.name+'</strong><small>'+v.role+'</small>',()=>chooseCar(v));
     b.style.setProperty('--paint',v.accent);b.dataset.car=v.id;
   });
   const mapped=new Set();
-  const cover=pavilion(home);
+  const cover=pavilion();
   const light=id=>({day:'日间',dusk:'黄昏',night:'夜间'})[raceLight(id)];
   function event(){
     if(!mapped.has(track.id)){
@@ -504,10 +483,9 @@ export function lobby(input,start,warmGrid) {
     if(page==='rank')rank.close();
     if(id==='hub'){
       events();
-      $('hub-status').textContent='';
+      cover.load();
     }else if(previous==='hub'){
       $('sections').append(...nav.slice(1));
-      if(id!=='tuning')galleryMode=false;
     }
     if(id==='hub')track=byId(choices.drive);
     if(Object.hasOwn(choices,id)){
@@ -552,8 +530,8 @@ export function lobby(input,start,warmGrid) {
       showGroup(group);
     }
     if(id==='tuning'){
-      cover.activate(false);view.activate(false);home.removeAttribute('data-live');
-      $('tuning').querySelector('.pit-back').textContent='←　返回'+headings[garageOrigin];
+      view.activate(false);
+      $('tuning').querySelector('.pit-back').textContent='←　返回车库';
       desk.open(previewCar,tuneTrack(),shortcut?.dataset.tune);
     }
     else chooseCar(id==='garage'&&previous==='tuning'?previewCar:car);
@@ -589,13 +567,12 @@ export function lobby(input,start,warmGrid) {
       const target=$('scouting').hidden?$('race-rehearse'):$('grid-open');
       if(race.stop()){target.focus();return;}
     }
-    if(page==='tuning'){show(garageOrigin,shortcut??$('tune-open'));return;}
+    if(page==='tuning'){show('garage',shortcut??$('tune-open'));return;}
     if(page==='tracks')show(parent,$(parent==='race'?'race-track':parent==='rank'?'rank-track':'track-open'));
     else if(page==='lessons')show('drive',$('lesson-open'));
     else if(page==='garage'||page==='settings')show(parent,$(page==='garage'?
       (parent==='school'?'school-car':parent==='race'?'race-car':parent==='rank'?'rank-car':parent==='drive'?'practice-car':'choose-car'):'settings-open'));
     else if(page!=='hub')show('hub',$(page==='school'?'academy-open':page+'-open'));
-    else if(galleryMode){galleryMode=false;chooseCar(car);}
   }
   for(const b of nav){
     b.onclick=()=>show(b.dataset.page);
@@ -611,20 +588,11 @@ export function lobby(input,start,warmGrid) {
   }
   for(const b of home.querySelectorAll('.pit-back'))b.onclick=back;
   $('track-open').onclick=$('race-track').onclick=$('rank-track').onclick=()=>show('tracks');
-  function changeCar(step){
-    car=collection[(collection.indexOf(car)+collection.length+step)%collection.length];
-    $('hub-status').textContent='';
-    chooseCar(car);
-  }
-  $('car-prev').onclick=()=>changeCar(-1);
-  $('car-next').onclick=()=>changeCar(1);
-  $('studio-toggle').onclick=()=>{galleryMode=!galleryMode;chooseCar(car);};
   $('finish').onclick=()=>{
     blue=!blue;setPaint();
     try{localStorage.setItem(paintKey,blue?'blue':'silver');}catch{}
     chooseCar(previewCar);
   };
-  $('hub-tune').onclick=()=>openSetup($('hub-tune'));
   $('lesson-open').onclick=()=>show('lessons');
   for(const id of ['choose-car','practice-car','school-car','race-car','rank-car']){
     const button=$(id);
@@ -635,8 +603,6 @@ export function lobby(input,start,warmGrid) {
     button.addEventListener('focus',warmCards);
   }
   function openSetup(link){
-    garageOrigin=page;
-    if(page==='hub')parent='hub';
     shortcut=link;
     show('tuning');
   }
@@ -708,11 +674,9 @@ export function lobby(input,start,warmGrid) {
     const url=new URL(location.href);url.searchParams.delete('settings');
     history.replaceState(null,'',url);
   }
-  // Open the hub with its selected picture already decoded. Other
-  // pages, other cars and the optional photo sequence stay on demand.
-  const opening=page==='hub'?Promise.all([cover.ready(),view.ready(),document.fonts.ready]):Promise.resolve();
-  // A missing high-resolution gallery file has an embedded replacement.
-  // This bound applies only to optional menu photos, never driving assets.
+  // Direct links to the track never wait on the home photograph.
+  // If the request stalls, the embedded preview is ready to display.
+  const opening=page==='hub'?Promise.all([cover.load(),document.fonts.ready]):Promise.resolve();
   let timeout;
   const embedded=new Promise(resolve=>{timeout=setTimeout(resolve,5000);});
   Promise.race([opening,embedded]).finally(()=>{

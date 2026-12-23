@@ -38,7 +38,7 @@ const selectSurvey={
   }
 };
 await mkdir('dist/art',{recursive:true});
-const {plates,ghost,covers}=await catalogue();
+const {plates,ghost}=await catalogue();
 const workers={atlas:'drive/startup/atlas-worker.js',coach:'drive/hud/coach-worker.js'};
 const {metafile:{outputs:workerFiles}}=await build({
   entryPoints:workers,plugins:[selectSurvey],
@@ -89,7 +89,7 @@ const boot=await inlineScripts(['boot']);
 // bundle. It can paint and respond to a skip while the browser is streaming.
 const arrival=(await read('drive/startup/arrival.html')).replace('<!--WORDMARK-->',()=>brandSvg());
 const icon='data:image/svg+xml,'+encodeURIComponent(brandSvg(true));
-const {art,previews}=await menuArt(covers);
+const {art,previews}=await menuArt();
 const html=(await read('drive/index.html')).replace('REVISION',sha)
   .replaceAll('GAME_VERSION',version)
   .replace('GAME_ICON',icon)

@@ -161,14 +161,13 @@ function neighbour(options,current,move) {
   if(current.closest('#home[data-page="hub"]')){
     const groups=[
       ['choose-car','drive-open','rank-open','race-open','academy-open','settings-open'],
-      ['driver-open','news-open','event-open','community-open','films-open','music'],
-      ['car-prev','car-next','hub-tune','rouge','exterior','interior','tail','playback','studio-toggle']
+      ['driver-open','news-open','event-open','community-open','films-open']
     ].map(ids=>ids.map(id=>options.find(el=>el.id===id)).filter(Boolean));
     const group=groups.findIndex(items=>items.includes(current));
     if(group>=0){
       const chain=groups[group],i=chain.indexOf(current);
-      if(vertical===(group!==2))return chain[(i+sign+chain.length)%chain.length];
-      const others=groups[(group+sign+groups.length)%groups.length];
+      if(vertical)return chain[(i+sign+chain.length)%chain.length];
+      const others=groups[1-group];
       return others[Math.min(i,others.length-1)]??current;
     }
   }
