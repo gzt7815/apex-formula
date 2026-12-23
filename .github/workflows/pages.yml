@@ -92,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [physics, startup, launch, flying, weather, wet-stints, model, driving, lobby, academy, graphics, race, strategy, handover, surface, timing, events, community, season-1, season-2, season-3, season-4, audio, arrival, interface, chassis-1, chassis-2, chassis-3, chassis-4]
+        suite: [physics, startup, launch, flying, weather, wet-stints, model, driving, lobby, picker, academy, graphics, race, strategy, handover, surface, timing, events, community, season-1, season-2, season-3, season-4, audio, arrival, interface, chassis-1, chassis-2, chassis-3, chassis-4]
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.suite == 'graphics' && contains(github.event.head_commit.message, '[stint]') && 20 || 12 }}
     steps:
@@ -104,7 +104,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - name: Render Chinese labels in the captured frames
-        if: contains(fromJSON('["interface","startup","arrival","timing","weather","events","strategy","community"]'), matrix.suite) || startsWith(matrix.suite, 'season-') || startsWith(matrix.suite, 'chassis-')
+        if: contains(fromJSON('["interface","picker","startup","arrival","timing","weather","events","strategy","community"]'), matrix.suite) || startsWith(matrix.suite, 'season-') || startsWith(matrix.suite, 'chassis-')
         run: bash tools/ci-fonts.sh
       - name: Check published ${{ matrix.suite }}
         env:
@@ -142,6 +142,14 @@ jobs:
           path: ${{ runner.temp }}/starting-straight/*.jpg
           retention-days: 3
           if-no-files-found: warn
+      - name: Save the picker state on failure
+        if: failure() && matrix.suite == 'picker'
+        uses: actions/upload-artifact@v4
+        with:
+          name: picker-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/picker-failure.jpg
+          retention-days: 3
+          if-no-files-found: ignore
       - name: Save showroom, garage, race and touch screens
         if: always() && matrix.suite == 'interface'
         uses: actions/upload-artifact@v4

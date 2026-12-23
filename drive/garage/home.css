@@ -44,13 +44,7 @@ body[data-controller=pad] :is(#home,#menu,#academy-result,#academy-demo) :is(but
 .pit-title{gap:14px;margin-bottom:clamp(16px,3vh,40px)}
 .full-page h2{font:800 clamp(28px,3vw,56px)/1.16 system-ui;margin:5px 0 0;letter-spacing:-.045em}
 .full-page h3{font:760 clamp(18px,1.42vw,28px)/1.35 system-ui;letter-spacing:-.018em;margin:0}
-#tracks,#lessons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1vw,20px);margin-bottom:14px}
-#tracks button{display:flex;flex-direction:column;align-items:stretch;padding:clamp(12px,1.3vw,22px);gap:4px}
-#tracks svg{height:clamp(66px,12vh,165px);margin-block:6px}
-#tracks path{stroke-width:2.2px}
-#tracks [aria-pressed=true] path:not(.map-rail){stroke:var(--accent)}
-#tracks button small,#tracks button span{font-size:.85em;font-weight:500;color:var(--muted)}
-#tracks button b{font-size:clamp(14px,1.08vw,18px);color:var(--ink)}
+#lessons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1vw,20px);margin-bottom:14px}
 #lessons button{display:flex;flex-direction:column;align-items:start;padding:clamp(15px,2vw,34px);gap:12px}
 #lessons i{font:italic 800 clamp(41px,6vw,104px)/1 Barlow;color:#ffffff3d}
 #lessons [aria-pressed=true] i{color:var(--accent)}
@@ -170,9 +164,7 @@ body[data-controller=pad] :is(#home,#menu,#academy-result,#academy-demo) :is(but
  #home button.ignite{min-height:49px;margin-top:2px}
  .pit-footer{min-height:40px;padding:10px 0}
  #pit-context{display:none}
- #tracks,#lessons{grid-template-columns:repeat(2,minmax(0,1fr))}
- #tracks svg{height:58px}
- #tracks button{padding:11px}
+ #lessons{grid-template-columns:repeat(2,minmax(0,1fr))}
  #home .pit-back,#home #school-car{padding:7px 12px;font-size:12px}
  #lessons button{padding:14px;gap:7px}
  #lessons span{font-size:12px}

@@ -403,6 +403,7 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 | --- | --- |
 | 开场、下载、网络重试与赛道缓存 | [startup](drive/startup) |
 | 主页、选车、调校、排位和生涯选单 | [garage](drive/garage) |
+| 选站列表和赛道预览 | [首次打开才创建赛历](drive/garage/track-picker.js)，[列表布局](drive/garage/track-picker.css)，[预览加载与释放](drive/garage/track-preview.js)，[触屏与超宽屏验收](tests/circuit-picker.mjs) |
 | 道路、看台、城市建筑与路面纹理 | [track](drive/track) |
 | 镜头、座舱、赛车绘制与性能检测 | [view](drive/view) |
 | 计时、进站提示、教练、幽灵车与圈后分析 | [hud](drive/hud) |

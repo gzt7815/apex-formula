@@ -5,8 +5,7 @@ import {courseMap,surveyPanel} from './track-preview.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {flag} from '../startup/grid-loading.js';
 import {carViewer} from './car-preview.js';
-import {activeLane} from '../../src/circuits/pit-lane.js';
-import {raceLight} from '../../src/circuits/event-light.js';
+import {trackPicker,lightLabel} from './track-picker.js';
 import {gZone} from '../../model/parts/wordmark.js';
 import {catalogue,paintCards,showEntryCar} from './plates.js';
 import {garage,levels,silver,blueFinish,hasBlueFinish,paintKey,packages,lessonCar} from '../../src/cars/garage.js';
@@ -102,6 +101,14 @@ export function lobby(input,start,warmGrid) {
   home.hidden=false;
   const dispatch=$('dispatch');
   const identity=driverCard(input);
+  const view=carViewer(),table=surveyPanel(),motion=pageMotion(home);
+  let page='',parent='hub',previewCar=car;
+  const picker=trackPicker(table,chosen=>{
+    track=chosen;
+    choices[parent]=track.id;
+    back();
+  });
+  const {route,maps}=picker;
   const notices=notifications($('news-open'),(id,model)=>{
     choices.rank=id;
     if(model)car=collection.find(c=>c.id===model)??car;
@@ -112,15 +119,8 @@ export function lobby(input,start,warmGrid) {
   $('community-open').onclick=()=>contribute();
   $('films-open').onclick=()=>highlights(byId(choices.rank));
   gZone($('brand').getContext('2d'),464,60,928,120,undefined,true);
-  const view=carViewer(),table=surveyPanel(),motion=pageMotion(home);
   let selection=requested??challenges[0],group=selection.group;
-  let page='',parent='hub',previewCar=car;
   const nav=[...$('sections').querySelectorAll('[data-page]')];
-  const maps=new Map();
-  function route(id){
-    if(!maps.has(id))maps.set(id,courseMap(outline(meta({id}))));
-    return maps.get(id);
-  }
   const race=raceSetup(input,params,()=>track,()=>desk.configured(car,track),maps,meta);
   const rank=qualifying(input,()=>track,()=>desk.configured(car,track),maps);
   const headings={hub:'首页',rank:'排位赛',race:'生涯模式',tuning:'车辆调校',drive:'练习模式',school:'驾驶学院',garage:'车库',settings:'设置',tracks:'选择赛道',lessons:'驾驶教程'};
@@ -174,71 +174,24 @@ export function lobby(input,start,warmGrid) {
     const b=button('cars','<canvas width="648" height="288" aria-hidden="true"></canvas><strong>'+v.name+'</strong><small>'+v.role+'</small>',()=>chooseCar(v));
     b.style.setProperty('--paint',v.accent);b.dataset.car=v.id;
   });
-  const mapped=new Set();
   const cover=pavilion();
-  const light=id=>({day:'日间',dusk:'黄昏',night:'夜间'})[raceLight(id)];
   function event(){
-    if(!mapped.has(track.id)){
-      mapped.add(track.id);
-      maps.set(track.id,courseMap(track));
-    }
-    $('track-ink').innerHTML=maps.get(track.id);
+    $('track-ink').innerHTML=picker.eventMap(track);
     $('track-flag').src=flag(track.id);
     $('track-round').textContent='R'+numbered(tracks.findIndex(t=>t.id===track.id)+1);
     $('track-place').textContent=meta(track).place;
     $('track-name').textContent=track.name;
     $('practice-length').textContent=(track.length/1000).toFixed(3)+' km';
     $('practice-bends').textContent=track.turnCount+' 个弯';
-    $('practice-light').textContent=light(track.id);
+    $('practice-light').textContent=lightLabel(track.id);
     const stops=[...track.sectors,track.length].map(Math.round);
     $('practice-splits').innerHTML=stops.slice(1).map((n,i)=>'<span><strong>'+(n-stops[i])+' m</strong>S'+(i+1)+'</span>').join('');
     $('rank-splits').innerHTML=$('practice-splits').innerHTML;
     $('practice-flying').hidden=lesson!=='free'&&lesson!=='coach';
     $('lesson-name').textContent=lesson==='free'?'教程已关闭':lessons[lesson];
     $('lesson-action').textContent=lesson==='free'?'开启':'更换或关闭';
-    for(const b of $('tracks').children)press(b,b.dataset.track===track.id);
     for(const b of $('lessons').children)press(b,b.dataset.lesson===lesson);
   }
-  // Hover and focus only inspect the event. Selection still requires
-  // a click or confirm, and Escape always restores the previous circuit.
-  let previewTimer=0,scouted=null,pendingId=null;
-  function inspectEvent(id){
-    clearTimeout(previewTimer);
-    pendingId=null;
-    if(page!=='tracks')return;
-    const location=meta({id}),index=tracks.findIndex(t=>t.id===id);
-    $('survey-event').textContent='R'+numbered(index+1)+'　/　'+location.place;
-    $('survey-flag').src=flag(id);
-    $('survey-light').textContent=light(id);
-    $('survey-name').textContent=location.name;
-    $('survey-length').textContent=(location.length/1000).toFixed(3);
-    $('survey-bends').textContent=location.turnCount;
-    $('survey-laps').textContent=activeLane(location).laps;
-    $('survey-note').textContent=location.description;
-    for(const b of $('tracks').children)b.toggleAttribute('data-inspecting',b.dataset.track===id);
-    if(scouted?.id!==id)scouted=byId(id);
-    const stops=[...scouted.sectors,scouted.length].map(Math.round);
-    for(const [i,item] of [...$('splits').children].entries())item.lastElementChild.textContent=(stops[i+1]-stops[i])+' m';
-    $('survey-map').innerHTML=route(id);
-    table.activate($('survey-map'),scouted);
-  }
-  function queueEvent(id){
-    if(page!=='tracks'||id===pendingId)return;
-    clearTimeout(previewTimer);
-    pendingId=id===scouted?.id?null:id;
-    if(pendingId)previewTimer=setTimeout(()=>inspectEvent(id),110);
-  }
-  tracks.forEach((v,index)=>{
-    const loc=meta(v);
-    const b=button('tracks','<small><img alt="" src="'+flag(v.id)+'" loading="lazy"> R'+numbered(index+1)+'　'+loc.place+'<em>'+light(v.id)+'</em></small><b>'+v.name+'</b><span>'+(v.length/1000).toFixed(3)+' km　·　'+v.turnCount+' 弯</span>',()=>{
-      track=scouted?.id===v.id?scouted:byId(v.id);choices[parent]=track.id;back();
-    });
-    b.dataset.track=v.id;
-    // Opening or scrolling the list under a parked pointer also fires pointerenter.
-    b.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&(e.movementX||e.movementY))queueEvent(v.id);});
-    b.addEventListener('focus',()=>queueEvent(v.id));
-    b.style.setProperty('--course',loc.theme);
-  });
   Object.entries(lessons).forEach(([id,label],i)=>{
     const note=id==='free'?'按个人设置驾驶，挑战自己的最快圈速。':id==='follow'?
       '沿赛车线自动转向，自己控制油门。打方向可接管。':lessonNotes[id];
@@ -327,21 +280,6 @@ export function lobby(input,start,warmGrid) {
     }
     if((id==='garage' && page!=='tuning' && page!=='garage')||id==='settings'&&page!=='settings'||id==='tracks'){
       if(!['garage','settings','tracks','tuning'].includes(page))parent=['school','race','rank','drive'].includes(page)?page:'hub';
-      if(id==='tracks'){
-        $('tracks-back').textContent='←　返回'+headings[parent];
-        // Defer the 24 static outlines until the selection grid opens.
-        // Keep the active timing animation confined to the event pane.
-        for(const b of $('tracks').children){
-          if(!b.querySelector('svg')){
-            const course=meta({id:b.dataset.track});
-            const path=mapped.has(course.id)?courseMap(outline(course)):route(course.id);
-            b.querySelector('b').insertAdjacentHTML('beforebegin',path);
-          }
-          const result=parent==='race'&&season.events[b.dataset.track];
-          if(result)b.dataset.finish='P'+(1+result.indexOf('player'));
-          else delete b.dataset.finish;
-        }
-      }
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
@@ -371,21 +309,9 @@ export function lobby(input,start,warmGrid) {
     else chooseCar(id==='garage'&&previous==='tuning'?previewCar:car);
     home.scrollTop=0;
     input.change();
-    clearTimeout(previewTimer);
-    if(id==='tracks'){
-      inspectEvent(track.id);
-      const list=$('tracks'),selected=list.querySelector('[aria-pressed=true]');
-      if(selected){
-        // #tracks is the positioned scroll container. The button's top
-        // already excludes the page header and the mobile circuit preview.
-        list.scrollTop=selected.offsetTop-list.clientHeight*.38;
-        // On a short phone the preview itself may fill the viewport. Move
-        // the outer page only as far as needed to expose the selected row.
-        const bottom=selected.getBoundingClientRect().bottom;
-        if(bottom>innerHeight)home.scrollTop+=bottom-innerHeight+12;
-      }
-    }else{
-      scouted=null;
+    if(id==='tracks')picker.open(track,headings[parent],parent==='race'?season.events:null);
+    else{
+      picker.close();
       table.activate(id==='race'?$('race-map'):id==='rank'?$('rank-map'):id==='drive'?$('track-ink'):null,track);
     }
     const target=focus??(id==='garage'?$('cars').querySelector('[aria-pressed=true]'):
@@ -567,7 +493,7 @@ export function lobby(input,start,warmGrid) {
     removeEventListener('keydown',enter);
     home.onpointermove=home.onfocusin=null;
     clearInterval(timer);notices.dispose();identity.dispose();input.change=()=>{};
-    settings.dispose();clearTimeout(previewTimer);motion.stop();cover.dispose();table.dispose();view.dispose();
+    settings.dispose();picker.close();motion.stop();cover.dispose();table.dispose();view.dispose();
     depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked,flying);
   }
   $('launch').onclick=()=>launch();

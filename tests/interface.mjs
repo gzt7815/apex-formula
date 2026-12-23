@@ -44,57 +44,9 @@ async function photograph(p,name,required=[]){
     return {edges,collisions,scroll:root?[root.scrollWidth-innerWidth,root.scrollHeight-innerHeight]:[]};
   },required);
   console.log('VIEW',name,JSON.stringify(metrics));
-  const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|blue/.test(name)?96:85,path:join(folder,name+'.jpg'),
+  await p.screenshot({type:'jpeg',quality:/garage|inspect|blue/.test(name)?96:85,path:join(folder,name+'.jpg'),
     mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)'),p.locator('#rank-parts em')]:[]});
-  if(['home','hover','news','first-visit-small','practice','academy','career','assistance','qualifying','tuning','circuits',
-    'survey-spa','survey-spa-wide','survey-monaco','pause','phone','landscape','garage','phone-practice','phone-circuits',
-    'phone-garage','phone-settings','qualifying-phone'].includes(name))
-    console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
-}
-// Opening from a lower round used to subtract the menu header twice.
-// On an ultrawide this left R22 clipped when coming from R18 or R19.
-async function checkPicker(width,height,touch){
-  const p=await open(width,height,touch);
-  try{
-    await p.emulateMedia({reducedMotion:'no-preference'});
-    const click=selector=>touch?p.tap(selector):p.click(selector);
-    await click('#drive-open');
-    const trace=[];
-    let current='monza';
-    for(const id of ['singapore','vegas','austin','vegas','abudhabi','bahrain']){
-      await click('#track-open');
-      const pick=await p.locator('#tracks').evaluate((list,id)=>{
-        const row=list.querySelector('[aria-pressed=true]');
-        const target=list.querySelector('[data-track='+id+']');
-        const area=list.getBoundingClientRect(),r=row.getBoundingClientRect(),t=target.getBoundingClientRect();
-        const x=t.x+t.width*.5,y=t.y+t.height*.5;
-        return {from:row.dataset.track,id,name:target.querySelector('b').textContent,
-          inside:r.top>=Math.max(0,area.top)-1&&r.bottom<=Math.min(innerHeight,area.bottom)+1,
-          top:Math.round(r.y-area.y),height:list.clientHeight,
-          below:list.lastElementChild.getBoundingClientRect().bottom-r.top,
-          fixed:getComputedStyle(list).opacity==='1'&&!list.getAnimations().length,
-          centre:target.contains(document.elementFromPoint(x,y)),x,y};
-      },id);
-      assert.equal(pick.from,current);
-      assert.ok(pick.fixed,'The list must be stationary while the briefing animates');
-      assert.ok(pick.inside,JSON.stringify({width,height,pick}));
-      if(!touch&&id==='vegas'){
-        // No automatic scroll to reveal the target. Use its on-screen
-        // hit box while the transition is still running.
-        // Scrolling stops at the last row if less than 62% of a page remains.
-        const targetTop=Math.max(pick.height*.38,pick.height-pick.below);
-        assert.ok(Math.abs(pick.top-targetTop)<4,JSON.stringify(pick));
-        assert.ok(pick.centre,JSON.stringify(pick));
-        await p.mouse.click(pick.x,pick.y);
-      }else await click('#tracks [data-track='+id+']');
-      await p.waitForSelector('#entry');
-      assert.equal(await p.textContent('#track-name'),pick.name);
-      current=id;
-      trace.push([pick.from,pick.top,pick.id]);
-    }
-    console.log('PICKER',width,height,JSON.stringify(trace));
-  }finally{await p.close();}
 }
 try {
   const newcomer=await browser.newPage({viewport:{width:1440,height:900}});
@@ -578,9 +530,6 @@ try {
     else await photograph(touch,'qualifying-phone');
   }
   await touch.close();
-  await checkPicker(3440,1305,false);
-  await checkPicker(390,844,true);
-  await checkPicker(667,375,true);
   assert.deepEqual(errors,[]);
   assert.deepEqual(cropped,[],'All primary controls within the first screen');
 } finally { await browser.close(); }

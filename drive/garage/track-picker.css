@@ -1,0 +1,57 @@
+/* The scroll container never moves with the map or the animated heading. */
+#home #track-picker{max-width:1690px;width:100%;overflow-anchor:none}
+#home .itinerary{
+  display:grid;grid-template-columns:minmax(328px,.82fr) minmax(0,1.45fr);
+  gap:clamp(22px,4vw,84px);margin-bottom:14px
+}
+#home #tracks{
+  display:flex;flex-direction:column;gap:0;overflow:auto;overscroll-behavior:contain;
+  position:relative;scrollbar-gutter:stable;overflow-anchor:none;
+  max-height:clamp(315px,calc(100svh - 320px),994px);
+  scrollbar-width:thin;scrollbar-color:#426188 transparent
+}
+#home #tracks button{
+  display:grid;grid-template-columns:minmax(0,1fr) 18%;grid-template-rows:auto auto;flex:none;
+  padding:clamp(9px,1.1vh,20px) clamp(13px,1.3vw,27px);gap:4px;align-items:center;
+  justify-items:start;text-align:left;outline-offset:-3px;
+  color:#c6d6ed;background:none;border:0;border-bottom:1px solid #aacfff19;box-shadow:none;border-radius:0
+}
+#home #pit-content #tracks button[data-inspecting]{color:white;background:var(--lit);box-shadow:var(--glint)}
+/* The whole row is a single native click target. Panning still belongs to the list. */
+#home #tracks button>*{pointer-events:none}
+#home #tracks button img{display:block;flex:none;width:1.62em;aspect-ratio:4/3;object-fit:cover}
+#home #tracks button b{font:590 clamp(14px,1.08vw,18px)/1.35 var(--face);letter-spacing:.006em;color:var(--ink)}
+#home #tracks button svg{grid-area:1 / 2 / 3 / 3;justify-self:center;width:100%;height:clamp(41px,5.4vh,66px);margin:0}
+#home #tracks [aria-pressed=true] path:not(.map-rail){stroke:var(--accent)}
+#home #tracks button small{
+  grid-area:1/1;display:flex;align-items:center;gap:.65em;line-height:1.3;font-size:.85em;font-weight:500;color:var(--muted)
+}
+#home #tracks button[data-finish]:after{
+  content:attr(data-finish);position:absolute;bottom:5px;right:22%;padding:2px 5px;
+  background:#15251d;border-radius:0;color:#89f0d7;font:700 14px Raj,system-ui
+}
+#circuit-brief{display:grid;grid-template-rows:auto auto 1fr auto auto;min-width:0;gap:clamp(10px,1.85vh,28px)}
+.brief-title{display:flex;align-items:center;gap:12px;font-size:.95em;letter-spacing:.06em}
+#survey-flag{width:29px;height:21px;object-fit:cover}
+#survey-light{margin-left:auto;color:#d8dee2}
+#home #survey-name{font:680 clamp(23px,2.3vw,44px)/1.2 system-ui}
+#home #survey-map{min-height:180px}
+/* The fallback outline and both WebGL survey layers use the same box.
+   Their different aspect ratios cannot resize rows under a fingertip. */
+#home #survey-map>svg{position:absolute;inset:0;pointer-events:none}
+#survey-note{border-top:1px solid var(--line);padding-top:14px;font:500 1em/1.56 system-ui;color:#c6cacf}
+@media(max-width:740px){
+  #home .itinerary{display:flex;flex-direction:column-reverse;gap:12px}
+  #home #tracks{max-height:clamp(210px,48svh,660px)}
+  #home #tracks button{padding:8px 11px}
+  #home #tracks button b{font-size:15px}
+  #home #tracks button svg{height:38px}
+  #home #circuit-brief{grid-template-columns:minmax(0,1fr) 42%;grid-template-rows:auto auto auto;gap:7px}
+  #home #survey-map{grid-area:1/2/4/3;min-height:88px}
+  #home #survey-name{font-size:17px}
+  #circuit-brief .brief-title{font-size:11px;gap:6px}
+  #circuit-brief .race-facts{font-size:9px;grid-template-columns:1.27fr 1fr 1fr}
+  #circuit-brief .race-facts span{padding-left:5px}
+  #circuit-brief .race-facts strong{font-size:16px}
+  #survey-note,#survey-light{display:none}
+}

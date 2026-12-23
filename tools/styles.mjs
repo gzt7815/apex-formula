@@ -5,7 +5,7 @@ import {transform} from 'esbuild';
 // displaying the first frame, without inserting another stylesheet request.
 const order=['style','hud/hud','garage/home','controls/controller','hud/review',
   'garage/tuning','garage/benchmark-button','view/graphics-check','hud/projection','hud/mobile','controls/tilt',
-  'garage/race','hud/race-hud','hud/instruments','hud/weather','garage/pavilion','garage/workshop','garage/technical','controls/buttons','garage/paddock','garage/modes'];
+  'garage/race','hud/race-hud','hud/instruments','hud/weather','garage/pavilion','garage/workshop','garage/technical','controls/buttons','garage/paddock','garage/modes','garage/track-picker'];
 
 async function stylesheet(name){
   const source=await readFile('drive/'+name+'.css','utf8');

@@ -11,10 +11,14 @@ try {
   await openSite(page);
   await page.click('#drive-open');
   await page.waitForSelector('#home');
+  assert.equal(await page.locator('#tracks > *').count(),0,'Defer all rows until choosing a circuit');
+  await page.click('#track-open');
   const trackIds=await page.locator('#tracks button').evaluateAll(buttons=>buttons.map(b=>b.dataset.track));
   assert.deepEqual(trackIds,['bahrain','jeddah','melbourne','suzuka','shanghai','miami','montreal','monaco',
     'portimao','silverstone','spielberg','spa','hungary','monza','madrid','baku','istanbul','singapore',
     'austin','mexico','interlagos','vegas','lusail','abudhabi']);
+  await page.click('#tracks-back');
+  await page.waitForSelector('#entry');
   assert.equal(await page.locator('#cars button').count(),8);
   assert.ok(await page.locator('#launch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
   const primaryButton=async selector=>{
