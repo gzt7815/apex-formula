@@ -1,4 +1,4 @@
-import {routes} from '../src/routes.js';
+import {routes} from '../src/circuits/data/routes.js';
 
 // Keep the whole calendar available for instant map selection. Encode
 // coordinate differences, with exact integer round-trips for each source.

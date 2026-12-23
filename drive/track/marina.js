@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {raceLight} from '../../src/lighting.js';
+import {raceLight} from '../../src/circuits/lighting.js';
 
 // Ripple the view-dependent surface reflection without another camera or
 // render target. A world-space pattern keeps adjacent polygons continuous.

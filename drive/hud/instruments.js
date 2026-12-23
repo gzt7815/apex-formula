@@ -1,10 +1,10 @@
-import {operatingTemperature} from '../../src/thermal.js';
-import {shortCompoundLabel as tyres} from '../../src/setup.js';
-import {saveProfile} from '../../src/preferences.js';
-import {PersonalGhost} from '../../src/ghost.js';
+import {operatingTemperature} from '../../src/physics/thermal.js';
+import {shortCompoundLabel as tyres} from '../../src/cars/setup.js';
+import {saveProfile} from '../../src/controls/preferences.js';
+import {PersonalGhost} from '../../src/driving/ghost.js';
 import {ghostStore,coachService,prepareGhost} from './ghost-store.js';
 
-const $=id=>document.getElementById(id);
+import {$} from './labels.js';
 const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
 const percent=v=>Math.round(v*100)+'%';
 const locations=['左前','右前','左后','右后'];

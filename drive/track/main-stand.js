@@ -1,4 +1,4 @@
-import {mainBanks,straightFor} from '../../src/start-straight.js';
+import {mainBanks,straightFor} from '../../src/circuits/start-straight.js';
 import {seated} from './landscape.js';
 
 const steel='#9eabb4',white='#f1f0eb',dark='#303d47';

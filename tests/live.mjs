@@ -1,6 +1,7 @@
 import { registerHooks } from 'node:module';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as wait } from 'node:timers/promises';
+import {join} from 'node:path';
 import assert from 'node:assert/strict';
 
 const sha = process.env.GITHUB_SHA;
@@ -31,17 +32,35 @@ async function fromPages(path, check) {
     }
   }
 }
+// The physics runner forks one process per test file. Only that job shares
+// the response bodies, for the lifetime of one runner and one main revision.
+const snapshot=join(process.env.RUNNER_TEMP,'published-'+sha+'.json');
 const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
-await fromPages('', html => html.includes('<meta name="revision" content="' + sha + '">')&&
-  html.includes('<meta name="game-version" content="'+version+'">')&&html.includes('>v'+version+'</span>'));
-console.log('Published GZone Track v'+version);
-await Promise.all(files.map(async file => {
-  const local = new URL(file, sourceRoot);
-  const expected = await readFile(local, 'utf8');
-  const body = await fromPages('src/' + file, content => content === expected);
-  sources.set(local.href, body);
-}));
-console.log('Testing', site, sha, sources.size, 'published modules');
+if(process.env.GZONE_UNIT_SNAPSHOT==='1'){
+  const published=JSON.parse(await readFile(snapshot,'utf8'));
+  assert.equal(published.sha,sha);
+  assert.equal(published.version,version);
+  assert.equal(published.files.length,files.length);
+  for(const [url,body] of published.files)sources.set(url,body);
+  await Promise.all(files.map(async file=>{
+    const url=new URL(file,sourceRoot);
+    // Only share bytes verified against the current checkout. No disk fallback.
+    if(sources.get(url.href)!==await readFile(url,'utf8'))throw Error('Unexpected published module '+file);
+  }));
+}else{
+  await fromPages('', html => html.includes('<meta name="revision" content="' + sha + '">')&&
+    html.includes('<meta name="game-version" content="'+version+'">')&&html.includes('>v'+version+'</span>'));
+  console.log('Published GZone Track v'+version);
+  await Promise.all(files.map(async file => {
+    const local = new URL(file, sourceRoot);
+    const expected = await readFile(local, 'utf8');
+    const body = await fromPages('src/' + file, content => content === expected);
+    sources.set(local.href, body);
+  }));
+  console.log('Testing', site, sha, sources.size, 'published modules');
+  if(process.argv[2]==='--snapshot')
+    await writeFile(snapshot,JSON.stringify({sha,version,files:[...sources]}),{flag:'wx'});
+}
 registerHooks({
   load(url, context, nextLoad) {
     if (!url.startsWith(sourceRoot.href)) return nextLoad(url, context);

@@ -1,12 +1,12 @@
 import sharp from 'sharp';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
-import {hostCountry} from '../src/calendar.js';
-import {venues,venue} from '../src/venues.js';
-import {fitCourse} from '../src/racing-line.js';
-import {heights} from '../src/earth-heights.js';
-import {ridges} from '../src/earth-ridges.js';
-import {places} from '../src/place-data.js';
-import {waterfronts} from '../src/waterfront-data.js';
+import {hostCountry} from '../src/circuits/calendar.js';
+import {venues,venue} from '../src/circuits/venues.js';
+import {fitCourse} from '../src/driving/racing-line.js';
+import {heights} from '../src/circuits/data/earth-heights.js';
+import {ridges} from '../src/circuits/data/earth-ridges.js';
+import {places} from '../src/circuits/data/place-data.js';
+import {waterfronts} from '../src/circuits/data/waterfront-data.js';
 import {fingerprint} from './fingerprint.mjs';
 
 async function flag(source,width){

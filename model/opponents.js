@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { modelOf } from '../src/generations.js';
+import { modelOf } from '../src/cars/generations.js';
 import { fleet } from './grid-instances.js';
-import { pitMotion } from '../src/pit-motion.js';
+import { pitMotion } from '../src/race/pit-motion.js';
 import { gridAtlas, gridArtwork } from './rival-markings.js';
 import { gridGeometry } from './grid-geometry.js';
 import { ghostParts } from './ghost-outline.js';

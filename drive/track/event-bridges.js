@@ -1,5 +1,5 @@
 import {coverUV} from './course-finish.js';
-import {protection} from '../../src/barriers.js';
+import {protection} from '../../src/circuits/barriers.js';
 
 // Approximate reference points in metres from the control line. Independent
 // of the working starter, motorway decks and the pedestrian links at grid.

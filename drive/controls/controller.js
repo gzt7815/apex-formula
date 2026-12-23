@@ -1,6 +1,6 @@
-import {activeButtons,stickText,ButtonTrail,emptyPad,showingDemo,showController,controlFrame} from '../../src/control-trace.js';
-import {dualSenseProduct} from '../../src/dualsense.js';
-import {zoneForce} from '../../src/dualsense-report.js';
+import {activeButtons,stickText,ButtonTrail,emptyPad,showingDemo,showController,controlFrame} from '../../src/controls/control-trace.js';
+import {dualSenseProduct} from '../../src/controls/dualsense.js';
+import {zoneForce} from '../../src/controls/dualsense-report.js';
 
 const $=id=>document.getElementById(id);
 const put=(el,text)=>{if(el.textContent!==text)el.textContent=text;};

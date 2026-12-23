@@ -1,7 +1,7 @@
 import * as T from 'three';
-import {carLayout} from '../../src/car-layout.js';
-import {starterPosition,pitPose} from '../../src/pit-lane.js';
-import {pitMotion} from '../../src/pit-motion.js';
+import {carLayout} from '../../src/cars/car-layout.js';
+import {starterPosition,pitPose} from '../../src/circuits/pit-lane.js';
+import {pitMotion} from '../../src/race/pit-motion.js';
 import {uniform,serviceWheels} from './service-parts.js';
 
 const dark=0x1b2431,carbon=0x0e1118,steel=0xa2b1ba,white=0xf4f7f8,shoe=0x131820;

@@ -1,4 +1,4 @@
-import {GamepadDriver} from '../../src/gamepad.js';
+import {GamepadDriver} from '../../src/controls/gamepad.js';
 
 const keyboard={go:'Enter',back:'Esc',gas:'W',brake:'S',steer:'A / D',down:'Q',up:'E',drs:'X',boost:'Shift',camera:'C',reset:'R',audio:'M',pause:'Esc',gear:'G',line:'L'};
 const xbox={go:'A',back:'B',gas:'RT',brake:'LT',steer:'左摇杆',down:'LB',up:'RB',drs:'A',boost:'B',camera:'X',reset:'Y',audio:'十字键 ←',pause:'Menu',gear:'View',line:'十字键 →'};

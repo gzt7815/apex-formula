@@ -1,10 +1,7 @@
-import {lessonAt,lessons,lessonNotes} from '../../src/instructor.js';
+import {lessonAt,lessons,lessonNotes} from '../../src/driving/instructor.js';
 
-const $=id=>document.getElementById(id);
-function write(id,text){
-  const node=$(id);
-  if(node.textContent!==text)node.textContent=text;
-}
+import {$,write} from './labels.js';
+
 export function mountLessonUI(session,input,change) {
   let previous='',lastGear=1,gearTime=-1,gearFrom=1,hold=0,straightSince=null;
   $('lessonMenu').hidden=$('lessonHelp').hidden=!!session.challenge;

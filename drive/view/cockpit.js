@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {carLayout} from '../../src/car-layout.js';
-import { clamp } from '../../src/spec.js';
+import {carLayout} from '../../src/cars/car-layout.js';
+import { clamp } from '../../src/physics/spec.js';
 import { group,texture } from '../../model/parts/studio.js';
 import { wheelDisplay,periodDisplay } from './wheel-display.js';
 import { fitCabin } from './cabin.js';

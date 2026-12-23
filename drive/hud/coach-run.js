@@ -1,5 +1,5 @@
-import { DrivingSession } from '../../src/session.js';
-import { academyDemoControls,academyDemoStatus } from '../../src/academy-demo.js';
+import { DrivingSession } from '../../src/driving/session.js';
+import { academyDemoControls,academyDemoStatus } from '../../src/academy/academy-demo.js';
 
 // Reproduce the coach with the same circuit, chassis and setup. A flying lap
 // is compared with a flying lap. Simulation is isolated from lap timing,

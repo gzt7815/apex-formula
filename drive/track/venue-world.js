@@ -2,11 +2,11 @@ import * as T from 'three';
 import { texture } from '../../model/parts/studio.js';
 import { seated } from './landscape.js';
 import { livery } from './landmarks.js';
-import { along,plant,seatingBay } from '../../src/surroundings.js';
-import { clamp } from '../../src/spec.js';
-import { raceLight } from '../../src/lighting.js';
+import { along,plant,seatingBay } from '../../src/circuits/surroundings.js';
+import { clamp } from '../../src/physics/spec.js';
+import { raceLight } from '../../src/circuits/lighting.js';
 import { waterMaterial,yacht } from './marina.js';
-import { reservedShapes } from '../../src/venue-sites.js';
+import { reservedShapes } from '../../src/circuits/venue-sites.js';
 
 function frontage(track){
   const dark=raceLight(track.id)!=='day';

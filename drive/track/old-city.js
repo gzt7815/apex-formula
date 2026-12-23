@@ -1,4 +1,4 @@
-import {protection} from '../../src/barriers.js';
+import {protection} from '../../src/circuits/barriers.js';
 
 // The wall follows the climbing LEFT side of the street. Use separate
 // stone courses, projecting tower faces and the opposite urban frontage.

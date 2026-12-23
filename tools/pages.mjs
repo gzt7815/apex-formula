@@ -1,7 +1,8 @@
 import { build,transform } from 'esbuild';
 import {player} from './player.mjs';
 import {catalogue} from './car-art.mjs';
-import {menuArt} from './menu-art.mjs';
+import {menuArt,openingFilm} from './menu-art.mjs';
+import {artwork} from './art-cache.mjs';
 import {styles} from './styles.mjs';
 import {fingerprint} from './fingerprint.mjs';
 import {surveys} from './surveys.mjs';
@@ -21,24 +22,29 @@ const credits=await Promise.all(['three','@fontsource/rajdhani','@fontsource/bar
 credits.push(await read('ROUTES-LICENSE.md'));
 credits.push(await read('TERRAIN-LICENSE.md'));
 credits.push(await read('PLACES-LICENSE.md'));
-credits.push(await read('src/width-license.txt'));
+credits.push(await read('src/circuits/data/width-license.txt'));
 const studio=(await read('model/index.html')).split('<body>')[1].split('<script>')[0];
 const css=await read('model/style.css');
 const fonts=css.slice(0,css.indexOf(':root'))
   .replace('BARLOW',await font('barlow-condensed','800-italic'))
   .replace('RAJ',await font('rajdhani','600-normal'));
 const {sheets,emblems}=await surveys();
-const atlasPattern=/^\.\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/;
+const atlasPattern=/^\.\/data\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/;
 const selectSurvey={
   name:'select-venue',
   setup(builder){
-    builder.onLoad({filter:/[\\/]src[\\/]routes\.js$/},()=>({contents:routeModule(),loader:'js'}));
+    builder.onLoad({filter:/[\\/]src[\\/]circuits[\\/]data[\\/]routes\.js$/},()=>({contents:routeModule(),loader:'js'}));
     builder.onResolve({filter:atlasPattern},
       ()=>({path:resolve('drive/startup/survey-store.js')}));
   }
 };
 await mkdir('dist/art',{recursive:true});
-const {plates,ghost}=await catalogue();
+const [{plates,ghost},{art,previews},intro]=await Promise.all([
+  artwork('cars',process.env.CARS_KEY,catalogue),
+  artwork('menu',process.env.MENU_KEY,menuArt),
+  openingFilm()
+]);
+art.intro=intro;
 const workers={atlas:'drive/startup/atlas-worker.js',coach:'drive/hud/coach-worker.js'};
 const {metafile:{outputs:workerFiles}}=await build({
   entryPoints:workers,plugins:[selectSurvey],
@@ -69,6 +75,10 @@ const {menuCode,studioCode,drivingCode,parents,inspectionCode,serviceCode,embedd
   APEX_STUDIO_CSS:JSON.stringify((await transform(css.slice(css.indexOf(':root')),{loader:'css',minify:true})).code),
   APEX_MOTOR_SOURCE:JSON.stringify(motor.code),
   APEX_HUD:JSON.stringify(await read('drive/hud/hud.html')),
+  APEX_TUNING_HTML:JSON.stringify((await read('drive/garage/tuning.html')).replace(/>\s+</g,'><')),
+  APEX_TUNING_CSS:JSON.stringify(sheetsCSS.panels.tuning),
+  APEX_TECHNICAL_CSS:JSON.stringify(sheetsCSS.panels.technical),
+  APEX_GRAPHICS_CSS:JSON.stringify(sheetsCSS.panels['graphics-check']),
   APEX_REVIEW_CSS:JSON.stringify(sheetsCSS.charts),
   APEX_REVIEW_HTML:JSON.stringify((await read('drive/hud/review.html')).replace(/>\s+</g,'><')),
   APEX_DRIVER_STYLES:JSON.stringify(sheetsCSS.driving)
@@ -89,7 +99,6 @@ const boot=await inlineScripts(['boot']);
 // bundle. It can paint and respond to a skip while the browser is streaming.
 const arrival=(await read('drive/startup/arrival.html')).replace('<!--WORDMARK-->',()=>brandSvg());
 const icon='data:image/svg+xml,'+encodeURIComponent(brandSvg(true));
-const {art,previews}=await menuArt();
 // Trim only line indentation in the static shell. Keep word boundaries in
 // button labels and never rewrite inlined scripts, CSS or asset metadata.
 const html=(await read('drive/index.html')).replace(/\r?\n[ \t]+(?=<)/g,'\n').replace('REVISION',sha)

@@ -1,8 +1,8 @@
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
 import assert from 'node:assert/strict';
-import {venue} from '../src/venues.js';
-import {landscapeFloor} from '../src/terrain.js';
+import {venue} from '../src/circuits/venues.js';
+import {landscapeFloor} from '../src/circuits/terrain.js';
 
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
 const errors=[];

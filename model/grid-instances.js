@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { clamp } from '../src/spec.js';
+import { clamp } from '../src/physics/spec.js';
 
 const pi=Math.PI;
 const lampOn=new T.Color(0xff371a),lampOff=new T.Color(0x982311);

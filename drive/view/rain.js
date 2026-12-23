@@ -3,15 +3,7 @@ import {drops} from './precipitation.js';
 
 // The survey can be parked and driven again in the dry. Restore every
 // changed material before it is handed back, including its shader cache key.
-export function rainScene(surface,sky,weather,compact){
-  const {scene,lighting,key}=surface;
-  const heavy=weather==='heavy',damp=weather==='damp',night=lighting==='night';
-  const shade=heavy?.70:damp?.91:.81;
-  const water=heavy?1:damp?.32:.63;
-  const horizon=new T.Color(night?0x354358:heavy?0x8393a4:damp?0xa9bdcd:0x94a9bc);
-  scene.fog.color.copy(horizon);
-  scene.fog.density=heavy?.006:damp?.0036:.0046;
-  key.color.lerp(new T.Color(0xd7e7ff),.77);
+export function rainScene(scene,sky,{heavy,damp,shade,horizon,water},compact){
   const lamp=new T.Vector2();
   const restore=[],seen=new Set();
   for(const mesh of scene.children){

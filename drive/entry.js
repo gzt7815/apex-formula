@@ -81,6 +81,7 @@ function warmGrid(track,desktop,motion,previous,vehicle,carry,career,quality){
   const module=driver();
   module.catch(()=>{driving=null;});
   if(!track)return;
+  if(career)module.then(game=>game.loadRivals()).catch(()=>{});
   const survey=prepareSurvey(track);
   survey.catch(()=>{});
   beginMaps(track);

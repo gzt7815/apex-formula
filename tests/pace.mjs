@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import {DrivingSession} from '../src/session.js';
-import {venue} from '../src/venues.js';
-import {FormulaCar} from '../src/vehicle.js';
-import {garage} from '../src/garage.js';
-import {prepareCar,planFor} from '../src/setup.js';
-import {DT} from '../src/spec.js';
+import {DrivingSession} from '../src/driving/session.js';
+import {venue} from '../src/circuits/venues.js';
+import {FormulaCar} from '../src/physics/vehicle.js';
+import {garage} from '../src/cars/garage.js';
+import {prepareCar,planFor} from '../src/cars/setup.js';
+import {DT} from '../src/physics/spec.js';
 
 // Published physics, normal human inputs only. Separate driver policy from
 // chassis performance. A run with an excursion must not count as a clean lap.

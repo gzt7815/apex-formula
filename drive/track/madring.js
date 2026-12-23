@@ -1,4 +1,4 @@
-import {protection} from '../../src/barriers.js';
+import {protection} from '../../src/circuits/barriers.js';
 import {seated} from './landscape.js';
 
 // Pedestrian crossing on the descent towards T11. Keep the span level,

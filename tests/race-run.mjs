@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import {venue,rounds} from '../src/venues.js';
-import {raceOptions,RaceTraffic} from '../src/race-traffic.js';
-import {RaceSession} from '../src/race.js';
-import {racingLine} from '../src/racing-line.js';
-import {garage} from '../src/garage.js';
-import {DT} from '../src/spec.js';
-import {lessonPlan,instructor} from '../src/instructor.js';
-import {activeLane} from '../src/pit-lane.js';
+import {venue,rounds} from '../src/circuits/venues.js';
+import {raceOptions,RaceTraffic} from '../src/race/race-traffic.js';
+import {RaceSession} from '../src/race/race.js';
+import {racingLine} from '../src/driving/racing-line.js';
+import {garage} from '../src/cars/garage.js';
+import {DT} from '../src/physics/spec.js';
+import {lessonPlan,instructor} from '../src/driving/instructor.js';
+import {activeLane} from '../src/circuits/pit-lane.js';
 
 // Drive the player's normal physics and paddle/telemetry path, not a vehicle
 // moved to checkpoints. A test instructor supplies only pedals and rack.

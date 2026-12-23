@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {detailFor} from '../../src/graphics.js';
-import {cockpitPrefix} from '../../src/mesh-grid.js';
+import {detailFor} from '../../src/graphics/graphics.js';
+import {cockpitPrefix} from '../../src/graphics/mesh-grid.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCar } from '../../model/car.js';
 import { compoundInk,sidewall } from '../../model/parts/wheels.js';
@@ -8,8 +8,8 @@ import { telemetryCar } from './telemetry-car.js';
 import { groundShadow } from './shadow.js';
 import { cockpitSeat } from './cockpit.js';
 import { fitDriver } from '../../model/parts/driver.js';
-import {carLayout} from '../../src/car-layout.js';
-import { clamp } from '../../src/spec.js';
+import {carLayout} from '../../src/cars/car-layout.js';
+import { clamp } from '../../src/physics/spec.js';
 
 // Merge fixed meshes across assemblies, never across a moving pivot.
 function batchFixed(root,pivots,inside=null) {

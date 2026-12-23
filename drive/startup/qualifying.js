@@ -1,8 +1,9 @@
-import {modelOf} from '../../src/generations.js';
-import {qualify,timingService} from '../../src/timing.js';
-import {shortCompoundLabel} from '../../src/setup.js';
-import {wetCar} from '../../src/wet-setup.js';
-import {revealBoard,weatherBoard,weatherLabels} from '../../src/weather-board.js';
+import {modelOf} from '../../src/cars/generations.js';
+import {timingService} from '../../src/competition/timing-client.js';
+import {qualify} from '../../src/competition/lap.js';
+import {shortCompoundLabel} from '../../src/cars/setup.js';
+import {wetCar} from '../../src/cars/wet-setup.js';
+import {revealBoard,weatherBoard,weatherLabels} from '../../src/competition/weather-board.js';
 import {drawWeather,wetTyres} from '../../timing/worker/climate.js';
 
 // Called only on a committed departure or an explicit retry, never on a

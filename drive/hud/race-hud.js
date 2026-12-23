@@ -1,11 +1,7 @@
-import {station} from '../../src/pit-lane.js';
-import {compoundLabel,changeSeconds} from '../../src/pit-service.js';
+import {station} from '../../src/circuits/pit-lane.js';
+import {compoundLabel,changeSeconds} from '../../src/race/pit-service.js';
 
-const $=id=>document.getElementById(id);
-const put=(id,text)=>{
-  const el=$(id);
-  if(el.textContent!==text)el.textContent=text;
-};
+import {$,write as put} from './labels.js';
 const attr=(el,name,value)=>{
   if(el.getAttribute(name)!==value)el.setAttribute(name,value);
 };

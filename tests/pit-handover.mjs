@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {venue,rounds} from '../src/venues.js';
-import {RaceSession} from '../src/race.js';
-import {garage} from '../src/garage.js';
-import {DT} from '../src/spec.js';
-import {angle} from '../src/circuit.js';
+import {venue,rounds} from '../src/circuits/venues.js';
+import {RaceSession} from '../src/race/race.js';
+import {garage} from '../src/cars/garage.js';
+import {DT} from '../src/physics/spec.js';
+import {angle} from '../src/circuits/circuit.js';
 
 // Same follow session as the cockpit run. Reserve one lap later and keep
 // the accelerator depressed until the controller has exited the first corner.

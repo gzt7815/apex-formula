@@ -7,7 +7,7 @@ import {dryDraw,keyboardLap,usePlanView} from './qualifying-driver.mjs';
 // Read direction cues from the deployed course and distance / speed from
 // the dashboard. Neither the simulation clock nor lap state is overridden.
 export async function rankedLap(browser,origin,duel=false){
-  const {venue}=await import('../src/venues.js');
+  const {venue}=await import('../src/circuits/venues.js');
   const {formatLap}=await import('../src/timing.js');
   const track=venue(duel?'bahrain':'monaco'),probe=randomBytes(16).toString('hex');
   const path=origin+'v1/'+track.id,actions=[],errors=[];

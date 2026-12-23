@@ -1,21 +1,21 @@
 import * as T from 'three';
-import { pitMotion } from '../../src/pit-motion.js';
+import { pitMotion } from '../../src/race/pit-motion.js';
 import { pitEquipment } from './pit-crew.js';
 import { raceSurface } from '../track/race-surface.js';
 import { mountCourse } from '../track/course-loading.js';
 import { clipCourse,prepareCourse } from '../track/course-batch.js';
 import { mountSpray } from './spray.js';
-import { rainScene } from './rain.js';
+import { loadRain,overcast } from './weather.js';
 import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
 import { cancelMaps,canRetainCourse } from '../startup/atlas-loader.js';
 import { drivingBody } from './driving-body.js';
 import { createPlanView } from './plan-view.js';
-import { chaseFraming, displayPose } from '../../src/chase.js';
-import { detailFor, initialStep, openingStep, renderScale } from '../../src/graphics.js';
-import { AdaptiveResolution,FrameQueue } from '../../src/frame-times.js';
+import { chaseFraming, displayPose } from '../../src/graphics/chase.js';
+import { detailFor, initialStep, openingStep, renderScale } from '../../src/graphics/graphics.js';
+import { AdaptiveResolution,FrameQueue } from '../../src/graphics/frame-times.js';
 import { speedBlur } from './motion.js';
-import { clamp } from '../../src/spec.js';
+import { clamp } from '../../src/physics/spec.js';
 import { mountGhost,mountRivals } from '../../model/opponents.js';
 import {ghostReady} from '../../model/ghost-outline.js';
 import {prepareGhost} from '../hud/ghost-store.js';
@@ -39,6 +39,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   // Submit the vehicle programs and maps to the same GL context that
   // will draw the grid. The CPU can construct the circuit while the GPU
   // processes this work. Keep the rig outside the static survey batches.
+  const shower=vehicle.weather?loadRain():null;
   const pending=planned&&mountCourse(scene,track,route,renderer,detail,planned);
   const shellStart=performance.now();
   const {body,phase,parked}=drivingBody(vehicle,planned?.body??spareBody,track.pitLane&&canRetainCourse(),detail.compact);
@@ -53,6 +54,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   context.flush();
   const courseStart=performance.now();
   const {sky,updateWalls,sunlight,brakeBoards,fence,park}=await (pending??mountCourse(scene,track,route,renderer,detail));
+  const effect=shower?await shower:null;
   const finishStart=performance.now();
   // A device can lose the context while the worker hands over a map,
   // before the live-session recovery listener has been installed.
@@ -67,7 +69,9 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   scene.matrixAutoUpdate=false;
   for(const part of scene.children)if(part!==sky)part.traverse(node=>{node.matrixAutoUpdate=false;});
   const releaseClipping=fast?clipCourse(scene):null;
-  const rain=vehicle.weather?rainScene(surface,sky,vehicle.weather,detail.compact):null;
+  const rain=shower?overcast(surface,sky,vehicle.weather,detail.compact,effect):null;
+  if(shower)container.dataset.rain=effect?'full':'overcast';
+  else delete container.dataset.rain;
   const blur=speedBlur(renderer,scene,motion,brakeBoards,fence,detail.blurPairs);
   const activeMotion=blur?motion:'off';
   container.dataset.motion=activeMotion;
@@ -213,7 +217,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     // flow or replace a new race with the old lightweight view.
     canvas.removeEventListener('webglcontextlost',lostContext);
     reference?.dispose();
-    rain?.dispose();
+    rain?.dispose?.();
     releaseClipping?.();
     frames.clear();
     let layout;

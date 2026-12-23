@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {detailFor} from '../../src/graphics.js';
-import { sun,raceLight } from '../../src/lighting.js';
+import {detailFor} from '../../src/graphics/graphics.js';
+import { sun,raceLight } from '../../src/circuits/lighting.js';
 
 // Allocate the race surface once. When a settled event prepares its maps,
 // the same canvas, light rig, fog and program cache go to the live drive.

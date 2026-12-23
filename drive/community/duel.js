@@ -1,5 +1,5 @@
 import {serviceOrigin} from '../../src/service.js';
-import {eventNotice} from '../../src/event-notices.js';
+import {eventNotice} from '../../src/competition/event-notices.js';
 import {beijing,deadline} from './beijing.js';
 const tags={upcoming:'即将开始',live:'进行中',ended:'已结束'};
 

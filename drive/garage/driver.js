@@ -1,4 +1,4 @@
-import {displayName,validName} from '../../src/timing.js';
+import {displayName,validName} from '../../src/competition/timing-client.js';
 
 const key='apex.timing.name';
 const $=id=>document.getElementById(id);

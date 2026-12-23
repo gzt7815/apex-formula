@@ -11,7 +11,7 @@ The source is [Mapzen / Tilezen Skadi](https://github.com/tilezen/joerd/blob/mas
 
 ## Adaptations
 
-The game includes cropped, packed elevations in `src/earth-heights.js`. Use e.g. [N50E005](https://s3.amazonaws.com/elevation-tiles-prod/skadi/N50/N50E005.hgt.gz) as the template for the original 3601 × 3601 signed big-endian grids. The 512 azimuth samples in `src/earth-ridges.js` record the maximum terrain slope along a ray from the centre of the track bounding box. Each ray samples three annuli at 37 m intervals over 825–1,720 m, 1,550–3,200 m and 3,000–6,400 m. The reference elevation is the median of a 900 m square sampled every 50 m, plus 3 m.
+The game includes cropped, packed elevations in `src/circuits/data/earth-heights.js`. Use e.g. [N50E005](https://s3.amazonaws.com/elevation-tiles-prod/skadi/N50/N50E005.hgt.gz) as the template for the original 3601 × 3601 signed big-endian grids. The 512 azimuth samples in `src/circuits/data/earth-ridges.js` record the maximum terrain slope along a ray from the centre of the track bounding box. Each ray samples three annuli at 37 m intervals over 825–1,720 m, 1,550–3,200 m and 3,000–6,400 m. The reference elevation is the median of a 900 m square sampled every 50 m, plus 3 m.
 
 | Venue | Skadi tiles |
 | --- | --- |

@@ -1,5 +1,5 @@
-import { FrameTimes,RefreshWatch,recommendQuality,insufficient } from '../../src/frame-times.js';
-import { cameraNames,qualityNames,motionNames,saveProfile } from '../../src/preferences.js';
+import { FrameTimes,RefreshWatch,recommendQuality,insufficient } from '../../src/graphics/frame-times.js';
+import { cameraNames,qualityNames,motionNames,saveProfile } from '../../src/controls/preferences.js';
 import { createView } from './render.js';
 import { startTrace,showStarts } from './start-trace.js';
 
@@ -7,6 +7,8 @@ const $=id=>document.getElementById(id);
 const modeNames=['chase','roof','cockpit'];
 const comparisons=['auto','fast','native','fine'].flatMap(quality=>[0,2].map(camera=>({quality,camera})));
 const pace={throttle:1};
+
+document.querySelector('style[data-panel-style="graphics-check"]').textContent=APEX_GRAPHICS_CSS;
 
 export async function checkGraphics(session,clock,hud,input,profile,scope){
   document.title='GZone Track · 性能检测';

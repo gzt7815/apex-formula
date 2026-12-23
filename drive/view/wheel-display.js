@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { clamp } from '../../src/spec.js';
-import {carLayout} from '../../src/car-layout.js';
+import { clamp } from '../../src/physics/spec.js';
+import {carLayout} from '../../src/cars/car-layout.js';
 
 // Paint a monochrome glyph sheet once on entry. The screen is 512 by 288
 // in layout coordinates, including on the smaller smooth texture. The

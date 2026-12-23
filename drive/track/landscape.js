@@ -1,8 +1,8 @@
 import {Color} from 'three';
-import {relief,sceneryHeight} from '../../src/relief.js';
-import {unit} from '../../src/spec.js';
-import {roadCeiling} from '../../src/terrain.js';
-import { along,within } from '../../src/surroundings.js';
+import {relief,sceneryHeight} from '../../src/circuits/relief.js';
+import {unit} from '../../src/physics/spec.js';
+import {roadCeiling} from '../../src/circuits/terrain.js';
+import { along,within } from '../../src/circuits/surroundings.js';
 
 export function seated(batch,point,rng) {
   const i=Math.floor(rng()*16);

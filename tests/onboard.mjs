@@ -7,7 +7,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {appendFile,mkdir,writeFile} from 'node:fs/promises';
 
-const {rounds,venues,venue}=await import('../src/venues.js');
+const {rounds,venues,venue}=await import('../src/circuits/venues.js');
 const {flyingLap}=await import('./flying-lap.mjs');
 const selection=rounds.map(r=>r.id);
 assert.deepEqual([...selection].sort(),venues.map(t=>t.id).sort());
@@ -197,7 +197,7 @@ async function onboard(id){
       }
     }
     {
-      const {openPit}=await import('../src/pit-lane.js');
+      const {openPit}=await import('../src/circuits/pit-lane.js');
       track.pitLane=true;
       const sight=await page.evaluate(inspectClearance,eyePaths(track));
       console.log('SIGHTLINES',id,JSON.stringify(sight));

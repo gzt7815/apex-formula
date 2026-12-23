@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
-import {RaceSession} from '../src/race.js';
-import {garage} from '../src/garage.js';
-import {venue,venues} from '../src/venues.js';
-import {prepareCar,planFor} from '../src/setup.js';
-import {DT} from '../src/spec.js';
-import {angle} from '../src/circuit.js';
+import {RaceSession} from '../src/race/race.js';
+import {garage} from '../src/cars/garage.js';
+import {venue,venues} from '../src/circuits/venues.js';
+import {prepareCar,planFor} from '../src/cars/setup.js';
+import {DT} from '../src/physics/spec.js';
+import {angle} from '../src/circuits/circuit.js';
 import {qualify} from '../src/timing.js';
-import {instructor} from '../src/instructor.js';
-import {PersonalGhost} from '../src/ghost.js';
+import {instructor} from '../src/driving/instructor.js';
+import {PersonalGhost} from '../src/driving/ghost.js';
 
 const failures=[];
 const kmh=v=>Math.round(v*3.6);

@@ -42,7 +42,7 @@ export async function player(define,atlasPattern){
         if(source==='three'||source.startsWith('three/'))return fileURLToPath(import.meta.resolve(source));
       },
       async transform(code,id){
-        if(id===resolve('src/routes.js'))return {code:routeModule(),map:null};
+        if(id===resolve('src/circuits/data/routes.js'))return {code:routeModule(),map:null};
         if(!code.includes('APEX_'))return;
         const result=await compile(code,{...optimize,sourcefile:id,define});
         return {code:result.code,map:null};
@@ -118,14 +118,17 @@ export async function player(define,atlasPattern){
     if(entry===menu&&bytes>240*1024)throw Error('Unexpected menu growth '+bytes);
     for(const chunk of files)for(const id of chunk.moduleIds){
       const name=path(id);
-      if(/^src\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/.test(name))
+      if(/^src\/circuits\/data\/(earth-heights|earth-ridges|place-data|waterfront-data)\.js$/.test(name))
         throw Error('Whole season atlas in '+path(entry));
-      if(entry===menu&&/^(node_modules\/three\/|model\/car\.js|drive\/((hud|view|track)\/|main\.js|audio\/sound\.js)|src\/(race-traffic|coach-data|instructor|tires|powertrain|lighting|academy|v6-audio)\.js)/.test(name))
+      if(entry===menu&&/^(node_modules\/three\/|model\/car\.js|drive\/((hud|view|track)\/|main\.js|audio\/sound\.js)|src\/(race\/race-traffic|academy\/(coach-data|academy)|driving\/instructor|physics\/(tires|powertrain)|circuits\/lighting|v6-audio)\.js)/.test(name))
         throw Error('Unexpected startup dependency '+name);
-      if(/^(drive\/community\/(recorder|news|submission|send)|drive\/garage\/tune-diagram)\.js$/.test(name))
+      if(/^(drive\/community\/(recorder|news|submission|send)|drive\/garage\/(tune-diagram|tuning|technical))\.js$/.test(name))
         throw Error('Keep optional modules outside the boot graph: '+name);
-      if(entry===drive&&name==='drive/view/graphics-check.js')throw Error('Keep the benchmark out of the driving graph');
-      if(entry===drive&&['drive/hud/review.js','src/review-events.js'].includes(name))
+      if(entry===drive&&/^src\/race\/(race|race-traffic|traffic-plan|race-craft|race-contact)\.js$/.test(name))
+        throw Error('Keep rivals outside the solo driving graph: '+name);
+      if(entry===drive&&/^drive\/view\/(graphics-check|rain|precipitation)\.js$/.test(name))
+        throw Error('Unexpected optional rendering dependency '+name);
+      if(entry===drive&&['drive/hud/review.js','src/academy/review-events.js'].includes(name))
         throw Error('Review charts must load outside the driving graph');
       if(entry===studio&&id===menu)throw Error('Showroom should not initialise the game');
     }
@@ -146,7 +149,7 @@ export async function player(define,atlasPattern){
   // No second engine build, and no new URL for the menu's shared state.
   const drivingCode=extra(drive);
   const entry=byName.get(drivingCode[0].slice('./code/'.length));
-  const methods=['start','planCourse','drawConditions'];
+  const methods=['start','planCourse','drawConditions','loadRivals'];
   if(entry?.facadeModuleId!==drive||!methods.every(name=>entry.exports.includes(name)))
     throw Error('Driving entry must expose '+methods.join(', ')+' for a network retry');
   console.log('Drive entry',entry.fileName,'exports',methods.join(', '));

@@ -410,6 +410,19 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 | 主页音乐、引擎声与音频设备 | [audio](drive/audio) |
 | 公告、活动、手动录像、投稿与反馈 | [community](drive/community) |
 | 私有审核箱、投稿接收与圈速接口 | [timing/worker](timing/worker) |
+| 车型、车库、原厂与雨战调校 | [src/cars](src/cars) |
+| 底盘、动力、轮胎、地面与物理时钟 | [src/physics](src/physics) |
+| 赛道规则与线路、地形、建筑原始数据 | [src/circuits](src/circuits) 和 [data](src/circuits/data) |
+| 驾驶会话、飞驰圈、辅助驾驶与幽灵车 | [src/driving](src/driving) |
+| 单车与比赛共用的进站逻辑、对手和生涯 | [src/race](src/race) |
+| 计时、分榜、活动与解锁状态 | [src/competition](src/competition) |
+| 课程、示范、教练圈和复盘 | [src/academy](src/academy) |
+| 输入设备、反馈和驾驶偏好 | [src/controls](src/controls) |
+| 画质、帧时间、镜头和网格 | [src/graphics](src/graphics) |
+
+[单元测试](tests/unit) 按上述职责归类。正式站浏览器验收和长距离测试放在 [tests](tests) 顶层。物理测试在当次 Actions 任务内只从正式站下载一次模块，核对页面提交号、版本和每份源码。隔离的测试进程读取这份临时快照，逐文件校验后执行。测试不跨工作流复用快照。
+
+[构建输入](tools/art-keys.mjs) 按内容识别赛车和菜单素材。赛车包含实际用于绘制的编译代码、模型、编码器和 Chrome 版本。背景包含原图和裁切程序。只有派生的图片与幽灵车几何数据可以[复用](tools/art-cache.mjs)，读取时校验文件清单与每份数据，损坏时重新生成。每次发布都重新组装页面、程序、赛道和开场影片。
 
 这些目录按功能组织源文件。发布时由 [打包脚本](tools/player.mjs) 根据实际依赖生成下载文件。[样式清单](tools/styles.mjs) 固定层叠顺序，`hud/` 下的样式随驾驶程序加载。车库入口意外引入赛道、仪表或三维渲染代码时，构建会报错。
 
@@ -444,14 +457,16 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 | 时机 | 入口与资源 | 释放或复用 |
 | --- | --- | --- |
 | 车库首页 | `tools/menu-art.mjs` 生成封面和缩略图，`tools/pages.mjs` 组装页面，`drive/entry.js` 处理选择 | 封面预载与实际显示共用同一套尺寸和缓存地址。浏览器按屏幕、裁切范围和像素密度选图。停留首页不下载驾驶引擎，不启动路面贴图线程 |
-| 调校与车库工具 | `drive/garage/tune-diagram.js` 按需绘制，`tools/extras.mjs` 单独封装公告、活动榜、精选播放器、录制器和投稿表单 | 打开功能时才下载相应代码。关掉预览即释放播放地址，停录即拆除音频分支并释放捕获轨道 |
+| 调校与车库工具 | `drive/garage/setup-store.js` 读取本机设定，进入调校台才加载编辑器、面板样式和示意图，`tools/extras.mjs` 单独封装公告、活动榜、精选播放器、录制器和投稿表单 | 打开功能时才下载相应代码。关掉预览即释放播放地址，停录即拆除音频分支并释放捕获轨道 |
 | 跑后复盘 | `drive/hud/review.js`、图表模板和操作分析独立加载 | 普通驾驶在暂停后点复盘才加载，学院提前请求，首次查看时才创建图表画布 |
 | 选择赛事 | `drive/startup/driver-load.js` 导入驾驶模块和仪表样式，`drive/startup/survey-store.js` 按站下载资料 | 切换选择会取消旧场景的准备，已下载的赛道数据在本页内复用 |
 | 构建赛道 | `drive/track/course-loading.js` 管理场景和图形上下文，`drive/track/course-batch.js` 组织网格 | 车道与碰撞位置保留原精度，顶点颜色和光照坐标用 16 位表示。符合条件时可短暂保留一站 |
+| 单车出发与进站 | `src/race/circuit-session.js` 共用 `src/race/paddock.js` 的进站流程 | 仅比赛和多车性能检测加载对手决策、配速与冲线排序。排位重开无需构建车阵 |
+| 排位天气 | `drive/startup/qualifying.js` 抽签与通知，`drive/view/weather.js` 调整光照 | 仅抽中湿地才下载反光与降水程序，特效下载失败仍保留本场路况、轮胎和计时分组 |
 | 对手赛车 | `model/grid-geometry.js` 生成不同精度的网格，`model/opponents.js` 筛选车辆，`model/grid-instances.js` 提交姿态 | 同一部件的漆面和贴花共用姿态，只更新实际出镜的槽位。轮胎配方、车号或尾灯状态变化时再更新对应数据 |
-| 幽灵车 | `tools/car-art.mjs` 对已量化的顶点和三角形索引做差分压缩，`src/ghost-mesh.js` 还原 | 发布前逐字节核对八款车的几何数据。浏览器仅在有参照圈时加载所选车型，缺少解压功能或文件损坏时用同一套零件生成 |
+| 幽灵车 | `tools/car-art.mjs` 对已量化的顶点和三角形索引做差分压缩，`src/graphics/ghost-mesh.js` 还原 | 生成时逐字节核对八款车的几何数据。浏览器仅在有参照圈时加载所选车型，缺少解压功能或文件损坏时用同一套零件生成 |
 | 仪表与声音 | `drive/hud/hud.html` 和引擎声程序随驾驶包交付 | 出发时创建仪表，主音频线程和兼容模式共用一份音源代码。只有浏览器无法运行内嵌音频程序时才请求外部脚本 |
-| 驾驶 | `drive/hud/driving-hud.js` 更新仪表，`drive/view/wheel-display.js` 绘制现代方向盘屏幕，`src/graphics.js` 定义分辨率与细节，`drive/view/render.js` 绘制 | 退出驾驶即释放图形上下文。只有进入性能检测才导入 `drive/view/graphics-check.js` |
+| 驾驶 | `drive/hud/driving-hud.js` 更新仪表，`drive/view/wheel-display.js` 绘制现代方向盘屏幕，`src/graphics/graphics.js` 定义分辨率与细节，`drive/view/render.js` 绘制 | 退出驾驶即释放图形上下文。只有进入性能检测才导入 `drive/view/graphics-check.js` |
 
 `drive/startup/preload.js` 根据用户选择提前请求文件，`drive/startup/boot.js` 启动菜单或展厅。两段脚本在发布时写入首页，共用 `game-code` 模块清单。支持导入映射的浏览器直接使用页内菜单与共享模块。旧浏览器只需单独下载共享模块，禁用脚本 Blob 时回退到完整的外部入口。
 

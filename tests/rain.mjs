@@ -33,8 +33,11 @@ async function transitions(){
     const draws=await liveDraws(page,['heavy','light','damp','dry']);
     const complete=await timingRoundTrip(page,draws);
     const count=()=>draws.actions.filter(a=>a.action==='conditions').length;
-    await page.click('#rank-car');await page.click('#tune-open');
+    await page.click('#rank-car');
+    assert.equal(await page.locator('#tuning > *').count(),0);
+    await page.click('#tune-open');
     await page.click('[data-setup=qualifying]');
+    assert.match(await page.textContent('style[data-panel-style="tuning"]'),/#tune-layout/);
     assert.doesNotMatch((await page.locator('[data-setup]').allTextContents()).join(''),/雨|湿/);
     assert.equal(await page.getAttribute('#setup-compound','aria-valuetext'),'软胎');
     await page.click('#tune-save');await page.click('#car-apply');
@@ -59,6 +62,7 @@ async function transitions(){
       }
       await page.waitForSelector('#hud:not([hidden]) #rank-status[data-weather='+weather+']');
       assert.equal(await page.getAttribute('#road','data-renderer'),'3d');
+      assert.equal(await page.getAttribute('#road','data-rain'),label?'full':null);
       assert.ok(await page.isHidden('#wet-call'));
       assert.equal((await page.getAttribute('#drs','hidden'))!=null,!!label);
       assert.equal((await page.getAttribute('#touch-systems [data-input=KeyX]','hidden'))!=null,!!label);
@@ -133,7 +137,7 @@ async function realLap(){
     await openSite(page,location,'load','雨中试车');
     await page.waitForSelector('#rank-launch');
     const draws=await liveDraws(page,['light']);
-    const {venue}=await import('../src/venues.js');
+    const {venue}=await import('../src/circuits/venues.js');
     await page.click('#rank-launch');
     await page.waitForSelector('#hud:not([hidden]) #rank-status[data-weather=light]');
     assert.equal(await page.getAttribute('#road','data-renderer'),'plan');

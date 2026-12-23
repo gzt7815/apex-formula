@@ -1,13 +1,13 @@
 import {Color,Vector3} from 'three';
-import {protection} from '../../src/barriers.js';
+import {protection} from '../../src/circuits/barriers.js';
 import {drawEventBridges} from './event-bridges.js';
 import {drawAnderson,drawOverpass} from './overpass.js';
-import {standBase,terraceGroups} from '../../src/trackside.js';
+import {standBase,terraceGroups} from '../../src/circuits/trackside.js';
 import {title,texture,gZone} from '../../model/parts/studio.js';
 import {bowl,motorway} from './madring.js';
 import {seated} from './landscape.js';
-import {additions} from '../../src/calendar.js';
-import {siteFrame,yasBanks} from '../../src/venue-sites.js';
+import {additions} from '../../src/circuits/calendar.js';
+import {siteFrame,yasBanks} from '../../src/circuits/venue-sites.js';
 import {yasTribune,cotaPark,saoPaulo,venueStructures} from './venue-structures.js';
 
 const tau=Math.PI*2,white='#f6f5ec',red='#ed353a',steel='#a6b4bf',navy='#182945';

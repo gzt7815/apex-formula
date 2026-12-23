@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {RaceSession} from '../src/race.js';
-import {DrivingSession,offTrack} from '../src/session.js';
-import {garage} from '../src/garage.js';
-import {venue,venues} from '../src/venues.js';
-import {conditions,wetCar} from '../src/wet-setup.js';
+import {RaceSession} from '../src/race/race.js';
+import {DrivingSession,offTrack} from '../src/driving/session.js';
+import {garage} from '../src/cars/garage.js';
+import {venue,venues} from '../src/circuits/venues.js';
+import {conditions,wetCar} from '../src/cars/wet-setup.js';
 
 const failures=[];
 let starts=0,laps=0;

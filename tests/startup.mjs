@@ -128,7 +128,10 @@ async function sample(page,mode,dwell=0){
   // The HTML contains the menu and shared modules. Check the whole transfer
   // and reject any wasted second copy fetched by the racing engine.
   assert.ok(data.decoded<=496,'Keep the dashboard and track controls off the menu transfer');
-  assert.ok(!data.assets.some(([name])=>name.startsWith('graphics-check-')),'Keep the benchmark off normal laps');
+  assert.ok(!data.assets.some(([name])=>/^(graphics-check|tuning|technical|rain|race)-/.test(name)),
+    'No benchmark, setup editor, technical archive, rivals or rain renderer on ordinary dry starts');
+  assert.deepEqual(await page.locator('style[data-panel-style]').allTextContents(),['','','']);
+  assert.equal(await page.locator('#tuning > *').count(),0,'Create the setup controls on demand');
   assert.ok(!data.assets.some(([name])=>name.startsWith('review-')),'Load comparison charts after the drive');
   assert.equal(await page.locator('#review-data canvas').count(),0,'The grid must not allocate hidden graph canvases');
   assert.ok(!(await page.textContent('style[data-driving-style="review"]')).includes('#trace-plot'),
@@ -306,6 +309,7 @@ async function blockedPhotos(){
       [s.dataset.drivingStyle,s.sheet.cssRules.length>0]));
     assert.deepEqual(await sheets(),drivingStyles.map(name=>[name,false]));
     assert.equal(await page.locator('#hud:empty').count(),1,'No idle dashboard in the garage');
+    assert.equal(await page.locator('#tuning:empty').count(),1,'No idle setup editor in the garage');
     assert.equal(await page.locator('link[data-engine]').count(),0);
     const preview=await page.evaluate(()=>({
       cover:document.querySelector('#feature .placeholder').naturalWidth,

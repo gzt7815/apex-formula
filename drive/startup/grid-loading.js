@@ -1,4 +1,4 @@
-import {hostCountry} from '../../src/calendar.js';
+import {hostCountry} from '../../src/circuits/calendar.js';
 import {assets} from './assets.js';
 
 const $=id=>document.getElementById(id);

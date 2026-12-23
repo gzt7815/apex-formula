@@ -2,7 +2,7 @@ import {build,transform} from 'esbuild';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {gzipSync} from 'node:zlib';
 import {fingerprint} from './fingerprint.mjs';
-import {rounds} from '../src/venues.js';
+import {rounds} from '../src/circuits/venues.js';
 
 const read=name=>readFile('drive/community/'+name,'utf8');
 

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {carLayout} from '../../src/car-layout.js';
+import {carLayout} from '../../src/cars/car-layout.js';
 import {material,texture,tau,S,solid,group,rod,box,oval,path,patch,mix,power,label,emblem,title,spline} from './studio.js';
 
 // Metres. The fitted tyre bulges beyond the nominal 305 / 405 mm tread.

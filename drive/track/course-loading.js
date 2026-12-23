@@ -1,11 +1,11 @@
 import {Scene} from 'three';
-import {prepareLine,rubberLine} from '../../src/racing-line.js';
+import {prepareLine,rubberLine} from '../../src/driving/racing-line.js';
 import {courseLines} from '../startup/survey-store.js';
 import {buildScenery} from './scenery.js';
 import {raceSurface} from './race-surface.js';
 import {canRetainCourse} from '../startup/atlas-loader.js';
 import {bodyReady,stageBody} from '../view/driving-body.js';
-import {detailFor} from '../../src/graphics.js';
+import {detailFor} from '../../src/graphics/graphics.js';
 import {gridMatches,stageRivals} from '../../model/opponents.js';
 
 // Set sampling on upload, including when reusing a parked course with

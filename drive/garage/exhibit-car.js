@@ -1,4 +1,4 @@
-import {FormulaCar} from '../../src/vehicle.js';
+import {FormulaCar} from '../../src/physics/vehicle.js';
 import {mountCar} from '../view/vehicle-view.js';
 
 export function release(root){

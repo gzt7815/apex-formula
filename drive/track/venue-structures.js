@@ -1,6 +1,6 @@
 import {Color,IcosahedronGeometry} from 'three';
-import {saoPauloFrames,outerStadium,stadiumSeating,hotelWings,hotelLink} from '../../src/venue-sites.js';
-import {fromWGS84} from '../../src/relief.js';
+import {saoPauloFrames,outerStadium,stadiumSeating,hotelWings,hotelLink} from '../../src/circuits/venue-sites.js';
+import {fromWGS84} from '../../src/circuits/relief.js';
 import {seated} from './landscape.js';
 
 const white='#f6f7f3',navy='#192a47',metal='#b7c6d3',red='#e52c39',tau=Math.PI*2;

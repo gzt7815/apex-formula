@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {spanCount,ringCount,surfaceGrid} from '../../src/mesh-grid.js';
+import {spanCount,ringCount,surfaceGrid} from '../../src/graphics/mesh-grid.js';
 export {gZone,emblem} from './wordmark.js';
 
 export const tau = Math.PI * 2;

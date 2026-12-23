@@ -1,5 +1,5 @@
 import {beijing,deadline} from './beijing.js';
-import {eventNotice,podiumText} from '../../src/event-notices.js';
+import {eventNotice,podiumText} from '../../src/competition/event-notices.js';
 import {serviceOrigin} from '../../src/service.js';
 const {latest,archive,activities}=APEX_NEWS;
 let historyRequest;

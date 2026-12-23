@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DrivingSession } from '../../../src/driving/session.js';
+import { challengeFor } from '../../../src/academy/academy.js';
+import { evaluateRun,atDistance } from '../../../src/academy/coach-data.js';
+import { lessonZones } from '../../../src/driving/instructor.js';
+import { venue } from '../../../src/circuits/venues.js';
+
+test('蒙扎训练 · 红牌与考核共用制动位置，课前拨挡和制动辅助不能替学员完成动作',()=>{
+  const g=new DrivingSession('beginner',venue('monza'),undefined,challengeFor('brake'));
+  const gear=g.state.gear;
+  g.step({downshift:true});
+  assert.equal(g.state.gear,gear);
+  g.setAid('braking','full');
+  assert.equal(g.car.assists.braking,'full');
+  assert.equal(g.training.trace.down,0);
+  assert.equal(lessonZones(g)[0].start,g.training.plan.brakeAt);
+  const data=g.telemetry;
+  for(let i=0;i<250;i++)g.step({throttle:i<2?.5:0,brake:i>=2?.55:0});
+  assert.ok(data.brakeAt<data.baseline-20);
+  assert.ok(atDistance(data,12).b>.4);
+  const report=evaluateRun(g.training,data);
+  assert.match(report.rows[0].value,/早/);
+  assert.equal(report.stars,0);
+  assert.ok(report.rows.every(r=>!r.met || r.name==='车尾稳定'));
+  g.restart();
+  assert.equal(g.telemetry.samples.length,0);
+  assert.notEqual(g.telemetry,data);
+});
+
+test('错过弯心、过早降挡和急加速会得到对应建议，未通过不能拿星',()=>{
+  const g=new DrivingSession('standard',venue('silverstone'),undefined,challengeFor('stowe'));
+  const m=g.telemetry,b=m.bends[0];
+  Object.assign(b,{error:-3.4,minimum:24,exitSpeed:28,exitGas:.3});
+  g.training.finish(true,'',10);
+  const ref={bends:[{minimum:31,exitSpeed:40}]};
+  const report=evaluateRun(g.training,m,ref);
+  assert.equal(report.stars,1);
+  assert.equal(report.rows.filter(r=>!r.met).length,3);
+  assert.match(report.advice,/T15/);
+  b.error=.1;b.minimum=31;b.exitSpeed=40;
+  assert.equal(evaluateRun(g.training,m,ref).stars,3);
+  g.training.finish(false,'越线',10);
+  assert.equal(evaluateRun(g.training,m,ref).stars,0);
+  const br=new DrivingSession('standard',venue('monza'),undefined,challengeFor('brake'));
+  br.telemetry.rejects=1;
+  br.telemetry.down=[{at:390,t:1,brake:.6},{at:393,t:1.06,brake:.6}];
+  const bad=evaluateRun(br.training,br.telemetry);
+  assert.ok(!bad.rows[1].met && !bad.rows[2].met);
+  assert.equal(new DrivingSession().telemetry,null);
+});

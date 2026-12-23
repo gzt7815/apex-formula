@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import {garage} from '../src/garage.js';
-import {carLayout} from '../src/car-layout.js';
+import {garage} from '../src/cars/garage.js';
+import {carLayout} from '../src/cars/car-layout.js';
 import {cell44,deck44,engine44,cockpit44,floor44,wings44} from './parts/mp44.js';
 import {front19,radiators19,cowling19} from './parts/redbull19.js';
 import {intakes26,cowling26} from './parts/ferrari26.js';

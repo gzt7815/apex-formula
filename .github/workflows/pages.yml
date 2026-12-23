@@ -34,7 +34,21 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - name: Identify car and background sources
+        id: art
+        run: node tools/art-keys.mjs
+      - uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/gzone-art/cars
+          key: gzone-cars-${{ steps.art.outputs.cars }}
+      - uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/gzone-art/menu
+          key: gzone-menu-${{ steps.art.outputs.menu }}
       - run: npm run build
+        env:
+          CARS_KEY: ${{ steps.art.outputs.cars }}
+          MENU_KEY: ${{ steps.art.outputs.menu }}
       - uses: actions/upload-pages-artifact@v3
         with:
           name: ${{ env.PAGES_BUNDLE }}

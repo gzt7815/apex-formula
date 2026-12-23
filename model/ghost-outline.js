@@ -1,6 +1,6 @@
 import {BufferAttribute,BufferGeometry,Vector3} from 'three';
-import {modelOf} from '../src/generations.js';
-import {unpackGhost} from '../src/ghost-mesh.js';
+import {modelOf} from '../src/cars/generations.js';
+import {unpackGhost} from '../src/graphics/ghost-mesh.js';
 import {stageReference} from './grid-geometry.js';
 
 // Cache only neutral arrays. Each WebGL context owns its own geometry.

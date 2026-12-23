@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {hostCountry} from '../../src/calendar.js';
+import {hostCountry} from '../../src/circuits/calendar.js';
 import {courseFlags} from '../startup/survey-store.js';
 import {assets} from '../startup/assets.js';
 

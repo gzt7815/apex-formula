@@ -1,17 +1,15 @@
 import {fingerprint} from './fingerprint.mjs';
-import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import sharp from 'sharp';
 
-// Reuse the same URL for the opening preload and the fixed background.
-async function save(path,data){
-  await writeFile('dist/'+path,data);
-  return './'+path+'?v='+fingerprint(data);
+export async function openingFilm(){
+  const intro=await readFile('drive/art/gzone-track.mp4');
+  await writeFile('dist/art/gzone-track.mp4',intro);
+  return './art/gzone-track.mp4?v='+fingerprint(intro);
 }
 
-export async function menuArt(){
-  await Promise.all([800,1280,1600].map(w=>mkdir('dist/art/'+w,{recursive:true})));
-  const intro=await readFile('drive/art/gzone-track.mp4');
-  const art={intro:await save('art/gzone-track.mp4',intro)};
+export async function menuArt(save){
+  const art={};
   // Encode the trackside photograph at its native resolution. An inline
   // thumbnail survives a stalled request.
   const master=await readFile('drive/art/eau-rouge.png');
@@ -24,7 +22,8 @@ export async function menuArt(){
       data=await sharp(master).resize(w).avif({quality,effort:5,chromaSubsampling:'4:2:0'}).toBuffer();
       if(data.length<=106*1024||w===width)break;
     }
-    const src=await save(path,data);
+    save(path,data);
+    const src='./'+path+'?v='+fingerprint(data);
     sources.push(src+' '+w+'w');
     console.log('SPA',w,data.length);
     if(w===width)art.spa={src,srcset:sources.join(', '),

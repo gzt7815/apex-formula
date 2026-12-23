@@ -1,11 +1,11 @@
 import * as T from 'three';
 import {eventBridges} from './event-bridges.js';
-import {cast,lightRibbon,sun,raceLight} from '../../src/lighting.js';
-import {starterPosition,activeLane} from '../../src/pit-lane.js';
-import {clamp,unit} from '../../src/spec.js';
-import {straightFor} from '../../src/start-straight.js';
-import {protection} from '../../src/barriers.js';
-import {siteFrame} from '../../src/venue-sites.js';
+import {cast,lightRibbon,sun,raceLight} from '../../src/circuits/lighting.js';
+import {starterPosition,activeLane} from '../../src/circuits/pit-lane.js';
+import {clamp,unit} from '../../src/physics/spec.js';
+import {straightFor} from '../../src/circuits/start-straight.js';
+import {protection} from '../../src/circuits/barriers.js';
+import {siteFrame} from '../../src/circuits/venue-sites.js';
 
 // Build one shared light map when the track is loaded. No shadow camera,
 // per-frame texture upload or duplicate draw of the landscape is required.

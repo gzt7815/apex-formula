@@ -1,6 +1,6 @@
-import {generations} from '../../src/generations.js';
-import {specFor,wingName} from '../../src/formula-specs.js';
-import {energyMap} from '../../src/energy-2026.js';
+import {generations} from '../../src/cars/generations.js';
+import {specFor,wingName} from '../../src/physics/formula-specs.js';
+import {energyMap} from '../../src/physics/energy-2026.js';
 
 // These are citations only. No fetches, downloaded photography or
 // third-party players are needed to browse or drive the collection.
@@ -172,6 +172,8 @@ function el(tag,content,extra){
   if(extra)node.className=extra;
   return node;
 }
+document.querySelector('style[data-panel-style="technical"]').textContent=APEX_TECHNICAL_CSS;
+
 export function vehicleSheet(dialog,vehicles,course,preview){
   const header=el('div',null,'spec-caption'),title=el('h2'),subtitle=el('span');
   title.id='sheet-heading';

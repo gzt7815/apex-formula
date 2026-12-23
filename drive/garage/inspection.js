@@ -1,10 +1,10 @@
 import {equipment,lightRig} from './workshop-room.js';
-import {FrameQueue} from '../../src/frame-times.js';
+import {FrameQueue} from '../../src/graphics/frame-times.js';
 import {overview,inspectionRatio} from '../../model/studio-pixels.js';
 import * as T from 'three';
 import {mountExhibit,release} from './exhibit-car.js';
 import {texture} from '../../model/parts/studio.js';
-import {carLayout} from '../../src/car-layout.js';
+import {carLayout} from '../../src/cars/car-layout.js';
 
 const $=id=>document.getElementById(id);
 const tau=Math.PI*2;

@@ -1,4 +1,4 @@
-import {activeLane, pitBox, MAX_GRID, pitStrip,pitPose,yasPass,pitWallHeight} from '../../src/pit-lane.js';
+import {activeLane, pitBox, MAX_GRID, pitStrip,pitPose,yasPass,pitWallHeight} from '../../src/circuits/pit-lane.js';
 import {livery} from './landmarks.js';
 import {texture,title} from '../../model/parts/studio.js';
 

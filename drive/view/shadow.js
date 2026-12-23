@@ -4,7 +4,7 @@ import * as T from 'three';
 // occlusion, G and B are silhouettes at different heights above the road.
 // Projecting them separately keeps the tyre shadows under the contact
 // patches and lets the upper wing cast a longer shadow as the car turns.
-import {sun} from '../../src/lighting.js';
+import {sun} from '../../src/circuits/lighting.js';
 
 // This mask is identical across liveries. Only the sun and the pose
 // change. Give each renderer a new texture over the same source pixels.

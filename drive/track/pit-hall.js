@@ -1,7 +1,7 @@
 // Upper galleries are placed behind the operating apron. All panels and
 // joints follow the longitudinal grade, including the seam at lap zero.
-import {straightFor,timingPosts} from '../../src/start-straight.js';
-import {raceLight} from '../../src/lighting.js';
+import {straightFor,timingPosts} from '../../src/circuits/start-straight.js';
+import {raceLight} from '../../src/circuits/lighting.js';
 
 const white='#f4f4ef',steel='#b6bfc8',ink='#202c36',soffit='#56616b';
 

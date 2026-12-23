@@ -1,4 +1,4 @@
-import {andersonFrame,deckFrame,deckPiers} from '../../src/overpass.js';
+import {andersonFrame,deckFrame,deckPiers} from '../../src/circuits/overpass.js';
 
 // Public roads and footbridges crossing the race course.
 // Bridge positions and skew follow the mapped roads. Piers, soffit heights,

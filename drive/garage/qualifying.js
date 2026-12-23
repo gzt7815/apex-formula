@@ -1,8 +1,8 @@
-import {formatLap,timingService} from '../../src/timing.js';
-import {shortCompoundLabel as compoundLabel} from '../../src/setup.js';
-import {weatherBoard,weatherLabels} from '../../src/weather-board.js';
+import {formatLap,timingService} from '../../src/competition/timing-client.js';
+import {shortCompoundLabel as compoundLabel} from '../../src/cars/setup.js';
+import {weatherBoard,weatherLabels} from '../../src/competition/weather-board.js';
 
-import {generations,carCaption} from '../../src/generations.js';
+import {generations,carCaption} from '../../src/cars/generations.js';
 import {highlights} from '../community/panel.js';
 
 const parts=['lap','s1','s2','s3'];

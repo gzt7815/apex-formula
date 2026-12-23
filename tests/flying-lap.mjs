@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import {DrivingSession} from '../src/session.js';
-import {garage} from '../src/garage.js';
-import {prepareCar,planFor} from '../src/setup.js';
-import {DT} from '../src/spec.js';
+import {DrivingSession} from '../src/driving/session.js';
+import {garage} from '../src/cars/garage.js';
+import {prepareCar,planFor} from '../src/cars/setup.js';
+import {DT} from '../src/physics/spec.js';
 
 // Second pass after the rendered lap. Fly a complete qualifying stint on the
 // same published sources, saving speeds and heading without coarse HUD

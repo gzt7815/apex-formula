@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {addGridEffect} from '../track/course-batch.js';
-import {guideColor} from '../../src/instructor.js';
+import {guideColor} from '../../src/driving/instructor.js';
 
 // Short split chevrons leave gaps in the braking zone so that paint,
 // kerbs and the surface remain visible under the guide.

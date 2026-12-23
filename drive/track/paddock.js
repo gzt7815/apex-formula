@@ -1,12 +1,12 @@
 import * as T from 'three';
 import {texture,title,gZone} from '../../model/parts/studio.js';
 import {gantry,livery,venueName} from './landmarks.js';
-import {straightFor} from '../../src/start-straight.js';
-import {protection} from '../../src/barriers.js';
+import {straightFor} from '../../src/circuits/start-straight.js';
+import {protection} from '../../src/circuits/barriers.js';
 import {pitHall} from './pit-hall.js';
 import {mainStand} from './main-stand.js';
-import {raceLight} from '../../src/lighting.js';
-import {starterPosition,gridSlot,activeLane} from '../../src/pit-lane.js';
+import {raceLight} from '../../src/circuits/lighting.js';
+import {starterPosition,gridSlot,activeLane} from '../../src/circuits/pit-lane.js';
 
 const ink='#182332',white='#f4f5ef',metal='#afbcc7';
 

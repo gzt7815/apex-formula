@@ -8,13 +8,13 @@ import {checkPitMeshes} from './pit-mesh.mjs';
 import {watchRoad} from './kerb-mesh.mjs';
 
 // Use only the modules verified against the deployed commit by live.mjs.
-const {rounds,venue}=await import('../src/venues.js');
-const {fitCourse,prepareLine,racingLine,rubberLine}=await import('../src/racing-line.js');
-const {heights}=await import('../src/earth-heights.js');
-const {ridges}=await import('../src/earth-ridges.js');
-const {places}=await import('../src/place-data.js');
-const {waterfronts}=await import('../src/waterfront-data.js');
-const {activeLane,pitBox,pitPose,MAX_GRID}=await import('../src/pit-lane.js');
+const {rounds,venue}=await import('../src/circuits/venues.js');
+const {fitCourse,prepareLine,racingLine,rubberLine}=await import('../src/driving/racing-line.js');
+const {heights}=await import('../src/circuits/data/earth-heights.js');
+const {ridges}=await import('../src/circuits/data/earth-ridges.js');
+const {places}=await import('../src/circuits/data/place-data.js');
+const {waterfronts}=await import('../src/circuits/data/waterfront-data.js');
+const {activeLane,pitBox,pitPose,MAX_GRID}=await import('../src/circuits/pit-lane.js');
 assert.equal(rounds.length,24);
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--enable-unsafe-swiftshader']});
 const failures=[];
@@ -176,9 +176,9 @@ try{
 
 // Start and flying laps for every vehicle on the very same published
 // road, with the instructor's ordinary steering, pedals and gearbox.
-const {platforms}=await import('../src/formula-specs.js');
-const {garage}=await import('../src/garage.js');
-const {coachLaps}=await import('../src/coach-ghost.js');
+const {platforms}=await import('../src/physics/formula-specs.js');
+const {garage}=await import('../src/cars/garage.js');
+const {coachLaps}=await import('../src/academy/coach-ghost.js');
 for(const {id} of courses){
   const track=venue(id);track.pitLane=true;
   for(const model of Object.keys(platforms)){

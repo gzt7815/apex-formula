@@ -1,13 +1,13 @@
-import { atDistance,evaluateRun } from '../../src/coach-data.js';
-import { clamp } from '../../src/spec.js';
+import { atDistance,evaluateRun } from '../../src/academy/coach-data.js';
+import { clamp } from '../../src/physics/spec.js';
 
-import { analyseEvents } from '../../src/review-events.js';
+import {$,write as put} from './labels.js';
+import { analyseEvents } from '../../src/academy/review-events.js';
 
 // ESM evaluates this once. Retain the sheet's original cascade position.
 document.querySelector('style[data-driving-style="review"]').append(APEX_REVIEW_CSS);
 
-const $=id=>document.getElementById(id);
-const put=(id,v)=>{$(id).textContent=v;};
+
 const ticks=v=>'★'.repeat(v)+'☆'.repeat(3-v);
 const round=v=>Math.round(v);
 

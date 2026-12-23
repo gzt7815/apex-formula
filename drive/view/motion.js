@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { motionExposure } from '../../src/chase.js';
-import { clamp } from '../../src/spec.js';
+import { motionExposure } from '../../src/graphics/chase.js';
+import { clamp } from '../../src/physics/spec.js';
 
 // Sample the current image, not a history buffer. No previous lap, camera
 // or steering position can bleed through on a cut. Resolve the MSAA image

@@ -1,5 +1,5 @@
-import {FrameTimes} from '../../src/frame-times.js';
-import {cameraNames,qualityNames,motionNames} from '../../src/preferences.js';
+import {FrameTimes} from '../../src/graphics/frame-times.js';
+import {cameraNames,qualityNames,motionNames} from '../../src/controls/preferences.js';
 
 const size=frame=>frame.width+'×'+frame.height;
 const seconds=t=>(t/1000).toFixed(1)+'s';

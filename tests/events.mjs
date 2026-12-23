@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import {setTimeout as wait} from 'node:timers/promises';
 
 const {serviceOrigin}=await import('../src/service.js');
-const {eventNotice,noticeKey,podiumText}=await import('../src/event-notices.js');
+const {eventNotice,noticeKey,podiumText}=await import('../src/competition/event-notices.js');
 const {formatLap}=await import('../src/timing.js');
-const {generations}=await import('../src/generations.js');
-const {rounds}=await import('../src/venues.js');
+const {generations}=await import('../src/cars/generations.js');
+const {rounds}=await import('../src/circuits/venues.js');
 const eventId='monza-20261223',feed=serviceOrigin+'/events/feed',desk=serviceOrigin+'/events';
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--enable-unsafe-swiftshader']});
 const errors=[];

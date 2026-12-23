@@ -1,6 +1,6 @@
 import {assets} from '../startup/assets.js';
 import {serviceOrigin} from '../../src/service.js';
-import {eventNotice,noticeKey} from '../../src/event-notices.js';
+import {eventNotice,noticeKey} from '../../src/competition/event-notices.js';
 
 const seen='apex.bulletin.seen';
 const panel=()=>document.getElementById('dispatch');

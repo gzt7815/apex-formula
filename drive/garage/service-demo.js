@@ -2,12 +2,12 @@ import * as T from 'three';
 import {gZone} from '../../model/parts/wordmark.js';
 import {mountCar} from '../view/vehicle-view.js';
 import {pitEquipment} from '../view/pit-crew.js';
-import {pitMotion} from '../../src/pit-motion.js';
-import {pitBox,pitPose} from '../../src/pit-lane.js';
-import {compoundLabel,PitStop,changeSeconds} from '../../src/pit-service.js';
-import {DT} from '../../src/spec.js';
-import {carLayout} from '../../src/car-layout.js';
-import {FormulaCar} from '../../src/vehicle.js';
+import {pitMotion} from '../../src/race/pit-motion.js';
+import {pitBox,pitPose} from '../../src/circuits/pit-lane.js';
+import {compoundLabel,PitStop,changeSeconds} from '../../src/race/pit-service.js';
+import {DT} from '../../src/physics/spec.js';
+import {carLayout} from '../../src/cars/car-layout.js';
+import {FormulaCar} from '../../src/physics/vehicle.js';
 import {compoundInk} from '../../model/parts/wheels.js';
 
 const $=id=>document.getElementById(id);

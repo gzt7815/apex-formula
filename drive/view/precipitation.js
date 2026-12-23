@@ -1,10 +1,6 @@
 import * as T from 'three';
 import {addGridEffect} from '../track/course-batch.js';
-
-export function exposed(session){
-  const tunnel=session.track.tunnel;
-  return !(tunnel&&session.pose.d>tunnel[0]&&session.pose.d<tunnel[1])&&!(session.guided?.pose.depth>2);
-}
+import {exposed} from './weather.js';
 
 // A wrapping volume in world metres. Only the end of each exposure moves
 // with the car. Depth testing keeps rain behind the body, halo and walls.

@@ -1,6 +1,6 @@
-import {venue} from '../../src/venues.js';
-import {coachLaps} from '../../src/coach-ghost.js';
-import {prepareLine} from '../../src/racing-line.js';
+import {venue} from '../../src/circuits/venues.js';
+import {coachLaps} from '../../src/academy/coach-ghost.js';
+import {prepareLine} from '../../src/driving/racing-line.js';
 
 // No DOM, timing credentials, IndexedDB, graphics or input devices.
 self.onmessage=({data:{id,vehicle,pitLane,qualifying,line}})=>{

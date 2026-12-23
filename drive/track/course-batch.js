@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {courseBlocks,visibleRange} from '../../src/course-range.js';
+import {courseBlocks,visibleRange} from '../../src/circuits/course-range.js';
 
 const fixed=new WeakSet(),batches=new WeakSet();
 

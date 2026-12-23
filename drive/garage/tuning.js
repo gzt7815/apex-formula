@@ -1,14 +1,17 @@
-import {packages} from '../../src/garage.js';
-import { groups,fields,presets,baseline,planFor,prepareCar,loadTune,saveTune,compoundLabel } from '../../src/setup.js';
+import {packages} from '../../src/cars/garage.js';
+import { groups,fields,presets,baseline,planFor,compoundLabel } from '../../src/cars/setup.js';
 
 const $=id=>document.getElementById(id);
 const same=(a,b)=>Object.keys(a).every(k=>a[k]===b[k]);
 const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
 const format=(k,v)=>k==='compound'?compoundLabel(v):v.toFixed(fields[k][3]===.01?2:fields[k][3]===.1?1:0)+fields[k][5];
-const keyFor=(car,track)=>car.id+'/'+track.id;
+document.querySelector('style[data-panel-style="tuning"]').textContent=APEX_TUNING_CSS;
 
-export function setupDesk(apply){
-  const transient=new Map(),host=$('tune-section');
+export function tuningPanel({values:read,save},back){
+  const panel=$('tuning');
+  panel.innerHTML=APEX_TUNING_HTML;
+  panel.querySelector('.pit-back').onclick=back;
+  const host=$('tune-section');
   let section,drawing;
   function illustrate(){
     if(section){section(group,current,selected.accent);return;}
@@ -24,8 +27,6 @@ export function setupDesk(apply){
     }).catch(()=>{host.textContent='示意图暂不可用，仍可调整参数。';});
   }
   let base,selected,venue,current,starting,group,items=[];
-  const read=(car,t)=>transient.get(keyFor(car,t))??loadTune(car,t);
-  const configured=(car,t)=>prepareCar(car,read(car,t));
   const toggle=$('tune-sheets');
   const packFor=value=>packages.find(p=>{
     const plan=baseline(p);
@@ -115,19 +116,8 @@ export function setupDesk(apply){
     $('tune-groups').append(b);
   }
   $('tune-undo').onclick=()=>{current={...starting};update();};
-  $('tune-save').onclick=()=>{
-    const saved=saveTune(selected,venue,current);
-    const key=keyFor(selected,venue);
-    if(saved)transient.delete(key);
-    else transient.set(key,{...current});
-    apply(selected,saved);
-  };
+  $('tune-save').onclick=()=>save(selected,venue,current);
   return {
-    configured,values:read,
-    fromLegacy(car,oldId,track){
-      const old=packages.find(p=>p.id===oldId&&p.id!=='apex');
-      if(old)transient.set(keyFor(car,track),loadTune(old,track));
-    },
     page(step){
       const index=(groups.indexOf(group)+groups.length+step)%groups.length;
       display(groups[index]);items[0].slider.focus();

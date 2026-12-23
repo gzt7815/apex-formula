@@ -1,189 +1,30 @@
 import {cancelMaps} from '../startup/atlas-loader.js';
 import {notifications,contribute,highlights} from '../community/panel.js';
 import {driverCard} from './driver.js';
-import {prepareSurvey} from '../startup/survey-store.js';
+import {courseMap,surveyPanel} from './track-preview.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {flag} from '../startup/grid-loading.js';
-import {mapPath} from './map-outline.js';
-import {activeLane} from '../../src/pit-lane.js';
-import {raceLight} from '../../src/event-light.js';
+import {carViewer} from './car-preview.js';
+import {activeLane} from '../../src/circuits/pit-lane.js';
+import {raceLight} from '../../src/circuits/event-light.js';
 import {gZone} from '../../model/parts/wordmark.js';
-import {catalogue,paintCar,paintCards,portrait,showEntryCar} from './plates.js';
-import {garage,levels,silver,blueFinish,hasBlueFinish,paintKey,packages,lessonCar} from '../../src/garage.js';
-import {defaultVenue,venues,venue,rounds,outline,origins} from '../../src/venues.js';
-import {generations} from '../../src/generations.js';
-import {compoundLabel} from '../../src/setup.js';
-import {challengeFor,challenges,groups,lessons,lessonNotes,techniqueTargets} from '../../src/lesson-catalogue.js';
-import {readProfile,drivingAids} from '../../src/preferences.js';
+import {catalogue,paintCards,showEntryCar} from './plates.js';
+import {garage,levels,silver,blueFinish,hasBlueFinish,paintKey,packages,lessonCar} from '../../src/cars/garage.js';
+import {defaultVenue,venues,venue,rounds,outline,origins} from '../../src/circuits/venues.js';
+import {generations} from '../../src/cars/generations.js';
+import {compoundLabel} from '../../src/cars/setup.js';
+import {challengeFor,challenges,groups,lessons,lessonNotes,techniqueTargets} from '../../src/academy/lesson-catalogue.js';
+import {readProfile,drivingAids} from '../../src/controls/preferences.js';
 import {preferences} from './settings.js';
 import {menuMusic} from '../audio/music.js';
-import {setupDesk} from './tuning.js';
+import {setupDesk} from './setup-store.js';
 import {raceSetup} from './race-setup.js';
 import {qualifying} from './qualifying.js';
-import {formatLap} from '../../src/timing.js';
-import {loadCareer} from '../../src/career.js';
+import {formatLap} from '../../src/competition/timing-client.js';
+import {loadCareer} from '../../src/race/career.js';
 const $=id=>document.getElementById(id);
 
-function flat(canvas){
-  canvas.width=900;canvas.height=400;
-  canvas.setAttribute('aria-label','所选赛车静态展示');
-  let selection;
-  return {
-    show(car){
-      selection=car;
-      catalogue(true).then(image=>{
-        if(selection!==car||!canvas.isConnected)return;
-        if(image)paintCar(image,canvas,car);
-        else canvas.setAttribute('aria-label',car.name+' · 预览暂时无法载入');
-      });
-    },
-    dispose(){selection=null;}
-  };
-}
-
 const numbered=n=>String(n).padStart(2,'0');
-function courseMap(track,highlight) {
-  const {d,viewBox}=mapPath(track);
-  const start=track.at(0);
-  const r=Math.max(...viewBox.split(' ').slice(2).map(Number))*.023;
-  let line='<path d="'+d+'"/>';
-  if(track.sectors?.length===3){
-    const ends=[...track.sectors,track.length];
-    const xy=d=>{const p=track.at(d);return p.x.toFixed(1)+' '+(-p.y).toFixed(1);};
-    line=track.sectors.map((lo,i)=>{
-      const points=[xy(lo)];
-      for(let d=lo+6;d<ends[i+1];d+=6)points.push(xy(d));
-      points.push(xy(ends[i+1]));
-      return '<path class="split-'+i+'" d="M'+points.join('L')+'"/>';
-    }).join('');
-  }
-  if(highlight){
-    const [low,high]=highlight,points=[];
-    for(let d=low;d<=high;d+=2){
-      const p=track.at(d);
-      points.push(p.x.toFixed(1)+' '+(-p.y).toFixed(1));
-    }
-    line+='<path class="lesson-sector" d="M'+points.join('L')+'"/>';
-  }
-  if(track.sectors)line+='<g class="tour" visibility="hidden"><circle r="'+r*.91+
-    '" fill="#fff" fill-opacity=".23"/><circle r="'+r*.51+'" fill="#fff" stroke="#121315" stroke-width="'+r*.16+'"/></g>';
-  return '<svg aria-hidden="true" viewBox="'+viewBox+'"><path class="map-rail" d="'+d+'"/>'+line+
-    '<circle fill="#fff" stroke="#111" stroke-width="'+r*.29+'" cx="'+start.x+'" cy="'+(-start.y)+'" r="'+r+'"/></svg>';
-}
-
-// Only advance the visible map marker. The long fallback SVGs stay in the
-// DOM beneath WebGL and on inactive screens, where SMIL would keep sampling
-// an entire path even on frames which never display it.
-function routeMarker(host,track){
-  const dot=host?.querySelector('.tour');
-  if(!dot||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const steps=128,ds=track.length/steps,timeline=[0];
-  for(let j=0;j<steps;j++){
-    let bend=0;
-    for(const u of [.1,.5,.9,1.3])bend=Math.max(bend,Math.abs(track.at((j+u)*ds).k));
-    timeline.push(timeline[j]+ds/Math.max(16,Math.min(87,Math.sqrt(28/Math.max(.0001,bend)))));
-  }
-  let last=0,frame;
-  const start=performance.now();
-  function tick(now){
-    if(!dot.isConnected||host.dataset.survey==='ready')return;
-    if(!last||now-last>=32){
-      last=now;
-      const t=(Math.max(0,now-start)*.009)%timeline.at(-1);
-      let i=0;
-      while(i<steps-1&&timeline[i+1]<t)i++;
-      const p=track.at(ds*(i+(t-timeline[i])/(timeline[i+1]-timeline[i])));
-      dot.setAttribute('transform','translate('+p.x+' '+(-p.y)+')');
-      dot.setAttribute('visibility','visible');
-    }
-    frame=requestAnimationFrame(tick);
-  }
-  frame=requestAnimationFrame(tick);
-  return ()=>cancelAnimationFrame(frame);
-}
-
-// The SVG route and the event controls work before the 3D survey arrives.
-// A quick switch during a download must not resurrect a dismissed panel.
-function surveyPanel(){
-  let table,timer,stopMarker,disposed=false,ticket=0;
-  return {
-    activate(host,track){
-      const current=++ticket;
-      clearTimeout(timer);
-      table?.activate(null);
-      stopMarker?.();
-      if(!host||disposed)return;
-      stopMarker=routeMarker(host,track);
-      const open=async()=>{
-        try{
-          const [{circuitTable}]=await Promise.all([import('./circuit-table.js'),prepareSurvey(track)]);
-          if(current!==ticket||disposed)return;
-          table??=circuitTable();
-          table.activate(host,track);
-        }catch(e){
-          if(current===ticket&&!disposed)console.warn('3D 赛道图暂时不可用，已保留路线图',e);
-        }
-      };
-      // The route is visible immediately. Avoid a second WebGL context
-      // if the driver goes straight from the event card to the grid.
-      if(table||host.id==='survey-map')open();
-      else timer=setTimeout(open,390);
-    },
-    dispose(){disposed=true;stopMarker?.();clearTimeout(timer);table?.dispose();}
-  };
-}
-
-function carViewer(){
-  const hero=$('hero'),controls=$('inspection-views'),canvas=$('display');
-  let view,pending,shown=false,selection,disposed=false;
-  const presented=()=>{
-    portrait(null);
-    hero.removeAttribute('aria-busy');
-    controls.inert=false;
-  };
-  const mount=inspection=>{
-    if(disposed||!shown)return;
-    view=inspection(canvas,flat,presented);
-    view.show(...selection);
-    view.activate?.(true);
-    if(canvas.classList.contains('flat'))presented();
-  };
-  return {
-    show(...args){
-      selection=args;
-      view?.show(...args);
-    },
-    activate(on,cards){
-      shown=on;
-      if(!on)presented();
-      if(view){
-        if(on&&hero.hasAttribute('aria-busy'))portrait(selection[0],cards);
-        return view.activate?.(on);
-      }
-      if(!on||disposed)return;
-      hero.setAttribute('aria-busy','true');
-      controls.inert=true;
-      const photo=portrait(selection[0],cards);
-      if(pending)return;
-      // Allow a paint before expensive GL compilation. The selected car
-      // and the strip stay usable while the GPU prepares the actual frame.
-      // A slow or missing image must never prevent the interactive model.
-      const poster=Promise.resolve(cards??photo).then(()=>
-        new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0))));
-      const ready=Promise.race([poster,new Promise(done=>setTimeout(done,1250))]);
-      document.dispatchEvent(new Event('bay-intent'));
-      pending=Promise.all([import('./inspection.js'),ready]).then(([{inspection}])=>mount(inspection),e=>{
-        console.warn('3D 车库暂时不可用，已使用平面视图',e);
-        mount(canvas=>{
-          controls.hidden=$('inspection-tags').hidden=true;
-          canvas.classList.add('flat');
-          return flat(canvas);
-        });
-      }).finally(()=>{pending=null;});
-    },
-    dispose(){disposed=true;selection=null;presented();view?.dispose();}
-  };
-}
 
 export function lobby(input,start,warmGrid) {
   const params=new URLSearchParams(location.search);
@@ -207,7 +48,7 @@ export function lobby(input,start,warmGrid) {
   let track=venue(selected??(params.has('race')?nextRound:params.has('rank')?rounds[0].id:defaultVenue));
   const choices={drive:selected??defaultVenue,rank:selected??rounds[0].id,race:params.has('race')&&selected||nextRound};
   let lesson=Object.hasOwn(lessons,params.get('activity'))?params.get('activity'):'free';
-  let shortcut;
+  let shortcut,editor,editRequest=0;
   const desk=setupDesk((chosen,saved)=>{
     car=chosen;
     show('garage',$('car-apply'));
@@ -470,6 +311,7 @@ export function lobby(input,start,warmGrid) {
   }
   function show(id,focus){
     const previous=page;
+    ++editRequest;
     if(page==='race'&&id!==page)race.stop();
     if(page==='rank')rank.close();
     if(id==='hub'){
@@ -524,8 +366,7 @@ export function lobby(input,start,warmGrid) {
     }
     if(id==='tuning'){
       view.activate(false);
-      $('tuning').querySelector('.pit-back').textContent='←　返回车库';
-      desk.open(previewCar,tuneTrack(),shortcut?.dataset.tune);
+      editor.open(previewCar,tuneTrack(),shortcut?.dataset.tune);
     }
     else chooseCar(id==='garage'&&previous==='tuning'?previewCar:car);
     home.scrollTop=0;
@@ -595,7 +436,25 @@ export function lobby(input,start,warmGrid) {
     button.addEventListener('pointerdown',warmCards,{passive:true});
     button.addEventListener('focus',warmCards);
   }
-  function openSetup(link){
+  async function openSetup(link){
+    const current=++editRequest,vehicle=previewCar,status=$('tune-status');
+    const valid=()=>current===editRequest&&page==='garage'&&home.isConnected&&!home.hidden&&previewCar===vehicle;
+    if(!editor){
+      status.hidden=false;
+      status.textContent='正在打开调校台…';
+      try{
+        const {tuningPanel}=await import('./tuning.js');
+        if(!valid())return;
+        status.hidden=true;
+        editor=tuningPanel(desk,back);
+      }catch(e){
+        if(valid()){
+          console.warn('无法打开调校台',e);
+          status.textContent='调校台暂不可用，请重试。已保留当前调校。';
+        }
+        return;
+      }
+    }
     shortcut=link;
     show('tuning');
   }
@@ -693,7 +552,7 @@ export function lobby(input,start,warmGrid) {
     if(sheet.open){dossier.pad(input);return;}
     if(input.press(9)&&['hub','drive','school','race','rank'].includes(page)){primary().click();return;}
     if(input.press(4)||input.press(5)){
-      if(page==='tuning'){desk.page(input.press(4)?-1:1);return;}
+      if(page==='tuning'){editor.page(input.press(4)?-1:1);return;}
       const i=nav.findIndex(b=>b.getAttribute('aria-pressed')==='true');
       nav[(i+nav.length+(input.press(4)?-1:1))%nav.length].click();
       return;

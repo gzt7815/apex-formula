@@ -1,10 +1,6 @@
-import {brakeCue} from '../../src/brake-cue.js';
+import {brakeCue} from '../../src/driving/brake-cue.js';
 
-const $=id=>document.getElementById(id);
-const put=(id,value)=>{
-  const el=$(id),str=String(value);
-  if(el.textContent!==str)el.textContent=str;
-};
+import {$,write as put} from './labels.js';
 
 export function updateProjection(game,input){
   const box=$('projection'),hud=$('hud');

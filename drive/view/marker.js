@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {addGridEffect} from '../track/course-batch.js';
 import {texture} from '../../model/parts/studio.js';
-import {brakeMarker} from '../../src/brake-cue.js';
-import {lessonZones} from '../../src/instructor.js';
-import {wrap} from '../../src/circuit.js';
+import {brakeMarker} from '../../src/driving/brake-cue.js';
+import {lessonZones} from '../../src/driving/instructor.js';
+import {wrap} from '../../src/circuits/circuit.js';
 import {pointAtMarker} from '../hud/projection.js';
 
 // A thin crossing on the banked asphalt and two translucent light posts.

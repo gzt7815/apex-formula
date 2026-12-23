@@ -1,19 +1,18 @@
-import { linkedTurn } from '../../src/steering.js';
-import { RELEASE_SECONDS } from '../../src/session.js';
+import { linkedTurn } from '../../src/driving/steering.js';
+import { RELEASE_SECONDS } from '../../src/driving/session.js';
 import { mountClock } from './instruments.js';
 import { mapPath } from '../garage/map-outline.js';
-import { levels } from '../../src/garage.js';
-import { tyreName } from '../../src/setup.js';
-import {wingName,energyName} from '../../src/formula-specs.js';
-import { entrySpeed } from '../../src/assists.js';
+import { levels } from '../../src/cars/garage.js';
+import { tyreName } from '../../src/cars/setup.js';
+import {wingName,energyName} from '../../src/physics/formula-specs.js';
+import { entrySpeed } from '../../src/physics/assists.js';
 import { gZone } from '../../model/parts/studio.js';
 import { mountLessonUI } from './coach.js';
 import { raceHUD } from './race-hud.js';
 import {lapNotice} from './lap-notice.js';
 import { updateProjection } from './projection.js';
 
-const $=id=>document.getElementById(id);
-const write=(id,value)=>{if($(id).textContent!==String(value)) $(id).textContent=value;};
+import {$,write} from './labels.js';
 const two=n=>String(n).padStart(2,'0');
 export function stamp(seconds){
   if(seconds==null) return '——:——.———';

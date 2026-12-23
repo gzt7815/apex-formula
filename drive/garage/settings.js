@@ -1,9 +1,9 @@
 import {inputTester} from '../controls/controller.js';
 import {tiltFields} from '../controls/tilt.js';
-import {stickDefaults,stickDeadzones,stickCurves,stickOutput} from '../../src/gamepad.js';
-import { PRESETS, aidLevels } from '../../src/spec.js';
-import { levels } from '../../src/garage.js';
-import { drivingAids, guides, qualityNames, motionNames, cameraNames, padNames, musicNames, saveProfile, feedbackLevels } from '../../src/preferences.js';
+import {stickDefaults,stickDeadzones,stickCurves,stickOutput} from '../../src/controls/gamepad.js';
+import { PRESETS, aidLevels } from '../../src/physics/spec.js';
+import { levels } from '../../src/cars/garage.js';
+import { drivingAids, guides, qualityNames, motionNames, cameraNames, padNames, musicNames, saveProfile, feedbackLevels } from '../../src/controls/preferences.js';
 import { muted } from '../audio/audio-session.js';
 
 const $=id=>document.getElementById(id);

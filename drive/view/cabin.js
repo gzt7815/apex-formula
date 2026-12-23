@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {group,texture,patch,rod,path,oval,box,mix,S} from '../../model/parts/studio.js';
-import {carLayout} from '../../src/car-layout.js';
+import {carLayout} from '../../src/cars/car-layout.js';
 import {haloLine,rimPoint} from '../../model/parts/body.js';
 
 const finish=(color,shine=24,specular=0x252c36,map=null)=>new T.MeshPhongMaterial({

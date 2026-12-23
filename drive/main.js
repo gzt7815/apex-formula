@@ -1,19 +1,18 @@
 import {instruments,stamp} from './hud/driving-hud.js';
-import { prepareLine } from '../src/racing-line.js';
+import { prepareLine } from '../src/driving/racing-line.js';
 import { courseLines } from './startup/survey-store.js';
-import { DrivingSession } from '../src/session.js';
+import { DrivingSession } from '../src/driving/session.js';
 import { mountDisplays } from './hud/instruments.js';
-import { SurfacePulse } from '../src/rumble.js';
-import { PedalFeedback } from '../src/pedal-feedback.js';
-import { PhysicsClock } from '../src/index.js';
+import { SurfacePulse } from '../src/controls/rumble.js';
+import { PedalFeedback } from '../src/controls/pedal-feedback.js';
+import { PhysicsClock } from '../src/physics/clock.js';
 import { tiltControl } from './controls/tilt.js';
 import { liveController } from './controls/controller.js';
-import { takeWheel } from '../src/flying-start.js';
-import { setDriver,guides,cameraNames,qualityNames } from '../src/preferences.js';
-import { levels } from '../src/garage.js';
-import {energyName} from '../src/formula-specs.js';
+import { takeWheel } from '../src/driving/flying-start.js';
+import { setDriver,guides,cameraNames,qualityNames } from '../src/controls/preferences.js';
+import { levels } from '../src/cars/garage.js';
 import { createView } from './view/render.js';
-import {detailFor} from '../src/graphics.js';
+import {detailFor} from '../src/graphics/graphics.js';
 import { bodyReady } from './view/driving-body.js';
 export { planCourse } from './track/course-loading.js';
 import { createPlanView } from './view/plan-view.js';
@@ -21,24 +20,21 @@ import { soundEngine } from './audio/sound.js';
 import {clipControls} from './community/capture.js';
 import { muted } from './audio/audio-session.js';
 import { stage,enterGrid,eventURL } from './startup/grid-loading.js';
-import { nextChallenge } from '../src/academy.js';
-import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
-import { RaceSession } from '../src/race.js';
+import { academyDemoControls,academyDemoStatus } from '../src/academy/academy-demo.js';
+import { CircuitSession } from '../src/race/circuit-session.js';
 import { standings } from './hud/race-hud.js';
 import { drawConditions,revealConditions,runTiming } from './startup/qualifying.js';
 export { drawConditions };
-import { finishEvent } from '../src/career.js';
-import { updateProjection } from './hud/projection.js';
-import { liveTip } from '../src/coach-data.js';
-import { coachRun } from './hud/coach-run.js';
+export const loadRivals=()=>import('../src/race/race.js');
+import { finishEvent } from '../src/race/career.js';
+import {lessonPanel} from './hud/lessons.js';
+import {$,write} from './hud/labels.js';
 
 const styles=APEX_DRIVER_STYLES;
 for(const slot of document.querySelectorAll('style[data-driving-style]')){
   slot.textContent=styles[slot.dataset.drivingStyle];
 }
 
-const $=id=>document.getElementById(id);
-const write=(id,value)=>{if($(id).textContent!==String(value)) $(id).textContent=value;};
 export async function start(input,config,returnToMenu,assignment=null){
   // A menu visit only needs the hidden host. Create a fresh dashboard
   // when this session starts, after the previous controls have detached.
@@ -50,9 +46,12 @@ export async function start(input,config,returnToMenu,assignment=null){
   const retry=config.retry;
   delete config.retry;
   const car=assignment?.vehicle??config.car;
-  const session=config.challenge||config.check&&!race?
-    new DrivingSession(config.mode,config.track,car,config.challenge):
-    new RaceSession(config.mode,config.track,car,race??{solo:true});
+  let session;
+  if(config.challenge||config.check&&!race)session=new DrivingSession(config.mode,config.track,car,config.challenge);
+  else if(race){
+    const {RaceSession}=await loadRivals();
+    session=new RaceSession(config.mode,config.track,car,race);
+  }else session=new CircuitSession(config.mode,config.track,car);
   const clock=new PhysicsClock(session);
   session.ranked=config.ranked;
   let ranking;
@@ -163,30 +162,24 @@ export async function start(input,config,returnToMenu,assignment=null){
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
   let entering=true,paused=false,mode=road.dataset.renderer==='plan'?0:retry?.camera??profile.camera,previous=0,dirty=true,drs=false,lastSample=0;
-  let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
+  let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,lastSteer=0;
   const soundLabel=()=>write('mobile-sound',sound?'引擎声音 · 开':'引擎声音 · 关');
   $('mobile-sound').onclick=()=>$('sound').click();
   soundLabel();
   const tilt=tiltControl(input,profile,()=>{gridRedraw=true;},signal);
   let padNeedsNeutral=!!config.handoff;
-  let academyDemo=null;
-  const benchmark=coachRun(session);
-  // Lessons always finish with a scored report. For free driving and
-  // qualifying, fetch it only after an explicit request while paused.
-  const loadReview=()=>import('./hud/review.js');
-  if(session.training)loadReview().catch(()=>{});
-  const panel=liveController(session,profile,()=>paused||academyDemo?.finished,driver);
+  let lessons;
+  const panel=liveController(session,profile,()=>paused||lessons?.demo?.finished,driver);
   function flipPad(){
     const show=panel.toggle();
     if(show!=null)hud.message(show?'手柄模型已显示':'手柄模型已隐藏',1.3);
   }
-  let lastReview=null,replay=null,demoRate=1;
+  let demoRate=1;
   function cycleSpeed(){
     demoRate=demoRate===1?.5:demoRate===.5?.25:1;
     write('demo-speed',demoRate+'×');
   }
   $('demo-speed').onclick=cycleSpeed;
-  const watchedKey='apex.academy.demo.'+config.challenge?.id;
   const contextNotice=document.createElement('p');
   contextNotice.id='graphics-recovery';
   contextNotice.setAttribute('role','status');
@@ -217,7 +210,7 @@ export async function start(input,config,returnToMenu,assignment=null){
   const finished=()=>session.race?.phase==='finished';
   const dispatch=$('dispatch');
   const clips=clipControls({signal,road,config,audio,pause,finished,notify:(s)=>hud.message(s,2.6),
-    active:()=>!entering&&!paused&&!trainingReport,withSound:()=>sound,redraw:()=>{dirty=true;}});
+    active:()=>!entering&&!paused&&!lessons?.report,withSound:()=>sound,redraw:()=>{dirty=true;}});
   let seasonResult=null;
   const menuDefault=()=>$(finished()?(!$('career-next').hidden?'career-next':$('review-open').hidden?'restart':'review-open'):'resume');
   function pause(on,sample=true) {
@@ -270,7 +263,7 @@ export async function start(input,config,returnToMenu,assignment=null){
   $('pause').onclick=()=>pause(true);
 
   $('gearbox').onclick=()=>{
-    if(input.touch || academyDemo || session.lesson==='demo' || session.guided || session.runIn?.automatic)return;
+    if(input.touch || lessons.demo || session.lesson==='demo' || session.guided || session.runIn?.automatic)return;
     session.gearChosen=true;
     session.setGearbox(session.gearbox==='auto'?'manual':'auto');
     session.feedback.current='';
@@ -287,8 +280,7 @@ export async function start(input,config,returnToMenu,assignment=null){
     entering=paused=true;
     clearInterval(physicsTimer);
     cancelAnimationFrame(animation);
-    trainingReport=null;
-    benchmark.cancel();replay?.stop();panel.dispose();
+    panel.dispose();
     clear();
     input.change=()=>{};
     audio.dispose();
@@ -298,185 +290,22 @@ export async function start(input,config,returnToMenu,assignment=null){
   }
   $('backHome').onclick=()=>home(config.challenge?.id);
   $('career-next').onclick=()=>{if(seasonResult?.next)home(null,false,seasonResult.next);};
-  $('academy-return').onclick=()=>home(config.challenge?.id);
-  const nextLesson=nextChallenge(config.challenge?.id);
-  $('academy-next').hidden=!nextLesson;
-  if(nextLesson)write('academy-next',config.challenge.id==='lap'?'开始首场竞赛　→':'下一关：'+nextLesson.name.replace(/^\d+ \/ /,'')+'　→');
-  $('academy-next').onclick=()=>nextLesson&&home(nextLesson.id,true);
-  $('academy-retry').onclick=()=>resetTraining();
-  $('academy-replay').onclick=()=>startAcademyDemo();
-  $('academy-demo-try').onclick=()=>takeAcademyWheel();
-  $('academy-menu-demo').hidden=!config.challenge;
-  $('academy-menu-demo').onclick=()=>replayAcademyDemo();
-  function setResult(open){
-    if(open)panel.hideForReport();
-    else {replay?.stop();replay=null;benchmark.cancel();panel.resume();}
-    const overlay=$('academy-result');
-    overlay.hidden=!open;
-    updateProjection(session,input);
-    for(const el of $('hud').children)if(el!==overlay)el.inert=open;
-  }
-  async function renderReport(report,m){
-    write('review-loading','正在对齐示范数据…');
-    let module,ref;
-    try{[module,ref]=await Promise.all([loadReview(),benchmark.get(m)]);}
-    catch{
-      if(!signal.aborted&&trainingReport===report)
-        write('review-loading','复盘图表暂时无法载入，可返回菜单继续驾驶。');
-      return;
+  lessons=lessonPanel({session,config,input,signal,road,hud,panel,audio,home,controls:{
+    get paused(){return paused;},
+    get neutral(){return padNeedsNeutral;},
+    get steer(){return lastSteer;},
+    finish(){clips.interrupt();clear();dirty=true;},
+    restart(){
+      lastSteer=0;
+      // A skipped demo should only lock out inputs already held at handover.
+      const p=input.poll();
+      padNeedsNeutral=!!(p.steer||p.throttle||p.brake||p.overtake||p.drs||p.upshift||p.downshift);
+      applyDriver();
+      session.restart();panel.reset();dirty=true;
+      hud.message('',0);
+      pause(false,false);
     }
-    if(signal.aborted||trainingReport!==report)return;
-    replay=module.showReview(session,ref,m?null:lastReview,panel,m);
-    if(m)$('event-own').focus({preventScroll:true});
-    else lastReview=replay.score;
-  }
-  function openStint(m){
-    if(!m?.samples.length||session.training||!paused)return;
-    replay?.stop();replay=null;
-    const report=trainingReport={m};
-    setResult(true);
-    $('review-loading').hidden=false;$('review-data').hidden=true;
-    $('review-switch').hidden=!session.lastData||session.lapData.path<2;
-    for(const id of ['academy-next','academy-retry','academy-return','academy-replay'])$(id).hidden=true;
-    $('review-current').setAttribute('aria-pressed',String(m===session.lapData));
-    $('review-last').setAttribute('aria-pressed',String(m===session.lastData));
-    $('review-close').hidden=false;
-    write('academy-result-title','跑后复盘');
-    write('academy-result-copy','第 '+m.lapNumber+' 圈 · '+(m.flying?'飞驰圈':'起步圈')+' · '+(m.finished?'完整圈':'已行驶 '+Math.round(m.path)+' m')+
-      '　·　'+stamp(m.elapsed)+(m.invalid?'　·　不计成绩':''));
-    $('academy-result').scrollTop=0;
-    $('review-close').focus({preventScroll:true});
-    renderReport(report,m);
-  }
-  function exitReview(){
-    if(replay?.back())return;
-    if(session.training){home(config.challenge.id);return;}
-    trainingReport=null;setResult(false);
-    $('review-open').focus({preventScroll:true});
-  }
-  $('review-open').onclick=()=>openStint(session.lastData??session.lapData);
-  $('review-current').onclick=()=>openStint(session.lapData);
-  $('review-last').onclick=()=>openStint(session.lastData);
-  $('review-close').onclick=exitReview;
-  function resetTraining(){
-    trainingReport=null;lastSteer=0;
-    // A skipped demo should only lock out inputs already held at handover.
-    const p=input.poll();
-    padNeedsNeutral=!!(p.steer||p.throttle||p.brake||p.overtake||p.drs||p.upshift||p.downshift);
-    write('review-stars','');write('review-course','');
-    $('review-data').hidden=true;
-    $('review-loading').hidden=false;
-    setResult(false);
-    applyDriver();
-    session.restart();panel.reset();dirty=true;
-    hud.message('',0);
-    pause(false,false);
-    updateTraining();
-  }
-  function toggleAcademyDemo(active){
-    session.demonstrating=active;
-    $('hud').toggleAttribute('data-academy-demo',active);
-    $('touch').inert=active;
-    // The playback controls the transmission during demonstrations.
-    $('gearbox').inert=active;
-  }
-  function startAcademyDemo(){
-    if(!session.training)return;
-    resetTraining();
-    session.setMode('beginner');
-    session.setGearbox(config.challenge.manual?'manual':'auto');
-    session.setSteering(1.1);
-    session.guide='full';
-    session.restart();
-    academyDemo={finished:false};
-    toggleAcademyDemo(true);
-    $('academy-demo').dataset.state='playing';
-    $('academy-demo-replay').hidden=true;
-    write('academy-demo-try','跳过示范');
-    $('demo-speed').hidden=false;
-    hud.update();
-    updateTraining();
-  }
-  function replayAcademyDemo(){
-    // Restore the original player settings before staging another run.
-    if(academyDemo)takeAcademyWheel(false);
-    startAcademyDemo();
-  }
-  function takeAcademyWheel(remember=true){
-    if(!academyDemo)return;
-    if(remember)try{localStorage.setItem(watchedKey,'1');}catch{}
-    academyDemo=null;
-    toggleAcademyDemo(false);
-    resetTraining();
-    road.setAttribute('tabindex','-1');
-    road.focus({preventScroll:true});
-  }
-  $('academy-demo-replay').onclick=replayAcademyDemo;
-  function updateTraining(){
-    if(!session.training)return;
-    const run=session.training;
-    const report=run.result;
-    const key=input.touch?{gas:'油门',brake:'刹车',up:'＋',down:'−',drs:session.spec.wing==='active'?'直道':'DRS',boost:energyName(session.spec)}:input.keys;
-    $('academy-coach').hidden=!!report&&!academyDemo;
-    $('academy-demo').hidden=!academyDemo;
-    road.dataset.rivals=String(session.rivals?.cars.length??0);
-    write('academy-screen-title',run.challenge.name);
-    write('academy-screen-stage',run.stage);
-    write('academy-metric',session.started?run.metric:padNeedsNeutral?'松开扳机并回中':key.gas+' 开始');
-    let cue=liveTip(session,key)||run.cue;
-    if(!academyDemo && run.challenge.manual && session.gearbox==='auto'){
-      const control=run.challenge.id==='brake'?key.down:key.up;
-      cue='当前自动挡。用 '+control+' 接管，只有手动换挡计分。'+cue;
-    }
-    if(run.challenge.id==='upshift') cue=cue.replace('现在升一挡','按 '+key.up+' 升一挡');
-    if(run.challenge.id==='brake') cue=cue.replace('先踩刹车','先按 '+key.brake+' 制动')
-      .replace('分次拨低挡','分次按 '+key.down+' 降挡');
-    cue=cue.replaceAll('{drs}',key.drs).replaceAll('{boost}',key.boost).replaceAll('{brake}',key.brake);
-    write('academy-cue',cue);
-    $('academy-stick').hidden=run.challenge.group!=='iconic'&&!['fast','esses','pass'].includes(run.challenge.id);
-    // A positive steering command is left in the car; CSS grows rightward.
-    $('academy-stick').style.setProperty('--position',(50-42*lastSteer)+'%');
-    $('academy-distance').value=Math.max(0,Math.min(1,session.distance/run.plan.length));
-    if(academyDemo){
-      const mark=academyDemoStatus(session);
-      write('academy-screen-stage',mark.clip?'教练 · 开局示范':'教练 · 示范');
-      write('academy-metric',run.metric);
-      write('academy-cue',mark.cue);
-      $('academy-distance').value=mark.progress;
-      if(mark.done && !academyDemo.finished){
-        academyDemo.finished=true;panel.live();
-        if(mark.ok)benchmark.remember();
-        $('demo-speed').hidden=true;
-        $('academy-demo').dataset.state='done';
-        updateProjection(session,input);
-        $('academy-demo-replay').hidden=false;
-        write('academy-demo-try','自己开一遍');
-        if(mark.ok!==false)try{localStorage.setItem(watchedKey,'1');}catch{}
-        audio.mix(session.state,false);
-        $('academy-demo-try').focus({preventScroll:true});
-      }
-      write('academy-demo-state',academyDemo.finished?
-        mark.ok===false?'示范未完整跑完，可以重看，也可以自己开。':'示范结束，从同一个起点练习。':
-        mark.label+' · 不计成绩');
-      return;
-    }
-    if(!report || trainingReport===report)return;
-    trainingReport=report;clips.interrupt();clear();dirty=true;
-    setResult(true);
-    $('academy-next').hidden=!report.ok||!nextLesson;
-    write('academy-result-title',report.ok?'练习通过':'本次未通过');
-    write('academy-result-copy',(report.ok?report.reason+' · '+stamp(report.elapsed):report.reason));
-    $('academy-result').scrollTop=0;
-    renderReport(report);
-    if(report.ok){
-      try {
-        const storage='apex.academy.'+run.challenge.id;
-        const old=Number(localStorage.getItem(storage))||Infinity;
-        localStorage.setItem(storage,String(Math.min(old,report.elapsed)));
-      } catch {}
-    }
-    (report.ok&&nextLesson?$('academy-next'):$('academy-retry')).focus();
-  }
+  }});
   function cycleLine(){
     if(session.assisted)return;
     const choices=Object.keys(guides);
@@ -494,8 +323,8 @@ export async function start(input,config,returnToMenu,assignment=null){
   };
   async function startAgain(flying){
     if(entering||signal.aborted||flying&&!canFly())return;
-    if(academyDemo){replayAcademyDemo();return;}
-    if(config.challenge){resetTraining();return;}
+    if(lessons.demo){lessons.replay();return;}
+    if(config.challenge){lessons.reset();return;}
     if(config.ranked){
       entering=true;
       $('hud').inert=true;
@@ -559,8 +388,8 @@ export async function start(input,config,returnToMenu,assignment=null){
     updateCamera(true);dirty=true;
   };
   $('recover').onclick=()=>{
-    if(academyDemo){replayAcademyDemo();return;}
-    if(config.challenge){resetTraining();return;}
+    if(lessons.demo){lessons.replay();return;}
+    if(config.challenge){lessons.reset();return;}
     clear();session.recover();dirty=true;
     hud.message('已回到赛道',1.4);
   };
@@ -572,16 +401,7 @@ export async function start(input,config,returnToMenu,assignment=null){
   const driveKeys=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyX','KeyQ','KeyE'];
   addEventListener('keydown',e=>{
     if(entering||dispatch.open||e.isComposing||e.ctrlKey||e.altKey||e.metaKey) return;
-    if(trainingReport){
-      if(e.repeat && !e.code.startsWith('Arrow'))return;
-      if(e.code==='Escape')exitReview();
-      else if(e.code==='KeyV')replay?.playback();
-      else if(e.code==='KeyQ'||e.code==='KeyE')replay?.step(e.code==='KeyQ'?-1:1);
-      else if(e.code==='KeyX')replay?.swap();
-      else if(e.code==='KeyH')replay?.togglePad();
-      else input.arrow(e,$('academy-result'),$(session.training?'academy-retry':'review-close'));
-      return;
-    }
+    if(lessons.report){lessons.key(e);return;}
     if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
     if(e.code==='KeyB'&&!e.repeat){e.preventDefault();clips.toggle();return;}
     if(e.code==='KeyF'&&!e.repeat&&canFly()){e.preventDefault();startAgain(true);return;}
@@ -597,7 +417,7 @@ export async function start(input,config,returnToMenu,assignment=null){
       }
     }
     if(e.code==='KeyH' && !e.repeat){flipPad();return;}
-    if(academyDemo){
+    if(lessons.demo){
       input.arrow(e,$('academy-demo'),$('academy-demo-try'));
       if(e.code==='KeyV' && !e.repeat)cycleSpeed();
       if(driveKeys.includes(e.code) && !(e.code==='Space'&&e.target.tagName==='BUTTON'))e.preventDefault();
@@ -623,7 +443,7 @@ export async function start(input,config,returnToMenu,assignment=null){
   }
   for(const b of buttons){
     b.onpointerdown=e=>{
-      if(paused||academyDemo||trainingReport)return;
+      if(paused||lessons.demo||lessons.report)return;
       e.preventDefault();advance();b.setPointerCapture(e.pointerId);
       edge(b.dataset.input);
       touches.set(e.pointerId,b.dataset.input);b.classList.add('held');
@@ -646,7 +466,7 @@ export async function start(input,config,returnToMenu,assignment=null){
       highlight();
     };
   }
-  const away=()=>{ if(trainingReport||paused)return;if(session.started)pause(true);else{clips.interrupt();clear();} };
+  const away=()=>{ if(lessons.report||paused)return;if(session.started)pause(true);else{clips.interrupt();clear();} };
   addEventListener('blur',away,{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)away();},{signal});
   addEventListener('resize',()=>{if(!view.lost?.()) view.resize();dirty=true;},{signal});
@@ -661,15 +481,7 @@ export async function start(input,config,returnToMenu,assignment=null){
       return;
     }
     const tilting=tilt.update(performance.now());
-    if(trainingReport){
-      if(input.active){
-        if(input.press(4)||input.press(5))replay?.step(input.press(4)?-1:1);
-        else if(input.press(2))replay?.swap();
-        else if(input.press(3))replay?.playback();
-        else input.navigate($('academy-result'),$(session.training?'academy-retry':'review-close'),exitReview);
-      }
-      return;
-    }
+    if(lessons.report){lessons.pad();return;}
     if(input.press(9)){pause(!paused,false);return;}
     if(paused){
       if(input.active) input.navigate($('menu'),menuDefault(),()=>finished()?$('backHome').focus():pause(false,false));
@@ -696,17 +508,17 @@ export async function start(input,config,returnToMenu,assignment=null){
         if(x>y)$(rx<0?'pit-earlier':'pit-later').click();
         else {session.paddock.tyre(ry<0?1:-1);hud.update();}
       }
-    }else if(input.press(12)&&!academyDemo?.finished)flipPad();
-    if(academyDemo){
+    }else if(input.press(12)&&!lessons.demo?.finished)flipPad();
+    if(lessons.demo){
       if(input.active){
-        const demo=academyDemo;
-        input.navigate($('academy-demo'),$('academy-demo-try'),()=>takeAcademyWheel());
-        if(demo!==academyDemo)return;
+        const demo=lessons.demo;
+        input.navigate($('academy-demo'),$('academy-demo-try'),()=>lessons.takeWheel());
+        if(demo!==lessons.demo)return;
       }
       if(input.press(3))cycleSpeed();
       if(input.press(2))$('camera').click();
       if(input.press(14))$('sound').click();
-      if(academyDemo.finished)return;
+      if(lessons.demo.finished)return;
       const now=performance.now();
       const seconds=lastSample?Math.min(.1,(now-lastSample)/1000):0;
       lastSample=now;
@@ -739,7 +551,7 @@ export async function start(input,config,returnToMenu,assignment=null){
     if(padNeedsNeutral && !pad.steer && !pad.throttle && !pad.brake &&
       !pad.overtake && !pad.drs && !pad.upshift && !pad.downshift){
       padNeedsNeutral=false;
-      if(session.training && !session.started)updateTraining();
+      if(session.training && !session.started)lessons.update();
     }
     const digital=Number(held('KeyA','ArrowLeft'))-Number(held('KeyD','ArrowRight'));
     // Once the keyboard or a touch button has control, an idle controller
@@ -787,7 +599,7 @@ export async function start(input,config,returnToMenu,assignment=null){
       gridRedraw ||= session.state.steerAngle!==priorAngle;
       hud.update();
     }
-    if(session.training?.result){updateTraining();return;}
+    if(session.training?.result){lessons.update();return;}
     if(driver.dualsense.ready)updatePedals(usePad,now);
     else if(session.started) {
       if(usePad&&!session.guided&&profile.vibration&&session.state.speed){
@@ -810,11 +622,7 @@ export async function start(input,config,returnToMenu,assignment=null){
     const frame=pedals.sample(now,profile,driver.visual);
     if(frame)driver.dualsense.drive(frame);
   }
-  if(config.challenge){
-    let seen=false;
-    try{seen=localStorage.getItem(watchedKey)==='1';}catch{}
-    if(!seen)startAcademyDemo();
-  }
+  if(config.challenge)lessons.start();
   const caption=performance.now();
   const waiting=setTimeout(()=>{
     write('arrival-status',profile.ghost&&profile.ghostSource==='coach'&&session.ghost?
@@ -852,15 +660,15 @@ export async function start(input,config,returnToMenu,assignment=null){
   if(retry&&!paused)input.restoreThrottle(retry.gas,keys);
   entering=false;
   $('hud').hidden=false;
-  hud.update();updateTraining();
+  hud.update();lessons.update();
   let lastHud=performance.now();
   physicsTimer=setInterval(()=>{
     advance();
     if(signal.aborted)return;
     // A busy multisample resolve can delay requestAnimationFrame. Keep
     // short-lived exit cues and paddle feedback on the input clock too.
-    if(!trainingReport && !paused && session.started && !academyDemo?.finished && performance.now()-lastHud>=50) {
-      hud.update();updateTraining();
+    if(!lessons.report && !paused && session.started && !lessons.demo?.finished && performance.now()-lastHud>=50) {
+      hud.update();lessons.update();
       lastHud=performance.now();
     }
   },12);
@@ -870,20 +678,20 @@ export async function start(input,config,returnToMenu,assignment=null){
     // Falling drops keep moving on the grid, but a parked car never
     // advances the physics clock, starts a timed lap or heats its tyres.
     if(!entering&&!paused&&!document.hidden&&!session.started&&session.surface.rain&&now-previous>=40)gridRedraw=true;
-    if(trainingReport)replay?.tick(input);
+    if(lessons.report)lessons.tick();
     else if(!paused)panel.live();
-    if(!view.lost?.() && (dirty || (!trainingReport && !paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready(true)))) {
+    if(!view.lost?.() && (dirty || (!lessons.report && !paused && ((session.started && !lessons.demo?.finished) || gridRedraw) && view.ready(true)))) {
       const dt=previous?Math.max(0,(now-previous)*.001):0;
       previous=now;
       if(dirty)view.suspend?.();
       else if(!document.hidden&&session.started)view.complete?.(now);
-      view.draw(session,mode,dt,dirty,session.rivals,clock.remainder,academyDemo?0:tilt.wheel.roll);
+      view.draw(session,mode,dt,dirty,session.rivals,clock.remainder,lessons.demo?0:tilt.wheel.roll);
       clips.frame?.(now);
       dirty=gridRedraw=false;
-      hud.update();updateTraining();lastHud=performance.now();
-    } else if(!trainingReport && !paused && session.started && !academyDemo?.finished) {
+      hud.update();lessons.update();lastHud=performance.now();
+    } else if(!lessons.report && !paused && session.started && !lessons.demo?.finished) {
       // Gear, rev lights and turn cues must never wait for the GPU fence.
-      hud.update();updateTraining();lastHud=performance.now();
+      hud.update();lessons.update();lastHud=performance.now();
     }
     animation=requestAnimationFrame(frame);
   }

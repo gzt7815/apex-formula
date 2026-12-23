@@ -1,8 +1,8 @@
 import * as T from 'three';
-import {activeLane,pitPose} from '../../src/pit-lane.js';
-import {relief} from '../../src/relief.js';
-import {surroundings} from '../../src/surroundings.js';
-import {FrameQueue} from '../../src/frame-times.js';
+import {activeLane,pitPose} from '../../src/circuits/pit-lane.js';
+import {relief} from '../../src/circuits/relief.js';
+import {surroundings} from '../../src/circuits/surroundings.js';
+import {FrameQueue} from '../../src/graphics/frame-times.js';
 import {outlinePoints} from './map-outline.js';
 
 const colours=['#53c8ff','#aea5ff','#57edd0'];

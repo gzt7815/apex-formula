@@ -1,5 +1,5 @@
-import {TiltWheel,screenRoll,tiltRanges,tiltSettings,tiltTravel} from '../../src/tilt.js';
-import {saveProfile} from '../../src/preferences.js';
+import {TiltWheel,screenRoll,tiltRanges,tiltSettings,tiltTravel} from '../../src/controls/tilt.js';
+import {saveProfile} from '../../src/controls/preferences.js';
 
 const $=id=>document.getElementById(id);
 const orientation=()=>screen.orientation?.angle??window.orientation??0;

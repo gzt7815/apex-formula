@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {carLayout} from '../src/car-layout.js';
+import {carLayout} from '../src/cars/car-layout.js';
 import {assembleCar} from './car.js';
 import {fitDriver} from './parts/driver.js';
 

@@ -1,10 +1,10 @@
-import {exposed} from './precipitation.js';
-import { activeLane,gridSlot,MAX_GRID,pitStrip,openPit } from '../../src/pit-lane.js';
-import { angle } from '../../src/circuit.js';
-import { clamp, CAR } from '../../src/spec.js';
-import { guideColor,lessonZones } from '../../src/instructor.js';
-import { brakeMarker } from '../../src/brake-cue.js';
-import { barriers,protection } from '../../src/barriers.js';
+import {exposed} from './weather.js';
+import { activeLane,gridSlot,MAX_GRID,pitStrip,openPit } from '../../src/circuits/pit-lane.js';
+import { angle } from '../../src/circuits/circuit.js';
+import { clamp, CAR } from '../../src/physics/spec.js';
+import { guideColor,lessonZones } from '../../src/driving/instructor.js';
+import { brakeMarker } from '../../src/driving/brake-cue.js';
+import { barriers,protection } from '../../src/circuits/barriers.js';
 
 // The same survey and wheel pose as the 3D view, drawn in metres. No secondary
 // track geometry, collision rules, timing or input logic in the fallback.
