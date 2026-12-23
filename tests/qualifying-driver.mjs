@@ -37,7 +37,7 @@ export async function keyboardLap(driver,track,rolling=false){
     const drive=()=>{
       const lap=el('lap').textContent;
       if(lap!=='LAP 01'||el('valid').textContent==='本圈无效'){
-        direction(held,false);return;
+        updates.disconnect();direction(held,false);return;
       }
       const d=Number.parseFloat(el('progress').getAttribute('stroke-dasharray'));
       const v=Number(el('speed').textContent)/3.6;
@@ -45,9 +45,12 @@ export async function keyboardLap(driver,track,rolling=false){
       const gap=d>=b.start&&d<b.end?0:(b.start-d+length)%length;
       const side=gap<v*.65?b.side:0;
       if(side!==held){direction(held,false);direction(side,true);held=side;}
-      requestAnimationFrame(drive);
     };
-    requestAnimationFrame(drive);
+    // Steering cues use the new position on each actual HUD update,
+    // including input-clock paints between two animation callbacks.
+    const updates=new MutationObserver(drive);
+    updates.observe(el('progress'),{attributes:true,attributeFilter:['stroke-dasharray']});
+    drive();
   },{turns:track.turns,length:track.length});
   if(!rolling)await driver.keyboard.down('w');
   await driver.waitForFunction(()=>document.getElementById('lap').textContent==='LAP 02'||

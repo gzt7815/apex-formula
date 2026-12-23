@@ -50,6 +50,7 @@ async function transitions(){
       await page.waitForSelector('#road[data-weather='+weather+']');
       if(label){
         await page.waitForSelector('#wet-call[data-compound='+tyre+']');
+        if(number===2)await page.keyboard.up('w');
         assert.ok(await page.isHidden('#hud'));
         assert.equal(await page.textContent('#wet-call h2'),'本场为雨战');
         assert.ok((await page.textContent('#wet-call p')).includes(label));
@@ -60,19 +61,36 @@ async function transitions(){
           await shots(page,'01-call');
         }
       }
-      await page.waitForSelector('#hud:not([hidden]) #rank-status[data-weather='+weather+']');
-      assert.equal(await page.getAttribute('#road','data-renderer'),'3d');
-      assert.equal(await page.getAttribute('#road','data-rain'),label?'full':null);
-      assert.ok(await page.isHidden('#wet-call'));
-      assert.equal((await page.getAttribute('#drs','hidden'))!=null,!!label);
-      assert.equal((await page.getAttribute('#touch-systems [data-input=KeyX]','hidden'))!=null,!!label);
-      assert.equal(await page.getAttribute('#pit-rubber','data-compound'),tyre);
+      // Read the initial HUD in a single browser turn. A slow software GPU
+      // can otherwise consume the entire approach between protocol calls.
+      const status=await page.waitForFunction(w=>{
+        const el=id=>document.getElementById(id);
+        if(!el('hud')||el('hud').hidden||el('rank-status')?.dataset.weather!==w)return null;
+        const pilot=el('race-notice');
+        return {
+          renderer:el('road').dataset.renderer,effect:el('road').dataset.rain??null,
+          call:!!el('wet-call'),drs:el('drs').hidden,
+          touch:document.querySelector('#touch-systems [data-input=KeyX]').hidden,
+          compound:el('pit-rubber').dataset.compound,locked:el('pit-cycle').disabled,
+          next:el('pit-cycle').dataset.compound,label:el('rank-status').textContent,
+          clock:el('time').textContent,pilot:pilot.dataset.mode==='pilot'&&pilot.getClientRects().length>0
+        };
+      },weather,{polling:20});
+      const hud=await status.jsonValue();
+      await status.dispose();
+      assert.equal(hud.renderer,'3d');
+      assert.equal(hud.effect,label?'full':null);
+      assert.equal(hud.call,false);
+      assert.equal(hud.drs,!!label);
+      assert.equal(hud.touch,!!label);
+      assert.equal(hud.compound,tyre);
       if(label){
-        assert.ok(await page.isDisabled('#pit-cycle'));
-        assert.equal(await page.getAttribute('#pit-cycle','data-compound'),tyre);
-        assert.ok((await page.textContent('#rank-status')).includes(tyre==='wet'?'全雨胎':'半雨胎'));
+        assert.ok(hud.locked);
+        assert.equal(hud.next,tyre);
+        assert.ok(hud.label.includes(tyre==='wet'?'全雨胎':'半雨胎'));
       }
-      assert.equal(await page.textContent('#time'),'00:00.000');
+      assert.equal(hud.clock,'00:00.000');
+      assert.equal(hud.pilot,number===2||number===3,JSON.stringify(hud));
       assert.equal(count(),number);
       console.log('Departure',number,weather,tyre);
     };
@@ -85,13 +103,12 @@ async function transitions(){
     await shots(page,'02-heavy');
     assert.ok(await page.isHidden('#drs'));
     assert.equal(draws.actions.at(-1).weather,'heavy');
+    await page.keyboard.down('w');
     await page.keyboard.press('f');
     await check('light',2);
-    await page.waitForSelector('#race-notice[data-mode=pilot]:visible');
     await shots(page,'03-light');
     await page.click('#pause');await page.click('#fly-start');
     await check('damp',3);
-    await page.waitForSelector('#race-notice[data-mode=pilot]:visible');
     await shots(page,'04-damp');
     await page.click('#pause');await page.click('#restart');
     await check('dry',4);
@@ -144,7 +161,7 @@ async function realLap(){
     await shots(page,'08-plan');
     await keyboardLap(page,venue('interlagos'));
     await page.keyboard.press('Escape');
-    const state=await page.evaluate(()=>['lap','valid','time','meters','best','rank-status']
+    const state=await page.evaluate(()=>['lap','valid','time','meters','best','rank-status','lap-flag','speed']
       .map(id=>document.getElementById(id).textContent));
     console.log('WET keyboard lap',state);
     assert.equal(state[0],'LAP 02');
@@ -175,9 +192,10 @@ async function retries(){
   finally{await page.close();}
 }
 try{
-  const results=await Promise.allSettled([transitions(),realLap()]);
-  for(const r of results)if(r.status==='rejected')console.error(r.reason);
-  await retries();
+  // Keep the keyboard lap in its own foreground page. The WebGL suite
+  // repeatedly creates a software GL context while drawing the grid.
+  for(const run of [transitions,realLap,retries]){
+    try{await run();}catch(e){console.error(e);errors.push(run.name+': '+e.message);}
+  }
   assert.deepEqual(errors,[]);
-  assert.ok(results.every(r=>r.status==='fulfilled'));
 }finally{await browser.close();}

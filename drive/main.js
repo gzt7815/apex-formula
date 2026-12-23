@@ -3,7 +3,7 @@ import { prepareLine } from '../src/driving/racing-line.js';
 import { courseLines } from './startup/survey-store.js';
 import { DrivingSession } from '../src/driving/session.js';
 import { mountDisplays } from './hud/instruments.js';
-import { SurfacePulse } from '../src/controls/rumble.js';
+import { SurfacePulse } from '../src/controls/surface-pulse.js';
 import { PedalFeedback } from '../src/controls/pedal-feedback.js';
 import { PhysicsClock } from '../src/physics/clock.js';
 import { tiltControl } from './controls/tilt.js';

@@ -125,8 +125,10 @@ export async function player(define,atlasPattern){
         throw Error('Whole season atlas in '+path(entry));
       if(entry===menu&&/^(node_modules\/three\/|model\/car\.js|drive\/((hud|view|track)\/|main\.js|audio\/sound\.js)|src\/(race\/race-traffic|academy\/(coach-data|academy)|driving\/instructor|physics\/(tires|powertrain)|circuits\/lighting|v6-audio)\.js)/.test(name))
         throw Error('Unexpected startup dependency '+name);
-      if(/^(drive\/community\/(recorder|news|submission|send)|drive\/garage\/(tune-diagram|tuning|technical))\.js$/.test(name))
+      if(/^(drive\/community\/(recorder|news|submission|send)|drive\/garage\/(tune-diagram|technical))\.js$/.test(name))
         throw Error('Keep optional modules outside the boot graph: '+name);
+      if(entry===menu&&/^(drive|src)\/controls\/(tilt|surface-pulse)\.js$/.test(name))
+        throw Error('Keep live sensor sampling off the menu: '+name);
       if(entry===drive&&/^src\/race\/(race|race-traffic|traffic-plan|race-craft|race-contact)\.js$/.test(name))
         throw Error('Keep rivals outside the solo driving graph: '+name);
       if(entry===drive&&/^drive\/view\/(graphics-check|rain|precipitation)\.js$/.test(name))

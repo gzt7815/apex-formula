@@ -6,7 +6,7 @@ import {venue,venues} from '../src/circuits/venues.js';
 import {conditions,wetCar} from '../src/cars/wet-setup.js';
 
 const failures=[];
-let starts=0,laps=0;
+let starts=0,laps=0,drives=0;
 for(const {id} of venues){
   const track=venue(id);
   const results=[];
@@ -44,9 +44,29 @@ for(const {id} of venues){
       failures.push({id,weather,lap:lap.lap,out,first,hits:lap.hits,d:lap.distance});
     laps++;
     results.push([weather,slowest,Math.round(lap.elapsed*10)/10]);
+
+    // Free steering on a timed lap follows the player's prompts, unlike a
+    // coaching lap. Include both the active-wing car and the DRS car.
+    for(const car of garage.slice(0,2)){
+      const game=new RaceSession('beginner',track,wetCar(car,weather),{solo:true});
+      game.ranked=true;
+      const ticks=16; // Match the 15 Hz instrument map on the 240 Hz clock.
+      while(game.lap===1&&!game.invalid&&!game.hits&&game.elapsed<265){
+        const turn=track.next(game.pose.d);
+        const axis=track.gap(game.pose.d,turn)<game.state.speed*.65?turn.side:0;
+        for(let tick=0;tick<ticks;tick++)game.step({axis,throttle:1});
+      }
+      drives++;
+      if(game.lap!==2||!game.last?.valid||game.hits||game.assisted){
+        const state={id,weather,model:car.id,reason:game.invalidReason,station:Math.round(game.pose.d),
+          offset:+game.pose.offset.toFixed(2),speed:Math.round(game.state.speed*3.6),hits:game.hits};
+        console.log('WET INPUT',JSON.stringify(state));
+        failures.push(state);
+      }
+    }
   }
   console.log('WET',id,JSON.stringify(results));
 }
-console.log('Wet flying starts',starts,'reference laps',laps,'failures',failures.length);
+console.log('Wet flying starts',starts,'reference laps',laps,'timed laps',drives,'failures',failures.length);
 for(const result of failures)console.log('WET FAILURE',JSON.stringify(result));
 assert.deepEqual(failures,[]);

@@ -1,5 +1,5 @@
 import {inputTester} from '../controls/controller.js';
-import {tiltFields} from '../controls/tilt.js';
+import {tiltFields} from '../controls/tilt-fields.js';
 import {stickDefaults,stickDeadzones,stickCurves,stickOutput} from '../../src/controls/gamepad.js';
 import { PRESETS, aidLevels } from '../../src/physics/spec.js';
 import { levels } from '../../src/cars/garage.js';

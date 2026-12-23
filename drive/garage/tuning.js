@@ -5,9 +5,10 @@ const $=id=>document.getElementById(id);
 const same=(a,b)=>Object.keys(a).every(k=>a[k]===b[k]);
 const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
 const format=(k,v)=>k==='compound'?compoundLabel(v):v.toFixed(fields[k][3]===.01?2:fields[k][3]===.1?1:0)+fields[k][5];
-document.querySelector('style[data-panel-style="tuning"]').textContent=APEX_TUNING_CSS;
 
 export function tuningPanel({values:read,save},back){
+  const sheet=document.querySelector('style[data-panel-style="tuning"]');
+  if(!sheet.textContent)sheet.textContent=APEX_TUNING_CSS;
   const panel=$('tuning');
   panel.innerHTML=APEX_TUNING_HTML;
   panel.querySelector('.pit-back').onclick=back;

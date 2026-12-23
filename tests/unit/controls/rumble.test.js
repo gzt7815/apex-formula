@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {GamepadDriver,FormulaCar} from '../../../src/index.js';
 import {DrivingSession} from '../../../src/driving/session.js';
 import {PhysicsClock} from '../../../src/physics/clock.js';
-import {motorLevels,SurfacePulse} from '../../../src/controls/rumble.js';
+import {motorLevels} from '../../../src/controls/rumble.js';
+import {SurfacePulse} from '../../../src/controls/surface-pulse.js';
 
 const pad=motor=>({id:'test',index:0,mapping:'standard',connected:true,axes:[0],
   buttons:Array.from({length:8},()=>({value:0})),vibrationActuator:motor});

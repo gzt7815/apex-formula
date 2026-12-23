@@ -18,6 +18,7 @@ import {readProfile,drivingAids} from '../../src/controls/preferences.js';
 import {preferences} from './settings.js';
 import {menuMusic} from '../audio/music.js';
 import {setupDesk} from './setup-store.js';
+import {tuningPanel} from './tuning.js';
 import {raceSetup} from './race-setup.js';
 import {qualifying} from './qualifying.js';
 import {formatLap} from '../../src/competition/timing-client.js';
@@ -48,7 +49,7 @@ export function lobby(input,start,warmGrid) {
   let track=venue(selected??(params.has('race')?nextRound:params.has('rank')?rounds[0].id:defaultVenue));
   const choices={drive:selected??defaultVenue,rank:selected??rounds[0].id,race:params.has('race')&&selected||nextRound};
   let lesson=Object.hasOwn(lessons,params.get('activity'))?params.get('activity'):'free';
-  let shortcut,editor,editRequest=0;
+  let shortcut,editor;
   const desk=setupDesk((chosen,saved)=>{
     car=chosen;
     show('garage',$('car-apply'));
@@ -311,7 +312,6 @@ export function lobby(input,start,warmGrid) {
   }
   function show(id,focus){
     const previous=page;
-    ++editRequest;
     if(page==='race'&&id!==page)race.stop();
     if(page==='rank')rank.close();
     if(id==='hub'){
@@ -436,25 +436,10 @@ export function lobby(input,start,warmGrid) {
     button.addEventListener('pointerdown',warmCards,{passive:true});
     button.addEventListener('focus',warmCards);
   }
-  async function openSetup(link){
-    const current=++editRequest,vehicle=previewCar,status=$('tune-status');
-    const valid=()=>current===editRequest&&page==='garage'&&home.isConnected&&!home.hidden&&previewCar===vehicle;
-    if(!editor){
-      status.hidden=false;
-      status.textContent='正在打开调校台…';
-      try{
-        const {tuningPanel}=await import('./tuning.js');
-        if(!valid())return;
-        status.hidden=true;
-        editor=tuningPanel(desk,back);
-      }catch(e){
-        if(valid()){
-          console.warn('无法打开调校台',e);
-          status.textContent='调校台暂不可用，请重试。已保留当前调校。';
-        }
-        return;
-      }
-    }
+  function openSetup(link){
+    // Keep the mechanical controls usable even if every external image,
+    // model and diagram request on this connection is still pending.
+    editor??=tuningPanel(desk,back);
     shortcut=link;
     show('tuning');
   }

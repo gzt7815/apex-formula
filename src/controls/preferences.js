@@ -1,6 +1,6 @@
 import { PRESETS,settings } from '../physics/spec.js';
 import { stickDefaults,stickDeadzones,stickCurves } from './gamepad.js';
-import { tiltSettings } from './tilt.js';
+import { tiltSettings } from './tilt-settings.js';
 
 // One local driver profile for all cars, venues, retries and handovers.
 // Changes to the gearbox made with paddles only last for the current drive.

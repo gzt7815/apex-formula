@@ -320,6 +320,21 @@ async function blockedPhotos(){
     console.log('HOLD',JSON.stringify({blocked:[...blocked],preview}));
     assert.equal(preview.cover,420);
     assert.ok(preview.card&&preview.fontSources===1&&preview.bundles===0);
+    // Even with every asset request stalled, tuning must not need the
+    // inspection viewer or a second network round trip.
+    await page.click('#choose-car');
+    await page.click('#cal-tyre');
+    await page.click('[data-setup=qualifying]');
+    assert.equal(await page.inputValue('#setup-fuel'),'8');
+    assert.equal(await page.getAttribute('#setup-compound','aria-valuetext'),'软胎');
+    assert.equal(await page.locator('#tune-section canvas').count(),0);
+    await page.keyboard.press('Escape');
+    await page.click('#tune-open');
+    await page.waitForSelector('#setup-frontWing');
+    await page.click('[data-category=stint]');
+    assert.equal(await page.inputValue('#setup-fuel'),'24','Discard an unapplied choice on exit');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
     await page.click('#events #drive-open');
     await page.waitForSelector('#home[data-page=drive] #launch');
     console.log('MENU selected before external responses',JSON.stringify([...waiting]));
@@ -330,7 +345,7 @@ async function blockedPhotos(){
     assert.deepEqual(errors,[]);
     assert.deepEqual(unexpected,[]);
     assert.deepEqual(await sheets(),drivingStyles.map(name=>[name,true]));
-    report.push('', '只收到主页就能选择练习。继续阻塞开场和车库高清图，仍可进入 3D 驾驶舱。');
+    report.push('', '只收到主页就能调车、退出未应用的调校并选择练习。继续阻塞开场和车库高清图，仍可进入 3D 驾驶舱。');
   }finally{
     admit();release();
     await page.unrouteAll({behavior:'wait'});

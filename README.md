@@ -457,7 +457,7 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 | 时机 | 入口与资源 | 释放或复用 |
 | --- | --- | --- |
 | 车库首页 | `tools/menu-art.mjs` 生成封面和缩略图，`tools/pages.mjs` 组装页面，`drive/entry.js` 处理选择 | 封面预载与实际显示共用同一套尺寸和缓存地址。浏览器按屏幕、裁切范围和像素密度选图。停留首页不下载驾驶引擎，不启动路面贴图线程 |
-| 调校与车库工具 | `drive/garage/setup-store.js` 读取本机设定，进入调校台才加载编辑器、面板样式和示意图，`tools/extras.mjs` 单独封装公告、活动榜、精选播放器、录制器和投稿表单 | 打开功能时才下载相应代码。关掉预览即释放播放地址，停录即拆除音频分支并释放捕获轨道 |
+| 调校与车库工具 | `drive/garage/setup-store.js` 读取本机设定，调校控件随首页到达，进入调校台才创建界面并下载示意图，`tools/extras.mjs` 单独封装公告、活动榜、精选播放器、录制器和投稿表单 | 调校无需等待三维模型或示意图。关掉预览即释放播放地址，停录即拆除音频分支并释放捕获轨道 |
 | 跑后复盘 | `drive/hud/review.js`、图表模板和操作分析独立加载 | 普通驾驶在暂停后点复盘才加载，学院提前请求，首次查看时才创建图表画布 |
 | 选择赛事 | `drive/startup/driver-load.js` 导入驾驶模块和仪表样式，`drive/startup/survey-store.js` 按站下载资料 | 切换选择会取消旧场景的准备，已下载的赛道数据在本页内复用 |
 | 构建赛道 | `drive/track/course-loading.js` 管理场景和图形上下文，`drive/track/course-batch.js` 组织网格 | 车道与碰撞位置保留原精度，顶点颜色和光照坐标用 16 位表示。符合条件时可短暂保留一站 |
