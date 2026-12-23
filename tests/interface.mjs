@@ -45,7 +45,7 @@ async function photograph(p,name,required=[]){
   console.log('VIEW',name,JSON.stringify(metrics));
   const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|live|camera|blue/.test(name)?96:85,path:join(folder,name+'.jpg'),
     mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)'),p.locator('#rank-parts em')]:[]});
-  if(['home','news','service','grid','phone','landscape','garage','electric-blue','rear-art','phone-garage','data-apex','data-mp44','data-phone'].includes(name))
+  if(['home','hover','news','service','grid','phone','landscape','garage','electric-blue','rear-art','phone-garage','data-apex','data-mp44','data-phone'].includes(name))
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
 }
@@ -135,13 +135,27 @@ try {
   await p.waitForSelector('#home[data-page=hub] #feature[data-shot="0"]');
   assert.match(await p.locator('#feature [data-scene=spa]').evaluate(el=>el.currentSrc),/\/1600\/eau-rouge\.avif\?/);
   assert.deepEqual(await p.locator('#events strong').allTextContents(),['车库','练习模式','排位赛','生涯模式','驾驶学院','设置']);
+  assert.deepEqual(await p.locator('#events span').allTextContents(),['GARAGE','PRACTICE','QUALIFYING','CAREER','ACADEMY','SETTINGS']);
   assert.equal(await p.isVisible('#launch'),false);
   assert.ok(await p.locator('#feature .placeholder').evaluate(img=>img.naturalWidth===420&&img.src.startsWith('data:image/webp;')));
-  assert.ok(await p.locator('#events button').evaluateAll(menu=>menu.every((button,i)=>{
-    const face=getComputedStyle(button,':after');
-    return face.clipPath.includes('polygon')&&button.querySelector('svg')&&
-      (!i||button.getBoundingClientRect().top>=menu[i-1].getBoundingClientRect().bottom);
-  })));
+  const modeRows=()=>p.locator('#events button').evaluateAll(rows=>rows.map(button=>{
+    const rect=button.getBoundingClientRect(),type=button.querySelector('span').getBoundingClientRect();
+    return {box:[rect.x,rect.y,rect.width,rect.height],left:type.left,width:type.width,
+      glow:Number(getComputedStyle(button,'::after').opacity),
+      bare:!button.querySelector('svg')&&getComputedStyle(button).backgroundColor==='rgba(0, 0, 0, 0)'&&
+        button.querySelector('strong').getBoundingClientRect().width<=1};
+  }));
+  await p.evaluate(async()=>{await document.fonts.ready;});
+  const rest=await modeRows();
+  assert.ok(rest.every(({box,bare,glow},i)=>bare&&!glow&&(!i||box[1]>=rest[i-1].box[1]+rest[i-1].box[3])));
+  await p.hover('#rank-open');
+  const picked=await modeRows();
+  assert.deepEqual(picked.map(row=>row.glow),[0,0,1,0,0,0]);
+  assert.ok(picked[2].width>rest[2].width*1.05&&picked[2].left>rest[2].left);
+  assert.deepEqual(picked.map(row=>row.box),rest.map(row=>row.box),'hover keeps every pointer target fixed');
+  await photograph(p,'hover',paths);
+  await p.mouse.move(0,0);
+  assert.deepEqual(await modeRows(),rest,'leaving the menu restores plain lettering');
   assert.match(await p.textContent('#current-car'),/GZone 27/);
   assert.match(await p.title(),/^GZone Track · /);
   assert.equal(await p.getAttribute('#brand','aria-label'),'GZone Track');
@@ -162,6 +176,9 @@ try {
   assert.equal(await p.locator('#tracks button svg').count(),0,'no off-screen track grid on launch');
   assert.equal(await p.locator('#tune-section canvas').count(),0,'no tuning canvas in a fresh garage');
   const main=await photograph(p,'home',paths);
+  const dockGap=await p.evaluate(()=>document.getElementById('news-open').getBoundingClientRect().top-
+    document.getElementById('driver-open').getBoundingClientRect().bottom);
+  assert.ok(dockGap>=0&&dockGap<=16,'the driver card sits immediately above announcements');
   assert.ok(main.edges.every(e=>e.at(-1)));
   assert.deepEqual(main.collisions,[]);
   assert.equal(await p.locator('#news-open[data-unread]').count(),1);

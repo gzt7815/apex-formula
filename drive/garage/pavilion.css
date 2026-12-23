@@ -35,7 +35,7 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
 #splits b{font:600 1.2em var(--read);margin-left:.3em;color:var(--ink);white-space:nowrap}
 
 #home .pit-nav{position:relative;z-index:2}
-#home #sections :is(svg,span){display:none}
+#home #sections span{display:none}
 #home #sections strong{font:inherit;letter-spacing:inherit}
 #home #sections button{display:grid;place-items:center}
 #home #sections button:focus-visible{outline-offset:-4px}

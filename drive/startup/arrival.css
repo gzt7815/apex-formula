@@ -78,11 +78,16 @@ body{margin:0;background:#020611}
 #loading[data-step=ready] .arrival-meter div{transform:scaleX(1)}
 #loading #arrival-status{font-weight:450;color:#a4b9d3}
 #loading #arrival-retry{color:var(--hot);text-decoration:underline;text-underline-offset:5px}
+#loading[data-scene=track] .arrival-actions{
+  position:absolute;inset:auto 4% max(var(--base),calc(env(safe-area-inset-bottom) + 24px));
+  display:flex;justify-content:center;align-items:center;gap:10px;transform:translateY(50%)
+}
+#loading[data-scene=track] .arrival-actions > *{position:static;transform:none;white-space:normal}
+#loading[data-scene=track] #arrival-retry{flex:none;white-space:nowrap}
 @media(max-height:480px){
   #loading{--base:max(6vh,calc(env(safe-area-inset-bottom) + 9px))}
   #loading[data-scene=track] #launch-brand{top:32%}
   #loading[data-scene=track] #grid-arrival{top:46%}
-  #loading[data-scene=track] #arrival-retry{bottom:calc(var(--base) + 7px)}
 }
 @media(prefers-reduced-motion:reduce){
   #loading,#loading * ,#loading :before,#loading :after{animation:none!important;transition:none!important}

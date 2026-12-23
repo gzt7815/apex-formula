@@ -31,7 +31,7 @@ export async function menuArt(covers){
   const intro=await readFile('drive/art/gzone-track.mp4');
   const art={
     intro:await save('art/gzone-track.mp4',intro),
-    // Mirror the cover/contain breakpoints in pavilion.css. Allow for
+    // Mirror the cover/contain breakpoints in paddock.css. Allow for
     // horizontal cropping when the slot is narrower than the photograph.
     sizes:'(max-aspect-ratio:3/2) 100vw, (min-aspect-ratio:19/10) 177.77vh, (min-aspect-ratio:16/9) 100vw, 177.77vh'
   };
@@ -56,19 +56,17 @@ export async function menuArt(covers){
   }
   const preview=async(source,width)=>'data:image/webp;base64,'+
     (await sharp(source).resize(width).webp({quality:60}).toBuffer()).toString('base64');
-  const previews={spa:await preview(master,420)};
-  for(const shot of ['pavilion','cockpit','rear','events']){
+  // The event strip is shared by all menus and travels inline only.
+  const previews={spa:await preview(master,420),
+    events:await preview(covers.events??await readFile('drive/art/events.jpg'),390)};
+  for(const shot of ['pavilion','cockpit','rear']){
     const source=covers[shot]??await readFile('drive/art/'+shot+'.jpg');
     let photo;
     for(const quality of shot==='pavilion'?[82,79,76,73,69]:[89]){
       photo=await sharp(source).webp({quality,effort:5,smartSubsample:true}).toBuffer();
       if(shot!=='pavilion'||photo.length<120*1024)break;
     }
-    if(shot==='events'){
-      await writeFile('dist/art/events.webp',photo);
-      art.events=fingerprint(photo);
-    }else art[shot]=await candidates(shot,source,photo,2880,widths,shot==='pavilion'?84:89);
-    if(shot==='events')previews.events=await preview(source,390);
+    art[shot]=await candidates(shot,source,photo,2880,widths,shot==='pavilion'?84:89);
   }
   return {art,previews};
 }

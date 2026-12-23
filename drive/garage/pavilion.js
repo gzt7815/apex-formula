@@ -109,7 +109,7 @@ export function pageMotion(home){
     running=[];
   }
   const groups={
-    hub:['#events button','#bulletin-dock','#edition'],
+    hub:['#events button','#driver-open','#bulletin-dock','#edition'],
     drive:['.practice-event','.practice-options'],
     garage:['.bay-head','#calibration','.bay-controls','#cars button'],
     // Put buttons at their final hit positions as soon as the list opens.

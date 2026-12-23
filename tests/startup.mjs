@@ -288,7 +288,7 @@ async function blockedPhotos(){
     unexpected.push(r.request().url());return r.abort();
   });
   page.on('pageerror',err=>errors.push(err.message));
-  await page.route(/\/(?:eau-rouge\.avif|events\.webp|gzone-track\.mp4)\?/,async route=>{
+  await page.route(/\/(?:eau-rouge\.avif|gzone-track\.mp4)\?/,async route=>{
     blocked.add(new URL(route.request().url()).pathname.split('/').pop());
     await paused;
     await route.continue();
