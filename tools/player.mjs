@@ -28,6 +28,9 @@ async function embeddedMenu(paths){
 export async function player(define,atlasPattern){
   const menu=resolve('drive/entry.js'),studio=resolve('model/viewer.js');
   const drive=resolve('drive/main.js'),inspect=resolve('drive/garage/inspection.js'),service=resolve('drive/garage/service-demo.js');
+  // The race entry is optional, but the event picker also needs its grid
+  // choices. Classify the common dependencies without preloading the AI.
+  const sharedWith=[drive,inspect,service,resolve('src/race/race.js')];
   const vendor=resolve('node_modules/three')+sep;
   const path=id=>relative(process.cwd(),id).split(sep).join('/');
   const optimize={format:'esm',legalComments:'none',target:'es2022',charset:'utf8'};
@@ -78,7 +81,7 @@ export async function player(define,atlasPattern){
         // from the engine makes an unrelated menu edit rotate every URL
         // in that cycle. Keep shared data independent of both entry points.
         if(exhibition)return 'common';
-        if(membership(drive,id,graph)||membership(inspect,id,graph)||membership(service,id,graph))return 'shared';
+        if(sharedWith.some(entry=>membership(entry,id,graph)))return 'shared';
         return 'garage';
       }
       if(id.startsWith(vendor))return membership(drive,id,graph)?'three':undefined;

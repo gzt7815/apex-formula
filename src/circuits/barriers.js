@@ -2,7 +2,7 @@ import { clamp } from '../physics/spec.js';
 import {openPit} from './pit-lane.js';
 import {quayMargin} from './quay.js';
 import {marginAt} from './track-margins.js';
-import {footprintFor} from '../race/race-contact.js';
+import {footprintFor} from '../cars/footprint.js';
 
 // Game calibration, not data from a homologation test. Normal restitution,
 // friction per unit normal impulse, effective damage speed and visual stroke.
