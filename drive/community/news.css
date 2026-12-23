@@ -6,11 +6,16 @@
 #dispatch :is(li,p){font-size:.98em;line-height:1.72;margin:.5em 0 0;color:#ced0d3}
 #dispatch ul{padding-left:1.3em;margin:0}
 #dispatch li::marker{color:var(--accent)}
-#dispatch #news-duel{margin-top:1em;width:100%;color:var(--flare);border-color:#319cff66;background:var(--lit)}
+#bulletins aside{display:flex;flex-direction:column;min-width:0;gap:1em}
+#dispatch #bulletins aside section{margin:0;border:0;padding:0;overflow-wrap:anywhere}
+#bulletins aside section:not(:only-child){box-shadow:0 1px #ffffff29;padding-bottom:.85em!important}
+#dispatch #bulletins .results p{white-space:pre-line;font-variant-numeric:tabular-nums}
+#dispatch #bulletins .results small{color:var(--ice)}
+#dispatch #bulletins [data-event]{margin-top:1em;width:100%;color:var(--flare);border-color:#319cff66;background:var(--lit)}
 #dispatch details{border-top:1px solid #ffffff26;padding-top:.25em}
 #dispatch summary{cursor:pointer;padding:.8em 0;color:#e7e6e4;font-weight:550}
 #dispatch summary::marker{color:var(--accent)}
 @media(max-width:600px){
   #bulletins{grid-template-columns:minmax(0,1fr);margin:1em 0}
-  #bulletins aside:has(#news-duel){grid-row:1}
+  #bulletins aside:has([data-event]){grid-row:1}
 }

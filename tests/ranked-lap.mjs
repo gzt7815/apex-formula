@@ -17,6 +17,7 @@ export async function rankedLap(browser,origin,duel=false){
     // Fail closed if the game ever targets a different route.
     await page.route(origin+'**',route=>{
       const req=route.request(),url=new URL(req.url());
+      if(req.method()==='GET'&&url.pathname==='/events/feed')return route.continue();
       if(url.origin+url.pathname!==path){
         errors.push('Unexpected timing route');return route.abort();
       }
@@ -27,7 +28,7 @@ export async function rankedLap(browser,origin,duel=false){
       url.searchParams.set('probe',probe);
       return route.continue({url:url.href});
     });
-    await openSite(page,'&mute=1&rank=1&track='+track.id,'load',expectEmpty?name:null);
+    await openSite(page,'&mute=1&rank=1&track='+track.id+(duel?'&event=bahrain-20261222':''),'load',expectEmpty?name:null);
     await page.waitForSelector('#rank-updated:not(:empty)');
     if(expectEmpty)assert.equal(await page.locator('#rank-list li').count(),0);
   };
@@ -107,9 +108,9 @@ export async function rankedLap(browser,origin,duel=false){
     await driver.waitForSelector('#reference-gap:not(:empty)');
     assert.match(await driver.textContent('#reference-gap'),/^[+−]\d+\.\d{3}$/);
     await driver.keyboard.press('Escape');
-    await driver.waitForFunction(()=>/已上榜|未上传|本周个人最快/.test(document.getElementById('rank-status').textContent));
+    await driver.waitForFunction(()=>/已上榜|未上传|活动个人最快/.test(document.getElementById('rank-status').textContent));
     const result=await driver.textContent('#rank-status');
-    assert.match(result,duel?/决战巴林.*本周个人最快/:/已上榜.*软胎/);
+    assert.match(result,duel?/活动个人最快/:/已上榜.*软胎|活动个人最快/);
     const finishes=actions.filter(a=>a.action==='finish');
     assert.equal(finishes.length,1);
     const [{ms,compound,splits,sectors,model}]=finishes;

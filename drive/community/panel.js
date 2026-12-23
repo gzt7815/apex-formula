@@ -1,4 +1,6 @@
 import {assets} from '../startup/assets.js';
+import {serviceOrigin} from '../../src/service.js';
+import {eventNotice,noticeKey} from '../../src/event-notices.js';
 
 const seen='apex.bulletin.seen';
 const panel=()=>document.getElementById('dispatch');
@@ -17,19 +19,63 @@ try{last=localStorage.getItem(seen);}catch{}
 
 export function notifications(button,join,display){
   const version=document.querySelector('meta[name=game-version]').content;
+  const byId=id=>document.getElementById(id);
+  const hub=byId('event-open'),rank=byId('rank-duel');
+  let page='',items=[],seenEvents='',stamp='',pending,updated=-Infinity,stopped=false;
+  let base=Date.now()-performance.now();
+  const now=()=>base+performance.now();
+  const state=item=>eventNotice(item,now()).state;
+  const url=new URL('/events/feed',serviceOrigin);
+  if(display.selected)url.searchParams.set('event',display.selected.slice(0,64));
+  try{seenEvents=localStorage.getItem(seen+'.events');}catch{}
   function paint(){
-    const fresh=last!==version;
+    stamp=noticeKey(items,now());
+    const fresh=last!==version||Boolean(stamp&&seenEvents!==stamp);
     button.toggleAttribute('data-unread',fresh);
     button.setAttribute('aria-label','通知与活动，版本 '+version+(fresh?'，有新消息':''));
+    if(!items.length)return;
+    const top=items[0],phase=state(top),other=items.filter(i=>state(i)!=='ended').length;
+    byId('event-phase').textContent={upcoming:'即将开始',live:'活动进行中',ended:'活动已结束'}[phase];
+    hub.dataset.phase=phase;
+    hub.dataset.event=top.id;
+    byId('event-name').textContent=top.title;
+    byId('event-class').textContent=top.car+' · '+(other>1?other+' 场活动':'活动榜');
+    const track=display.track();
+    const pick=items.find(i=>i.track===track&&i.id===display.selected)||
+      items.find(i=>i.track===track&&state(i)!=='ended')||top;
+    rank.dataset.event=pick.id;
+    rank.firstElementChild.textContent=pick.title;
+    rank.lastElementChild.textContent=pick.car+' · 活动榜';
   }
+  function load(force=false){
+    if(pending)return pending;
+    if(!force&&performance.now()-updated<15000){paint();return;}
+    pending=fetch(url,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6500)})
+      .then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{
+        if(stopped)return;
+        items=data.events.filter(i=>i.id&&i.track&&(!i.model||Object.hasOwn(display.models,i.model)));
+        updated=performance.now();
+        base=data.now-updated;
+        paint();
+      }).catch(()=>{if(!stopped)paint();}).finally(()=>{pending=null;});
+    return pending;
+  }
+  const check=()=>{if(!document.hidden&&(page==='hub'||page==='rank'))load();};
+  const interval=setInterval(check,30000);
+  document.addEventListener('visibilitychange',check);
   paint();
-  const event=()=>openPanel('duel',null,{join,...display});
-  document.getElementById('event-open').onclick=document.getElementById('rank-duel').onclick=event;
+  const schedule=async()=>{await load(true);return {items,now};};
+  const event=id=>openPanel('duel',null,{join,...display,schedule,active:id});
+  hub.onclick=()=>event(hub.dataset.event);
+  rank.onclick=()=>event(rank.dataset.event);
   button.onclick=()=>openPanel('news',()=>{
-    last=version;
-    try{localStorage.setItem(seen,last);}catch{}
+    last=version;seenEvents=stamp;
+    try{localStorage.setItem(seen,last);localStorage.setItem(seen+'.events',stamp);}catch{}
     paint();
-  },{event});
+  },{event,schedule,formatLap:display.formatLap});
+  return {page(id){page=id;check();},dispose(){
+    stopped=true;clearInterval(interval);document.removeEventListener('visibilitychange',check);
+  }};
 }
 
 async function openPanel(name,ready,options){
@@ -53,9 +99,9 @@ async function openPanel(name,ready,options){
   let dispose;
   box.onclose=close;
   try{
-    const mod=await optional(name);
+    const [mod,feed]=await Promise.all([optional(name),options?.schedule?.()]);
     if(!current())return;
-    dispose=mod.show(box,options);
+    dispose=mod.show(box,{...options,...feed});
     const title=box.querySelector('.dispatch-bar h2');
     if(title)title.dataset.title=({news:'NEWS',duel:'EVENT STANDINGS',submit:'UPLOAD',highlights:'HIGHLIGHTS'})[name];
     ready?.();

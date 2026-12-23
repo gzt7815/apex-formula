@@ -2,7 +2,6 @@ import {build,transform} from 'esbuild';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {gzipSync} from 'node:zlib';
 import {fingerprint} from './fingerprint.mjs';
-import {duel} from '../timing/worker/duel.js';
 import {rounds} from '../src/venues.js';
 
 const read=name=>readFile('drive/community/'+name,'utf8');
@@ -29,7 +28,6 @@ async function css(name){
 
 export async function extras(version){
   const news=JSON.parse(await read('notices.json'));
-  news.activities.unshift(duel);
   if(news.updates[0]?.version!==version||news.updates.some(x=>!x.title||!x.notes?.length))
     throw Error('Write a player-facing update for v'+version);
   for(const event of news.activities){
@@ -50,7 +48,7 @@ export async function extras(version){
     console.log('OPTIONAL bulletin history',past.length,'gzip',gzipSync(data).length);
   }
   return {
-    news:await feature('news',4,{APEX_NEWS:JSON.stringify({latest,archive,activities:news.activities}),APEX_NEWS_CSS:await css('news')}),
+    news:await feature('news',6,{APEX_NEWS:JSON.stringify({latest,archive,activities:news.activities}),APEX_NEWS_CSS:await css('news')}),
     duel:await feature('duel',6,{APEX_DUEL_CSS:await css('duel')}),
     highlights:await feature('highlights',5,{APEX_FILMS_CSS:await css('highlights')}),
     recording:await feature('recorder',4,{}),

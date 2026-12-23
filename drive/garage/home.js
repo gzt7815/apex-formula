@@ -1,7 +1,6 @@
 import {cancelMaps} from '../startup/atlas-loader.js';
 import {notifications,contribute,highlights} from '../community/panel.js';
 import {driverCard} from './driver.js';
-import {duel,phase} from '../../timing/worker/duel.js';
 import {prepareSurvey} from '../startup/survey-store.js';
 import {pavilion,pageMotion} from './pavilion.js';
 import {flag} from '../startup/grid-loading.js';
@@ -261,23 +260,15 @@ export function lobby(input,start,warmGrid) {
   home.hidden=false;
   const dispatch=$('dispatch');
   const identity=driverCard(input);
-  notifications($('news-open'),(id,model)=>{
+  const notices=notifications($('news-open'),(id,model)=>{
     choices.rank=id;
-    car=collection.find(c=>c.id===model);
+    if(model)car=collection.find(c=>c.id===model)??car;
     rank.resetSelection(model);
     show('rank',$('rank-launch'));
     $('rank-launch').scrollIntoView({block:'nearest'});
-  },{route,formatLap});
+  },{route,formatLap,models:generations,track:()=>choices.rank,selected:params.get('event')});
   $('community-open').onclick=()=>contribute();
   $('films-open').onclick=()=>highlights(byId(choices.rank));
-  $('event-name').textContent=duel.title;
-  $('event-class').textContent=duel.car+'　/　活动榜  ↗';
-  function eventStatus(){
-    const state=phase(Date.now());
-    $('event-phase').textContent={upcoming:'即将开始',live:'活动进行中',ended:'活动已结束'}[state];
-    $('event-open').dataset.phase=state;
-  }
-  const phaseTimer=setInterval(eventStatus,30000);
   gZone($('brand').getContext('2d'),464,60,928,120,undefined,true);
   const view=carViewer(),table=surveyPanel(),motion=pageMotion(home);
   let selection=requested??challenges[0],group=selection.group;
@@ -305,7 +296,6 @@ export function lobby(input,start,warmGrid) {
     $('rank-open').title=target.name+' · 单圈计时';
     $('race-open').title=round.name+' · '+season.completed+' / '+tracks.length+' 站';
     $('films-open').title=target.name+' · 车手精选';
-    eventStatus();
     $('events').append(...nav.slice(1));
   }
   function chooseCar(v){
@@ -513,6 +503,7 @@ export function lobby(input,start,warmGrid) {
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
+    notices.page(id);
     if(id==='hub')delete home.dataset.nav;
     if(['drive','race','rank'].includes(id)){
       const vehicle=desk.configured(car,track);
@@ -731,7 +722,7 @@ export function lobby(input,start,warmGrid) {
     race.stop();rank.close();
     removeEventListener('keydown',enter);
     home.onpointermove=home.onfocusin=null;
-    clearInterval(timer);clearInterval(phaseTimer);identity.dispose();input.change=()=>{};
+    clearInterval(timer);notices.dispose();identity.dispose();input.change=()=>{};
     settings.dispose();clearTimeout(previewTimer);motion.stop();cover.dispose();table.dispose();view.dispose();
     depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked,flying);
   }

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#060e20">
+  <title>活动管理 · GZone Track</title>
+  <style nonce="NONCE">/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <a class="brand" href="https://gzt7815.github.io/gzone-track/" target="_blank" rel="noopener noreferrer" aria-label="打开 GZone Track 游戏"><i>GZone</i> <b>TRACK</b></a>
+  <nav><a href="/inbox" id="inbox" hidden>投稿审核</a><a href="#schedule">已发布活动</a><a id="account" href="/signin-with-chatgpt?return_to=%2Fevents" target="_top">管理员登录</a></nav>
+</div></header>
+<main class="wrap">
+  <div class="heading"><div><div class="kicker">RACE CONTROL</div><h1>活动管理</h1></div>
+    <span class="time">北京时间 <time id="current"></time></span></div>
+  <p id="lock" hidden></p>
+  <div id="message" role="status" hidden></div>
+  <div class="workspace">
+    <form id="editor" class="surface" autocomplete="off">
+      <div class="row"><h2 id="mode">发布刷圈活动</h2><button type="button" class="text" id="clear">重置</button></div>
+      <label>活动名称<input id="title" maxlength="24" placeholder="例如，蒙扎刷圈赛" required></label>
+      <div class="pair">
+        <label>赛道<select id="track"></select></label>
+        <label>参赛车型<select id="model"></select></label>
+      </div>
+      <fieldset><legend>开赛时间</legend><div class="switch">
+        <label><input type="radio" name="when" id="instant" checked><span>发布即开赛</span></label>
+        <label><input type="radio" name="when" id="later"><span>指定时间</span></label>
+      </div><input type="datetime-local" aria-label="指定开赛时间" id="start" hidden></fieldset>
+      <label>截止时间<input type="datetime-local" id="end" required></label>
+      <div class="quick">
+        <button id="sunday" type="button">本周日 24:00</button>
+        <button id="next" type="button">下周日 24:00</button>
+        <button id="week" type="button">开赛后 7 天</button>
+      </div>
+      <label>活动说明 <span class="muted">选填</span><input id="detail" maxlength="160" placeholder="给车手写一句邀请，规则会自动附上"></label>
+      <p class="hint" id="limits">发布后立即出现在游戏通知和活动榜。开赛后可修改文案或延长截止时间。</p>
+      <button class="primary" id="review">预览并确认</button>
+    </form>
+    <aside>
+      <div class="row"><h2>车手视角</h2><small>通知预览</small></div>
+      <section class="preview">
+        <svg viewBox="0 0 330 140" aria-hidden="true">
+          <defs><linearGradient id="rail"><stop stop-color="#2487ff"/><stop offset="1" stop-color="#abf5ff"/></linearGradient></defs>
+          <g fill="none" stroke="url(#rail)" stroke-width="1.6" transform="translate(25 -20) skewX(-14)">
+            <path d="M0 158 172 29C219-6 271 12 251 55L224 111C217 130 242 134 269 112L354 43" stroke-width="5"/>
+            <path d="M0 143 166 19C222-23 287 5 262 61L236 115Q237 123 264 103L355 28"/>
+            <path d="M0 172 178 39C215 11 253 17 240 49L213 105C199 138 241 148 275 121L355 58"/>
+            <path d="M22 170 184 49C213 27 237 25 228 44L202 99C182 145 241 162 281 130L355 72" opacity=".5"/>
+          </g>
+        </svg>
+        <div id="phase">排位赛</div><h3 id="headline"></h3>
+        <strong id="spec"></strong><p id="copy"></p>
+        <div class="dates"><span>开赛</span><b id="from"></b><span>截止</span><b id="until"></b></div>
+        <p id="midnight"></p>
+      </section>
+      <section class="rules">
+        <h2>计时与赛果</h2>
+        <p id="rule"></p>
+        <p>有效圈须在活动期间开始并提交，同毫秒先提交者优先。每场单独排名，历史纪录不影响参赛。</p>
+        <p>截止后自动公布最终排名，通知置顶 24 小时。若无人完成有效圈，通知会说明本场没有冠军。</p>
+      </section>
+    </aside>
+  </div>
+  <section id="schedule"><div class="row"><h2>已发布活动</h2><button class="text" id="reload">刷新赛程</button></div>
+    <div id="list"></div>
+    <details id="history"><summary>往期赛果</summary><div id="archive"></div></details>
+  </section>
+</main>
+<dialog id="confirm" aria-labelledby="question">
+  <h2 id="question">确认发布活动</h2><p id="summary"></p><p id="warning"></p><p role="alert" id="error"></p>
+  <div class="row"><button id="back">返回修改</button>
+    <a class="primary" id="login" href="/signin-with-chatgpt?return_to=%2Fevents" target="_top" hidden>登录后发布</a>
+    <button id="save" class="primary" hidden>确认发布</button></div>
+</dialog>
+<noscript>请启用 JavaScript 后管理活动。</noscript>
+<script nonce="NONCE" type="application/json" id="state">/*STATE*/</script>
+<script nonce="NONCE" type="module">/*CLIENT*/</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ function page(body,status=200){
     'p,h2{white-space:pre-wrap;overflow-wrap:anywhere}video{display:block;width:100%;max-height:60vh;background:#111;border-radius:6px}'+
     'nav,form{display:flex;gap:.75em;flex-wrap:wrap;align-items:center;margin:1em 0}nav a,button{background:#282c31;border:1px solid #565b61;border-radius:6px;padding:.5em 1em;font:inherit;text-decoration:none;cursor:pointer}'+
     '[aria-current=page]{background:#52caff;color:#041122}article{border-left:3px solid #52caff;padding-left:1em}</style>'+
-    '<body><strong>GZone Track　/　车库</strong><h1>投稿审核箱</h1>'+body+'</body></html>',
+    '<body><strong>GZone Track　/　车库</strong>　<a href="/events">活动管理</a><h1>投稿审核箱</h1>'+body+'</body></html>',
     {status,headers:{...policy,'Referrer-Policy':'same-origin','Content-Type':'text/html; charset=utf-8'}});
 }
 const encode=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

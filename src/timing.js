@@ -61,7 +61,7 @@ export function qualify(game,name,notify,service=timingService(game.track.id)){
         const bestTyre=data.compound??(data.improved?compound:null);
         const tyre=Object.hasOwn(compoundLabel,bestTyre)?' · '+compoundLabel[bestTyre]:'';
         const gains=data.segments?.flatMap((changed,i)=>changed?['S'+(i+1)]:[])??[];
-        if(data.eventBest)return status(data.eventBest+' · 本周个人最快 '+formatLap(times.at(-1)));
+        if(data.eventBest)return status(data.eventBest+' · 活动个人最快 '+formatLap(times.at(-1)));
         status((data.improved?'本车个人最快 · 已上榜 ':'本车个人最佳 ')+formatLap(data.best)+tyre+
           (!data.improved&&gains.length?' · 刷新 '+gains.join(' '):''));
       });

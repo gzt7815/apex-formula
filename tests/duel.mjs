@@ -14,12 +14,17 @@ export async function startDuel(browser,origin){
     page.on('pageerror',e=>errors.push(e.message));
     await page.route(origin+'**',route=>{
       const url=new URL(route.request().url());
+      if(route.request().method()==='GET'&&url.pathname==='/events/feed')return route.continue();
+      if(route.request().method()==='GET'&&url.searchParams.has('event')&&url.pathname!== '/v1/bahrain'){
+        url.searchParams.set('probe',probe);
+        return route.continue({url:url.href});
+      }
       if(url.origin+url.pathname!==path){errors.push('Unexpected challenge destination');return route.abort();}
       url.searchParams.set('probe',probe);
       return route.continue({url:url.href});
     });
   }
-  await Promise.all([openSite(p,'&mute=1'),openSite(peer,'&rank=1&track=bahrain&car=mp44')]);
+  await Promise.all([openSite(p,'&mute=1&event=bahrain-20261222'),openSite(peer,'&rank=1&track=bahrain&car=mp44')]);
   await peer.waitForSelector('#rank-launch');
   assert.match(await peer.textContent('#rank-car'),/MP4\/4/);
   assert.match(await peer.textContent('#rank-name'),/巴林/);
@@ -27,18 +32,20 @@ export async function startDuel(browser,origin){
   await p.waitForSelector('#home:not([inert])');
   assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/code/duel-'))),false);
   await p.tap('#news-open');
-  await p.waitForSelector('#news-duel');
-  assert.ok(await p.locator('#news-duel').evaluate(b=>b.getBoundingClientRect().bottom<innerHeight));
+  const invite='#bulletins [data-event="bahrain-20261222"]';
+  await p.waitForSelector(invite);
+  assert.ok(await p.locator('#bulletins [data-event]').first().evaluate(b=>b.getBoundingClientRect().bottom<innerHeight));
   const note=await p.textContent('#bulletins aside');
-  for(const label of ['决战巴林','MP4/4','北京时间','12月22日 12:00','12月29日 12:00'])assert.ok(note.includes(label),note);
+  for(const label of ['MP4/4','北京时间','12月22日 12:00'])assert.ok(note.includes(label),note);
   const board=()=>p.waitForResponse(r=>r.url().includes('event=bahrain-20261222')&&r.status()===200,{timeout:25000}).then(r=>r.json());
   const before=board();
-  await p.tap('#news-duel');
+  await p.tap(invite);
   const initial=await before;
   assert.deepEqual(initial.rows,[]);
   assert.equal(initial.leader,null);
   assert.equal(initial.track,'bahrain');assert.equal(initial.model,'mp44');
-  assert.equal(initial.start,'2026-12-22T12:00:00+08:00');assert.equal(initial.end,'2026-12-29T12:00:00+08:00');
+  assert.equal(initial.start,'2026-12-22T12:00:00+08:00');
+  if(initial.revision===1)assert.equal(initial.end,'2026-12-29T12:00:00+08:00');
   const phase=t=>t<Date.parse(initial.start)?'upcoming':t<Date.parse(initial.end)?'live':'ended';
   assert.equal(initial.phase,phase(initial.now));
   await p.waitForSelector('#duel-refresh:enabled');
@@ -94,7 +101,7 @@ export async function startDuel(browser,origin){
     await p.waitForSelector('#duel-refresh:enabled');
     if(data.phase===initial.phase){
       const active=data.phase==='live';
-      assert.equal(first.eventBest,active?'决战巴林':undefined);
+      assert.equal(first.eventBest,active?initial.title:undefined);
       assert.equal(fast.eventBest,first.eventBest);
       assert.equal(tied.eventBest,first.eventBest);
       const expected=active?[{name:'活动车手',ms:61500},{name:'挑战车手',ms:61500}]:[];
@@ -105,7 +112,7 @@ export async function startDuel(browser,origin){
       // A valid faster time in a different car leads the all-time board only.
       assert.equal((await p.evaluate(()=>duelClient.page())).rows[0].ms,60000);
       if(active&&Date.parse(initial.end)-data.now>15000){
-        assert.equal((await submit(1,61000,peer)).eventBest,'决战巴林');
+        assert.equal((await submit(1,61000,peer)).eventBest,initial.title);
         const updated=board();
         await p.click('#duel-refresh');
         const overtaken=await updated;

@@ -5,3 +5,7 @@ export function beijing(ms){
   const part=Object.fromEntries(clock.formatToParts(ms).map(({type,value})=>[type,value]));
   return part.month+'月'+part.day+'日 '+part.hour+':'+part.minute;
 }
+export function deadline(ms){
+  const time=beijing(ms);
+  return time.endsWith(' 00:00')?beijing(ms-60000).slice(0,-5)+'24:00':time;
+}
