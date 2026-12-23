@@ -104,17 +104,22 @@ function ground(data){
   mesh.computeVertexNormals();
   const t=new T.CanvasTexture(map);
   t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;
-  const mat=new T.MeshBasicMaterial({map:t});
+  // On wide, shallow panels the rotating mesh can end inside the viewport.
+  // In map space the whole lap fits within a radius of .5 / 1.56, so fade
+  // only the unused perimeter before it reaches the edge of the mesh.
+  const mat=new T.MeshBasicMaterial({map:t,transparent:true});
   mat.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 siteNormal; varying float siteZ;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nsiteNormal=normal; siteZ=position.z;');
-    shader.fragmentShader='varying vec3 siteNormal; varying float siteZ;\n'+shader.fragmentShader
+    const varyings='varying vec3 siteNormal; varying vec3 siteCoord;\n';
+    shader.vertexShader=varyings+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nsiteNormal=normal; siteCoord=vec3(uv-vec2(.5),position.z);');
+    shader.fragmentShader=varyings+shader.fragmentShader
       .replace('#include <opaque_fragment>',`
         float slope=dot(normalize(siteNormal),vec3(-.84,.53,.11));
-        float iso=siteZ/${Math.max(4,span*.0052).toFixed(3)};
+        float iso=siteCoord.z/${Math.max(4,span*.0052).toFixed(3)};
         float thickness=max(.01,fwidth(iso));
         float contour=(1.-smoothstep(.08,.67,abs(fract(iso+.5)-.5)/thickness))*smoothstep(.011,.066,thickness);
         outgoingLight*=clamp(.94+slope*1.75,.39,2.38)+.48*contour;
+        diffuseColor.a*=1.-smoothstep(.34,.495,length(siteCoord.xy));
         #include <opaque_fragment>
       `);
   };
@@ -127,8 +132,11 @@ function ground(data){
   for(const shape of plan?.built??[]){
     const pts=shape.pts;
     if(pts.length<3||pts.length>110||shape.area<110)continue;
+    const x=(shape.west+shape.east)*.5,y=(shape.north+shape.south)*.5;
+    // Distant structures remain as footprints in the fading map texture.
+    if(Math.hypot(x-cx,y-cy)>side*.34)continue;
     const height=clamp(shape.value||7,4,64)*Math.sqrt(lift);
-    const base=z((shape.west+shape.east)*.5,(shape.north+shape.south)*.5)*lift*.71;
+    const base=z(x,y)*lift*.71;
     const roof=base+height;
     const triangles=T.ShapeUtils.triangulateShape(pts.map(p=>new T.Vector2(p.x,p.y)),[]);
     for(const tri of triangles)for(const i of tri)add(pts[i],roof,up);
@@ -281,7 +289,6 @@ export function circuitTable(){
   base.className='survey-ground';top.className='survey-path';
   base.setAttribute('aria-hidden','true');top.setAttribute('aria-hidden','true');
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,10000);
-  scene.background=new T.Color(0x142438);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let renderer,queue,surface,host,data,raf=0,last=0,elapsed=0,visible=true;
   const next=()=>{if(host&&visible&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);};
@@ -344,9 +351,9 @@ export function circuitTable(){
       detach();
       if(!element)return;
       if(!renderer){
-        const context=base.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power'});
+        const context=base.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'low-power'});
         if(!context)return; // The original accessible SVG stays mounted.
-        renderer=new T.WebGLRenderer({canvas:base,context});
+        renderer=new T.WebGLRenderer({canvas:base,context,alpha:true});
         queue=new FrameQueue(context);
       }
       if(track.id!==data?.track.id){

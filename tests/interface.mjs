@@ -47,7 +47,7 @@ async function photograph(p,name,required=[]){
   const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|blue/.test(name)?96:85,path:join(folder,name+'.jpg'),
     mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)'),p.locator('#rank-parts em')]:[]});
   if(['home','hover','news','first-visit-small','practice','academy','career','assistance','qualifying','tuning','circuits',
-    'survey-spa','survey-monaco','pause','phone','landscape','garage','phone-practice','phone-circuits',
+    'survey-spa','survey-spa-wide','survey-monaco','pause','phone','landscape','garage','phone-practice','phone-circuits',
     'phone-garage','phone-settings','qualifying-phone'].includes(name))
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
@@ -398,6 +398,16 @@ try {
     const highlights=await p.locator('#tracks button').evaluateAll(rows=>rows
       .filter(row=>getComputedStyle(row).backgroundImage!=='none').map(row=>row.dataset.track));
     assert.deepEqual(highlights,[id],'Highlight only the current preview, even while another track is selected');
+    if(id==='spa'){
+      // The short layout can expose the sides of the rotating survey mesh.
+      await p.setViewportSize({width:1440,height:709});
+      await p.waitForFunction(()=>{
+        const c=document.querySelector('#survey-map .survey-ground');
+        return c&&c.width>3*c.height&&Math.abs(c.width/c.height-c.clientWidth/c.clientHeight)<.05;
+      });
+      await photograph(p,'survey-spa-wide');
+      await p.setViewportSize({width:1440,height:900});
+    }
   }
   await p.keyboard.press('Escape');
   await p.waitForSelector('#entry');

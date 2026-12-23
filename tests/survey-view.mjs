@@ -14,7 +14,8 @@ export async function assertSurveyGround(host){
       opacity:Number(style.opacity),filter:style.filter,blend:style.mixBlendMode,
       frameless:frame.backgroundColor==='rgba(0, 0, 0, 0)'&&frame.backgroundImage==='none'&&
         !parseFloat(frame.borderTopWidth)&&!parseFloat(frame.borderLeftWidth)&&frame.boxShadow==='none',
-      feathered:style.maskImage!=='none'&&getComputedStyle(route).maskImage==='none',
+      feathered:ground.getContext('webgl2').getContextAttributes().alpha&&
+        style.maskImage!=='none'&&getComputedStyle(route).maskImage==='none',
       clearCorners:[0,route.width-1].every(x=>[0,route.height-1].every(y=>ink.getImageData(x,y,1,1).data[3]===0)),
       aligned:ground.width===route.width&&ground.height===route.height&&ground.width>80&&ground.height>60
     };
