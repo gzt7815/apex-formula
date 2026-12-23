@@ -399,7 +399,7 @@ export function lobby(input,start,warmGrid) {
   $('tune-open').onclick=()=>openSetup();
   for(const b of $('calibration').querySelectorAll('[data-tune]'))b.onclick=()=>openSetup(b);
   $('aids-open').onclick=()=>{
-    show('settings');document.querySelector('[data-pref=driving]').click();
+    show('settings');settings.switchTab('driving');
   };
   $('car-apply').onclick=()=>{car=previewCar;back();};
   $('gallery').onclick=()=>{
@@ -432,7 +432,7 @@ export function lobby(input,start,warmGrid) {
   show(requested||params.has('academy')?'school':params.has('race')?'race':params.has('rank')?'rank':params.has('track')||params.has('activity')?'drive':'hub');
   const section=params.get('settings');
   if(section==='display'||section==='controls'&&!input.touch){
-    show('settings');document.querySelector('[data-pref="'+section+'"]').click();
+    show('settings');settings.switchTab(section);
     $(section==='display'?'graphics-check':'rumble').focus();
     const url=new URL(location.href);url.searchParams.delete('settings');
     history.replaceState(null,'',url);
@@ -463,7 +463,7 @@ export function lobby(input,start,warmGrid) {
     if(sheet.open){dossier.pad(input);return;}
     if(input.press(9)&&['hub','drive','school','race','rank'].includes(page)){primary().click();return;}
     if(input.press(4)||input.press(5)){
-      if(page==='tuning'){editor.page(input.press(4)?-1:1);return;}
+      if(page==='tuning'){input.cue('tap');editor.page(input.press(4)?-1:1);return;}
       const i=nav.findIndex(b=>b.getAttribute('aria-pressed')==='true');
       nav[(i+nav.length+(input.press(4)?-1:1))%nav.length].click();
       return;
@@ -479,6 +479,7 @@ export function lobby(input,start,warmGrid) {
   };
   function enter(e){
     if(home.inert||identity.dialog.open||dispatch.open||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.code==='Escape'&&!e.repeat&&page!=='hub')input.cue('back');
     if(sheet.open){dossier.key(e,input);return;}
     if(e.code==='Escape'&&!e.repeat){e.preventDefault();back();return;}
     if(e.code==='KeyM'&&!e.repeat&&!e.isComposing){e.preventDefault();$('music').click();return;}
@@ -488,6 +489,7 @@ export function lobby(input,start,warmGrid) {
   }
   addEventListener('keydown',enter);
   function launch(challenge=null,event=null,ranked=null,flying=false){
+    input.cue('start');
     music.stop();
     race.stop();rank.close();
     removeEventListener('keydown',enter);

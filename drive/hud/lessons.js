@@ -209,7 +209,7 @@ export function lessonPanel({session,config,input,signal,road,hud,panel,audio,ho
     tick(){replay?.tick(input);},
     key(e){
       if(e.repeat && !e.code.startsWith('Arrow'))return;
-      if(e.code==='Escape')exitReview();
+      if(e.code==='Escape'){input.cue('back');exitReview();}
       else if(e.code==='KeyV')replay?.playback();
       else if(e.code==='KeyQ'||e.code==='KeyE')replay?.step(e.code==='KeyQ'?-1:1);
       else if(e.code==='KeyX')replay?.swap();

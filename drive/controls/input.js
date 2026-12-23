@@ -1,4 +1,5 @@
 import {GamepadDriver} from '../../src/controls/gamepad.js';
+import {buttonSounds} from '../audio/buttons.js';
 
 const keyboard={go:'Enter',back:'Esc',gas:'W',brake:'S',steer:'A / D',down:'Q',up:'E',drs:'X',boost:'Shift',camera:'C',reset:'R',audio:'M',pause:'Esc',gear:'G',line:'L'};
 const xbox={go:'A',back:'B',gas:'RT',brake:'LT',steer:'左摇杆',down:'LB',up:'RB',drs:'A',boost:'B',camera:'X',reset:'Y',audio:'十字键 ←',pause:'Menu',gear:'View',line:'十字键 →'};
@@ -15,7 +16,8 @@ export function devices() {
   const handset=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
     (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let pad=false,previous=null,lastTouch=false,keyboardDrive=false;
-  const state={driver,keys:keyboard,active:false,touch:false,change:()=>{}};
+  const sounds=buttonSounds();
+  const state={driver,keys:keyboard,active:false,touch:false,change:()=>{},cue:sounds.play};
   // A redraw can replace the whole driving view. Keep listening for a
   // release during that gap, without carrying steering, brakes or shifts.
   const gas=new Set();
@@ -100,7 +102,10 @@ export function devices() {
     lastX=x;lastY=y;lastRX=rx;lastRY=ry;lastLT=lt;lastRT=rt;
     return p;
   };
-  state.configure=profile=>driver.configure(profile);
+  state.configure=profile=>{
+    driver.configure(profile);
+    sounds.setLevel(profile.buttons);
+  };
   state.press=i=>!!(driver.edges & (1<<i));
   // Menus use the physical stick, independent of the steering curve. Latch
   // one axis, rearm near centre, and repeat only after a deliberate hold.
@@ -133,7 +138,9 @@ export function devices() {
       !el.disabled&&!el.closest('[inert],[hidden]')&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
     if(!options.length)return;
     const current=options.includes(document.activeElement)?document.activeElement:options.includes(primary)?primary:options[0];
-    neighbour(options,current,move).focus();
+    const target=neighbour(options,current,move);
+    if(target!==document.activeElement)sounds.play('move');
+    target.focus();
   };
   state.navigate=(panel,primary,cancel)=>{
     if(!pad||panel.hidden)return;
@@ -143,7 +150,11 @@ export function devices() {
     // Browsers may first expose the device on a button press. The menu
     // accepts that confirm edge. Vehicle controls still require a release.
     const accept=state.press(0)||(driver.fresh && (driver.buttons&1) && panel.id==='home');
-    if(state.press(1)){cancel?.();return;}
+    if(state.press(1)){
+      // The dispatch dialog already activates its own close button.
+      if(cancel&&panel.id!=='dispatch'&&panel.dataset.page!=='hub')sounds.play('back');
+      cancel?.();return;
+    }
     const active=document.activeElement;
     if(!move&&!accept&&!change&&panel.contains(active)&&!active.closest('[inert],[hidden],:disabled'))return;
     const options=[...panel.querySelectorAll('button,input[type="range"],input[type="text"]')].filter(el=>
@@ -158,7 +169,11 @@ export function devices() {
       if(move>0)current.stepUp();else current.stepDown();
       current.dispatchEvent(new Event('input',{bubbles:true}));return;
     }
-    if(move)focus(neighbour(options,current,move));
+    if(move){
+      const target=neighbour(options,current,move);
+      if(target!==active)sounds.play('move');
+      focus(target);
+    }
     else if(current!==active)focus(current);
     if(accept && !move)current.click();
   };

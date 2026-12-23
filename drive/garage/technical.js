@@ -242,8 +242,8 @@ export function vehicleSheet(dialog,vehicles,course,preview){
       mode=0;render();dialog.showModal();close.focus({preventScroll:true});
     },
     pad(input){
-      if(input.press(4)||input.press(5)){step(input.press(4)?-1:1);return;}
-      if(input.press(9)){switchTab(1-mode);return;}
+      if(input.press(4)||input.press(5)){input.cue('tap');step(input.press(4)?-1:1);return;}
+      if(input.press(9)){input.cue('tap');switchTab(1-mode);return;}
       const stick=input.driver.visual?.ry??0;
       if(Math.abs(stick)>.24)main.scrollBy(0,20*stick);
       input.navigate(dialog,close,()=>dialog.close());

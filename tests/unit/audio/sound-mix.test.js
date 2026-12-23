@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {TurboSix} from '../../../src/v6-audio.js';
 import {FormulaCar} from '../../../src/physics/vehicle.js';
 import {renderScore,scoreRate} from '../../../src/menu-score.js';
+import {renderButton,buttonRate} from '../../../src/button-cues.js';
 import {driverProfile,readProfile,saveProfile} from '../../../src/controls/preferences.js';
 
 function stats(samples){
@@ -145,16 +146,57 @@ test('主页配乐 · 两声道有宽度，尾音跨越循环点，单声道合�
   assert.ok(side.rms>.006 && mid.rms>side.rms*1.5);
 });
 
-test('音频偏好 · 旧存档已静音时不自动开音乐，两个开关可独立保存',()=>{
+test('按键音效 · 起音即时、尾端归零，选择与返回方向相反，出发保留低频',()=>{
+  const rms={};
+  for(const name of ['move','tap','select','back','start']){
+    const pcm=renderButton(name),s=stats(pcm);
+    rms[name]=s.rms;
+    console.log('Button',name,JSON.stringify({...s,ms:1000*pcm.length/buttonRate}));
+    assert.ok(pcm.length<=buttonRate*.25&&s.peak<.85&&s.rms>.012&&Math.abs(s.dc)<.006);
+    assert.ok(pcm[0]===0&&pcm.at(-1)===0);
+    assert.ok(stats(pcm.subarray(0,buttonRate*.004)).rms>.035);
+    assert.deepEqual(pcm,renderButton(name));
+    if(name==='start'){
+      const energy=bands(pcm,buttonRate);
+      assert.ok(energy[0]>12&&energy[1]+energy[2]>10);
+    }
+    if(name==='select'||name==='back'){
+      // Estimate the strongest tonal component around the moving note.
+      function note(position){
+        const centre=Math.floor(position*pcm.length),width=Math.floor(buttonRate*.014);
+        let best=0,hz=0;
+        for(let f=250;f<=740;f+=5){
+          let a=0,b=0;
+          for(let i=-width;i<width;i++){
+            const sample=pcm[centre+i]*(1+Math.cos(Math.PI*i/width)),p=2*Math.PI*f*i/buttonRate;
+            a+=sample*Math.cos(p);b+=sample*Math.sin(p);
+          }
+          if(a*a+b*b>best){best=a*a+b*b;hz=f;}
+        }
+        return hz;
+      }
+      const shift=note(.7)-note(.36);
+      assert.ok(name==='select'?shift>40:shift< -40,name+' sweep '+shift+' Hz');
+    }
+  }
+  assert.ok(rms.move<rms.tap*.65&&rms.start>rms.tap);
+});
+
+test('音频偏好 · 旧存档静音时不新增声音，音乐、赛车与按键音效可独立保存',()=>{
   assert.equal(driverProfile({sound:false}).music,'off');
   assert.equal(driverProfile({music:'unknown'}).music,'soft');
+  assert.equal(driverProfile({sound:false}).buttons,'off');
+  assert.equal(driverProfile({music:'off'}).buttons,'off');
+  assert.equal(driverProfile({buttons:'unexpected'}).buttons,'normal');
   let raw;
   const storage={setItem:(k,data)=>raw=data,getItem:()=>raw};
-  for(const sound of [false,true])for(const music of ['off','soft','normal']){
-    assert.equal(saveProfile({sound,music},storage),true);
+  const levels=['off','soft','normal'];
+  for(const sound of [false,true])for(const music of levels)for(const buttons of levels){
+    assert.equal(saveProfile({sound,music,buttons},storage),true);
     const restored=readProfile(storage);
     assert.equal(restored.sound,sound);
     assert.equal(restored.music,music);
+    assert.equal(restored.buttons,buttons);
   }
 });
 

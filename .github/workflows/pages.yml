@@ -158,12 +158,14 @@ jobs:
           path: ${{ runner.temp }}/interface/*.jpg
           retention-days: 3
           if-no-files-found: warn
-      - name: Save the engine at launch
+      - name: Save the engine at launch and isolated menu sounds
         if: always() && matrix.suite == 'audio'
         uses: actions/upload-artifact@v4
         with:
           name: engine-audio-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/apex-engine*.wav
+          path: |
+            ${{ runner.temp }}/apex-engine*.wav
+            ${{ runner.temp }}/gzone-buttons.wav
           retention-days: 5
           if-no-files-found: warn
       - name: Save matched frames before and after speed blur

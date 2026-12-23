@@ -10,7 +10,7 @@ export const guides={full:'全程',corners:'仅弯道',off:'关闭'};
 export const cameraNames=['追尾','车顶','座舱','高位追尾'];
 export const qualityNames={auto:'自适应',native:'原生',fine:'超采样',fast:'流畅'};
 export const motionNames={standard:'标准',strong:'增强',off:'关闭'};
-export const musicNames={off:'关',soft:'轻柔',normal:'标准'};
+export const volumeNames={off:'关',soft:'轻柔',normal:'标准'};
 export const padNames={auto:'示范与复盘',review:'仅复盘',off:'隐藏'};
 export const feedbackLevels=Object.freeze([0,.35,.72,1]);
 const gain=v=>feedbackLevels.includes(v)?v:.72;
@@ -34,7 +34,8 @@ export function driverProfile(raw={}) {
     instruments:r.instruments==='full'?'full':'focus',
     quality:member(qualityNames,r.quality,'auto'),sound:r.sound!==false,
     motion:member(motionNames,r.motion,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'off':'standard'),
-    music:member(musicNames,r.music,r.sound===false?'off':'soft'),
+    music:member(volumeNames,r.music,r.sound===false?'off':'soft'),
+    buttons:member(volumeNames,r.buttons,r.sound===false||r.music==='off'?'off':'normal'),
     pad:member(padNames,r.pad,'auto'),camera:[0,1,2,3].includes(r.camera)?r.camera:0,
     steeringCurve:typeof r.steeringCurve==='number'&&Object.hasOwn(stickCurves,r.steeringCurve)?
       r.steeringCurve:stickDefaults.steeringCurve,

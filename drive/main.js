@@ -261,6 +261,11 @@ export async function start(input,config,returnToMenu,assignment=null){
     hud.update();
   }
   $('pause').onclick=()=>pause(true);
+  function togglePause(sample){
+    if(paused&&finished())return;
+    input.cue(paused?'back':'select');
+    pause(!paused,sample);
+  }
 
   $('gearbox').onclick=()=>{
     if(input.touch || lessons.demo || session.lesson==='demo' || session.guided || session.runIn?.automatic)return;
@@ -402,7 +407,7 @@ export async function start(input,config,returnToMenu,assignment=null){
   addEventListener('keydown',e=>{
     if(entering||dispatch.open||e.isComposing||e.ctrlKey||e.altKey||e.metaKey) return;
     if(lessons.report){lessons.key(e);return;}
-    if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {pause(!paused);return;}
+    if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {togglePause(true);return;}
     if(e.code==='KeyB'&&!e.repeat){e.preventDefault();clips.toggle();return;}
     if(e.code==='KeyF'&&!e.repeat&&canFly()){e.preventDefault();startAgain(true);return;}
     if(paused){input.arrow(e,$('menu'),menuDefault());return;}
@@ -482,7 +487,7 @@ export async function start(input,config,returnToMenu,assignment=null){
     }
     const tilting=tilt.update(performance.now());
     if(lessons.report){lessons.pad();return;}
-    if(input.press(9)){pause(!paused,false);return;}
+    if(input.press(9)){togglePause(false);return;}
     if(paused){
       if(input.active) input.navigate($('menu'),menuDefault(),()=>finished()?$('backHome').focus():pause(false,false));
       return;

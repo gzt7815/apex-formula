@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 // The browser test already taps the game's final output upstream of a
 // zero-gain monitor. Keep six seconds of that exact output for listening.
 // No microphone, desktop capture, game clock changes or substitute synth.
-export async function engineClip(page,filename='apex-engine.wav'){
-  const {rate,data}=await page.evaluate(async()=>{
+export async function audioClip(page,filename='apex-engine.wav',actions){
+  const recording=page.evaluate(async()=>{
     const {ac,tap,silent,Node}=window.monitor;
     const source=`registerProcessor('witness',class extends AudioWorkletProcessor{
       constructor(){super();this.samples=new Float32Array(6*sampleRate);this.i=0;}
@@ -28,7 +28,9 @@ export async function engineClip(page,filename='apex-engine.wav'){
       recorder.port.onmessage=({data})=>{clearTimeout(timer);resolve(data);};
     });
     tap.connect(recorder);recorder.connect(silent);
+    window.recordingMix=true;
     const result=await samples;
+    window.recordingMix=false;
     tap.disconnect(recorder);recorder.disconnect();
     const pcm=Int16Array.from(result,s=>Math.round(Math.max(-1,Math.min(1,s))*32767));
     const bytes=new Uint8Array(pcm.buffer);
@@ -36,6 +38,11 @@ export async function engineClip(page,filename='apex-engine.wav'){
     for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
     return {rate:ac.sampleRate,data:btoa(raw)};
   });
+  if(actions){
+    await page.waitForFunction(()=>window.recordingMix);
+    await actions();
+  }
+  const {rate,data}=await recording;
   const body=Buffer.from(data,'base64');
   const h=Buffer.alloc(44);
   h.write('RIFF');h.writeUInt32LE(body.length+36,4);h.write('WAVEfmt ',8);
@@ -55,6 +62,9 @@ export async function engineClip(page,filename='apex-engine.wav'){
     levels.push(+Math.sqrt(power*2/rate).toFixed(4));
   }
   console.log('Live audio',JSON.stringify({filename,rate,peak,levels}));
-  assert.ok(peak<.62&&Math.max(...levels)>.02);
+  if(actions){
+    assert.ok(peak>.12&&peak<.9,'audible menu without clipping');
+    assert.ok(levels.filter(x=>x>.005).length>=3,'multiple audible button presses');
+  }else assert.ok(peak<.62&&Math.max(...levels)>.02);
   assert.equal(body.length,12*rate);
 }

@@ -64,6 +64,7 @@ export function driverCard(input){
     e.preventDefault();
     const name=displayName(field.value);
     if(!validName(name)){
+      input.cue('tap');
       error.hidden=false;
       field.setAttribute('aria-invalid','true');
       field.focus();
@@ -72,7 +73,7 @@ export function driverCard(input){
     try{localStorage.setItem(key,name);temporary='';}catch{temporary=name;}
     const next=pending;
     close();paint();
-    next?.(name);
+    if(next)next(name);else input.cue('select');
   };
   $('driver-open').onclick=$('edit-driver').onclick=()=>edit();
   window.addEventListener('storage',e=>{
@@ -90,7 +91,7 @@ export function driverCard(input){
     qualify(start){
       const name=read();
       if(name)start(name);
-      else edit(start);
+      else{input.cue('select');edit(start);}
     },
     dispose(){events.abort();}
   };

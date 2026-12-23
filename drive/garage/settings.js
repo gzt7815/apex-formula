@@ -3,7 +3,7 @@ import {tiltFields} from '../controls/tilt-fields.js';
 import {stickDefaults,stickDeadzones,stickCurves,stickOutput} from '../../src/controls/gamepad.js';
 import { PRESETS, aidLevels } from '../../src/physics/spec.js';
 import { levels } from '../../src/cars/garage.js';
-import { drivingAids, guides, qualityNames, motionNames, cameraNames, padNames, musicNames, saveProfile, feedbackLevels } from '../../src/controls/preferences.js';
+import { drivingAids, guides, qualityNames, motionNames, cameraNames, padNames, volumeNames, saveProfile, feedbackLevels } from '../../src/controls/preferences.js';
 import { muted } from '../audio/audio-session.js';
 
 const $=id=>document.getElementById(id);
@@ -221,7 +221,10 @@ export function preferences(input,profile,onChange) {
   add('graphics-settings','status-pref','carStatus','实时赛车状态',bool,onOff,'查看四轮胎温、磨耗、动力与损伤，行驶中按 V 或十字键 ↑ 切换');
   const quietNote=muted?'本次访问已静音，设置下次生效':'';
   add('graphics-settings','audio-pref','sound','赛车声音',bool,onOff,quietNote);
-  add('graphics-settings','music-pref','music','主页音乐',Object.keys(musicNames),labels(musicNames),quietNote);
+  add('graphics-settings','music-pref','music','主页音乐',Object.keys(volumeNames),labels(volumeNames),quietNote);
+  add('graphics-settings','button-pref','buttons','按键音效',Object.keys(volumeNames),labels(volumeNames),quietNote);
+  // Preview the *new* level after commit. Switching it off stays silent.
+  $('button-pref').addEventListener('click',()=>input.cue('select'));
   $('music').onclick=()=>{
     profile.music=profile.music==='off'?previousMusic:'off';
     commit();
@@ -280,5 +283,5 @@ export function preferences(input,profile,onChange) {
     tester.close();stopTest();
     if(dualsense.status==='connecting')dualsense.disconnect();
   }
-  return {keys,monitor,leave,dispose(){events.abort();leave();}};
+  return {keys,monitor,leave,switchTab,dispose(){events.abort();leave();}};
 }
