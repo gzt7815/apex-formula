@@ -24,6 +24,15 @@
 #duel-list li{display:grid;grid-template-columns:2em 1fr auto;gap:8px;padding:.6em;border-bottom:1px solid #ffffff1a;overflow-wrap:anywhere}
 #duel-list span:first-child{color:#b7bcc1}
 #duel-list span:last-child{font:650 1.07em ui-monospace,Consolas,monospace}
+@media(min-width:601px) and (max-height:820px){
+  #dispatch:has(#duel-cover){padding:20px 27px;font-size:15px}
+  #duel-cover{margin:.7em 0;padding:13px 20px}
+  #duel-cover h3{font-size:34px}
+  #duel-route svg{height:102px}
+  .duel-action{margin:.7em 0}
+  #duel-status{padding-top:.6em}
+  #duel-list{margin:.3em 0}
+}
 @media(max-width:490px){
   #duel-route{width:28%}
   #duel-date{font-size:.9em}

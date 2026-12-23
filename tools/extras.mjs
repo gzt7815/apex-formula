@@ -48,7 +48,7 @@ export async function extras(version){
     console.log('OPTIONAL bulletin history',past.length,'gzip',gzipSync(data).length);
   }
   return {
-    news:await feature('news',6,{APEX_NEWS:JSON.stringify({latest,archive,activities:news.activities}),APEX_NEWS_CSS:await css('news')}),
+    news:await feature('news',4,{APEX_NEWS:JSON.stringify({latest,archive,activities:news.activities}),APEX_NEWS_CSS:await css('news')}),
     duel:await feature('duel',6,{APEX_DUEL_CSS:await css('duel')}),
     highlights:await feature('highlights',5,{APEX_FILMS_CSS:await css('highlights')}),
     recording:await feature('recorder',4,{}),

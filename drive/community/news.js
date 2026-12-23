@@ -112,6 +112,12 @@ export function show(box,{event:open,items,now:clock,formatLap}){
   close.onclick=()=>box.close();
   const column=box.querySelector('#bulletins>div'),side=box.querySelector('aside');
   release(column,latest);
+  const desk=document.createElement('a');
+  desk.href=serviceOrigin+'/events';
+  desk.rel='noopener noreferrer';
+  desk.target='_blank';
+  desk.textContent='管理员发布活动';
+  column.append(desk);
   const dated=[...items,...activities].map(item=>event(side,item,box,open,formatLap)).filter(Boolean);
   let timer;
   function sync(){

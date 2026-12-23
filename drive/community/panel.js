@@ -65,9 +65,12 @@ export function notifications(button,join,display){
   document.addEventListener('visibilitychange',check);
   paint();
   const schedule=async()=>{await load(true);return {items,now};};
-  const event=id=>openPanel('duel',null,{join,...display,schedule,active:id});
-  hub.onclick=()=>event(hub.dataset.event);
-  rank.onclick=()=>event(rank.dataset.event);
+  // The first click can precede the schedule response. Resolve the selected
+  // track after loading so a direct link cannot jump to a different event.
+  const event=(id,button)=>openPanel('duel',null,{join,...display,
+    schedule:async()=>({...await schedule(),active:id||button?.dataset.event})});
+  hub.onclick=()=>event(null,hub);
+  rank.onclick=()=>event(null,rank);
   button.onclick=()=>openPanel('news',()=>{
     last=version;seenEvents=stamp;
     try{localStorage.setItem(seen,last);localStorage.setItem(seen+'.events',stamp);}catch{}

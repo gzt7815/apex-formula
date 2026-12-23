@@ -32,10 +32,7 @@ try{
   const event=calendar.events.find(e=>e.id===eventId);
   assert.equal(event.track,'monza');
   assert.equal(event.model,'');
-  if(event.revision===1){
-    assert.equal(event.end,'2026-12-28T00:00:00+08:00');
-    assert.equal(event.title,'蒙扎刷圈赛');
-  }
+  assert.ok(Date.parse(event.end)>=Date.parse('2026-12-28T00:00:00+08:00'));
   const end=Date.parse(event.end);
   // Deterministic boundary checks of modules fetched from Pages. Never
   // override the server clock or publish a fake result to the game.
@@ -50,7 +47,7 @@ try{
   await player.tap('#rank-duel');
   await player.waitForSelector('#duel-refresh:enabled');
   assert.match(await player.textContent('#duel-cover'),/蒙扎国家赛车场.*不限车型/);
-  if(event.revision===1)assert.match(await player.textContent('#duel-date'),/12月27日 24:00/);
+  if(event.end==='2026-12-28T00:00:00+08:00')assert.match(await player.textContent('#duel-date'),/12月27日 24:00/);
   const active=calendar.now>=Date.parse(event.start)&&end-calendar.now>140000;
   const models=Object.keys(generations);
   if(active){
@@ -67,6 +64,13 @@ try{
   const wall=Date.now();
   const page=await browser.newPage({viewport:{width:1360,height:900},timezoneId:'America/New_York'});
   watch(page);
+  await openSite(page);
+  await page.click('#news-open');
+  const manager=page.getByRole('link',{name:'管理员发布活动'});
+  await manager.waitFor();
+  assert.equal(await manager.getAttribute('href'),desk);
+  const card=page.locator('#bulletins section').filter({has:page.locator('[data-event="'+eventId+'"]')});
+  if(await card.count())assert.ok((await card.textContent()).includes(event.title));
   const response=await page.goto(desk);
   assert.equal(response.status(),200);
   assert.match(await response.headerValue('cache-control'),/no-store/);
@@ -139,6 +143,32 @@ try{
     console.log('MONZA',models.length,'cars in one driver slot',data.rows[0],data.phase);
     await player.tap('#duel-close');
   }
+  // Feed the actual announcement component its published event at the
+  // closing boundary. Do not change the device clock, the live responses,
+  // the player's seen state or the event. No generated standings go live.
+  await player.waitForSelector('#dispatch:not([open])',{state:'attached'});
+  const announcement=await player.evaluate(async({event,sha})=>{
+    const {panels}=JSON.parse(document.getElementById('game-assets').textContent);
+    const {show}=await import(panels.news);
+    const {formatLap}=await import('./src/timing.js?revision='+sha);
+    const box=document.getElementById('dispatch');
+    const end=Date.parse(event.end);
+    function read(time){
+      const dispose=show(box,{items:[event],now:()=>time,event:()=>{},formatLap});
+      const card=box.querySelector('#bulletins aside section');
+      const button=card.querySelector('button');
+      const view=[card.querySelector('small').textContent,button.dataset.event,button.textContent,card.style.order];
+      dispose();box.replaceChildren();
+      return view;
+    }
+    return [read(end-1),read(end),read(end+86400000)];
+  },{event,sha:process.env.GITHUB_SHA});
+  assert.deepEqual(announcement,[
+    ['活动  /  进行中',eventId,'活动榜与参赛','0'],
+    ['活动赛果  /  最终排名',eventId,'查看完整排行榜','-1'],
+    ['活动赛果  /  最终排名',eventId,'查看完整排行榜','1']
+  ]);
+  console.log('Final standings notice, target, pin and archive verified with published components');
   assert.deepEqual(errors,[]);
   console.log('Monza confirmed at',new Date(calendar.now).toISOString(),event.start,event.end,'results pinned for first 24 hours');
 }finally{await browser.close();}

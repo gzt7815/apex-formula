@@ -37,7 +37,10 @@ export async function startDuel(browser,origin){
   assert.ok(await p.locator('#bulletins [data-event]').first().evaluate(b=>b.getBoundingClientRect().bottom<innerHeight));
   const note=await p.textContent('#bulletins aside');
   for(const label of ['MP4/4','北京时间','12月22日 12:00'])assert.ok(note.includes(label),note);
-  const board=()=>p.waitForResponse(r=>r.url().includes('event=bahrain-20261222')&&r.status()===200,{timeout:25000}).then(r=>r.json());
+  const board=()=>p.waitForResponse(r=>{
+    const url=new URL(r.url());
+    return url.origin+url.pathname===path&&url.searchParams.get('event')==='bahrain-20261222'&&r.status()===200;
+  },{timeout:25000}).then(r=>r.json());
   const before=board();
   await p.tap(invite);
   const initial=await before;

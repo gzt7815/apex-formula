@@ -6,6 +6,7 @@
 #dispatch :is(li,p){font-size:.98em;line-height:1.72;margin:.5em 0 0;color:#ced0d3}
 #dispatch ul{padding-left:1.3em;margin:0}
 #dispatch li::marker{color:var(--accent)}
+#bulletins a{display:inline-block;padding:.85em 0;font-size:.93em;color:var(--ice);text-underline-offset:.26em}
 #bulletins aside{display:flex;flex-direction:column;min-width:0;gap:1em}
 #dispatch #bulletins aside section{margin:0;border:0;padding:0;overflow-wrap:anywhere}
 #bulletins aside section:not(:only-child){box-shadow:0 1px #ffffff29;padding-bottom:.85em!important}
