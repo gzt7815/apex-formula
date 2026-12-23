@@ -81,21 +81,23 @@
           <span id="rank-location"></span><span>更换赛道 ↗</span>
           <span id="rank-map"></span>
         </button>
-        <button class="race-field" id="rank-car">参赛车辆 <b></b><span>↗</span></button>
+        <div class="race-facts" id="rank-splits" aria-label="分段距离"></div>
+        <button class="vehicle-select" id="rank-car">
+          <span><small>参赛车辆</small><b></b></span><img hidden alt=""><i aria-hidden="true"></i>
+        </button>
         <div class="ghost-choice" role="group" aria-label="幽灵车设置">
           <button id="rank-ghost" data-show-ghost aria-pressed="true">幽灵车 <b></b></button>
           <button data-ghost-source="personal" aria-pressed="true">个人最佳</button>
           <button data-ghost-source="coach" aria-pressed="false">教练</button>
         </div>
-        <div class="race-facts" id="rank-splits" aria-label="分段距离"></div>
-        <p id="rank-hint">有效圈按车型记录整圈与三个分段。上榜时公开车手名、赛车、轮胎和成绩。</p>
+        <p id="rank-hint">有效圈按车型记录整圈及分段。上榜时公开车手名、赛车、轮胎和成绩。</p>
         <div class="start-actions">
           <button id="rank-launch" class="ignite">开始排位 <span id="rank-key"></span></button>
           <button id="rank-flying" class="flying" title="自动驶过最后一弯，接管后过线计时">飞驰圈<small>末弯自动出弯</small></button>
         </div>
       </div>
       <section class="rank-board" aria-label="全服圈速排行">
-        <div class="pit-meta"><div><div class="eyebrow">LIVE TIMING　 /　 排位赛</div><h3 id="rank-title">全服圈速排行</h3></div>
+        <div class="pit-meta"><div><div class="eyebrow">LIVE TIMING</div><h3 id="rank-title">全服圈速排行</h3></div>
           <button id="rank-refresh">刷新 ↻</button></div>
         <div class="rank-room">
           <button id="rank-duel" aria-haspopup="dialog"><span>决战巴林</span><b>MP4/4 · 活动榜 ↗</b></button>
@@ -156,8 +158,10 @@
         </details>
       </div>
       <div class="race-right">
-        <div class="eyebrow">RACE SETUP　 /　 比赛设置</div>
-        <button class="race-field" id="race-car">参赛车辆 <b></b><span>↗</span></button>
+        <div class="session-title"><div class="eyebrow">RACE SETUP</div><h3>比赛设置</h3></div>
+        <button class="vehicle-select" id="race-car">
+          <span><small>参赛车辆</small><b></b></span><img hidden alt=""><i aria-hidden="true"></i>
+        </button>
         <div id="race-fields"></div>
         <div id="race-brief">
           <div><span>进站限速</span><b id="race-limit"></b></div>
@@ -247,8 +251,9 @@
     </nav>
     <article id="entry" class="full-page" data-screen="drive" aria-label="练习模式" hidden>
       <section class="practice-event">
-        <div class="eyebrow">FREE PRACTICE　 /　 练习模式</div>
+        <div class="eyebrow">FREE PRACTICE</div>
         <h2 id="track-name"></h2>
+        <div class="practice-info"><span id="practice-length"></span><span id="practice-bends"></span><span id="practice-light"></span></div>
         <button id="track-open" aria-label="选择赛道">
           <span class="event-line"><img alt="" id="track-flag"><span id="track-round"></span><span id="track-place"></span><span>更换赛道 ↗</span></span>
           <span id="track-ink"></span>
@@ -256,16 +261,17 @@
         <div id="practice-splits" class="race-facts"></div>
       </section>
       <section class="practice-options">
-        <div class="eyebrow">SESSION　 /　 练习设置</div>
-        <button class="race-field" id="practice-car">参赛车辆 <b></b><span>↗</span></button>
-        <button class="race-field" id="aids-open" aria-label="驾驶辅助设置"><b id="aids-name"></b><span id="gear-select"></span><span>↗</span></button>
+        <div class="session-title"><div class="eyebrow">SESSION SETUP</div><h3>练习设置</h3></div>
+        <button class="vehicle-select" id="practice-car">
+          <span><small>参赛车辆</small><b></b></span><img hidden alt=""><i aria-hidden="true"></i>
+        </button>
+        <button class="race-field" id="aids-open" aria-label="驾驶辅助设置"><b id="aids-name"></b><span id="gear-select"></span></button>
         <button class="race-field" id="lesson-open"><b id="lesson-name"></b><span id="lesson-action"></span></button>
         <div class="ghost-choice" role="group" aria-label="幽灵车设置">
           <button id="practice-ghost" data-show-ghost aria-pressed="true">幽灵车 <b></b></button>
           <button data-ghost-source="personal" aria-pressed="true">个人最佳</button>
           <button data-ghost-source="coach" aria-pressed="false">教练</button>
         </div>
-        <div class="practice-info"><span id="practice-length"></span><span id="practice-bends"></span><span id="practice-light"></span></div>
         <div class="start-actions">
           <button id="launch" class="ignite"><span>开始驾驶</span><span id="goKey"></span></button>
           <button id="practice-flying" class="flying" title="自动驶过最后一弯，接管后过线计时">飞驰圈<small>末弯自动出弯</small></button>
@@ -350,10 +356,10 @@
       </div>
       <div class="settings-body">
         <div id="settings-nav">
-          <button data-pref="driving">驾驶辅助</button>
-          <button id="tilt-tab" data-pref="tilt" hidden>手机转向</button>
-          <button id="controls-tab" data-pref="controls">键盘与手柄</button>
-          <button data-pref="display">画面与声音</button>
+          <button data-pref="driving"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 11q10-4 20 0M3 13q7 0 8 9m10-9q-7 0-8 9m.5-9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>驾驶辅助</button>
+          <button id="tilt-tab" data-pref="tilt" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 10 15-7 5 11-15 7zM16 8l2 4"/></svg>手机转向</button>
+          <button id="controls-tab" data-pref="controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h6q5-2 6 4l1 6q-.6 5-5 1l-2-2H9l-2 2q-4.4 4-5-1l1-6q1-6 6-4ZM5 11h4M7 9v4m8-2h.3m2.1-2h.3"/></svg>键盘与手柄</button>
+          <button data-pref="display"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v13H2zM8 21h8m-4-4v4"/></svg>画面与声音</button>
           <button id="preferences-back" class="pit-back">←　返回</button>
         </div>
         <div id="pref-pages">

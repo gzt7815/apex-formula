@@ -91,15 +91,9 @@
 #practice-splits span:nth-child(3){color:#57edd0}
 .practice-options{display:grid;gap:clamp(8px,1.45vh,25px)}
 #home #entry .race-field{min-height:clamp(52px,7.6vh,112px)}
-#home #entry .race-field b{font-weight:500}
-#home #entry .race-field span:first-of-type{margin-left:auto;color:var(--action)}
-#home #entry .race-field span:last-child{color:var(--action)}
 .practice-info{display:flex;justify-content:space-between;align-items:baseline;padding-block:clamp(8px,1.7vh,28px);gap:1em;color:var(--muted)}
 #practice-length{font:600 1.68em var(--read);color:var(--ink)}
-#home #entry #lesson-action{font:500 .95em var(--face)}
 #home #entry #aids-open b,#home #entry #lesson-open b{margin-left:0}
-#home #entry #practice-car span{margin-left:0}
-#home #entry #gear-select{font-size:.95em}
 @media(max-width:1140px){
   #carNote{display:none}
   #home .hero-actions button{font-size:12px;padding:7px;gap:6px}

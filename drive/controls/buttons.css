@@ -1,57 +1,76 @@
-/* Deep charcoal glass for information and the light of the crest for actions. */
-#home .pit-nav #music,#home :is(.hero-actions,.race-toolbar,.ghost-choice,#tune-presets,#rank-parts,.rank-pages,#inspection-views) button,
-#home :is(button.race-field,button.pit-back,#rank-scope,#rank-refresh,#rank-films,#tune-open),
+/* Blue belongs to the primary action. Other controls read as text, tabs or switches. */
+#home :is(.hero-actions,.race-toolbar,#tune-presets,.rank-pages,#inspection-views) button,
+#home :is(button.pit-back,#rank-scope,#rank-refresh,#rank-films,#tune-open),
 #hud>header button,#menu button,#dispatch button{
-  color:#edf1f6;background:var(--row);border:1px solid var(--rule);
-  border-radius:1px;box-shadow:none;text-shadow:0 1px 4px #0008
+  color:#dce9ff;background:var(--row);border:0;
+  border-radius:4px;box-shadow:none;text-shadow:none
 }
 #hud>header button{background:var(--glass)}
-#home .pit-nav #music{border-radius:50%;aspect-ratio:1}
+#home .pit-nav #music{border-radius:50%;aspect-ratio:1;color:var(--mist);background:#8cbfff0d}
+#home .pit-nav #music[aria-pressed=true]{color:var(--electric)}
 #home #sections button{align-self:center;height:auto}
 #home:not([data-page=hub]) #sections{gap:4px;align-items:center}
-#home .pit-nav #music[aria-pressed=true],
-#home :is(.hero-actions,.race-toolbar,.ghost-choice,#tune-presets,#rank-parts,#inspection-views) button[aria-pressed=true],
 #menu button[aria-pressed=true],#dispatch button[aria-pressed=true]{
-  background:var(--lit);border-color:#ffc66677;color:var(--flare);box-shadow:var(--glint)
+  background:var(--lit);color:var(--flare);box-shadow:var(--glint)
 }
+#home .start-actions{gap:0}
 #home .start-actions button.flying,#menu #fly-start{
-  color:#eff3f7;border:1px solid #e3ecff55;border-radius:1px;
-  background:linear-gradient(108deg,#a2b4cd21,#a6b7cd09)
+  color:#e9f2ff;background:linear-gradient(109deg,#405c8591,#192e4bc2);
+  border:0;border-radius:0;box-shadow:none
 }
+#home .start-actions button.flying{
+  clip-path:polygon(12px 0,100% 0,100% 100%,0 100%);
+  padding-inline:clamp(14px,1.2vw,24px) 6px
+}
+#home .start-actions button.flying small{color:#c1d5ef;font-weight:450;letter-spacing:.04em}
 :is(#home,#menu,#dispatch) button.ignite{
-  background:linear-gradient(105deg,#e9902b47,#ecac3c18 65%,#ffdc8426) #302516;
-  color:white;border:1px solid #f6c66e;border-radius:1px;
-  text-shadow:0 1px 3px #361707;box-shadow:var(--glint),0 0 14px #f6ab3a24
+  position:relative;isolation:isolate;color:#fff;background:var(--power);border:0;
+  border-radius:0;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);
+  text-shadow:0 1px 3px #00238a55;box-shadow:inset 0 1px #78ceff70;
+  font-weight:650;letter-spacing:.07em;overflow:hidden
 }
-:is(#home,#menu,#dispatch,#hud>header) button:focus-visible{outline:2px solid var(--flare);outline-offset:2px}
-:is(#home,#menu,#dispatch,#hud>header) button:disabled{opacity:.5;cursor:not-allowed}
+:is(#home,#menu,#dispatch) button.ignite:before{
+  content:"";position:absolute;inset-block:0;right:12px;width:4px;z-index:-1;
+  background:#8cd6ff4d;transform:skewX(-12deg);pointer-events:none
+}
+#home .start-actions .ignite,#home button.ignite,#menu button.ignite{padding-right:clamp(27px,2.2vw,48px)}
+#home .start-actions button{margin-block:0}
+#home .start-actions .ignite span:last-child,#home button.ignite>span[id],#menu .ignite span{
+  font:600 .95em/1 var(--read);letter-spacing:.035em;color:#e6f4ff
+}
+:is(#home,#menu,#dispatch,#hud>header) button:focus-visible{outline:2px solid var(--electric);outline-offset:2px}
+:is(#home,#menu,#dispatch) button:is(.ignite,.flying):focus-visible,
+body[data-controller=pad] :is(#home,#menu,#dispatch) button:is(.ignite,.flying):focus{
+  outline:none;box-shadow:inset 0 -3px #f4fbff,inset 0 3px #f4fbff
+}
+:is(#home,#menu,#dispatch,#hud>header) button:disabled{opacity:.48;cursor:not-allowed}
 @media(hover:hover){
-  :is(#home,#menu,#dispatch,#hud>header) button:not(:disabled):hover{filter:brightness(1.15);border-color:#ffe5a79c}
-  :is(#home,#menu,#dispatch) button.ignite:is(:hover,:focus-visible){
-    border-color:var(--flare);box-shadow:var(--glint),0 0 20px #efa92d4a
-  }
+  :is(#home,#menu,#dispatch,#hud>header) button:enabled:hover{filter:brightness(1.14)}
+  :is(#home,#menu,#dispatch) button.ignite:hover{filter:brightness(1.22)}
+  #dispatch button:not(.ignite):enabled:hover{background:var(--lit);color:white}
 }
 @media(prefers-reduced-motion:no-preference){
-  :is(#home,#menu,#dispatch,#hud>header) button{transition:box-shadow .09s,border-color .12s,color .12s}
-  /* Keep the pointer target still between pointerdown and click. */
+  :is(#home,#menu,#dispatch,#hud>header) button{transition:filter .14s,box-shadow .15s,color .15s,background-color .16s}
+  :is(#home,#menu,#dispatch) button.ignite:before{transition:right .24s}
+  :is(#home,#menu,#dispatch) button.ignite:hover:before{right:17px}
   :is(#home,#menu,#dispatch,#hud>header) button:enabled:active>:is(svg,span:not(.mode-image),strong,small){translate:0 1px}
 }
-:is(#home,#menu,#dispatch,#hud>header) button:enabled:active{
-  transition-duration:0s;box-shadow:inset 0 2px 5px #0008;filter:brightness(.91)
-}
+:is(#home,#menu,#dispatch,#hud>header) button:enabled:active{transition-duration:0s;filter:brightness(.9)}
 @media(max-width:740px){
   #home:not([data-page=hub]) #sections{gap:2px}
 }
 #dispatch{
   color-scheme:dark;width:min(820px,94vw);max-width:100%;max-height:90vh;max-height:90dvh;
-  overflow:auto;padding:clamp(17px,3.1vw,34px);background:var(--pane);
-  border:1px solid var(--rule);border-top-color:var(--gold);border-radius:1px;color:#f8f8f8;font:430 clamp(14px,1.1vw,17px)/1.55 system-ui;
-  box-shadow:0 24px 80px #0009;overscroll-behavior:contain;touch-action:pan-y;user-select:text
+  overflow:auto;padding:clamp(17px,3.1vw,36px);background:var(--pane);
+  border:1px solid var(--rule);border-radius:9px;color:var(--ink);font:430 clamp(14px,1.1vw,17px)/1.55 var(--face);
+  box-shadow:0 25px 90px #010616b5;overscroll-behavior:contain;touch-action:pan-y;user-select:text
 }
-#dispatch::backdrop{background:#07090dba}
-#dispatch button{width:auto;height:auto;min-height:40px;padding:.46em 1.15em;touch-action:manipulation;font-weight:580}
-.dispatch-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff25;padding-bottom:1em}
-.dispatch-bar h2{font:650 1.56em/1.25 var(--face);letter-spacing:.055em;margin:0}
-.dispatch-bar h2:before{display:block;content:attr(data-title);font:600 .59em/1.1 var(--read);color:var(--gold);letter-spacing:.16em}
-.dispatch-bar h2[data-title]:before{margin-bottom:.45em}
-#dispatch .dispatch-bar button{border:0;background:none;color:var(--mist);padding-inline:.45em}
+#dispatch::backdrop,#vehicle-sheet::backdrop{background:#010611a8;backdrop-filter:blur(8px)}
+#dispatch button{width:auto;height:auto;min-height:42px;padding:.5em 1.15em;touch-action:manipulation;font-weight:580}
+.dispatch-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:1em}
+.dispatch-bar h2{font:650 1.7em/1.25 var(--face);letter-spacing:.04em;margin:0}
+.dispatch-bar h2:before{display:block;content:attr(data-title);font:600 .54em/1.1 var(--read);color:var(--electric);letter-spacing:.18em}
+.dispatch-bar h2[data-title]:before{margin-bottom:.43em}
+#dispatch .dispatch-bar button{background:none;color:var(--mist);padding-inline:.55em}
+#dispatch .dispatch-bar button:after{content:'×';font:500 1.4em/1 var(--read);margin-left:.42em}
+#dispatch .dispatch-bar button{display:flex;align-items:center}

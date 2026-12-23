@@ -2,7 +2,7 @@
 #home,#menu{
   color:var(--ink);font-family:var(--face);font-weight:450
 }
-#home{background:#050a12;scrollbar-color:#746851 #10131a}
+#home{background:#020918;scrollbar-color:#244f80 #050d1b}
 #home .pit-nav,#home .pit-footer{flex-shrink:0}
 #home .identity{gap:1em;color:var(--paper);font:600 clamp(11px,.9vw,17px)/1 system-ui;letter-spacing:.33em}
 #home #brand{display:block;pointer-events:none}
@@ -55,14 +55,14 @@ body[data-controller=pad] :is(#home,#menu) :is(button,input):focus{outline:2px s
   #home .identity{font-size:10px}
   #home #device{font-size:11px}
 }
-#home .start-actions{display:flex;gap:8px;align-items:stretch}
+#home .start-actions{display:flex;align-items:stretch}
 #home .start-actions button.ignite{flex:1;width:auto;gap:6px;padding-inline:clamp(10px,1.1vw,22px)}
 #home .start-actions button.flying,#menu #fly-start{
   display:flex;justify-content:space-between;align-items:center;gap:7px;
   font-weight:650
 }
 #home .start-actions button.flying{
-  flex:0 0 37%;flex-direction:column;justify-content:center;gap:3px;
+  flex:0 0 35%;flex-direction:column;justify-content:center;gap:3px;
   margin-top:6px;padding:5px 8px;font-size:clamp(15px,1.15vw,20px)
 }
 #home .start-actions button.flying small{font-size:11px;font-weight:450;letter-spacing:.05em;color:var(--ice)}

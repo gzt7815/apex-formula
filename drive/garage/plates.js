@@ -2,7 +2,16 @@
 // 900 px source for the flat hero even on devices with a small card strip.
 import {overview} from '../../model/studio-pixels.js';
 import {assets} from '../startup/assets.js';
-const {full,small,rows,portraits}=assets().plates;
+const {full,small,rows,portraits,entries}=assets().plates;
+
+export function showEntryCar(button,car){
+  const img=button.querySelector('img'),file=entries[car.id+'-'+car.paint];
+  if(img.getAttribute('src')===file&&(!img.complete||img.naturalWidth))return;
+  img.hidden=true;
+  if(!file||navigator.connection?.saveData){img.removeAttribute('src');return;}
+  img.onload=()=>{img.hidden=false;};
+  img.src=file;
+}
 
 // Pick a single rendered livery, never the whole high-resolution fleet.
 // Keep the image, the controls and the last selection in sync even if a

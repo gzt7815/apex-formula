@@ -9,7 +9,7 @@ import {mapPath} from './map-outline.js';
 import {activeLane} from '../../src/pit-lane.js';
 import {raceLight} from '../../src/event-light.js';
 import {gZone} from '../../model/parts/wordmark.js';
-import {catalogue,paintCar,paintCards,portrait} from './plates.js';
+import {catalogue,paintCar,paintCards,portrait,showEntryCar} from './plates.js';
 import {garage,levels,silver,blueFinish,hasBlueFinish,paintKey,packages,lessonCar} from '../../src/garage.js';
 import {defaultVenue,venues,venue,rounds,outline,origins} from '../../src/venues.js';
 import {generations} from '../../src/generations.js';
@@ -331,6 +331,7 @@ export function lobby(input,start,warmGrid) {
     $('current-car').textContent=car.name;
     $('choose-car').title=car.name+' · '+car.role+(car===collection[0]?' · '+(blue?'电光蓝':'冰川银'):'');
     $('practice-car').querySelector('b').textContent=car.name+' · '+compoundLabel(spec.compound);
+    if(['drive','rank','race'].includes(page))showEntryCar($((page==='drive'?'practice':page)+'-car'),car);
     $('cars').firstElementChild.style.setProperty('--paint',collection[0].accent);
     $('finish').hidden=v.id!=='apex';
     $('finish').textContent=blue?'电光蓝':'冰川银';
@@ -362,7 +363,7 @@ export function lobby(input,start,warmGrid) {
     $('rank-splits').innerHTML=$('practice-splits').innerHTML;
     $('practice-flying').hidden=lesson!=='free'&&lesson!=='coach';
     $('lesson-name').textContent=lesson==='free'?'教程已关闭':lessons[lesson];
-    $('lesson-action').textContent=lesson==='free'?'开启　↗':'更换或关闭　↗';
+    $('lesson-action').textContent=lesson==='free'?'开启':'更换或关闭';
     for(const b of $('tracks').children)press(b,b.dataset.track===track.id);
     for(const b of $('lessons').children)press(b,b.dataset.lesson===lesson);
   }

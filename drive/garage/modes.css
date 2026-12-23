@@ -1,0 +1,458 @@
+/* The circuit occupies the stage. Keep the light source behind the track,
+   leaving an unbroken, dark reading area for the controls and timing. */
+#home:not([data-page=hub]) #feature{
+  background:radial-gradient(ellipse 64% 90% at 24% 41%,#123f78 0%,#05152d 70%,#020917)
+}
+#home:not([data-page=hub]) #feature img{
+  filter:grayscale(.88) contrast(1.1);mix-blend-mode:luminosity
+}
+#home:not([data-page=hub]) #feature:after{
+  background:linear-gradient(100deg,#051123bd,#06183194 38%,#031329eb 69%,#020919f7),
+    linear-gradient(180deg,#020919f2,transparent 34% 54%,#020918e8)
+}
+#home:is([data-page=settings],[data-page=school],[data-page=tuning]) #feature:after{
+  background:linear-gradient(104deg,#020916e0 20%,#04142de0 55%,#02081691),linear-gradient(transparent 28%,#030918c4)
+}
+#home:not([data-page=hub]) .pit-nav{border:0}
+#home:not([data-page=hub]) .pit-footer{color:#91a8c6;border-color:#acd5ff18}
+#home:not([data-page=hub]) #sections button{
+  background:none;border:0;border-radius:0;color:#aabdd6;
+  box-shadow:none;min-height:40px;letter-spacing:.045em;overflow:visible
+}
+#home:not([data-page=hub]) #sections button:is(:hover,[aria-pressed=true],:focus-visible){
+  color:white;text-shadow:0 0 20px #118fffad
+}
+#home #sections button[aria-pressed=true]:after{
+  content:"";position:absolute;bottom:0;width:32%;height:3px;
+  transform:skewX(-23deg);background:var(--electric);box-shadow:0 0 12px #097aff
+}
+@media(min-width:991px){
+  #home #sections button>strong{display:none}
+  #home #sections button>span{
+    display:block;font:600 clamp(16px,1.29vw,27px)/1 var(--read);letter-spacing:.115em;
+    transform-origin:center;transition:transform .18s ease
+  }
+  #home #sections button:is(:hover,:focus-visible) span{transform:scale(1.075)}
+  #home:not([data-page=hub]) #sections button{padding-inline:clamp(7px,1.07vw,26px)}
+}
+#home #pit-content .eyebrow,#menu .eyebrow,#home #driver-form .eyebrow{
+  font:600 clamp(13px,1.02vw,20px)/1.3 var(--read);letter-spacing:.17em;color:var(--electric)
+}
+#home #pit-content .eyebrow i{display:none}
+#home #pit-content :is(.pit-title,.practice-event,.rank-setup,.race-left)>.eyebrow:before,
+#home #pit-content .pit-title>div>.eyebrow:before,#home .race-toolbar .eyebrow:before{
+  content:"";display:inline-block;flex:none;width:4px;height:.93em;margin-left:3px;
+  transform:skewX(-21deg);background:#eff9ff;box-shadow:6px 0 #137aff;margin-right:.45em
+}
+#home #pit-content :is(.pit-title,.practice-event,.rank-setup,.race-left) h2{
+  font-weight:680;letter-spacing:.018em;line-height:1.2;color:var(--paper);
+  text-shadow:0 4px 20px #010a2280;overflow-wrap:anywhere
+}
+#home #pit-content :is(.session-title,.rank-board) h3{margin:.15em 0 0;font-size:clamp(23px,1.9vw,38px);font-weight:620}
+#home .session-title{margin-bottom:.65em}
+#home .pit-title button:not(.ignite),#home #settings #edit-driver,#home #pit-content .pit-back{
+  color:#dcecff;border:none;box-shadow:none;background:#87bdff0e;border-radius:4px;font-weight:520
+}
+#home .pit-title button:not(.ignite):is(:hover,:focus-visible),#home #settings #edit-driver:hover,#home #pit-content .pit-back:hover{
+  background:var(--lit);color:white
+}
+
+/* Large map, small sector readouts, all of the lap data in one place. */
+#home #entry,#home #qualifying,#home #race-event:not([data-theatre]){max-width:1860px}
+#home .practice-info{padding:0;gap:1em;margin-bottom:1.2em;justify-content:start;align-items:center;color:#cedeef}
+#home .practice-info span+span{border-left:1px solid #b4d3ff45;padding-left:1em;font-weight:480}
+#home #practice-length{font:600 1.36em var(--read);letter-spacing:.035em}
+#home #pit-content :is(#track-open,#rank-track,#race-track){
+  background:transparent;border:0;box-shadow:none;overflow:visible;
+  color:#dceaff;gap:0;padding:0;border-radius:0
+}
+#home #pit-content :is(#rank-track,#race-track){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#home #pit-content :is(.event-line,#rank-location,#race-location){padding:.55em 0;min-width:0;text-align:left;line-height:1.45}
+#home #pit-content :is(.event-line span:last-child,#rank-track>span:nth-child(2),#race-track>span:last-child){
+  display:inline-flex;align-items:center;gap:.4em;justify-self:end;white-space:nowrap;letter-spacing:.055em;
+  font-size:.98em;color:#b6dcff;padding:.55em .15em .55em .7em;transition:color .16s
+}
+#home #pit-content :is(#track-open,#rank-track,#race-track):is(:hover,:focus-visible) span{color:#fff}
+#home #pit-content :is(#track-ink,#rank-map,#race-map,#survey-map){
+  padding:0;isolation:isolate;background:radial-gradient(ellipse,#10305880,#01102a00 73%);
+  overflow:hidden
+}
+#home #pit-content .survey-ground{
+  filter:grayscale(.72) saturate(1.2);mix-blend-mode:luminosity;opacity:.55;
+  mask-image:radial-gradient(ellipse 57% 66% at 49% 49%,#000 22%,transparent)
+}
+#home #pit-content .survey-path{filter:drop-shadow(0 3px 8px #01041673)}
+#home #pit-content :is(#track-ink,#rank-map,#race-map,#survey-map)>svg{
+  padding:17px;filter:drop-shadow(0 4px 18px #1078ff8a)
+}
+#home #pit-content :is(#practice-splits,#rank-splits){gap:1.35vw;margin:.6em 0 0}
+#rank-splits span:nth-child(1){color:#53c8ff}
+#rank-splits span:nth-child(2){color:#aea5ff}
+#rank-splits span:nth-child(3){color:#57edd0}
+#home #pit-content :is(#practice-splits,#rank-splits) span{
+  display:flex;flex-direction:row-reverse;align-items:center;justify-content:end;gap:.7em;
+  background:none;border:0;padding:.3em 0;
+  font:600 clamp(14px,1.12vw,22px)/1 var(--read)
+}
+#home #pit-content :is(#practice-splits,#rank-splits) span:after{
+  content:"";width:4px;height:.92em;background:currentColor;transform:skewX(-16deg)
+}
+#home #pit-content :is(#practice-splits,#rank-splits) strong{font:600 1.25em/1 var(--read);color:#eff5ff}
+@media(min-width:1100px){
+  #home #entry,#home #race-event:not([data-theatre]){
+    grid-template-columns:minmax(0,1.52fr) minmax(380px,1fr);gap:clamp(48px,6.2vw,134px)
+  }
+  #home #qualifying{grid-template-columns:minmax(0,1fr) minmax(0,1.32fr);gap:clamp(38px,5.6vw,118px)}
+  #home #track-ink{height:clamp(224px,37.5vh,640px)}
+  #home #rank-map{height:clamp(168px,26vh,455px)}
+  #home #pit-content .rank-setup h2{font-size:clamp(29px,2.69vw,52px)}
+  #home #pit-content #track-name,#home #pit-content #race-name{font-size:clamp(34px,3.5vw,70px)}
+}
+
+/* A single, fixed-height entry for the selected livery; its image can
+   arrive at any time without moving a row that is being pressed. */
+#home #pit-content .vehicle-select{
+  width:100%;display:flex;align-items:center;gap:8px;justify-content:space-between;
+  padding:0 clamp(12px,1.28vw,26px);height:clamp(91px,13.2vh,165px);
+  background:radial-gradient(ellipse 65% 170% at 74% 80%,#1259b455,transparent 79%),
+    linear-gradient(111deg,#102d5480,#3769a220 88%,transparent);
+  border:0;border-radius:6px;box-shadow:none;text-align:left
+}
+#home #pit-content .vehicle-select span{display:grid;gap:.33em;min-width:0;position:relative;z-index:1}
+#home #pit-content .vehicle-select small{color:var(--mist);font:500 .91em var(--face)}
+#home #pit-content .vehicle-select b{color:white;font:640 clamp(16px,1.33vw,28px)/1.27 var(--face);letter-spacing:.025em}
+#home .vehicle-select img{
+  display:block;object-fit:contain;height:100%;width:48%;margin-left:auto;min-width:0;
+  flex:0 1 48%;filter:drop-shadow(0 8px 5px #0109199c);pointer-events:none
+}
+#home .vehicle-select i,#home #entry .race-field:after{
+  display:block;content:"";flex:none;width:.5em;height:.5em;transform:rotate(45deg);
+  border-right:2px solid #84c9ff;border-top:2px solid #84c9ff;margin:0 .15em 0 .55em
+}
+#home #pit-content .vehicle-select:is(:hover,:focus-visible){
+  background:radial-gradient(ellipse 70% 190% at 74% 80%,#1077ed79,transparent),#12325a;
+  box-shadow:var(--glint)
+}
+#home .practice-options,#home .race-right{min-width:0;gap:clamp(5px,1.12vh,18px)}
+#home #pit-content button.race-field{
+  background:none;border:none;border-bottom:1px solid var(--rule);box-shadow:none;
+  border-radius:0;color:#c2d3ea;font-weight:480;padding-inline:.45em
+}
+#home #entry .race-field{min-height:clamp(47px,7.05vh,95px)}
+#home #entry .race-field b{font-weight:490;color:#c8d7ee}
+#home #entry .race-field :is(#lesson-action,#gear-select){
+  margin-left:auto;color:#f3f8ff;font:600 1.04em/1.35 var(--face);text-align:right
+}
+#home #pit-content button.race-field:is(:hover,:focus-visible){background:var(--lit);color:white;border-color:#4aa7ff9e}
+#home #pit-content .start-actions{margin-top:clamp(9px,2.1vh,32px);align-items:stretch}
+#home #pit-content .start-actions button{margin-block:0}
+#home #pit-content .start-actions .ignite{padding:10px clamp(27px,2.48vw,50px) 10px clamp(14px,1.52vw,31px)}
+
+/* Two different questions: run a ghost at all, then choose its source. */
+#home #pit-content .ghost-choice{
+  display:flex;align-items:center;gap:.35em;min-width:0;padding:.36em 0;border:0
+}
+#home .ghost-choice button,#home #pit-content .fields button{
+  background:none;border:0;box-shadow:none;color:#a9bed6;min-width:0
+}
+#home #pit-content .ghost-choice button{
+  display:flex;align-items:center;justify-content:center;border:0;min-height:40px;
+  padding:.4em .85em;gap:.75em;font-size:.95em;font-weight:540;letter-spacing:.025em;
+  border-radius:4px;white-space:nowrap
+}
+#home #pit-content .ghost-choice [data-show-ghost]{
+  padding-inline:.5em .25em;margin-right:auto;color:#d7e4f7;font-size:1em
+}
+#home #pit-content .ghost-choice button[data-ghost-source][aria-pressed=true]{
+  color:white;background:#1983ff29;box-shadow:none
+}
+#home #pit-content .ghost-choice button[data-ghost-source]:before{
+  content:"";width:5px;height:5px;border-radius:50%;background:#a4ceff47
+}
+#home #pit-content .ghost-choice button[data-ghost-source][aria-pressed=true]:before{
+  background:var(--electric);box-shadow:0 0 7px #188bff
+}
+#home #pit-content .ghost-choice button:is(:hover,:focus-visible){background:#8ac5ff12;color:white}
+#home #pit-content :is(.ghost-choice [data-show-ghost],.fields button[aria-pressed]) b{
+  --shift:0px;display:flex;align-items:center;font:550 .94em var(--face);gap:.55em;color:var(--mist)
+}
+#home #pit-content :is(.ghost-choice [data-show-ghost],.fields button)[aria-pressed=true] b{
+  --shift:14px;color:var(--flare)
+}
+#home #pit-content :is(.ghost-choice [data-show-ghost],.fields button[aria-pressed]) b:after{
+  content:"";display:inline-block;width:33px;height:18px;border-radius:24px;flex:none;
+  background:radial-gradient(circle at calc(9px + var(--shift)) 50%,white 5.5px,#fff0 6.5px) #45576e;
+  transition:background-color .18s
+}
+#home #pit-content :is(.ghost-choice [data-show-ghost],.fields button)[aria-pressed=true] b:after{
+  background-color:#077cff
+}
+
+/* Put lap and sector leaders over the table instead of boxing each cell. */
+#home #pit-content .rank-board{
+  padding:0;border:0;background:none;margin-top:.12em;align-self:start
+}
+#home #pit-content .rank-board .eyebrow:before{border-radius:50%;box-shadow:0 0 10px #62ebc9}
+#home #pit-content .rank-board button{
+  border:none;color:#d7e8ff;background:#8dbdff0d;box-shadow:none;border-radius:4px
+}
+#home #pit-content .rank-board button:is(:hover,:focus-visible){background:#318dff29;color:#fff}
+#home #pit-content #rank-duel{background:linear-gradient(103deg,#051636ee,#0818327a),var(--event-art) 73% center/cover}
+#home #rank-duel b{color:#deecff;font-size:.93em;font-weight:500}
+#home #pit-content #rank-refresh{background:none;color:var(--electric)}
+#home #pit-content #rank-parts button{
+  background:none;border-radius:0;box-shadow:inset 0 -1px var(--rule);transition:background-color .16s
+}
+#home #pit-content #rank-parts button:is(:hover,[aria-pressed=true]){
+  background:linear-gradient(0deg,#096eff30,transparent);box-shadow:inset 0 -2px #249eff
+}
+#home #pit-content #rank-parts button[aria-pressed=true] b{color:white}
+#home #pit-content #rank-models button[aria-pressed=true]{background:#0c6dff44;color:#fff}
+#home #rank-list li{border:0}
+#home #rank-list li:nth-child(odd){background:#9cc9ff09}
+#home #rank-list .fastest{background:linear-gradient(98deg,#0d5cb83d,#0b57ba14)}
+#home #rank-list li.fastest :is(b,strong){color:#83ceff}
+#home .rank-head{margin-top:8px;border-top:0}
+#home #rank-notice{padding-block:clamp(30px,7vh,88px)}
+#home #rank-hint,#home #race-strategy{color:var(--mist);font-weight:430}
+#home #pit-content #qualifying .start-actions{margin-top:.35em}
+#home .rank-setup{gap:clamp(5px,1.05vh,15px)}
+#home #pit-content #rank-car{margin:.3em 0 0;height:clamp(67px,10.2vh,132px)}
+#home #rank-splits{margin-top:0}
+#home #pit-content #race-car{height:clamp(66px,10.4vh,135px)}
+#home #race-brief{padding-block:.62em;border-block:0;margin:0}
+#home #race-strategy{margin:0;padding:0 0 .5em;font-size:.91em}
+#home #career-progress{background:none;display:flex;flex-wrap:wrap;gap:.6em 1.5em;color:var(--mist)}
+#career-progress span{display:inline-flex;align-items:baseline;gap:.45em}
+#home #career-progress b{font:600 1.3em/1 var(--read);color:var(--paper)}
+#home #career-timeline{gap:5px;transform:skewX(-24deg);margin-inline:2px}
+#home #career-timeline i:not([data-result],[data-selected]){background:#789ece45}
+#home #career-timeline [data-selected]{background:#179dff;box-shadow:0 0 12px #00a2ff88}
+#home #career-table summary{padding-block:.49em;color:var(--flare)}
+#home #grid-open,#home #race-rehearse{background:#7faaff13;color:#dfedff;border:none;border-radius:4px}
+#home #grid-open[aria-pressed=true],#home #race-rehearse[aria-pressed=true]{background:#176bdb55}
+@media(min-width:1100px){
+  #home #race-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(14px,1.45vw,34px)}
+  #home #race-fields button{padding-inline:3px;gap:.6em;min-height:clamp(49px,7.3vh,96px)}
+  #home #race-fields #race-distance{grid-column:1/-1}
+  #home #race-fields button span{color:var(--electric)}
+  #home #race-brief{padding-block:1.05em}
+}
+
+/* The showroom stays open across the full width, with controls at the edges. */
+#home #hero:after{
+  background:linear-gradient(90deg,#01091638,transparent 27% 62%,#031326ce 76%,#020b1bf2),
+    linear-gradient(0deg,#020917 4%,#020b19dd 19%,transparent 39% 68%,#030c1da6 87%,#030c1d)
+}
+#home #modelName{color:white;font-style:italic;letter-spacing:-.03em;text-shadow:0 3px 20px #03071394}
+#home #pit-content #calibration{padding-inline:clamp(8px,1.15vw,28px);min-width:0;background:none}
+#home #pit-content .cal-list{border:0}
+#home .cal-list button{font-weight:460;color:#eaf4ff}
+#home .cal-list button span{color:var(--mist)}
+#home #pit-content :is(.cal-list button,#tune-open):is(:hover,:focus-visible){background:var(--lit);color:white}
+#home #tune-open{padding-block:.9em;background:#538ce922;color:#daedff;border:0}
+#home #pit-content #cars{gap:clamp(4px,.65vw,20px)}
+#home #pit-content #cars button{
+  background:none;border:0;border-radius:0;box-shadow:none;color:#b8c9df
+}
+#home #pit-content #cars button canvas{opacity:.83;transition:transform .2s,opacity .16s}
+#home #pit-content #cars button:is([aria-pressed=true],:hover,:focus-visible){
+  background:linear-gradient(transparent 9%,#0065ff2e);box-shadow:inset 0 -2px #42aaff;color:white
+}
+#home #pit-content #cars button:is([aria-pressed=true],:hover,:focus-visible) canvas{opacity:1;transform:scale(1.065)}
+#home #cars strong:before{transform:skewX(-17deg);width:.25em;height:.65em}
+#home #carNote{color:#b4cae4}
+#home #inspection-views{background:#020b198a}
+#home #pit-content .hero-actions button{background:#071830a6;border-radius:4px}
+#home #pit-content .hero-actions button:hover{background:#0d397a}
+#home #vehicle-sheet{border:1px solid var(--rule);border-radius:8px;background:var(--pane);backdrop-filter:blur(16px)}
+
+/* Text navigation, only the current tab carries a blue baseline. */
+#home #pit-content :is(#modes,#academy-groups,#inspection-views,#tune-presets) button{
+  color:#a9bfdc;background:none;border:0;border-radius:0;box-shadow:inset 0 -1px var(--rule);font-weight:500
+}
+#home #pit-content :is(#modes,#academy-groups,#inspection-views,#tune-presets) button:is(:hover,:focus-visible){
+  color:#fff;background:#346fc31f
+}
+#home #pit-content :is(#modes,#academy-groups,#inspection-views,#tune-presets) button[aria-pressed=true]{
+  background:linear-gradient(0deg,#0c74ee36,transparent);color:white;box-shadow:inset 0 -2px #2c9fff
+}
+#home #pit-content :is(#settings-nav,#tune-groups,#academy-lessons,#lessons,#tracks) button{
+  color:#c6d6ed;background:none;border:0;box-shadow:none;border-radius:0
+}
+#home #pit-content :is(#settings-nav,#tune-groups,#academy-lessons,#lessons,#tracks) button:is([aria-pressed=true],:hover,:focus-visible,[data-inspecting]){
+  color:white;background:var(--lit);box-shadow:var(--glint)
+}
+#home #pit-content :is(#tracks,#lessons,#academy-lessons) button{border-bottom:1px solid #aacfff19}
+#home #pit-content #tracks{border:0;scrollbar-color:#426188 transparent}
+#home #pit-content #survey-map{border:none}
+#home #pit-content #lessons{gap:8px}
+#home #pit-content #lessons i{font:600 clamp(34px,4vw,66px)/1 var(--read)}
+#home #pit-content #lessons b{font-weight:580;letter-spacing:.04em}
+#home #pit-content #lessons span{font-weight:430;color:#b9cae0}
+#home #pit-content #tune-actions #tune-save{padding-right:27px}
+#home #pit-content #tune-side #tune-sheets{background:#095cba3d;color:#aad8ff;border:0}
+#home #pit-content #tune-fields label{padding-inline:.65em;border-color:var(--rule)}
+#home #pit-content #tune-fields label:is(:hover,:focus-within){background:var(--row)}
+#home #pit-content #tune-note:not([data-warn=true]){color:var(--mist)}
+#home #pit-content #tune-status{background:none}
+#home #pit-content :is(#settings,#academy-portal){width:min(100%,1550px);max-width:none}
+#home #academy-lessons{gap:2px}
+#home #academy-lessons i{font:600 1.25em var(--read);letter-spacing:.05em}
+#home #academy-lessons b{font:550 1.08em/1.35 var(--face);letter-spacing:.045em}
+#home #academy-lessons [aria-pressed=true] i{color:var(--electric)}
+#home #academy-lessons span[aria-label]{color:#89d6ff}
+#home #academy-brief{
+  min-width:0;border:0;background:radial-gradient(ellipse 90% 65% at 54% 8%,#166eff23,transparent);
+  padding:0;border-radius:0
+}
+#home #academy-brief h3{font-size:clamp(23px,2.25vw,44px);letter-spacing:.04em}
+#home #academy-route svg{filter:drop-shadow(0 4px 13px #1483ff81)}
+#home #academy-brief #academy-criteria{color:#d6ecff;font-weight:570}
+#home #academy-brief #academy-require{color:var(--mist)}
+#home #academy-brief small{font:450 .87em var(--face);color:var(--electric)}
+#home #academy-group-note{color:var(--mist)}
+#home #academy-brief #academy-goal{font-size:1.04em;color:#d1e1f4}
+#home #settings-nav button[data-pref]{display:flex;gap:1em;align-items:center;font-weight:550}
+#home #settings-nav svg{height:1.28em;width:1.28em;flex:none;color:currentColor}
+#home #settings-nav svg path{stroke:currentColor;stroke-width:1.65px}
+#home #settings-nav [aria-pressed=true] svg{color:var(--electric)}
+#home #settings-nav .pit-back{color:var(--mist);font-weight:450}
+#home #settings #edit-driver{font-size:.96em;letter-spacing:.045em;white-space:nowrap}
+#settings-state:empty{display:none}
+#home #settings #settings-state{font-weight:440;color:var(--mist)}
+#home #pref-pages{min-width:0}
+#home #settings #pref-pages h3{font-size:clamp(20px,1.86vw,32px);letter-spacing:.04em}
+#home #pref-pages .fields{gap:0 clamp(14px,2.3vw,44px)}
+#home #pref-pages .fields button{
+  background:none;border:0;padding-inline:.28em;box-shadow:none;border-radius:0;
+  border-bottom:1px solid var(--rule);color:#e7f1ff
+}
+#home #pref-pages .fields button:is(:hover,:focus-visible){background:var(--row)}
+#home #pref-pages .fields b{
+  flex-shrink:0;max-width:46%;font:550 1em var(--face);color:var(--flare);letter-spacing:.04em
+}
+#home #pref-pages .fields button:not([aria-pressed]) b:after{content:'›';font:500 1.27em/1 var(--read);margin-left:.52em}
+#home #pref-pages .fields button[data-custom=true] span:before{
+  content:"";position:absolute;width:4px;height:4px;left:-6px;top:calc(50% - 2px);background:var(--electric);border-radius:50%
+}
+#home #pref-pages .fields span{font-weight:510}
+#home #pref-pages :is(#levelNote,.pref-note,small){font-weight:430;color:#a9bed8}
+#home #pref-pages #levelName{color:#8ec7ff}
+@media(min-width:800px){
+  #home #pit-content #settings{
+    display:grid;grid-template-columns:minmax(220px,24%) minmax(0,1fr);
+    gap:clamp(22px,4vh,68px) 6vw;grid-template-rows:auto 1fr;align-items:start
+  }
+  #home #settings .settings-body{display:contents}
+  #home #settings .pit-title{display:grid;gap:12px;justify-content:start;justify-items:start;margin:0}
+  #home #settings #settings-title{font-size:clamp(31px,2.75vw,56px);letter-spacing:.025em}
+  #home #settings #settings-nav{grid-area:2/1;font-size:clamp(15px,1.22vw,24px)}
+  #home #settings #pref-pages{grid-area:1/2/3/3}
+  #home #pref-pages .fields button{min-height:clamp(60px,8.2vh,94px)}
+  #home #pref-pages>div{gap:clamp(10px,1.65vh,24px)}
+  #home #settings #modes{gap:0}
+  #home #pit-content #academy-portal{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:0 7vw;align-items:start
+  }
+  #home #academy-portal .pit-title{grid-column:1/-1}
+  #home #academy-portal .academy-body{display:contents}
+  #home #academy-groups{grid-area:2/1;gap:0;margin-bottom:1.2em}
+  #home #academy-groups button{padding:.65em .16em;white-space:nowrap}
+  #home #academy-portal .academy-body>div{grid-area:3/1;min-width:0;align-self:start}
+  #home #academy-brief{grid-area:2/2/4/3;gap:clamp(6px,1vh,14px)}
+  #home #academy-route{height:clamp(110px,18vh,315px);padding:12px}
+  #home #academy-brief #academy-launch{max-width:440px}
+}
+@media(max-width:1060px){
+  #home #pit-content button.vehicle-select{padding-inline:10px;gap:4px}
+  #home #pit-content .vehicle-select b{font-size:15px}
+  #home #pit-content .vehicle-select img{width:41%;flex-basis:41%}
+  #home #pit-content .ghost-choice button{font-size:13px;padding-inline:.6em;gap:.48em}
+  #home #pit-content #calibration{padding-inline:4px}
+  #home #pit-content .ghost-choice [data-show-ghost]{padding-inline:0}
+  #home #pit-content .ghost-choice [data-show-ghost] b{font-size:12px}
+}
+@media(max-width:1020px) and (min-width:741px){
+  #home #pref-pages .fields{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:740px) and (min-width:741px){
+  #home:not([data-page=hub]) #pit-content{padding-block:clamp(8px,1.95vh,14px)}
+  #home .pit-title{margin-bottom:1em}
+  #home #pref-pages .fields button{min-height:50px;padding-block:.55em}
+  #home #settings #pref-pages>div{gap:7px}
+  #home #entry .race-field{min-height:44px}
+  #home #pit-content .start-actions{margin-top:.5em}
+  #home #pit-content #race-map{height:clamp(140px,30vh,210px)}
+  #home #pit-content #rank-map{height:clamp(126px,22vh,167px)}
+  #home .race-right,#home .rank-setup{gap:5px}
+  #home #race-track{margin-block:10px}
+  #home #race-fields button{min-height:42px;padding-block:4px}
+  #home #race-brief{padding-block:.48em}
+}
+@media(max-width:740px){
+  #home:not([data-page=hub]) #feature:after{
+    background:linear-gradient(120deg,#06152eb8,#030f21d1),linear-gradient(transparent 20%,#010817ee 74%)
+  }
+  #home:not([data-page=hub]) #pit-content{align-content:start}
+  #home #pit-content .eyebrow{font-size:12px;letter-spacing:.1em}
+  #home #pit-content :is(.session-title,.rank-board) h3{font-size:20px}
+  #home #settings .pit-title{flex-wrap:wrap;gap:6px}
+  #home #settings #edit-driver{padding:6px 9px;font-size:12px;min-height:36px}
+  #home #settings #settings-state{max-width:100%}
+  #home #settings-nav button[data-pref]{justify-content:center;gap:0}
+  #home #settings-nav svg{display:none}
+  #home #pref-pages .fields{grid-template-columns:minmax(0,1fr)}
+  #home #pref-pages .fields button{font-size:14px;min-height:53px}
+  #home #settings-nav .pit-back{margin:0;border:0}
+  #home #pit-content .vehicle-select{height:clamp(60px,8.1vh,84px);padding:0 9px}
+  #home #pit-content .vehicle-select small{font-size:12px}
+  #home #pit-content #practice-car b,#home #pit-content #rank-car b{font-size:14px}
+  #home #pit-content :is(#practice-splits,#rank-splits) span{padding:.2em 0;gap:.37em;font-size:12px}
+  #home #pit-content :is(#practice-splits,#rank-splits) strong{font-size:15px}
+  #home #pit-content .ghost-choice button{min-height:38px}
+  #home #pit-content .ghost-choice{padding-block:0}
+  #home #pit-content button.race-field{min-height:43px;padding-block:6px}
+  #home #entry{gap:18px}
+  #home #pit-content .practice-options{gap:4px}
+  #home .practice-info{font-size:12px;margin:0 0 .2em}
+  #home #pit-content #track-ink{height:clamp(110px,20.25vh,208px)}
+  #home #pit-content #race-map{height:clamp(96px,19.5vh,180px)}
+  #home #pit-content #rank-map{height:clamp(100px,19.5vh,176px)}
+  #home #pit-content :is(.event-line,#rank-location,#race-location){font-size:12px;padding:.28em 0}
+  #home #pit-content .session-title{display:flex;gap:.96em;align-items:center;margin:.25em 0 .38em;flex-direction:row-reverse;justify-content:start}
+  #home #pit-content .session-title h3{font-size:17px;margin:0}
+  #home #pit-content :is(#race-car,#rank-car){height:66px}
+  #home #pit-content button.vehicle-select i{margin:0 4px 0 1px}
+  #home #pit-content .race-right{gap:4px}
+  #home #pit-content #race-fields{gap:0}
+  #home #pit-content #rank-splits{margin-top:0}
+  #home #pit-content #rank-hint{font-size:12px}
+  #home #academy-brief{padding:14px 5px}
+  #home #academy-route{height:52px}
+  #home #garage #hero:after{background:linear-gradient(#030a19fa 6%,#03112b8f 16%,transparent 31% 41%,#020e21de 51%,#020b19 65%)}
+  #home #pit-content .vehicle-select img{width:42%;flex-basis:42%}
+  #home #pit-content .start-actions{margin-top:.58em}
+}
+@media(max-width:380px),(min-width:641px) and (max-width:840px) and (max-height:500px){
+  #home #pit-content .ghost-choice button[data-ghost-source]:before{display:none}
+  #home #pit-content .ghost-choice button{padding-inline:6px}
+  #home #pit-content #race-event .race-toolbar .eyebrow{font-size:10px;letter-spacing:.025em}
+}
+@media(max-height:500px) and (min-width:641px){
+  #home[data-page=drive] #pit-content{padding-block:6px}
+  #home #entry .session-title{display:none}
+  #home #pit-content .practice-options{gap:2px}
+  #home #entry .race-field{min-height:36px;padding-block:6px}
+  #home #entry .practice-info{font-size:11px;margin:0;padding:0}
+  #home #pit-content #practice-car{height:55px}
+  #home #pit-content .ghost-choice button{font-size:12px;min-height:32px;padding-inline:4px;gap:4px}
+  #home #pit-content .ghost-choice [data-show-ghost]{font-size:12px}
+  #home #pit-content #track-ink{height:clamp(88px,32vh,172px)}
+  #home #pit-content .start-actions{margin-top:4px}
+  #home #pit-content #calibration{padding:0}
+  #home #pit-content #tune-open{margin:0;padding:5px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+  #home #pit-content #cars button canvas{transition:none}
+}

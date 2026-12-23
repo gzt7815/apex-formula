@@ -52,7 +52,7 @@ export async function catalogue(){
     console.log('Ghost mesh',id,n,'vertices',faces/3,'triangles',raw.length,'raw',
       gzipSync(raw).length,'gzip',mesh.length,'packed bytes');
   }
-  const rows={},layers=[],portraits={};
+  const rows={},layers=[],portraits={},entries={};
   // One selected full-resolution car can appear before the browser has
   // finished the GL programs. No extra render, pose, or source artwork.
   for(const [i,{id,paint,rgba}] of surfaces.entries()){
@@ -61,6 +61,11 @@ export async function catalogue(){
     const file='art/bay-'+fingerprint(full)+'.webp';
     await writeFile('dist/'+file,full);
     portraits[key]=file;
+    // A race entry shows just the chosen livery. Avoid fetching either
+    // the workshop atlas or a GL scene to draw a 210 CSS pixel thumbnail.
+    const badge=await photo.clone().resize({width:420}).webp({quality:78,alphaQuality:88}).toBuffer();
+    entries[key]='art/entry-'+fingerprint(badge)+'.webp';
+    await writeFile('dist/'+entries[key],badge);
     console.log('Workshop',key,full.length,'bytes');
     const input=await photo.resize(width,height,{fit:'contain',background:'#00000000'}).png().toBuffer();
     layers.push({input,left:0,top:i*height});
@@ -76,5 +81,5 @@ export async function catalogue(){
     console.log('Garage',layers.length+' liveries,',w+' x '+h,plate.length+' bytes');
     return {file,width:w,height:h};
   }
-  return {ghost,plates:{rows,portraits,full:await encode(width,height),small:await encode(432,192)}};
+  return {ghost,plates:{rows,portraits,entries,full:await encode(width,height),small:await encode(432,192)}};
 }

@@ -2,13 +2,13 @@
 #tuning{max-width:1610px}
 #tune-layout{display:grid;grid-template-columns:minmax(242px,27.5%) minmax(0,1fr);gap:clamp(20px,3.3vw,78px)}
 #tune-groups,#tune-fields,#tune-main{display:grid;gap:8px;align-content:start}
-#tune-count{color:var(--gold);margin-bottom:12px;font:700 15px/1.6 system-ui}
+#tune-count{color:var(--electric);margin-bottom:12px;font:700 15px/1.6 system-ui}
 .tune-summary{display:flex;align-items:center;gap:7px;justify-content:space-between;margin-bottom:9px;flex-wrap:wrap}
 #tune-side .tune-summary #tune-count{margin:0;font-size:13px}
 #tune-side #tune-sheets{padding:4px 8px;min-height:28px;font-size:12px;color:#93d9ff;letter-spacing:.04em}
-#tune-side #tune-sheets[aria-pressed=true]{border-color:#ddc49d;color:#f8f3e9}
+#tune-side #tune-sheets[aria-pressed=true]{border-color:#49bcff;color:#ddf3ff}
 #tune-side button{display:flex;justify-content:space-between;align-items:center}
-#tune-groups button[aria-pressed=true],#tune-presets button[aria-pressed=true]{border-color:var(--team);background:color-mix(in srgb,var(--team) 12%,#17191a)}
+#tune-groups button[aria-pressed=true],#tune-presets button[aria-pressed=true]{border-color:var(--electric);background:color-mix(in srgb,var(--electric) 12%,#17191a)}
 #tune-groups span{color:var(--flare);font:700 13px Raj,system-ui}
 #tune-note{font:500 14px/1.65 system-ui;color:#bcc3c9;padding:10px 0;margin:10px 0 0;border-top:1px solid var(--hair)}
 #tune-note[data-warn=true]{color:#ffb689}
@@ -18,12 +18,12 @@
 #tune-fields label{display:grid;grid-template-columns:minmax(182px,1.22fr) minmax(80px,1fr) minmax(83px,auto);gap:20px;align-items:center;padding:clamp(8px,1.45vh,18px) 2px;border-bottom:1px solid var(--hair)}
 #tune-fields label:focus-within{background:var(--lit)}
 #tune-fields label>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-#tune-fields label[data-modified=true] output{color:var(--gold)}
-#tune-fields input{appearance:none;margin:0;width:100%;height:32px;cursor:pointer;touch-action:none;border-radius:4px;background:transparent;accent-color:var(--team)}
-#tune-fields input::-webkit-slider-runnable-track{height:6px;border-radius:0;background:linear-gradient(90deg,transparent calc(var(--factory) - 1px),#f0f3f4 calc(var(--factory) - 1px) calc(var(--factory) + 1px),transparent calc(var(--factory) + 1px)),linear-gradient(to right,var(--team) var(--travel),#41474c var(--travel))}
-#tune-fields input::-webkit-slider-thumb{appearance:none;border-radius:0;background:#f8fafb;border:1px solid #21252b;height:20px;width:10px;box-shadow:0 0 0 1px #ffffff7f;margin-top:-7px}
+#tune-fields label[data-modified=true] output{color:var(--electric)}
+#tune-fields input{appearance:none;margin:0;width:100%;height:32px;cursor:pointer;touch-action:none;border-radius:4px;background:transparent;accent-color:var(--electric)}
+#tune-fields input::-webkit-slider-runnable-track{height:4px;border-radius:5px;background:linear-gradient(90deg,transparent calc(var(--factory) - 1px),#f0f3f4 calc(var(--factory) - 1px) calc(var(--factory) + 1px),transparent calc(var(--factory) + 1px)),linear-gradient(to right,var(--electric) var(--travel),#2b4361 var(--travel))}
+#tune-fields input::-webkit-slider-thumb{appearance:none;border-radius:50%;background:#f1f7ff;border:2px solid #40b2ff;height:16px;width:16px;box-shadow:0 0 8px #257fff94;margin-top:-6px}
 #tune-fields input::-moz-range-track{height:5px;border-radius:4px;background:#8198b54a}
-#tune-fields input::-moz-range-progress{height:5px;background:var(--team)}
+#tune-fields input::-moz-range-progress{height:5px;background:var(--electric)}
 #tune-fields input:focus-visible{outline:2px solid #9cebf3;outline-offset:5px}
 #tune-fields output{font:600 clamp(17px,1.24vw,24px)/1.25 ui-monospace,Consolas,system-ui}
 #tune-actions small,#tune-fields small,#tune-status{display:block;color:var(--muted);font:500 12px/1.35 system-ui;margin-top:3px}
@@ -32,7 +32,7 @@
 #tune-actions #tune-save{width:auto;min-height:46px;padding:9px 19px;font-size:16px;margin:0;gap:24px}
 #tune-actions #tune-undo:disabled{opacity:.48;cursor:default}
 #tune-open{justify-content:space-between;display:flex;align-items:center;padding:12px}
-#tune-open span{color:var(--team);font-size:13px}
+#tune-open span{color:var(--electric);font-size:13px}
 #home #cars button{min-height:clamp(70px,10.1vh,130px);padding:12px 14px}
 #tune-status:not(:empty){color:#95e7c2;margin:0}
 @media(max-width:1000px){
@@ -76,9 +76,9 @@
 #tune-main{min-width:0}
 #tuning #tune-fields label{background:linear-gradient(90deg,#202327,#191b1d);padding:clamp(13px,2.22vh,29px) clamp(13px,1.47vw,27px)}
 #tuning #tune-fields label:focus-within{background:#272b2e}
-#tuning #tune-fields label[data-modified=true]{box-shadow:inset 3px 0 var(--team)}
-#tuning :is(#tune-groups,#tune-presets) button[aria-pressed=true]{color:#f6f6f6;border-color:var(--team);background:color-mix(in srgb,var(--team) 10%,#131415)}
-#tuning #tune-groups button[aria-pressed=true]{box-shadow:inset 3px 0 var(--team)}
+#tuning #tune-fields label[data-modified=true]{box-shadow:inset 3px 0 var(--electric)}
+#tuning :is(#tune-groups,#tune-presets) button[aria-pressed=true]{color:#f6f6f6;border-color:var(--electric);background:color-mix(in srgb,var(--electric) 10%,#131415)}
+#tuning #tune-groups button[aria-pressed=true]{box-shadow:inset 3px 0 var(--electric)}
 #tuning #tune-fields span:first-child{font-size:1.02em}
 #tuning #tune-fields small{margin-top:5px;line-height:1.5}
 @media(min-width:821px) and (max-height:780px){

@@ -75,6 +75,7 @@ export function preferences(input,profile,onChange) {
     $(parent).append(b);
     fields.push(()=>{
       status.textContent=text(value());
+      if(text===onOff)b.setAttribute('aria-pressed',String(!!value()));
       b.dataset.custom=String(group&&profile.overrides[key]!=null);
     });
   }

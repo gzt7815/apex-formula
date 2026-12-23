@@ -271,20 +271,13 @@
 #home button.race-field:is(:hover,:focus-visible){
   border-color:var(--accent);background:linear-gradient(90deg,#309eff22,#ffffff05)
 }
-#home #rank-car{margin-top:-6px}
-#home .ghost-choice{display:grid;grid-template-columns:1.25fr 1fr .7fr;align-items:stretch;gap:1px;border-bottom:1px solid var(--line)}
-#home .ghost-choice button{background:transparent;color:#a8aeb1;min-height:39px;border:0;border-radius:0;font-size:clamp(12px,.95vw,15px);padding:7px 4px;justify-content:center;font-weight:540;gap:7px}
-#home .ghost-choice [data-show-ghost]{justify-content:start;color:#d2d6da}
-#home .ghost-choice [data-show-ghost][aria-pressed=true] b{color:var(--ready)}
-#home .ghost-choice [data-ghost-source][aria-pressed=true]{color:#efe5d6;background:#a58d6826;box-shadow:inset 0 -2px 0 #c6af90}
-#home .ghost-choice button:hover{background:#ffffff0d;color:#fff}
+#home .ghost-choice{display:flex;gap:6px;align-items:center}
+#home .ghost-choice button{font-weight:530}
 #home #race-brief{border-top:0}
-#home .rank-board{padding-inline:0;padding-top:0;background:none;border:0}
 #home .rank-head{border-top:1px solid var(--line)}
 #home .rank-head,#home #rank-list li{padding-inline:9px}
 #home .rank-pages{border-top:1px solid var(--line);padding-top:12px}
 #home .rank-board .eyebrow:before{content:"";background:var(--ready);height:6px;width:6px}
-#home .rank-board button,#home :is(#grid-open,#race-rehearse){background:#171a1dc7;color:#e8ecee;border:1px solid #a3acb35e;border-radius:0}
 #home :is(#grid-open,#race-rehearse)[aria-pressed=true],#home :is(#grid-open,#race-rehearse):is(:hover,:focus-visible){border-color:var(--accent)}
 #home #scouting{background:linear-gradient(114deg,#22272b91,#15181b88);border-inline:none;padding-inline:6px}
 #home #formation li{border-left:2px solid var(--paint)}
@@ -369,9 +362,7 @@
 #home #rank-models button{font-size:13px;padding-inline:5px;text-align:left}
 #home #rank-models button[aria-pressed=true],#home #rank-models button:hover{border-color:var(--accent);color:white}
 #rank-parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
-#home #rank-parts button{display:grid;align-content:start;gap:4px;padding:11px clamp(5px,2cqi,14px);min-width:0;text-align:left;background:#15181b;border:0;border-top:2px solid #515760;transition:background .16s,border-color .16s}
-#home #rank-parts button:hover{background:#272b30}
-#home #rank-parts [aria-pressed=true]{background:linear-gradient(#174689,#0c2349);border-color:#91dcff}
+#home #rank-parts button{display:grid;align-content:start;gap:4px;padding:11px clamp(5px,2cqi,14px);min-width:0;text-align:left;background:none;border:0}
 #rank-parts span{font:650 14px system-ui;color:#b2dfff}
 #rank-parts button:not(:first-child) span{color:#cca2f7}
 #rank-parts b{font:600 clamp(14px,3.95cqi,24px)/1.2 Raj,system-ui;font-variant-numeric:tabular-nums;color:#fcfcfd;letter-spacing:0}

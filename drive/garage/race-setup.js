@@ -129,9 +129,19 @@ export function raceSetup(input,params,getTrack,getCar,maps,meta) {
     $('race-limit').textContent=activeLane(track).speedLimit+' km/h';
     $('race-fuel').textContent=choice.fuel.toFixed(1)+' kg';
     const previous=season.events[track.id];
-    $('career-progress').textContent=(season.next?'已完成 '+season.completed+' / '+calendar.length+' 站':'赛季完赛')+
-      '　·　'+season.points+' 分'+(season.position?'　P'+season.position:'')+'　·　'+season.wins+' 胜'+
-      (previous?'　·　本站最佳 P'+(1+previous.indexOf('player')):'');
+    const stat=(value,unit='',label='')=>{
+      const row=document.createElement('span'),number=document.createElement('b');
+      number.textContent=value;
+      row.append(label,number,unit);
+      return row;
+    };
+    const progress=[
+      season.next?stat(season.completed+' / '+calendar.length,' 站','已完成 '):stat('赛季完赛'),
+      stat(season.points,' 分'),stat(season.wins,' 胜')
+    ];
+    if(season.position)progress.splice(2,0,stat('P'+season.position));
+    if(previous)progress.push(stat('P'+(1+previous.indexOf('player')),'','本站最佳 '));
+    $('career-progress').replaceChildren(...progress);
     $('race-location').textContent='R'+String(track.round).padStart(2,'0')+'　'+meta(track).place+'　/　'+(track.length/1000).toFixed(3)+' KM';
     if($('race-map').dataset.track!==track.id){
       $('race-map').dataset.track=track.id;

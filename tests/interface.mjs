@@ -45,8 +45,8 @@ async function photograph(p,name,required=[]){
   console.log('VIEW',name,JSON.stringify(metrics));
   const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|blue/.test(name)?96:85,path:join(folder,name+'.jpg'),
     mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)'),p.locator('#rank-parts em')]:[]});
-  if(['home','hover','news','first-visit-small','practice','academy','career','assistance','qualifying','tuning',
-    'service','grid','pause','phone','landscape','garage','electric-blue','phone-practice','phone-garage','data-apex','data-mp44','data-phone'].includes(name))
+  if(['home','hover','news','first-visit-small','practice','academy','career','assistance','qualifying','tuning','circuits',
+    'service','grid','pause','phone','landscape','garage','phone-practice','phone-garage','phone-career','phone-settings','qualifying-phone','data-phone'].includes(name))
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
 }
@@ -134,6 +134,15 @@ try {
   const practice=['#track-open','#aids-open','#lesson-open','#practice-car','#launch'];
   const bay=['#cal-aero','#cal-tyre','#hero','#car-apply','#tune-open','#cars'];
   await p.waitForSelector('#home[data-page=hub] #feature[data-ready]');
+  const entryPhoto=async id=>{
+    const photo=p.locator('#'+id+'-car img');
+    await photo.waitFor({state:'visible'});
+    return photo.evaluate(img=>{
+      const r=img.getBoundingClientRect();
+      return [img.naturalWidth,r.width>70&&r.height>40,new URL(img.currentSrc).pathname];
+    });
+  };
+  assert.equal(await p.locator('.vehicle-select img[src]').count(),0,'the home screen does not fetch vehicle pictures');
   assert.match(await p.locator('#feature [data-scene=spa]').evaluate(el=>el.currentSrc),/\/1600\/eau-rouge\.avif\?/);
   assert.deepEqual(await p.locator('#events strong').allTextContents(),['车库','练习模式','排位赛','生涯模式','驾驶学院','设置']);
   assert.deepEqual(await p.locator('#events span').allTextContents(),['GARAGE','PRACTICE','QUALIFYING','CAREER','ACADEMY','SETTINGS']);
@@ -230,6 +239,9 @@ try {
   await checkCover(p);
   await p.click('#drive-open');
   await p.waitForSelector('#track-ink[data-survey=ready]');
+  const [source,visible,photo]=await entryPhoto('practice');
+  assert.equal(source,420);assert.ok(visible);
+  assert.match(photo,/\/art\/entry-.+\.webp$/);
   assert.equal(await p.locator('#track-ink path[class|=split]').count(),3);
   await p.waitForFunction(()=>+document.querySelector('#track-ink .survey-path').dataset.distance>35);
   await p.emulateMedia({reducedMotion:'reduce'});
@@ -388,8 +400,15 @@ try {
   await photograph(p,'instruction');
   await p.click('#drive-open');await p.click('#academy-open');await photograph(p,'academy');
   await p.click('#settings-open');await photograph(p,'assistance');
+  const toggle=p.locator('#absAid');
+  const state=await toggle.getAttribute('aria-pressed');
+  assert.ok(['true','false'].includes(state));
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-pressed'),String(state==='false'));
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-pressed'),state);
   await p.click('[data-pref=display]');await photograph(p,'display');
-  await p.click('#rank-open');await waitMap('rank-map','bahrain');await photograph(p,'qualifying');
+  await p.click('#rank-open');await waitMap('rank-map','bahrain');await entryPhoto('rank');await photograph(p,'qualifying');
   await p.click('#rank-ghost');assert.equal(await p.getAttribute('#rank-ghost','aria-pressed'),'false');
   await p.click('#rank-ghost');assert.equal(await p.getAttribute('#rank-ghost','aria-pressed'),'true');
   await p.click('#qualifying [data-ghost-source=coach]');
@@ -397,7 +416,7 @@ try {
   await p.click('#qualifying [data-ghost-source=personal]');
   assert.equal(await p.getAttribute('#entry [data-ghost-source=personal]','aria-pressed'),'true');
   await p.click('#race-open');await waitMap('race-map','bahrain');
-  await photograph(p,'career',['#race-launch','#race-rehearse']);
+  await entryPhoto('race');await photograph(p,'career',['#race-launch','#race-rehearse']);
   await p.emulateMedia({reducedMotion:'no-preference'});
   await p.waitForFunction(()=>+document.querySelector('#race-map .survey-path').dataset.distance>50);
   await photograph(p,'career-moving',['#race-launch']);

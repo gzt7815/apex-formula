@@ -126,7 +126,7 @@
 /* Expanded classification is intentionally restricted to pause/finish. */
 #menu[data-competition]{grid-template-columns:minmax(0,620px) minmax(298px,410px);place-content:safe center;gap:18px;padding:22px}
 #race-board{
-  background:var(--pane);border:1px solid var(--rule);border-top-color:var(--gold);
+  background:var(--pane);border:1px solid var(--rule);border-top-color:var(--electric);
   border-radius:1px;min-width:0;width:100%;padding:clamp(15px,1.8vw,28px);align-self:center;touch-action:pan-y
 }
 #race-summary{font:700 clamp(16px,1.6vw,23px)/1.25 Raj,system-ui;margin:12px 0 18px}
