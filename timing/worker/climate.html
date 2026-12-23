@@ -10,7 +10,13 @@
     .wrap{max-width:960px}
     main{padding-bottom:3rem}
     .heading{margin-bottom:1rem}
-    .info{max-width:46rem;color:#c6d5ed;margin-bottom:1.5rem}
+    #mode{border-block:1px solid var(--line);padding:1rem 0}
+    #mode .switch{flex:1 1 16rem;max-width:21rem;margin:0}
+    #mode .switch span{font-weight:650;padding:.68rem .5rem}
+    #mode strong{font-size:1.1rem}
+    #current-mode{color:var(--ice);margin-left:.75rem}
+    #effect{margin-top:.65rem;color:#c6d5ed}
+    .info{margin-top:.25rem;color:#c6d5ed}
     #rates{border:1px solid var(--line);border-radius:.8rem;background:var(--panel)}
     .venue{display:grid;grid-template-columns:1fr 5rem 6rem 6.2rem 4rem;gap:1rem;align-items:center;
       padding:.85rem 1.2rem;text-align:right}
@@ -27,6 +33,7 @@
     #notice{flex:1 1 12rem}
     button:disabled{opacity:.5;cursor:default}
     @media(max-width:650px){
+      #mode .switch{max-width:none;flex-basis:100%}
       .venue{padding:.85rem;gap:.48rem;grid-template-columns:1fr 1fr 5.4rem 3.1rem;font-size:.9rem}
       .venue>:first-child{grid-column:1/-1}
       .venue small{display:inline;margin-left:.5rem}
@@ -43,13 +50,26 @@
   </div></header>
   <main class="wrap">
     <div class="heading">
-      <div><div class="kicker">RACE CONTROL　/　CLIMATE</div><h1>排位赛降水概率</h1></div>
+      <div><div class="kicker">RACE CONTROL　/　CLIMATE</div><h1>排位赛天气</h1></div>
       <span class="time">气候常年值　1991–2020</span>
     </div>
-    <p class="info">默认值取自各站排位月份的降水日比例。输入 1 至 99 的百分数，最多一位小数。留空即恢复默认值。保存后从下一次出发或重开生效。</p>
     <form id="editor" autocomplete="off">
+      <fieldset id="mode" aria-labelledby="scope" aria-describedby="effect">
+        <div class="row">
+          <div><strong id="scope">全服 · 24 站</strong><span id="current-mode"></span></div>
+          <div class="switch">
+            <label><input type="radio" name="rain" id="allow"><span>允许雨战</span></label>
+            <label><input type="radio" name="rain" id="dry"><span>仅干地</span></label>
+          </div>
+        </div>
+        <p id="effect" aria-live="polite"></p>
+      </fieldset>
+      <div>
+        <h2>各站雨战概率</h2>
+        <p class="info">仅在允许雨战时使用。默认值取自排位赛当月的降水日比例。可填 1 至 99，最多一位小数。留空恢复默认值。</p>
+      </div>
       <fieldset id="rates">
-        <div class="venue labels muted"><span>赛道</span><span>默认值</span><span>生效中</span><span>调整 (%)</span><span></span></div>
+        <div class="venue labels muted"><span>赛道</span><span>默认值</span><span>已保存</span><span>调整 (%)</span><span></span></div>
       </fieldset>
       <div class="row bar">
         <div id="notice" role="status"></div>
@@ -62,7 +82,8 @@
   <script nonce="NONCE" type="module">
     const $=id=>document.getElementById(id);
     const {tracks,normals,baseline,...profile}=JSON.parse($('state').textContent);
-    const rows=[],rates=$('rates');
+    const rows=[],rates=$('rates'),mode=$('mode'),allow=$('allow');
+    const label=enabled=>enabled?'允许雨战':'仅干地';
     const ratio=n=>n.toFixed(1)+'%';
     let busy=false;
     function diff(){
@@ -76,12 +97,18 @@
       return changes;
     }
     function refresh(message){
-      const n=Object.keys(diff()).length;
-      $('notice').textContent=message||(n?n+' 站尚未保存':'当前已调整 '+Object.keys(profile.overrides).length+' 站');
-      $('apply').disabled=$('cancel').disabled=busy||!n;
-      rates.disabled=busy;
+      const n=Object.keys(diff()).length,switched=allow.checked!==profile.rainEnabled;
+      const pending=[switched&&label(allow.checked),n&&n+' 站概率'].filter(Boolean).join('、');
+      $('notice').textContent=message||(pending?pending+' · 尚未保存':'已自定义 '+Object.keys(profile.overrides).length+' 站');
+      $('apply').disabled=$('cancel').disabled=busy||!pending;
+      rates.disabled=mode.disabled=busy;
+      $('effect').textContent=(switched?'保存后，':'')+(allow.checked?
+        '所有车手出发或重开时，按各站概率抽取天气。':'所有车手出发或重开时均为干地。各站概率会保留。')+'正在跑的圈不受影响。';
     }
     function reset(message){
+      allow.checked=profile.rainEnabled;
+      $('dry').checked=!profile.rainEnabled;
+      $('current-mode').textContent='当前'+label(profile.rainEnabled);
       for(const {id,input,out} of rows){
         input.value=profile.overrides[id]??'';
         out.textContent=ratio(profile.overrides[id]??baseline[id]);
@@ -105,22 +132,22 @@
       rows.push({id,input,row,out});
       rates.append(row);
     }
-    rates.oninput=()=>refresh();
+    mode.onchange=rates.oninput=()=>refresh();
     $('cancel').onclick=()=>reset();
     $('editor').onsubmit=async event=>{
       event.preventDefault();
-      const changes=diff();
-      if(busy||!Object.keys(changes).length)return;
+      const changes=diff(),rainEnabled=allow.checked;
+      if(busy||rainEnabled===profile.rainEnabled&&!Object.keys(changes).length)return;
       busy=true;
       refresh('正在保存…');
       try{
         const res=await fetch('/events/climate',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({revision:profile.revision,changes}),signal:AbortSignal.timeout(12000)});
+          body:JSON.stringify({revision:profile.revision,rainEnabled,changes}),signal:AbortSignal.timeout(12000)});
         const result=await res.json();
         if(!res.ok){busy=false;refresh(result.error||'请刷新后重试。');return;}
         Object.assign(profile,result);
         busy=false;
-        reset('已保存 '+Object.keys(changes).length+' 站，下次出发时生效。');
+        reset('已保存 · '+label(profile.rainEnabled)+'，下次出发或重开时生效。');
       }catch{busy=false;refresh('未能确认保存结果，请刷新核对。');}
     };
     reset();

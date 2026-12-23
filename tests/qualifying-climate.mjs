@@ -6,7 +6,8 @@ import {publishedModule} from './live.mjs';
 export async function checkClimate(page){
   const {calendar}=await import('../src/circuits/calendar.js');
   const {serviceOrigin}=await import('../src/service.js');
-  const {baseline,normals,editRates,classifyWeather,validPercent}=await publishedModule('timing/worker/climate.js');
+  const {baseline,normals,editRates,editClimate,drawWeather,classifyWeather,validPercent}=
+    await publishedModule('timing/worker/climate.js');
   assert.deepEqual(Object.keys(baseline),calendar);
   assert.equal(calendar.length,24);
   assert.deepEqual(Object.values(baseline),[
@@ -35,6 +36,25 @@ export async function checkClimate(page){
     assert.equal(editRates(current,patch),null);
   assert.deepEqual(current,{interlagos:50,spa:44.5});
 
+  // Exercise both modes with the exact deployed rules. Never flip the
+  // live administrator switch or overwrite a real venue to obtain coverage.
+  const mixed={rainEnabled:true,overrides:current};
+  const dry=editClimate(mixed,{rainEnabled:false,changes:{}});
+  assert.deepEqual(dry,{rainEnabled:false,overrides:current});
+  assert.deepEqual(editClimate(dry,{rainEnabled:true}),mixed);
+  const adjusted=editClimate(dry,{changes:{spa:null,interlagos:99}});
+  assert.deepEqual(adjusted,{rainEnabled:false,overrides:{interlagos:99}});
+  const restored=editClimate(adjusted,{rainEnabled:true,changes:{suzuka:25.5}});
+  for(const id of calendar){
+    assert.deepEqual(drawWeather(id,adjusted),{rainEnabled:false,percent:0,weather:'dry'},id);
+    assert.equal(drawWeather(id,restored).percent,restored.overrides[id]??baseline[id],id);
+  }
+  for(const rainEnabled of [0,1,'false',null,{},[]])
+    assert.equal(editClimate(mixed,{rainEnabled,changes:{spa:null}}),null);
+  for(const changes of [null,[],2,{spa:0},{unknown:11}])
+    assert.equal(editClimate(mixed,{rainEnabled:false,changes}),null);
+  assert.deepEqual(mixed,{rainEnabled:true,overrides:{interlagos:50,spa:44.5}});
+
   const desk=serviceOrigin+'/events/climate',http=page.request;
   // Pages and the timing service publish independently. Wait for the new
   // read endpoint before checking the admin gate, without changing live data.
@@ -49,7 +69,7 @@ export async function checkClimate(page){
     await wait(5000);
   }
   for(const [Origin,code] of [[serviceOrigin,401],[new URL(page.url()).origin,403]]){
-    const res=await http.post(desk,{headers:{Origin},data:{changes:{},revision:-1}});
+    const res=await http.post(desk,{headers:{Origin},data:{rainEnabled:false,changes:{},revision:-1}});
     assert.equal(res.status(),code);
   }
   const probe=randomBytes(16).toString('hex'),key=randomBytes(32).toString('hex');
@@ -58,15 +78,25 @@ export async function checkClimate(page){
     data:JSON.stringify({key,model:'sf25',action:'conditions',...extra})
   });
   assert.equal((await draw('interlagos',{percent:99})).status(),400);
+  assert.equal((await draw('interlagos',{rainEnabled:false})).status(),400);
+  // The timing worker and Pages roll out separately on a feature release.
+  for(let i=0;i<36;i++){
+    const res=await draw('interlagos');
+    if(res.ok()&&typeof (await res.json()).rainEnabled==='boolean')break;
+    if(i===35)throw Error('Timing service has not published the rain switch');
+    await wait(5000);
+  }
   const live={};
   for(let i=0;i<calendar.length;i+=4)await Promise.all(calendar.slice(i,i+4).map(async id=>{
     const res=await draw(id);
     assert.equal(res.status(),200,id);
     const grant=await res.json();
     assert.equal(grant.baseline,baseline[id],id);
-    assert.ok(validPercent(grant.percent)&&['dry','damp','light','heavy'].includes(grant.weather),id);
+    assert.equal(typeof grant.rainEnabled,'boolean',id);
+    if(grant.rainEnabled)assert.ok(validPercent(grant.percent)&&['dry','damp','light','heavy'].includes(grant.weather),id);
+    else assert.deepEqual([grant.percent,grant.weather,grant.pass],[0,'dry',null],id);
     live[id]=grant.percent;
   }));
-  console.log('LIVE climate · 24 verified defaults, exact wet/dry boundaries, batch edits, reset, admin gate',
+  console.log('LIVE climate · 24 verified defaults, dry-only switch, restored rates, exact wet/dry boundaries, batch edits, reset, admin gate',
     JSON.stringify(live));
 }

@@ -9,6 +9,7 @@
     { "idx": 4, "version": "6", "when": 1797912000000, "tag": "0004_highlights", "breakpoints": true },
     { "idx": 5, "version": "6", "when": 1798004700000, "tag": "0005_track_events", "breakpoints": true },
     { "idx": 6, "version": "6", "when": 1798007115000, "tag": "0006_wet_records", "breakpoints": true },
-    { "idx": 7, "version": "6", "when": 1798015800000, "tag": "0007_qualifying_climate", "breakpoints": true }
+    { "idx": 7, "version": "6", "when": 1798015800000, "tag": "0007_qualifying_climate", "breakpoints": true },
+    { "idx": 8, "version": "6", "when": 1798033200000, "tag": "0008_qualifying_rain", "breakpoints": true }
   ]
 }

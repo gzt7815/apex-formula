@@ -1,4 +1,4 @@
-import {drawWeather,wetTyres,baseline} from './climate.js';
+import {drawWeather,wetTyres} from './climate.js';
 import {climateProfile} from './climate-store.js';
 
 export const lifetime=3600000;
@@ -10,19 +10,18 @@ const assignment=(course,model,weather)=>[course,model,weather].join('/');
 // They cannot be redeemed as 36-character lap tickets. Issuing one does
 // not start a lap clock, including during an automatic flying approach.
 export async function dispatchWeather(db,{course,model,id,driver,now},previous){
-  const {overrides}=await climateProfile(db);
-  const percent=overrides[id]??baseline[id];
-  const weather=drawWeather(id,percent),pass=weather==='dry'?null:crypto.randomUUID();
+  const draw=drawWeather(id,await climateProfile(db));
+  const pass=draw.weather==='dry'?null:crypto.randomUUID();
   const work=[];
   if(typeof previous==='string'&&previous.length===36)
     work.push(db.prepare('DELETE FROM starts WHERE ticket=? AND driver=?').bind(passKey(previous),driver));
   if(pass){
     work.push(db.prepare('DELETE FROM starts WHERE opened < ?').bind(now-lifetime),
       db.prepare('INSERT INTO starts VALUES(?,?,?,?)')
-        .bind(passKey(pass),assignment(course,model,weather),driver,now));
+        .bind(passKey(pass),assignment(course,model,draw.weather),driver,now));
   }
   if(work.length)await db.batch(work);
-  return {weather,pass,percent};
+  return {...draw,pass};
 }
 
 export function lapCourse(course,model,weather){

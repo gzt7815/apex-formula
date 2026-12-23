@@ -13,8 +13,7 @@ const days=[0,31,28,31,30,31,30,31,31,30,31,30,31];
 export const baseline=Object.freeze(Object.fromEntries(Object.entries(normals).map(([id,[month,wet]])=>
   [id,Math.max(1,Math.min(99,Math.round(1000*wet/days[month])/10))]
 )));
-// All interfaces use percentages to one decimal place. Both outcomes
-// must stay possible, even after a change to an extremely dry venue.
+// Stored percentages are independent of the global dry-only switch.
 export const validPercent=p=>Number.isFinite(p)&&p>=1&&p<=99&&Number.isInteger(p*10);
 
 // Validate the whole patch before writing anything. A null change releases
@@ -32,13 +31,26 @@ export function editRates(current,changes){
   return next;
 }
 
+// Older editors send just the venue patch. A switch-only save must
+// preserve every venue, including rates adjusted during dry-only running.
+export function editClimate(current,{rainEnabled=current.rainEnabled,changes={}}){
+  if(typeof rainEnabled!=='boolean'||!changes||typeof changes!=='object'||Array.isArray(changes))return null;
+  const hasRates=Object.keys(changes).length>0;
+  if(!hasRates&&rainEnabled===current.rainEnabled)return null;
+  const overrides=hasRates?editRates(current.overrides,changes):current.overrides;
+  return overrides?{rainEnabled,overrides}:null;
+}
+
 export const wetTyres=Object.freeze({damp:'inter',light:'inter',heavy:'wet'});
 export function classifyWeather(percent,chance,intensity){
   if(chance*100>=percent*2**32)return 'dry';
   return intensity<.25*2**32?'damp':intensity<.75*2**32?'light':'heavy';
 }
-export function drawWeather(id,percent=baseline[id]){
-  if(!Object.hasOwn(baseline,id)||!validPercent(percent))throw new RangeError('Invalid circuit climate');
+export function drawWeather(id,{rainEnabled,overrides}){
+  if(!Object.hasOwn(baseline,id))throw new RangeError('Invalid circuit');
+  if(!rainEnabled)return {rainEnabled:false,percent:0,weather:'dry'};
+  const percent=overrides[id]??baseline[id];
+  if(!validPercent(percent))throw new RangeError('Invalid circuit climate');
   const [chance,intensity]=crypto.getRandomValues(new Uint32Array(2));
-  return classifyWeather(percent,chance,intensity);
+  return {rainEnabled:true,percent,weather:classifyWeather(percent,chance,intensity)};
 }

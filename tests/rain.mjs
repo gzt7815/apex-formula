@@ -33,7 +33,7 @@ async function transitions(){
     assert.ok(await page.isHidden('#rank-weather'));
     await checkClimate(page);
     const draws=await liveDraws(page,['heavy','light','damp','dry']);
-    const complete=await timingRoundTrip(page,draws);
+    const complete=draws.dryOnly?null:await timingRoundTrip(page,draws);
     const count=()=>draws.actions.filter(a=>a.action==='conditions').length;
     await page.click('#rank-car');
     assert.equal(await page.locator('#tuning > *').count(),0);
@@ -96,6 +96,20 @@ async function transitions(){
       assert.equal(count(),number);
       console.log('Departure',number,weather,tyre);
     };
+    if(draws.dryOnly){
+      await check('dry',1);
+      await page.keyboard.press('f');
+      await check('dry',2);
+      await page.click('#pause');await page.click('#fly-start');
+      await check('dry',3);
+      await page.click('#pause');await page.click('#restart');
+      await check('dry',4);
+      assert.doesNotMatch(await page.textContent('#rank-status'),/离线/);
+      assert.deepEqual(draws.errors,[]);
+      await shots(page,'dry-only');
+      console.log('LIVE dry-only · grid, F, flying restart and standing restart');
+      return;
+    }
     await check('heavy',1);
     assert.deepEqual(draws.actions.map(a=>a.action),['conditions']);
     await page.keyboard.down('w');
@@ -158,18 +172,28 @@ async function realLap(){
     const draws=await liveDraws(page,['light']);
     const {venue}=await import('../src/circuits/venues.js');
     await page.click('#rank-launch');
-    await page.waitForSelector('#hud:not([hidden]) #rank-status[data-weather=light]');
+    const weather=draws.dryOnly?'dry':'light';
+    await page.waitForSelector('#hud:not([hidden]) #rank-status[data-weather='+weather+']');
     assert.equal(await page.getAttribute('#road','data-renderer'),'plan');
     await shots(page,'08-plan');
     await keyboardLap(page,venue('interlagos'));
     await page.keyboard.press('Escape');
     const state=await page.evaluate(()=>['lap','valid','time','meters','best','rank-status','lap-flag','speed']
       .map(id=>document.getElementById(id).textContent));
-    console.log('WET keyboard lap',state);
+    console.log(weather,'keyboard lap',state);
     assert.equal(state[0],'LAP 02');
     await page.waitForFunction(()=>/已上榜|未上传/.test(document.getElementById('rank-status').textContent));
-    assert.match(await page.textContent('#rank-status'),/小雨.*半雨胎.*已上榜/);
     assert.equal(draws.actions.filter(a=>a.action==='conditions').length,1);
+    if(draws.dryOnly){
+      assert.match(await page.textContent('#rank-status'),/已上榜/);
+      const finishes=draws.actions.filter(a=>a.action==='finish');
+      assert.equal(finishes.length,1);
+      assert.equal(finishes[0].weather,undefined);
+      assert.ok(['soft','medium','hard'].includes(finishes[0].compound));
+      assert.deepEqual(draws.errors,[]);
+      return;
+    }
+    assert.match(await page.textContent('#rank-status'),/小雨.*半雨胎.*已上榜/);
     assert.deepEqual(draws.actions.filter(a=>a.action==='finish'),[{action:'finish',weather:'light',compound:'inter'}]);
     await page.click('#backHome');
     await page.waitForSelector('#rank-weather button[data-weather=wet][aria-pressed=true]');
@@ -193,10 +217,34 @@ async function retries(){
   }catch(e){await shots(page,'failure-retries');throw e;}
   finally{await page.close();}
 }
+async function disconnected(){
+  const page=await browser.newPage({viewport:{width:960,height:540}});
+  watch(page);
+  try{
+    await usePlanView(page);
+    await openSite(page,location);
+    const {serviceOrigin}=await import('../src/service.js');
+    const actions=[];
+    await page.route(serviceOrigin+'/v1/**',route=>{
+      const req=route.request();
+      if(req.method()!=='POST')return route.continue();
+      actions.push(JSON.parse(req.postData()).action);
+      return route.abort('internetdisconnected');
+    });
+    for(const button of ['#rank-launch','#fly-start','#restart']){
+      if(button!=='#rank-launch')await page.click('#pause');
+      await page.click(button);
+      await page.waitForSelector('#hud:not([hidden]):not([inert]) #rank-status[data-weather=dry]:text("离线排位")');
+      assert.ok(await page.isHidden('#wet-call'));
+    }
+    assert.deepEqual(actions,['conditions','conditions','conditions']);
+    console.log('LIVE offline fallback · dry at all starts, no upload');
+  }finally{await page.close();}
+}
 try{
   // Keep the keyboard lap in its own foreground page. The WebGL suite
   // repeatedly creates a software GL context while drawing the grid.
-  for(const run of [transitions,realLap,retries]){
+  for(const run of [transitions,realLap,retries,disconnected]){
     try{await run();}catch(e){console.error(e);errors.push(run.name+': '+e.message);}
   }
   assert.deepEqual(errors,[]);

@@ -82,6 +82,7 @@ export async function randomRetries(page){
     assert.ok(!sent.weather&&!sent.pass);
     const grant=await response.json();
     const weather=grant.weather;
+    if(grant.rainEnabled===false)assert.deepEqual([weather,grant.percent,grant.pass],['dry',0,null]);
     pass=grant.pass;
     await page.waitForFunction(w=>document.querySelector('#road:not([aria-busy])')?.dataset.weather===w&&
       document.querySelector('#hud:not([hidden]):not([inert]) #rank-status')?.dataset.weather===w,weather);
@@ -95,7 +96,7 @@ export async function randomRetries(page){
       console.log('LIVE unfiltered flying retries and held throttle',history.join(' -> '));
       return;
     }
-    if(!held&&weather!=='dry'){await page.keyboard.down('w');held=true;}
+    if(!held&&(weather!=='dry'||grant.rainEnabled===false&&i>=1)){await page.keyboard.down('w');held=true;}
   }
   throw Error('No rain to dry transition after '+history.join(','));
 }
