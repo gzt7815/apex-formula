@@ -25,7 +25,7 @@
   position:absolute;top:var(--safe-top,3vh);left:50%;transform:translateX(-50%);
   display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;
   padding:10px 20px 9px;color:white;line-height:1.35;font-size:14px;white-space:nowrap;
-  background:linear-gradient(150deg,#0b1520ed,#0f1823e0);
+  background:var(--pane);
   border-radius:8px;border:1px solid #ffffff35;box-shadow:0 4px 10px #0003
 }
 #race-lights div{display:flex;gap:9px}
@@ -40,7 +40,7 @@
 #race-pits{
   position:absolute;bottom:var(--low);right:max(var(--edge),env(safe-area-inset-right));
   display:flex;flex-direction:column;gap:7px;min-width:186px;padding:10px;
-  background:linear-gradient(135deg,#09121ece,#091320eb);border:1px solid #c1e1ff25;
+  background:var(--pane);border:1px solid var(--rule);
   border-radius:8px;font-size:13px;font-variant-numeric:tabular-nums
 }
 #pit-state{display:flex;align-items:center;gap:8px;color:#d4e1f0}
@@ -126,8 +126,8 @@
 /* Expanded classification is intentionally restricted to pause/finish. */
 #menu[data-competition]{grid-template-columns:minmax(0,620px) minmax(298px,410px);place-content:safe center;gap:18px;padding:22px}
 #race-board{
-  background:linear-gradient(139deg,#162638f7,#0c1623f7);border:1px solid #bfdeff30;
-  border-radius:11px;min-width:0;width:100%;padding:clamp(15px,1.8vw,28px);align-self:center;touch-action:pan-y
+  background:var(--pane);border:1px solid var(--rule);border-top-color:var(--gold);
+  border-radius:1px;min-width:0;width:100%;padding:clamp(15px,1.8vw,28px);align-self:center;touch-action:pan-y
 }
 #race-summary{font:700 clamp(16px,1.6vw,23px)/1.25 Raj,system-ui;margin:12px 0 18px}
 #race-board table{border-collapse:collapse;width:100%;text-align:right;font:600 clamp(12px,1.02vw,15px)/1.14 Raj,system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -148,7 +148,7 @@
 #race-board [data-intent=box] .race-intent{color:#85edc8}
 @media(max-width:1050px){#race-board :is(td,th):nth-child(5){display:none}}
 @media(max-width:370px), (min-width:741px) and (max-width:815px){#race-board :is(td,th):nth-child(7){display:none}}
-#race-board .my-rank{background:#2b9cff29;color:var(--ice);box-shadow:inset 3px 0 var(--accent)}
+#race-board .my-rank{background:var(--lit);color:var(--ice);box-shadow:var(--glint)}
 #menu #race-caption{font-size:12px;margin-top:13px}
 #menu[data-results] :is(#coach-open,#controls-open,#session-keys,#pause-profile,#incident,.mobile.options){display:none!important}
 @media(min-width:741px) and (max-width:970px){

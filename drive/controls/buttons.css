@@ -1,40 +1,35 @@
-/* Deep blue controls and a single swept edge echo the title crossbar. */
-:is(#home,#menu,#dispatch,#hud>header) button{
-  --lip:inset 0 1px #c4eaff16,0 2px 5px #01081745;
-  --cap:linear-gradient(118deg,#172b48ed,#0e1b31ed);
-  --ring:#91c7ff42;
-}
-#home .pit-nav :is(#sections button,#music),
-#home :is(.hero-actions,.race-toolbar,.ghost-choice,#settings-nav,#tune-presets,#rank-parts,.rank-pages,#inspection-views) button,
+/* Deep charcoal glass for information and the light of the crest for actions. */
+#home .pit-nav #music,#home :is(.hero-actions,.race-toolbar,.ghost-choice,#tune-presets,#rank-parts,.rank-pages,#inspection-views) button,
 #home :is(button.race-field,button.pit-back,#rank-scope,#rank-refresh,#rank-films,#tune-open),
 #hud>header button,#menu button,#dispatch button{
-  color:#f1f2f3;background:var(--cap);border:1px solid var(--ring);
-  border-radius:4px;box-shadow:var(--lip);text-shadow:0 1px 1px #031535
+  color:#edf1f6;background:var(--row);border:1px solid var(--rule);
+  border-radius:1px;box-shadow:none;text-shadow:0 1px 4px #0008
 }
+#hud>header button{background:var(--glass)}
 #home .pit-nav #music{border-radius:50%;aspect-ratio:1}
 #home #sections button{align-self:center;height:auto}
 #home:not([data-page=hub]) #sections{gap:4px;align-items:center}
-#home #sections button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 24% 0;background:var(--accent);height:2px;transform:skew(-30deg)}
-#home .pit-nav :is(#sections button,#music)[aria-pressed=true],
-#home :is(.hero-actions,.race-toolbar,.ghost-choice,#settings-nav,#tune-presets,#rank-parts,#inspection-views) button[aria-pressed=true],
-#menu button[aria-pressed=true]{
-  --cap:linear-gradient(115deg,#163e73,#102d55);--ring:#51bcffad;color:#ceefff;
-  --lip:inset 0 2px 4px #00163580,0 1px #ffffff18
+#home .pit-nav #music[aria-pressed=true],
+#home :is(.hero-actions,.race-toolbar,.ghost-choice,#tune-presets,#rank-parts,#inspection-views) button[aria-pressed=true],
+#menu button[aria-pressed=true],#dispatch button[aria-pressed=true]{
+  background:var(--lit);border-color:#ffc66677;color:var(--flare);box-shadow:var(--glint)
 }
 #home .start-actions button.flying,#menu #fly-start{
-  color:var(--ice);border:1px solid #3eadffad;border-radius:4px;
-  background:linear-gradient(115deg,#143d74,#0a1d3e 75%);box-shadow:var(--lip)
+  color:#eff3f7;border:1px solid #e3ecff55;border-radius:1px;
+  background:linear-gradient(108deg,#a2b4cd21,#a6b7cd09)
 }
 :is(#home,#menu,#dispatch) button.ignite{
-  background:linear-gradient(118deg,transparent 71%,#84dfff36 71% 77%,transparent 77% 79%,#50c5ff52 79% 81%,transparent 81%),
-    linear-gradient(112deg,#085edc,#003ead 92%) var(--blue);
-  color:#fff;border:1px solid #379dff;border-bottom-color:#194fac;border-radius:4px;
-  text-shadow:0 1px #002b8b;box-shadow:inset 0 1px #65caff91,0 2px #042459,0 5px 14px #003c9a42
+  background:linear-gradient(105deg,#e9902b47,#ecac3c18 65%,#ffdc8426) #302516;
+  color:white;border:1px solid #f6c66e;border-radius:1px;
+  text-shadow:0 1px 3px #361707;box-shadow:var(--glint),0 0 14px #f6ab3a24
 }
-:is(#home,#menu,#dispatch,#hud>header) button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+:is(#home,#menu,#dispatch,#hud>header) button:focus-visible{outline:2px solid var(--flare);outline-offset:2px}
 :is(#home,#menu,#dispatch,#hud>header) button:disabled{opacity:.5;cursor:not-allowed}
 @media(hover:hover){
-  :is(#home,#menu,#dispatch,#hud>header) button:not(:disabled):hover{filter:brightness(1.16);--ring:#65c9ffd9}
+  :is(#home,#menu,#dispatch,#hud>header) button:not(:disabled):hover{filter:brightness(1.15);border-color:#ffe5a79c}
+  :is(#home,#menu,#dispatch) button.ignite:is(:hover,:focus-visible){
+    border-color:var(--flare);box-shadow:var(--glint),0 0 20px #efa92d4a
+  }
 }
 @media(prefers-reduced-motion:no-preference){
   :is(#home,#menu,#dispatch,#hud>header) button{transition:box-shadow .09s,border-color .12s,color .12s}
@@ -42,20 +37,21 @@
   :is(#home,#menu,#dispatch,#hud>header) button:enabled:active>:is(svg,span:not(.mode-image),strong,small){translate:0 1px}
 }
 :is(#home,#menu,#dispatch,#hud>header) button:enabled:active{
-  --lip:inset 0 3px 5px #0c060679,0 1px #ffffff26;
-  transition-duration:0s;box-shadow:var(--lip);filter:brightness(.91)
+  transition-duration:0s;box-shadow:inset 0 2px 5px #0008;filter:brightness(.91)
 }
 @media(max-width:740px){
   #home:not([data-page=hub]) #sections{gap:2px}
-  #home:not([data-page=hub]) #sections button{border-radius:4px}
 }
 #dispatch{
   color-scheme:dark;width:min(820px,94vw);max-width:100%;max-height:90vh;max-height:90dvh;
-  overflow:auto;padding:clamp(17px,3.1vw,34px);background:linear-gradient(135deg,#122441,#060f1e 67%);
-  border:1px solid #345172;border-radius:13px;color:#f8f8f8;font:430 clamp(14px,1.1vw,17px)/1.55 system-ui;
+  overflow:auto;padding:clamp(17px,3.1vw,34px);background:var(--pane);
+  border:1px solid var(--rule);border-top-color:var(--gold);border-radius:1px;color:#f8f8f8;font:430 clamp(14px,1.1vw,17px)/1.55 system-ui;
   box-shadow:0 24px 80px #0009;overscroll-behavior:contain;touch-action:pan-y;user-select:text
 }
 #dispatch::backdrop{background:#07090dba}
 #dispatch button{width:auto;height:auto;min-height:40px;padding:.46em 1.15em;touch-action:manipulation;font-weight:580}
 .dispatch-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff25;padding-bottom:1em}
-.dispatch-bar h2{font-size:1.55em;line-height:1.25;letter-spacing:.03em;border-left:4px solid var(--accent);margin:0;padding-left:.58em}
+.dispatch-bar h2{font:650 1.56em/1.25 var(--face);letter-spacing:.055em;margin:0}
+.dispatch-bar h2:before{display:block;content:attr(data-title);font:600 .59em/1.1 var(--read);color:var(--gold);letter-spacing:.16em}
+.dispatch-bar h2[data-title]:before{margin-bottom:.45em}
+#dispatch .dispatch-bar button{border:0;background:none;color:var(--mist);padding-inline:.45em}

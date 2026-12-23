@@ -1,12 +1,12 @@
 #bulletins{display:grid;grid-template-columns:1.5fr 1fr;gap:clamp(16px,3vw,38px);margin:1.45em 0 1.25em}
-#bulletins aside{padding:1.1em 1.2em;border:1px solid #ffffff26;border-top:2px solid var(--accent);border-radius:4px;background:linear-gradient(145deg,#113367,#0c1c33);align-self:start}
+#bulletins aside{padding:1.1em 1.2em;border:1px solid #ffffff26;border-top-color:var(--gold);border-radius:1px;background:var(--lit);align-self:start}
 #dispatch section+section{border-top:1px solid #ffffff24;padding-top:1em;margin-top:1em}
 #dispatch small{color:var(--accent);letter-spacing:.1em;font:600 .84em system-ui}
 #dispatch h3{font-size:1.25em;letter-spacing:.015em;line-height:1.35;margin:.35em 0 .65em}
 #dispatch :is(li,p){font-size:.98em;line-height:1.72;margin:.5em 0 0;color:#ced0d3}
 #dispatch ul{padding-left:1.3em;margin:0}
 #dispatch li::marker{color:var(--accent)}
-#dispatch #news-duel{margin-top:1em;width:100%;color:var(--ice);border-color:#239dff}
+#dispatch #news-duel{margin-top:1em;width:100%;color:var(--flare);border-color:#f7c87384;background:var(--lit)}
 #dispatch details{border-top:1px solid #ffffff26;padding-top:.25em}
 #dispatch summary{cursor:pointer;padding:.8em 0;color:#e7e6e4;font-weight:550}
 #dispatch summary::marker{color:var(--accent)}

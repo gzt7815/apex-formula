@@ -20,6 +20,7 @@ try {
   }
   assert.deepEqual(await page.locator('#studio canvas').evaluate(c=>[c.width,c.height]),[2880,1800]);
   assert.equal(await page.getAttribute('#turn','aria-pressed'),'false');
+  assert.equal(await page.locator('body.dark').count(),1);
   await shot('main');
   // Exercise the real download. Validate the embedded textures, geometry and
   // measured pivot positions from the exported model, not a local source copy.
@@ -60,7 +61,8 @@ try {
   }
   await page.click('#reset');
   await page.click('#light');
-  await shot('dark');
+  assert.equal(await page.locator('body.dark').count(),0);
+  await shot('light');
   await page.click('#turn');
   assert.equal(await page.getAttribute('#turn','aria-pressed'),'true');
   await page.mouse.move(650,420);await page.mouse.down();await page.mouse.move(780,460,{steps:2});await page.mouse.up();

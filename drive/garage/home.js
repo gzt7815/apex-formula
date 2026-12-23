@@ -512,6 +512,7 @@ export function lobby(input,start,warmGrid) {
     }
     if(page==='settings' && id!=='settings')settings.leave();
     page=home.dataset.page=id;
+    if(id==='hub')delete home.dataset.nav;
     if(['drive','race','rank'].includes(id)){
       const vehicle=desk.configured(car,track);
       warmGrid(track,!input.touch,profile.motion,id==='race'?{...vehicle,compound:race.compound}:vehicle,id,profile.quality);
@@ -707,12 +708,20 @@ export function lobby(input,start,warmGrid) {
     }
     input.navigate(home,primary(),back);
   },20);
+  // A parked cursor must not light a second mode during keyboard or pad navigation.
+  home.onpointermove=e=>{
+    if(page==='hub'&&e.pointerType==='mouse'&&home.dataset.nav!=='pointer')home.dataset.nav='pointer';
+  };
+  home.onfocusin=e=>{
+    if(page==='hub'&&(input.active||e.target.matches(':focus-visible')))home.dataset.nav='keys';
+  };
   function enter(e){
     if(home.inert||identity.dialog.open||dispatch.open||e.ctrlKey||e.altKey||e.metaKey)return;
     if(sheet.open){dossier.key(e,input);return;}
     if(e.code==='Escape'&&!e.repeat){e.preventDefault();back();return;}
     if(e.code==='KeyM'&&!e.repeat&&!e.isComposing){e.preventDefault();$('music').click();return;}
     if(e.code==='Enter' && !e.repeat && !e.target.closest('button,input')){e.preventDefault();primary()?.click();return;}
+    if(page==='hub'&&(e.code==='Tab'||e.code.startsWith('Arrow')))home.dataset.nav='keys';
     input.arrow(e,home,primary());
   }
   addEventListener('keydown',enter);
@@ -720,6 +729,7 @@ export function lobby(input,start,warmGrid) {
     music.stop();
     race.stop();rank.close();
     removeEventListener('keydown',enter);
+    home.onpointermove=home.onfocusin=null;
     clearInterval(timer);clearInterval(phaseTimer);identity.dispose();input.change=()=>{};
     settings.dispose();clearTimeout(previewTimer);motion.stop();cover.dispose();table.dispose();view.dispose();
     depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked,flying);

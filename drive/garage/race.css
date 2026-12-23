@@ -122,17 +122,16 @@
 #qualifying{display:grid;grid-template-columns:minmax(285px,1fr) minmax(335px,1.2fr);gap:clamp(22px,5.4vw,92px);align-items:start;max-width:1240px}
 .rank-setup{display:grid;gap:10px;min-width:0}
 .rank-setup h2{font-size:clamp(26px,2.7vw,49px)}
-#home #rank-track{display:grid;grid-template-columns:1fr auto;gap:10px;color:#d0def0;font:550 13px system-ui;background:linear-gradient(135deg,#102644,#15171a);border-radius:1px}
+#home #rank-track{display:grid;grid-template-columns:1fr auto;gap:10px;color:#d0def0;font:550 13px system-ui;border-radius:1px}
 #rank-track span:nth-child(2){color:var(--ice)}
 #rank-map{height:clamp(98px,21vh,270px);grid-column:1/-1;padding:9px;filter:drop-shadow(0 5px 6px #080d12)}
 #rank-hint,#rank-notice{margin:0;color:var(--muted);font:500 13px/1.6 system-ui}
-.rank-board{min-width:0;container-type:inline-size;background:linear-gradient(155deg,#1f2226,#0c1b32);border:1px solid var(--line);border-radius:2px;padding:clamp(14px,2vw,34px)}
+.rank-board{min-width:0;container-type:inline-size;border:1px solid var(--line);border-radius:2px;padding:clamp(14px,2vw,34px)}
 .rank-board h3{margin:8px 0 0;color:#fff;font-size:clamp(21px,2vw,36px)}
 #home .rank-board button{min-height:36px;color:var(--ice);font-size:13px;padding:6px 12px}
 #home .rank-board button:disabled{opacity:.35;cursor:default}
 .rank-room{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 0}
 #home .rank-room button{flex:1 0 auto;display:flex;gap:10px;padding:10px 14px;justify-content:space-between;align-items:center}
-#home #rank-duel{color:#e5f7ff;background:linear-gradient(111deg,#0b4692,#112d57 60%,#0b1931);border:1px solid #398de4;border-left:4px solid var(--accent);border-radius:6px;box-shadow:var(--lip)}
 #rank-duel span{font:700 16px system-ui;letter-spacing:.05em}
 #rank-duel b{font:600 13px system-ui;color:var(--ice)}
 #home #rank-films{flex:1 0 auto;justify-content:center;color:var(--ice);font-weight:640;min-height:42px}
@@ -195,7 +194,7 @@
 #race-brief span{font:500 .87em system-ui;color:var(--muted)}
 #race-brief b{font:600 1.35em/1.22 var(--read);white-space:nowrap}
 #race-brief #race-rival{font:620 1em/1.55 system-ui}
-#scouting{display:grid;gap:11px;margin-block:clamp(14px,2.35vh,27px);border:1px solid var(--line);padding:clamp(10px,1vw,20px);background:linear-gradient(132deg,#13294a,#0c1b32);min-height:clamp(211px,37vh,450px);align-content:center}
+#scouting{display:grid;gap:11px;margin-block:clamp(14px,2.35vh,27px);border:1px solid var(--line);padding:clamp(10px,1vw,20px);background:var(--pane);min-height:clamp(211px,37vh,450px);align-content:center}
 .formation-label{display:flex;justify-content:space-between;align-items:center}
 .formation-label strong{font:650 1em system-ui}
 .formation-label small{font:500 .86em system-ui;color:var(--muted)}

@@ -1,11 +1,13 @@
 @font-face{font-family:Barlow;src:url("data:font/woff2;base64,BARLOW") format("woff2");font-weight:800;font-style:italic}
 @font-face{font-family:Raj;src:url("data:font/woff2;base64,RAJ") format("woff2");font-weight:600}
-:root{--ink:#181a1d;--muted:#535961;--accent:#075bdb;--line:#1d253222;--glass:#ffffff80;--active:#191b1e;--active-ink:#fff;--pad:clamp(24px,4.05vw,96px)}
+:root{--ink:#181a1d;--muted:#535961;--accent:#895211;--line:#37281930;--glass:#ffffff85;--active:#583609;--active-ink:#fff9ec;--pad:clamp(24px,4.05vw,96px)}
 *{box-sizing:border-box}
 body{margin:0;background:#e7e8eb;overflow:hidden;color:var(--ink);font:14px "Microsoft YaHei UI","PingFang SC",sans-serif;user-select:none}
-body.dark{--ink:#f7f8fa;--muted:#bcc0c7;--glass:#30343c99;--line:#ffffff30;--active:#f4f6f8;--active-ink:#111;background:#15181e}
+body.dark{--ink:#f7f8fa;--muted:#c7d0dd;--glass:#07101eb5;--line:#ffffff30;--accent:#ffda8d;--active:#4a3518;--active-ink:#fff2d6;background:#040811}
 #studio{position:fixed;inset:0;background:radial-gradient(ellipse 65% 53% at 53% 34%,#fff 2%,#f2f3f4 48%,transparent 100%),linear-gradient(176deg,#c7cbd0,#dadde0 47%,#f4f5f6 92%)}
-.dark #studio{background:radial-gradient(ellipse 65% 54% at 51% 39%,#52565f 0%,#32363d 40%,transparent 100%),linear-gradient(#16181c,#202328 60%,#101113)}
+.dark #studio{background:radial-gradient(ellipse 74% 67% at 87% 2%,#855f2e51,transparent 55%),
+  radial-gradient(ellipse 68% 52% at 51% 46%,#565e67,#272f39 49%,transparent 90%),
+  linear-gradient(#030712,#111b28 63%,#040811)}
 #studio canvas{display:block;cursor:grab;outline:none}
 #studio canvas:active{cursor:grabbing}
 header,footer{position:fixed;left:var(--pad);right:var(--pad);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
@@ -14,19 +16,23 @@ header{top:clamp(20px,4.7vh,70px)}
 #wordmark{width:clamp(145px,15vw,266px);height:auto}
 .brand i{margin:0 17px;background:var(--ink);opacity:.28;width:1px;height:19px;transform:skew(-12deg)}
 .brand span,.series{font:600 15px Raj,Arial,sans-serif;letter-spacing:.21em}
-button,nav{pointer-events:auto;background:var(--glass);border:1px solid var(--line);border-radius:50px;backdrop-filter:blur(16px)}
+button,nav{pointer-events:auto;background:var(--glass);border:1px solid var(--line);border-radius:1px;backdrop-filter:blur(12px)}
 button{appearance:none;color:inherit;cursor:pointer;justify-content:center;min-width:43px;height:43px;padding:0;transition:background .22s,color .22s,transform .22s;font:600 13px "Microsoft YaHei UI","PingFang SC",sans-serif}
-button:hover{background:var(--line);transform:translateY(-1px)}
+button:hover{background:var(--line);border-color:var(--accent)}
 button:focus-visible{outline:3px solid var(--accent)}
-button[aria-pressed=true]{background:var(--active);color:var(--active-ink)}
+button[aria-pressed=true],#drive{background:var(--active);color:var(--active-ink);border-color:var(--accent)}
+#drive{padding:0 15px}
+.dark :is(#drive,button[aria-pressed=true],button:hover){
+  background:linear-gradient(105deg,#efb34740,#ffcf6610),#150e078a;color:var(--active-ink);box-shadow:inset 2px 0 var(--accent)
+}
 .tools{gap:11px}
 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .identity{position:fixed;top:17vh;left:var(--pad);pointer-events:none}
 .identity.reverse{left:auto;right:var(--pad)}
 .identity.reverse .series{justify-content:flex-end}
-.series{color:var(--muted);font-size:14px;letter-spacing:.19em;gap:11px}
+.series{color:var(--accent);font-size:14px;letter-spacing:.19em;gap:11px}
 .series i{width:29px;height:5px;background:var(--accent);transform:skew(-27deg)}
-h1{font:italic 800 clamp(62px,min(7.9vw,11.2vh),155px)/.98 Barlow,sans-serif;letter-spacing:-.025em;margin:5px 0 0 -.015em;display:flex;align-items:center}
+h1{font:600 clamp(62px,min(7.8vw,10.8vh),145px)/.98 Raj,sans-serif;letter-spacing:-.015em;margin:5px 0 0 -.015em;display:flex;align-items:center}
 h1 span{font-size:.38em;color:var(--accent);margin-left:.5em;letter-spacing:-.01em;align-self:flex-start;margin-top:.26em}
 footer{bottom:clamp(22px,5.6vh,80px);height:56px}
 .hint{font-size:13px;color:var(--muted);gap:9px}
@@ -36,7 +42,7 @@ nav button{padding:0 clamp(9px,1.2vw,26px);border:0;background:transparent;heigh
 #turn{gap:8px;padding:0 16px}
 #turn svg{width:23px;height:23px}
 .caption{font-weight:500;font-size:12px;color:var(--muted);letter-spacing:.055em;margin-top:14px}
-#notice:not(:empty){position:fixed;left:50%;transform:translateX(-50%);top:5vh;background:var(--active);color:var(--active-ink);padding:9px 15px;border-radius:20px;font-size:13px;pointer-events:none}
+#notice:not(:empty){position:fixed;left:50%;transform:translateX(-50%);top:5vh;background:var(--active);color:var(--active-ink);padding:9px 15px;border-radius:1px;font-size:13px;pointer-events:none}
 [hidden]{display:none!important}
 #loading{position:fixed;inset:46% 0 auto;text-align:center;color:var(--muted);pointer-events:none}
 @media(max-width:1080px),(max-height:540px){
@@ -56,6 +62,8 @@ nav button{padding:0 clamp(9px,1.2vw,26px);border:0;background:transparent;heigh
  #turn{padding:0}
 }
 @media(max-width:690px){
+ .tools{gap:5px}
+ #drive{padding:0 8px}
  footer{height:46px}
  nav{width:100%;justify-content:space-between;gap:0}
  nav button{padding:0;min-width:0;font-size:12px;flex:1}

@@ -56,6 +56,8 @@ async function openPanel(name,ready,options){
     const mod=await optional(name);
     if(!current())return;
     dispose=mod.show(box,options);
+    const title=box.querySelector('.dispatch-bar h2');
+    if(title)title.dataset.title=({news:'NEWS',duel:'EVENT STANDINGS',submit:'UPLOAD',highlights:'HIGHLIGHTS'})[name];
     ready?.();
   }catch{
     if(!current())return;

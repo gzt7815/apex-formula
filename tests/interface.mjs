@@ -22,7 +22,7 @@ async function open(width,height,hasTouch=false,deviceScaleFactor=1){
   return p;
 }
 async function photograph(p,name,required=[]){
-  await p.mouse.move(1,1);
+  if(name!=='hover')await p.mouse.move(1,1);
   const metrics=await p.evaluate(async selectors=>{
     await document.fonts.ready;
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -45,7 +45,8 @@ async function photograph(p,name,required=[]){
   console.log('VIEW',name,JSON.stringify(metrics));
   const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|blue/.test(name)?96:85,path:join(folder,name+'.jpg'),
     mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)'),p.locator('#rank-parts em')]:[]});
-  if(['home','hover','news','service','grid','phone','landscape','garage','electric-blue','phone-garage','data-apex','data-mp44','data-phone'].includes(name))
+  if(['home','hover','news','first-visit-small','practice','academy','career','assistance','qualifying','tuning',
+    'service','grid','pause','phone','landscape','garage','electric-blue','phone-practice','phone-garage','data-apex','data-mp44','data-phone'].includes(name))
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
 }
@@ -154,6 +155,11 @@ try {
   assert.ok(picked[2].width>rest[2].width*1.05&&picked[2].left>rest[2].left);
   assert.deepEqual(picked.map(row=>row.box),rest.map(row=>row.box),'hover keeps every pointer target fixed');
   await photograph(p,'hover',paths);
+  await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('ArrowDown');
+  assert.deepEqual((await modeRows()).map(row=>row.glow),[0,0,0,1,0,0],'only the keyboard choice lights up under a stationary cursor');
+  await p.hover('#choose-car');
+  assert.deepEqual((await modeRows()).map(row=>row.glow),[1,0,0,0,0,0],'mouse movement returns the highlight to the pointer');
   await p.mouse.move(0,0);
   assert.deepEqual(await modeRows(),rest,'leaving the menu restores plain lettering');
   assert.match(await p.textContent('#current-car'),/GZone 27/);

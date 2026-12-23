@@ -4,11 +4,11 @@
 #review-checks{align-self:start}
 #review-checks .review-check{width:100%;min-height:47px;display:grid;grid-template-columns:22px 1fr auto;gap:2px 6px;align-items:center;justify-items:start;padding:5px 0;border-radius:0;border:0;border-top:1px solid #ffffff12;background:transparent}
 #review-checks button:hover{background:#ffffff08}
-.review-check i{grid-row:1/3;display:grid;place-content:center;width:18px;height:18px;border-radius:50%;font-style:normal;color:var(--ice);background:#2797ff29}
+.review-check i{grid-row:1/3;display:grid;place-content:center;width:18px;height:18px;border-radius:50%;font-style:normal;color:var(--ice);background:#ffcf7129}
 .review-check[data-ok=true] i{color:#70edb9;background:#62eec91c}
 .review-check span{font:600 14px Rajdhani,system-ui;font-variant-numeric:tabular-nums;color:#dbefff}
 .review-check small{grid-column:2/4;color:#a8bbce;font:500 11px/1.2 system-ui}
-#trace-panel{background:#091420;min-width:0;padding:12px 16px;border-radius:7px}
+#trace-panel{background:var(--shade);min-width:0;padding:12px 16px;border-radius:1px}
 #trace-origin{float:right}
 #trace-channels{display:flex;margin:9px 0;gap:4px}
 #trace-channels button{flex:1;font-size:11px;white-space:nowrap;min-height:27px;padding:0 3px;color:#afc3d4}
@@ -25,7 +25,7 @@
 #trace-own{color:var(--trace)!important}
 #trace-values span:last-child{text-align:right}
 #review-focus,#review-note{grid-column:1/-1}
-#academy-result #review-focus{display:flex;gap:12px;border-left:2px solid var(--accent);background:#259cff14;padding:11px 14px;margin:4px 0 0}
+#academy-result #review-focus{display:flex;gap:12px;border-left:2px solid var(--accent);background:var(--lit);padding:11px 14px;margin:4px 0 0}
 #review-focus strong{flex-shrink:0;color:var(--ice)}
 #review-tabs,#event-nav,#event-jumps,#trace-playback{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #review-splits{display:grid;clear:both;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
@@ -42,20 +42,20 @@
 #review-overview,#review-detail{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,.84fr)}
 #review-overview{align-items:start}
 #review-summary{padding:6px 0 12px;font-size:15px}
-#review-tips{display:grid;gap:16px;border-radius:8px;background:#0b1724;padding:16px}
+#review-tips{display:grid;gap:16px;border-radius:1px;background:var(--shade);padding:16px}
 #academy-result #review-focus{margin:0;display:grid;border:0;background:none;padding:0;gap:8px}
 #review-focus span{font-size:16px;font-weight:600;line-height:1.6}
 #review-note{line-height:1.65}
 #review-bindings{display:block;font:500 11px/1.55 system-ui;color:#9fb4c6;margin-top:10px}
 #academy-result #review-jump{color:#a1ede5;text-align:left;justify-content:space-between}
 #review-detail{grid-template-columns:minmax(0,1.8fr) minmax(252px,1fr);gap:14px}
-#review-drive{min-width:0;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;border-radius:8px;background:#091420;padding:10px 14px}
+#review-drive{min-width:0;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;border-radius:1px;background:var(--shade);padding:10px 14px}
 #event-map{display:block;width:100%;max-height:clamp(82px,13.5vh,134px);object-fit:contain}
 #event-location{text-align:center;color:#a6b9cc;font-size:11px}
 #event-metre{display:block;margin:4px 0 7px}
-#event-card{padding:10px 14px;background:#203143;border-radius:8px;margin-bottom:8px}
+#event-card{padding:10px 14px;background:var(--row);border-radius:1px;margin-bottom:8px}
 #academy-result :is(#review-tabs,#event-card,#trace-playback) button{font-size:12px;min-height:29px;padding:3px 11px}
-#academy-result #review-tabs [aria-pressed=true]{color:var(--ice);border-color:#3ab0ff9e;background:#408bff21}
+#academy-result #review-tabs [aria-pressed=true]{color:var(--ice);border-color:#ffc66099;background:var(--lit);box-shadow:var(--glint)}
 #academy-result #event-nav button:not(#event-filter){font:600 20px/1 system-ui;min-width:33px}
 #event-index{min-width:78px;text-align:center;font-size:12px}
 #event-filter{margin-left:auto}

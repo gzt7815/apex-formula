@@ -37,7 +37,7 @@
 #advice{font:600 12px system-ui;color:#d5dce4}
 #message{top:23%;border-radius:4px;font-size:14px}
 #message:not(:empty){padding:9px 18px;border-left:4px solid var(--accent)}
-#dash{position:absolute;bottom:max(2.6vh,env(safe-area-inset-bottom));left:50%;width:326px;padding:10px 17px;transform:translateX(-50%);transform-origin:bottom center;border-radius:12px;background:linear-gradient(105deg,#101725e8,#070d16f5 50%,#101725e8);box-shadow:0 5px 15px #050c1f56,inset 0 2px #ffffff22}
+#dash{position:absolute;bottom:max(2.6vh,env(safe-area-inset-bottom));left:50%;width:326px;padding:10px 17px;transform:translateX(-50%);transform-origin:bottom center;border-radius:2px;background:var(--pane);box-shadow:0 5px 15px #050c1f56,inset 0 2px #ffffff22}
 #rev,.pedals{display:flex;gap:4px}
 #rev i{flex:1;height:6px;border-radius:2px;transform:skewX(-15deg);background:#ffffff29}
 .numbers{margin-top:8px;display:grid;grid-template-columns:1fr 65px 1fr;gap:10px;text-align:center}
@@ -63,7 +63,7 @@
 .pedals{margin-top:7px}
 #brake{background:#ff4747;transform-origin:right}
 #gas{background:#53eda5}
-#menu{display:grid;place-items:center;pointer-events:auto;background:#0a111bb0;backdrop-filter:blur(7px);overflow:auto;touch-action:pan-y}
+#menu{display:grid;place-items:center;pointer-events:auto;overflow:auto;touch-action:pan-y}
 #menu section{background:#111922;border:1px solid #fff2;border-top:4px solid var(--accent);width:min(92vw,420px);padding:27px;border-radius:8px}
 .kicker{font:600 14px Raj,sans-serif;letter-spacing:.16em}
 .options,#modes{gap:7px}

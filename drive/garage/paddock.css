@@ -1,9 +1,8 @@
 /* Eau Rouge is a still. The workshop renderer only wakes on request. */
+:root{--stills:url("EVENTS_PREVIEW")}
 #home{
-  --glass-edge:1px solid #c3e9ff38;
+  --glass-edge:1px solid var(--rule);
   --frost:linear-gradient(102deg,#060f1bd6,#07111f98);
-  --stills:url("EVENTS_PREVIEW");
-  --cut:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
 }
 #feature{position:fixed;z-index:-3;inset:0;pointer-events:none;overflow:hidden;background:#030914}
 #feature img,#feature:after{position:absolute;inset:0;width:100%;height:100%}
@@ -84,10 +83,11 @@
   mask-image:linear-gradient(90deg,black 44%,transparent);
   backdrop-filter:blur(5px)
 }
-#home #events button:is(:focus-visible,:active),
-body[data-controller=pad] #home #events button:focus{--focus:1;color:#fff5d8;box-shadow:none;outline:none}
+#home #events button:focus{outline:none;box-shadow:none}
+#home #events button:active,#home:not([data-nav=pointer]) #events button:focus-visible,
+body[data-controller=pad] #home:not([data-nav=pointer]) #events button:focus{--focus:1;color:#fff5d8}
 @media(hover:hover){
-  #home #events button:hover{--focus:1;color:#fff5d8}
+  #home:not([data-nav=keys]) #events button:hover{--focus:1;color:#fff5d8}
 }
 
 /* The profile and all notifications are one short stack on wide screens. */
@@ -131,7 +131,7 @@ body[data-controller=pad] #home #events button:focus{--focus:1;color:#fff5d8;box
 }
 #event-open:before,#event-open:after{content:"";position:absolute;inset:0;z-index:-1}
 #event-open:before{
-  width:max(106%,320cqh);aspect-ratio:1;inset:auto auto 0 83%;
+  width:max(106%,365cqh);aspect-ratio:1;inset:auto auto 0 83%;
   translate:-83% 0;background:var(--stills) center bottom/cover
 }
 #event-open:after{background:linear-gradient(27deg,#030916f5,#07142584 53%,transparent 97%)}
@@ -226,8 +226,8 @@ body[data-controller=pad] #home #events button:focus{--focus:1;color:#fff5d8;box
 /* First entry, and the same name editor in the garage. */
 #driver-sheet{
   width:min(435px,91vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain;
-  padding:0;color:var(--ink);background:linear-gradient(130deg,#152a42f5,#051023f7);
-  border:1px solid #9ad5ff5e;border-top:2px solid #67d4ff;box-shadow:0 24px 90px #0008;
+  padding:0;color:var(--ink);background:var(--pane);
+  border:var(--glass-edge);border-top-color:var(--gold);box-shadow:0 24px 90px #0008;
   touch-action:pan-y;color-scheme:dark
 }
 #driver-sheet::backdrop{background:rgba(0,6,17,.62);backdrop-filter:blur(7px)}
@@ -243,7 +243,7 @@ body[data-controller=pad] #home #events button:focus{--focus:1;color:#fff5d8;box
 #driver-name:focus{outline:2px solid var(--accent)}
 #driver-name[aria-invalid]{outline-color:#ffa778}
 #driver-form #driver-error{color:#ffb48f;margin:.6em 0 0}
-#home #suggest-name{width:48px;padding:0}
+#home #suggest-name{width:48px;padding:0;background:var(--row)}
 #home #driver-form .driver-actions{margin-top:1.5em}
 #home #driver-form .driver-actions button{flex:1;margin:0;min-height:46px;white-space:nowrap;justify-content:center;font-size:15px}
 #home #driver-form #driver-save{flex:1.6}
@@ -257,30 +257,42 @@ body[data-controller=pad] #home #events button:focus{--focus:1;color:#fff5d8;box
   #home #driver-form .driver-actions button{padding-inline:7px;font-size:14px}
 }
 
-/* Each discipline has a different photographic strip. Keep live course
-   maps, standings and controls on their own readable layers. */
-#home:not([data-page=hub]) #feature{opacity:.29}
+/* Each discipline keeps its real circuit and race data over the same still. */
+#home:not([data-page=hub]) #feature{opacity:.58}
 #home:not([data-page=hub]) #feature:after{
-  background:linear-gradient(105deg,#03091433,#091a3699),linear-gradient(#030818,transparent 35% 68%,#010613)
+  background:linear-gradient(100deg,#03070fba,#060b1480 42%,#07101d5e),linear-gradient(#020710db,transparent 38% 64%,#040913c9)
 }
-#home:not([data-page=hub]) .pit-nav{border-color:#b1d7ff2b}
+#home:not([data-page=hub]) .pit-nav{border-color:var(--rule)}
 #home:not([data-page=hub]) #sections button{
-  background:none;border:0;border-radius:0;color:#c8d8ea;
+  background:none;border:0;border-radius:0;color:#ccd3de;
   box-shadow:none;min-height:40px;letter-spacing:.055em
 }
 #home:not([data-page=hub]) #sections button:is(:hover,[aria-pressed=true],:focus-visible){
-  color:white;background:linear-gradient(0deg,#0a92f248,transparent)
+  color:var(--flare);text-shadow:0 0 14px #f4b45280
 }
-#home:not([data-page=hub]) #sections button[aria-pressed=true]:after{inset:auto 6% 0;height:3px;box-shadow:0 0 12px #178dff}
-#home #pit-content .eyebrow{letter-spacing:.15em;line-height:1.45;color:#9cdeff;font-weight:600}
+#home #sections button[aria-pressed=true]:after{
+  content:"";position:absolute;inset:auto 11% 0;height:2px;background:var(--gold);box-shadow:0 0 12px #e9a33186
+}
+@media(min-width:991px){
+  #home #sections button>strong{display:none}
+  #home #sections button>span{
+    display:block;font:600 clamp(16px,1.25vw,26px)/1 var(--read);letter-spacing:.1em;
+    transform-origin:center;transition:transform .18s ease
+  }
+  #home #sections button:is(:hover,:focus-visible) span{transform:scale(1.075)}
+  #home:not([data-page=hub]) #sections button{padding-inline:clamp(7px,1vw,26px)}
+}
+#home #pit-content .eyebrow,#menu .eyebrow{
+  font-family:Raj,var(--face);letter-spacing:.15em;line-height:1.45;color:var(--gold);font-weight:600
+}
 #home #pit-content .eyebrow i{display:none}
 #home #pit-content :is(.pit-title,.practice-event,.rank-setup,.race-left) h2{
-  font-weight:690;letter-spacing:.045em;text-shadow:0 3px 16px #0208147a
+  font-weight:670;letter-spacing:.045em;text-shadow:0 3px 16px #0208147a
 }
 #home #pit-content :is(.practice-options,.rank-board,.race-right,#academy-brief,#pref-pages,#tune-main,#circuit-brief){
   --pad:clamp(14px,1.55vw,32px);min-width:0;
-  background:linear-gradient(125deg,#112640ef,#061428d9);backdrop-filter:blur(13px);
-  border:var(--glass-edge);border-top:2px solid #69d6ff;
+  background:var(--pane);backdrop-filter:blur(13px);
+  border:var(--glass-edge);border-top-color:#ffdd9794;
   box-shadow:0 18px 45px #01061036;padding:var(--pad)
 }
 #home #pit-content :is(.practice-options,.race-right,.rank-board .pit-meta){
@@ -289,41 +301,28 @@ body[data-controller=pad] #home #events button:focus{--focus:1;color:#fff5d8;box
 #home #pit-content :is(.practice-options,.race-right)>.eyebrow,#home .rank-board>.pit-meta{
   min-height:clamp(55px,9vh,122px);margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 4px;
   padding:.7em var(--pad);color:white;text-shadow:0 2px 6px #000;
-  background:linear-gradient(98deg,#031327e8,#01102440),var(--stills) center top/100% 300%;
+  background:linear-gradient(98deg,#070d16f2,#04091330),var(--stills) center 11%/100% auto;
   border-bottom:var(--glass-edge)
 }
-#home #pit-content .race-right>.eyebrow{background-position:center,center bottom}
+#home #pit-content .race-right>.eyebrow{background-position:center,center 90%}
 #home .rank-board>.pit-meta{background-position:center,center center;padding-block:.75em}
 #home .rank-board h3{margin-top:2px}
-#home .rank-board #rank-refresh{background:#07172fc9;color:#e2f7ff}
+#home .rank-board #rank-refresh{background:#050b16ac;color:var(--mist)}
 #home #pit-content :is(#track-open,#rank-track,#race-track){
-  background:#051425b3;border:var(--glass-edge);box-shadow:0 10px 30px #01081729
+  background:var(--shade);border:var(--glass-edge);box-shadow:0 10px 30px #01081729
 }
-#home #pit-content :is(#track-open,#rank-track,#race-track):is(:hover,:focus-visible){border-color:#8ae1ff}
+#home #pit-content :is(#track-open,#rank-track,#race-track):is(:hover,:focus-visible){border-color:var(--gold)}
 #home #pit-content :is(.event-line,#rank-location,#race-location){padding-inline:1em}
 #home #pit-content :is(#rank-track,#race-track)>span:last-child,
 #home #pit-content #rank-track>span:nth-child(2){padding-right:1em}
 #home #pit-content :is(.practice-options,.race-right,.rank-setup) button.race-field{
-  border:none;border-left:2px solid #64ccff66;background:#688fb21a;
-  color:#eff8ff;box-shadow:none;padding-inline:.85em;border-radius:0
+  border:0;border-bottom:1px solid var(--rule);background:none;
+  color:#f7f9fc;box-shadow:none;padding-inline:.63em;border-radius:0
 }
 #home #pit-content :is(.practice-options,.race-right,.rank-setup) button.race-field:is(:hover,:focus-visible){
-  border-color:#53d6ff;background:linear-gradient(90deg,#006fcb59,#4f9aea23)
+  color:var(--flare);background:var(--lit);box-shadow:var(--glint)
 }
-#home .ghost-choice [data-ghost-source][aria-pressed=true]{
-  color:#e4f7ff;background:#1c8ded38;box-shadow:inset 0 -2px 0 #64d9ff
-}
-#home #pit-content .ghost-choice [data-show-ghost]{padding-left:.35em}
-#home #pit-content .ignite,#home #driver-save{
-  background:linear-gradient(119deg,transparent 72%,#66cbff33 72% 75%,transparent 75% 77%,#66cbff4a 77% 78%,transparent 78%),
-    linear-gradient(110deg,#0074ed,#0051c8 88%) var(--blue);
-  box-shadow:inset 0 1px #95ecff80,0 6px 26px #00256265;
-  border:1px solid #55caff;clip-path:var(--cut);border-radius:0
-}
-#home #pit-content .ignite:focus-visible,#home #driver-save:focus-visible{outline-offset:-4px}
-#home #pit-content .start-actions button.flying{
-  color:white;background:linear-gradient(125deg,#0c4480aa,#16273f88);border:1px solid #8ecfff99;border-radius:0
-}
+#home #pit-content .ghost-choice [data-show-ghost]{padding-left:.55em}
 #home #pit-content :is(#practice-splits,#rank-splits){gap:6px;margin:6px 0 0}
 #home #pit-content :is(#practice-splits,#rank-splits) span{
   background:#030f21a1;border-top:2px solid currentColor;padding:.48em .8em;
@@ -334,38 +333,55 @@ body[data-controller=pad] #home #events button:focus{--focus:1;color:#fff5d8;box
 #rank-splits span:nth-child(2){color:#aea5ff}
 #rank-splits span:nth-child(3){color:#57edd0}
 #home #pit-content :is(#practice-splits,#rank-splits) strong{font:600 1.24em Raj,system-ui;color:white}
-#home #rank-hint{color:#d1e1f3}
-#home #rank-scroll{max-height:clamp(145px,calc(100dvh - 568px),48vh)}
-#home #pit-content .rank-board .rank-room{margin-top:12px}
-#home #race-strategy{color:#bdd9f3}
-#home #career-progress,#home #career-table{background:#061023c2;padding:7px 12px}
-#home #career-progress{border-left:2px solid var(--ready)}
+#home #rank-hint,#home #race-strategy{color:var(--mist)}
+#home #rank-duel{
+  background:var(--lit);border:1px solid #ffce762e;border-radius:1px;
+  box-shadow:var(--glint);color:white
+}
+#home #rank-duel b{color:var(--flare)}
+#home #rank-parts button{border-inline:0;box-shadow:none;background:none}
+#home #rank-parts button[aria-pressed=true]{background:var(--lit);box-shadow:inset 0 -2px var(--gold)}
+#home #career-progress,#home #career-table{background:var(--shade);padding:7px 12px}
+#home #career-progress{border-left:2px solid var(--gold)}
 #home #career-table summary{padding-block:5px}
 #home #pit-content :is(#settings-nav,#tune-groups,#academy-lessons,#academy-groups,#lessons,#tracks) button{
-  background:linear-gradient(104deg,#112843cf,#10253a85);
-  border:var(--glass-edge);border-radius:0;box-shadow:none;color:#e7f1ff
+  background:var(--row);border:1px solid transparent;border-bottom-color:var(--rule);
+  border-radius:0;box-shadow:none;color:#f2f4f7
+}
+#home #pit-content :is(#settings-nav,#tune-groups,#academy-lessons) button{
+  background:none;text-shadow:0 1px 5px #0008
 }
 #home #pit-content :is(#settings-nav,#tune-groups,#academy-lessons,#academy-groups,#lessons,#tracks) button:is([aria-pressed=true],:focus-visible,:hover,[data-inspecting]){
-  background:linear-gradient(100deg,#0066bfa8,#1b56827d);
-  border-color:#6fdfff91;box-shadow:inset 3px 0 #71dfff;color:white
+  background:var(--lit);border-color:#ffd57649;box-shadow:var(--glint);color:var(--flare)
 }
-#home :is(#academy-group-note,#tune-note,#carNote){color:#d1e5fa}
-#home #academy-brief small{color:#aec5e0}
+#home :is(#academy-group-note,#tune-note,#carNote){color:var(--mist)}
+#home #academy-brief small{color:#ccd4de}
 #home #settings .pit-title{justify-content:start;gap:1em}
-#home #edit-driver{margin-left:auto;white-space:nowrap;background:#0e233bc4;font-size:.91em;letter-spacing:.07em}
+#home #edit-driver{margin-left:auto;white-space:nowrap;background:var(--shade);font-size:.91em;letter-spacing:.07em}
 #settings-state:empty{display:none}
-#home #settings .fields button{border-color:#a1deff30;background:#1b375468}
-#home #settings .fields button:is(:hover,:focus-visible){background:#163963}
-#home #settings #modes [aria-pressed=true]{color:white;background:#0863b1;border-color:#80dfff}
-#home #pit-content #calibration{padding-inline:clamp(12px,1.5vw,32px);border-left:1px solid #9dd3ff55;background:linear-gradient(110deg,#061428ef,#102137ae)}
-#home #hero:after{background:linear-gradient(90deg,#05102455,transparent 25% 60%,#061226e0),linear-gradient(0deg,#020816f5,transparent 40% 67%,#020816dc)}
-#home #pit-content #cars button{background:linear-gradient(150deg,#1b3852a8,#041429af);border:var(--glass-edge)}
-#home #pit-content #cars button[aria-pressed=true]{border-color:#91e5ff;box-shadow:inset 0 -3px var(--paint);background:linear-gradient(133deg,#0b588fc2,#06366cb3)}
-#home #pit-content #inspection-views{background:#060e20b5}
-#home #pit-content #inspection-views button[aria-pressed=true]{background:#0c74b957}
+#home #settings .fields button{
+  border-color:transparent;border-bottom-color:var(--rule);background:var(--row)
+}
+#home #settings .fields button:is(:hover,:focus-visible){background:var(--lit);box-shadow:var(--glint)}
+#home #settings #modes button{background:none;border:0;border-bottom:1px solid var(--rule)}
+#home #settings #modes [aria-pressed=true]{color:var(--flare);background:var(--lit);border-color:var(--gold)}
+#home #pit-content #calibration{
+  padding-inline:clamp(12px,1.5vw,32px);border-left:1px solid var(--rule);
+  background:var(--pane);backdrop-filter:blur(10px)
+}
+#home #hero:after{
+  background:linear-gradient(90deg,#050b1255,transparent 25% 60%,#060a12d4),
+    linear-gradient(0deg,#050910f5,transparent 40% 67%,#03070edc)
+}
+#home #pit-content #cars button{background:var(--row);border:1px solid transparent;border-top-color:var(--rule)}
+#home #pit-content #cars button:is([aria-pressed=true],:hover,:focus-visible){
+  border-color:#ffd87c85;box-shadow:inset 0 2px var(--gold);background:var(--lit)
+}
+#home #pit-content #inspection-views{background:var(--shade)}
+#home #pit-content #inspection-views button[aria-pressed=true]{background:var(--lit)}
 #dispatch,#home #vehicle-sheet{
-  border:1px solid #a4ceff54;border-top:2px solid #7edaef;border-radius:1px;
-  background:linear-gradient(130deg,#122b45f5,#030e20f5);backdrop-filter:blur(14px)
+  border:1px solid var(--rule);border-top-color:#ffda8dba;border-radius:1px;
+  background:var(--pane);backdrop-filter:blur(20px)
 }
 #dispatch::backdrop,#vehicle-sheet::backdrop{background:#010715a3;backdrop-filter:blur(5px)}
 @media(min-width:1100px){
@@ -389,5 +405,5 @@ body[data-controller=pad] #home #events button:focus{--focus:1;color:#fff5d8;box
   #home #pit-content #calibration{padding:10px}
 }
 @media(prefers-reduced-motion:reduce){
-  #feature img,#home #events button span,#events button:before,#events button:after,#home button{transition:none!important}
+  #feature img,#home #sections button span,#home #events button span,#events button:before,#events button:after,#home button{transition:none!important}
 }

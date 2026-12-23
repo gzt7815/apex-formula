@@ -1,5 +1,5 @@
 #dispatch:has(#duel-cover){width:min(94vw,710px)}
-#duel-cover{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:1em 0;padding:clamp(12px,3vw,26px);background:repeating-linear-gradient(119deg,transparent 0 24px,#41bfff0f 24px 25px),linear-gradient(110deg,#103b7c,#0b1a30 72%);border-left:4px solid var(--accent);border-radius:6px}
+#duel-cover{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:1em 0;padding:clamp(12px,3vw,26px);background:linear-gradient(97deg,#060d18f7 12%,#080e18ab 68%,#0b101b70),var(--stills) center 90%/100% auto;box-shadow:var(--glint);border-radius:1px}
 #duel-cover h3{font:800 clamp(25px,4vw,46px)/1.2 system-ui;letter-spacing:.07em;margin:.13em 0 .3em}
 #duel-cover b{font:600 clamp(12px,2.4vw,16px) system-ui;color:#f8e3d3}
 #duel-phase{font-size:.85em;font-weight:640;color:var(--ice)}

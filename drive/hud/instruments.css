@@ -5,8 +5,8 @@
 #hud:not([data-focus]) #session-stack{width:clamp(228px,17vw,260px)}
 #hud #session-stack #timing{
   width:100%;min-width:0;transform:none;overflow:hidden;
-  color:#fff;background:linear-gradient(112deg,#08111df5,#101f2ced);
-  border:1px solid #e2f7ff32;border-radius:4px 9px 4px 4px;
+  color:#fff;background:var(--pane);
+  border:1px solid var(--rule);border-top-color:#ffdd97b8;border-radius:1px;
   box-shadow:0 3px 13px #050b1538;font-variant-numeric:tabular-nums
 }
 #hud #session-stack .time{
@@ -210,7 +210,7 @@
 #race-notice{
   --stripe:#ffca75;position:absolute;top:var(--signal-top);left:50%;transform:translateX(-50%);
   display:grid;gap:.26em;width:max-content;min-width:min(270px,42vw);max-width:51vw;
-  padding:.59em 1.2em .74em;background:#101c2df2;box-shadow:0 3px 12px #02102136;
+  padding:.59em 1.2em .74em;background:#08101cef;box-shadow:0 3px 12px #02102136;
   color:#fff;pointer-events:none;text-align:center;font:600 clamp(14px,1.14vw,20px)/1.2 system-ui,sans-serif;
   font-variant-numeric:tabular-nums;border-left:.32em solid var(--stripe)
 }

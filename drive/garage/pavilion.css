@@ -1,12 +1,8 @@
 /* Common typography and controls. */
 #home,#menu{
-  --ink:#f4f8ff;--muted:#aec2da;--hair:#a7cfff38;--line:#9bc9ff38;--panel:#0d1b31;
-  --sheet:#112139;--action:var(--ice);--ready:#81eac8;
-  --read:Raj,"Arial Narrow",system-ui,sans-serif;--paper:#e5f2ff;
-  --face:"PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif;
   color:var(--ink);font-family:var(--face);font-weight:450
 }
-#home{background:radial-gradient(ellipse 94% 130% at 82% -35%,#163562,#09182e 63%,#040b17);scrollbar-color:#4b749e #071322}
+#home{background:#050a12;scrollbar-color:#746851 #10131a}
 #home .pit-nav,#home .pit-footer{flex-shrink:0}
 #home .identity{gap:1em;color:var(--paper);font:600 clamp(11px,.9vw,17px)/1 system-ui;letter-spacing:.33em}
 #home #brand{display:block;pointer-events:none}

@@ -20,7 +20,8 @@ function drawLogo(dark) {
 }
 
 async function start(){
-  drawLogo(false);
+  document.body.classList.add('dark');
+  drawLogo(true);
   const params=new URLSearchParams(location.search);
   const vehicle={...(garage.find(c=>c.id===params.get('car'))??garage[0])};
   if(vehicle.id==='apex'){
@@ -197,8 +198,8 @@ async function start(){
     catch { $('screen').hidden=true; }
   };
   if(!document.fullscreenEnabled) $('screen').remove();
-  $('light').onclick=()=>{
-    const dark=document.body.classList.toggle('dark');
+  function setLight(dark){
+    document.body.classList.toggle('dark',dark);
     drawLogo(dark);
     $('light').innerHTML=dark?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg>':'<svg viewBox="0 0 24 24"><path d="M20.8 14.1a9 9 0 0 1-10.9-11 9 9 0 1 0 10.9 11Z"/></svg>';
     scene.environmentIntensity=dark?.58:.87;
@@ -206,7 +207,9 @@ async function start(){
     rim.intensity=dark?2.55:1.85;
     floor.material.opacity=dark?.16:.064;
     invalidate();
-  };
+  }
+  $('light').onclick=()=>setLight(!document.body.classList.contains('dark'));
+  setLight(true);
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||e.repeat) return;
     if(e.code==='Space'&&e.target.tagName==='BUTTON') return;
