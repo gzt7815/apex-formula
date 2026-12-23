@@ -3,6 +3,9 @@ import {audioClip} from './audio-clip.mjs';
 import {openSite,restrictModules} from './live.mjs';
 import assert from 'node:assert/strict';
 
+// Durations in milliseconds identify the actual buffers played by the page.
+const move=20,tap=34,select=48,back=40,start=86;
+
 // Observe the actual published audio graph, including the worklet. A zero
 // gain stage AND a muted browser keep all measurements silent.
 const browser=await chromium.launch({channel:'chrome',headless:true,
@@ -144,7 +147,7 @@ try{
     const music=await audible();
     console.log('Menu after gesture',mobile?'touch':'desktop',JSON.stringify(music));
     assert.equal(music.loops,1);
-    assert.deepEqual(music.buttons,[142],'one selection per touch or click');
+    assert.deepEqual(music.buttons,[select],'one selection per touch or click');
     assert.equal(music.channels,2);
     assert.ok(music.seconds>60);
     await click('[data-pref=display]');
@@ -167,7 +170,7 @@ try{
     await click('#button-pref');
     const sample=await silent();
     assert.equal((await profile()).buttons,'normal');
-    assert.deepEqual(sample.buttons.slice(initial),[142,142]);
+    assert.deepEqual(sample.buttons.slice(initial),[select,select]);
     assert.ok(sample.gains.at(-2)>0&&sample.gains.at(-2)<sample.gains.at(-1)*.6);
     if(mobile)await click('#music');else await page.keyboard.press('m');
     assert.equal((await profile()).music,'normal');
@@ -193,7 +196,7 @@ try{
     await click('#drive-open');await click('#launch');
     await page.waitForSelector('#hud');
     const grid=await silent();
-    assert.deepEqual(grid.buttons.slice(-2),[142,236]);
+    assert.deepEqual(grid.buttons.slice(-2),[select,start]);
     console.log('Grid',JSON.stringify(grid));
     await page.keyboard.down('w');
     const driving=await audible();
@@ -212,7 +215,7 @@ try{
     assert.deepEqual((await state()).buttons,grid.buttons,'driving controls must not trigger menu sounds');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#menu');await silent();
-    assert.deepEqual((await state()).buttons.slice(grid.buttons.length),[142]);
+    assert.deepEqual((await state()).buttons.slice(grid.buttons.length),[select]);
     // A keyboard stint on touch hardware ends with one physical tap.
     // Capture the hit target on both sides of the input-mode switch.
     const hit=[];
@@ -240,7 +243,7 @@ try{
     }
     await page.waitForFunction(()=>window.probe.closed===1&&window.probe.contexts===0);
     await silent();
-    assert.deepEqual((await state()).buttons.slice(-2),[142,124]);
+    assert.deepEqual((await state()).buttons.slice(-2),[select,back]);
     // A second start must not layer two motors or leave a live worklet
     // from the previous session. The menu has not reloaded the document.
     await click('#launch');await page.waitForSelector('#hud');
@@ -285,7 +288,7 @@ try{
     assert.equal(await page.getAttribute('#music','aria-pressed'),'false');
     const afterReload=await silent();
     assert.equal(afterReload.contexts,1);
-    assert.deepEqual(afterReload.buttons,[142]);
+    assert.deepEqual(afterReload.buttons,[select]);
     assert.equal(afterReload.started,0,'music stays off while button sounds remain enabled');
     await click('[data-pref=display]');await click('#button-pref');
     await page.reload();await page.waitForSelector('#home:not([inert])');
@@ -316,15 +319,17 @@ try{
     }
     await send(-1);
     for(const button of [12,13,0,1]){
+      // A short switch can finish inside the 85 ms navigation debounce.
+      await page.waitForTimeout(100);
       await send(button);await send(-1);await silent();
     }
     const pad=await state();
-    assert.deepEqual(pad.buttons,[142,124,42,42,142,124]);
+    assert.deepEqual(pad.buttons,[select,back,move,move,select,back]);
     assert.equal(await page.getAttribute('#home','data-page'),'hub');
     // Leave gaps for listening to each press on the captured output.
     await audioClip(page,'gzone-buttons.wav',async()=>{
       for(const action of ['ArrowUp','ArrowDown','Enter','[data-pref=display]','Escape','#drive-open','#aids-open','#drive-open','#launch']){
-        await page.waitForTimeout(340);
+        await page.waitForTimeout(390);
         if(action.startsWith('#')||action.startsWith('['))await click(action);
         else await page.keyboard.press(action);
       }
@@ -333,7 +338,7 @@ try{
     const result=await silent();
     console.log('Isolated menu',JSON.stringify(result));
     assert.equal(result.started+result.worklets+result.legacy,0);
-    assert.deepEqual(result.buttons.slice(pad.buttons.length),[42,42,142,82,124,142,82,142,236]);
+    assert.deepEqual(result.buttons.slice(pad.buttons.length),[move,move,select,tap,back,select,tap,select,start]);
     await page.close();
   }
   // Same production worklet under higher-frequency physics updates.

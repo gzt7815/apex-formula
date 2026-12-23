@@ -42,11 +42,13 @@ export async function publishedModule(path){
 // the response bodies, for the lifetime of one runner and one main revision.
 const snapshot=join(process.env.RUNNER_TEMP,'published-'+sha+'.json');
 const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+export let publishedAssets;
 if(process.env.GZONE_UNIT_SNAPSHOT==='1'){
   const published=JSON.parse(await readFile(snapshot,'utf8'));
   assert.equal(published.sha,sha);
   assert.equal(published.version,version);
   assert.equal(published.files.length,files.length);
+  publishedAssets=published.assets;
   for(const [url,body] of published.files)sources.set(url,body);
   await Promise.all(files.map(async file=>{
     const url=new URL(file,sourceRoot);
@@ -54,8 +56,9 @@ if(process.env.GZONE_UNIT_SNAPSHOT==='1'){
     if(sources.get(url.href)!==await readFile(url,'utf8'))throw Error('Unexpected published module '+file);
   }));
 }else{
-  await fromPages('', html => html.includes('<meta name="revision" content="' + sha + '">')&&
+  const page=await fromPages('', html => html.includes('<meta name="revision" content="' + sha + '">')&&
     html.includes('<meta name="game-version" content="'+version+'">')&&html.includes('>v'+version+'</span>'));
+  publishedAssets=JSON.parse(page.match(/<script [^>]*id="game-assets"[^>]*>([^<]+)<\/script>/)[1]);
   console.log('Published GZone Track v'+version);
   await Promise.all(files.map(async file => {
     const local = new URL(file, sourceRoot);
@@ -65,7 +68,7 @@ if(process.env.GZONE_UNIT_SNAPSHOT==='1'){
   }));
   console.log('Testing', site, sha, sources.size, 'published modules');
   if(process.argv[2]==='--snapshot')
-    await writeFile(snapshot,JSON.stringify({sha,version,files:[...sources]}),{flag:'wx'});
+    await writeFile(snapshot,JSON.stringify({sha,version,assets:publishedAssets,files:[...sources]}),{flag:'wx'});
 }
 registerHooks({
   load(url, context, nextLoad) {

@@ -1,4 +1,5 @@
-import {buttonRate,renderButton} from '../../src/button-cues.js';
+import {buttonRate,decodeButton} from '../../src/button-cues.js';
+import {assets} from '../startup/assets.js';
 import {muted,unlockContext} from './audio-session.js';
 
 // One binding for the whole document. Both the garage and the pause
@@ -23,7 +24,7 @@ export function buttonSounds(){
       if(!ctx||ctx.state!=='running'&&navigator.userActivation?.isActive===false)return;
       let buffer=buffers.get(kind);
       if(!buffer){
-        const samples=renderButton(kind);
+        const samples=decodeButton(assets().audio.buttons[kind]);
         buffer=ctx.createBuffer(1,samples.length,buttonRate);
         buffer.copyToChannel(samples,0);
         buffers.set(kind,buffer);

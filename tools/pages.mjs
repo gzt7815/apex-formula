@@ -12,6 +12,7 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {routeModule} from './route-code.mjs';
 import { brandSvg } from '../model/parts/wordmark.js';
+import {buttonRate} from '../src/button-cues.js';
 
 const sha=process.env.GITHUB_SHA;
 if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Missing GitHub revision');
@@ -62,7 +63,20 @@ const sheetsCSS=await styles();
 // module. It travels with the engine, including on a cache hit.
 const motorSource=await read('src/v6-audio.js');
 const motor=await transform(motorSource,{format:'esm',minify:true,target:'es2022'});
+// Include the five short switch recordings in the first response. Only
+// accept canonical PCM WAVs so no metadata or headers play as audio.
+const buttons={};
+for(const name of ['move','tap','select','back','start']){
+  const wav=await readFile('drive/audio/switches/'+name+'.wav');
+  if(wav.length<=44||wav.length%2||wav.toString('ascii',0,4)!=='RIFF'||
+    wav.toString('ascii',8,16)!=='WAVEfmt '||wav.readUInt32LE(16)!==16||
+    wav.readUInt16LE(20)!==1||wav.readUInt16LE(22)!==1||wav.readUInt32LE(24)!==buttonRate||
+    wav.readUInt16LE(34)!==16||wav.toString('ascii',36,40)!=='data'||wav.readUInt32LE(40)!==wav.length-44)
+    throw Error('Expected mono 16-bit PCM at '+buttonRate+' Hz for '+name);
+  buttons[name]=wav.subarray(44).toString('base64');
+}
 const audio={
+  buttons,
   music:'./src/menu-score.js?v='+fingerprint(await read('src/menu-score.js')),
   motor:'./src/v6-audio.js?v='+fingerprint(motorSource)
 };
