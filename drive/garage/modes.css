@@ -73,9 +73,6 @@
   font-size:.98em;color:#b6dcff;padding:.55em .15em .55em .7em;transition:color .16s
 }
 #home #pit-content :is(#track-open,#rank-track,#race-track):is(:hover,:focus-visible) span{color:#fff}
-#home #pit-content :is(#track-ink,#rank-map,#race-map,#survey-map){
-  padding:0;isolation:isolate;background:#0b1c30;border-radius:5px;overflow:hidden
-}
 #home #pit-content :is(#track-ink,#rank-map,#race-map,#survey-map)>svg{
   padding:17px;filter:drop-shadow(0 4px 18px #1078ff8a)
 }
@@ -274,12 +271,12 @@
 #home #pit-content :is(#settings-nav,#tune-groups,#academy-lessons,#lessons,#tracks) button{
   color:#c6d6ed;background:none;border:0;box-shadow:none;border-radius:0
 }
-#home #pit-content :is(#settings-nav,#tune-groups,#academy-lessons,#lessons,#tracks) button:is([aria-pressed=true],:hover,:focus-visible,[data-inspecting]){
+#home #pit-content :is(#settings-nav,#tune-groups,#academy-lessons,#lessons) button:is([aria-pressed=true],:hover,:focus-visible),
+#home #pit-content #tracks button[data-inspecting]{
   color:white;background:var(--lit);box-shadow:var(--glint)
 }
 #home #pit-content :is(#tracks,#lessons,#academy-lessons) button{border-bottom:1px solid #aacfff19}
 #home #pit-content #tracks{border:0;scrollbar-color:#426188 transparent}
-#home #pit-content #survey-map{border:none}
 #home #pit-content #lessons{gap:8px}
 #home #pit-content #lessons i{font:600 clamp(34px,4vw,66px)/1 var(--read)}
 #home #pit-content #lessons b{font-weight:580;letter-spacing:.04em}

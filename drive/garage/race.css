@@ -246,13 +246,21 @@
 #home #race-event:not([data-theatre]){width:100%}
 #home :is(#race-map,#rank-map,#survey-map,#track-ink){
   overflow:hidden;position:relative;isolation:isolate;display:block;
-  width:100%;padding:0;filter:none;background:#0a1525
+  width:100%;padding:0;filter:none;background:none;border:0;border-radius:0;box-shadow:none
 }
-#home :is(#race-map,#rank-map,#survey-map,#track-ink) svg{padding:14px}
 #home [data-survey=ready] svg{display:none}
 #home :is(.survey-ground,.survey-path){position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-/* Keep survey colours and hillshade intact under the entire racing line. */
-#home .survey-ground{mask-image:radial-gradient(ellipse 75% 91%,#000 57%,#000a 92%)}
+/* Dissolve only the relief into the scene. Keep the route and labels on
+   a separate unmasked surface right up to the outermost corner. */
+#home .survey-ground{mask-image:radial-gradient(ellipse closest-side,#000 56%,transparent)}
+@supports (mask-composite:intersect){
+  #home .survey-ground{
+    mask-image:radial-gradient(ellipse 61% 67% at 50% 47%,#000 48%,#000b 74%,transparent),
+      linear-gradient(90deg,transparent,#000 12% 88%,transparent),
+      linear-gradient(transparent,#000 20% 73%,transparent);
+    mask-composite:intersect
+  }
+}
 #home .survey-path{z-index:1}
 #home #race-strategy{padding-block:6px}
 #home #race-map{height:clamp(207px,34vh,524px)}
@@ -294,15 +302,12 @@
 #home #tracks button{
   display:grid;grid-template-columns:minmax(0,1fr) 18%;grid-template-rows:auto auto;flex:none;
   padding:clamp(9px,1.1vh,20px) clamp(13px,1.3vw,27px);background:none;border-radius:0;
-  border:0;border-left:3px solid transparent;border-bottom:1px solid #a9b0b533;gap:4px;align-items:center
-}
-#home #tracks button[aria-pressed=true]{border-left-color:var(--accent)}
-#home #tracks button:is([data-inspecting],:focus-visible,:hover){
-  background:linear-gradient(90deg,#a7b8cb22,#79889408);border-left-color:var(--accent);outline-offset:-3px
+  border:0;border-bottom:1px solid #a9b0b533;gap:4px;align-items:center;
+  justify-items:start;text-align:left;outline-offset:-3px
 }
 #home #tracks button img{display:block;flex:none}
 #home #tracks button b{font-weight:590;letter-spacing:.006em}
-#home #tracks button svg{grid-area:1 / 2 / 3 / 3;height:clamp(41px,5.4vh,66px);margin:0}
+#home #tracks button svg{grid-area:1 / 2 / 3 / 3;justify-self:center;width:100%;height:clamp(41px,5.4vh,66px);margin:0}
 #home #tracks button small{grid-area:1/1;gap:.65em}
 #home #tracks button :is(em,span){display:none}
 #home #tracks button[data-finish]:after{top:auto;bottom:5px;right:22%;padding:2px 5px;background:#15251d;border-radius:0}
@@ -311,7 +316,7 @@
 #survey-flag{width:29px;height:21px;object-fit:cover}
 #survey-light{margin-left:auto;color:#d8dee2}
 #home #survey-name{font:680 clamp(23px,2.3vw,44px)/1.2 system-ui}
-#home #survey-map{min-height:180px;border-block:1px solid #91999f45}
+#home #survey-map{min-height:180px}
 #survey-note{border-top:1px solid var(--line);padding-top:14px;font:500 1em/1.56 system-ui;color:#c6cacf}
 @media(min-width:741px) and (max-height:720px){
   #home #race-map{height:clamp(164px,29vh,205px)}

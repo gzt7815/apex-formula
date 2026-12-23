@@ -395,6 +395,9 @@ try {
     await p.locator('#tracks button[data-track='+id+']').focus();
     await waitMap('survey-map',id);
     await photograph(p,'survey-'+id);
+    const highlights=await p.locator('#tracks button').evaluateAll(rows=>rows
+      .filter(row=>getComputedStyle(row).backgroundImage!=='none').map(row=>row.dataset.track));
+    assert.deepEqual(highlights,[id],'Highlight only the current preview, even while another track is selected');
   }
   await p.keyboard.press('Escape');
   await p.waitForSelector('#entry');

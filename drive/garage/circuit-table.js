@@ -149,7 +149,7 @@ function ground(data){
   return root;
 }
 
-function cameraFrame(data,camera,time,width,height){
+function cameraFrame(data,camera,time,width,height,profileHeight){
   const {path,origin,span}=data;
   const a=origin+.18*Math.sin(time*.16),c=Math.cos(a),s=Math.sin(a);
   const tilt=.638+.069*Math.cos(time*.225);
@@ -159,8 +159,11 @@ function cameraFrame(data,camera,time,width,height){
     const x=p.x*c+p.y*s,y=(p.y*c-p.x*s)*rise+p.z*run;
     minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
   }
-  const tx=(minX+maxX)*.5,ty=(minY+maxY)*.5;
-  const scale=Math.max((maxX-minX)/width*1.12,(maxY-minY)/height*1.25);
+  // Frame the map in the space above the altitude graph. Shift both the
+  // camera and the line projection together, including on an animated lap.
+  const usable=height-profileHeight;
+  const scale=Math.max((maxX-minX)/width*1.12,(maxY-minY)/usable*(profileHeight?1.18:1.25));
+  const tx=(minX+maxX)*.5,ty=(minY+maxY-profileHeight*scale)*.5;
   camera.up.set(0,0,1);
   camera.position.set(s*run,-c*run,rise).multiplyScalar(2*span);
   camera.lookAt(0,0,0);
@@ -191,13 +194,11 @@ function drawProfile(g,rows,low,high,sector,x,y,w,h,progress){
   g.restore();
 }
 
-function ink(top,project,data,phase,w,h,normal){
+function ink(top,project,data,phase,w,h,small,margin){
   const {rows,path,pit,sector,high,low,track}=data;
   const g=top.getContext('2d');
   g.setTransform(top.width/w,0,0,top.height/h,0,0);
   g.clearRect(0,0,w,h);
-  const small=w<480||h<166;
-  const hud=normal&&!small,margin=hud?37:0;
   const width=clamp(Math.min(w*.0055,h*.014),1.65,4.3);
   const sectors=data.strokes.map(line=>line.map(project));
   const points=sectors.flat();
@@ -247,17 +248,16 @@ function ink(top,project,data,phase,w,h,normal){
   for(const [size,colour] of [[2.55,'#ffffff25'],[1.3,'#0c0e12'],[1,'#fff']]){
     g.fillStyle=colour;g.beginPath();g.arc(x,y,radius*size,0,Math.PI*2);g.fill();
   }
-  const shade=g.createLinearGradient(0,0,0,h);
-  shade.addColorStop(0,'#11161a84');shade.addColorStop(.16,'#0c0f1200');shade.addColorStop(.73,'#0c0f1200');
-  shade.addColorStop(1,hud?'#070b10ed':'#0b101555');
-  g.fillStyle=shade;g.fillRect(0,0,w,h);
   if(!small){
+    // Local contrast for the text and trace, without a rectangular scrim
+    // across the feathered terrain or the outer corners of the circuit.
+    g.save();g.shadowColor='#010818';g.shadowBlur=3*top.width/w;
     const big=w>620;
     g.font='600 '+(big?12:11)+'px system-ui';g.fillStyle='#e1e5e8';g.textBaseline='middle';
     g.fillText('赛道高差',14,19);
     g.font='600 '+(big?24:21)+'px Raj, monospace';
     g.fillStyle='#fff';g.fillText((high-low).toFixed(1)+' m',13,42);
-    if(hud){
+    if(margin){
       const turn=track.next(dist),where=track.inBend(dist)?'T'+turn.label:'直道';
       g.textBaseline='middle';
       g.font='600 17px Raj, monospace';g.fillStyle=colours[seg];
@@ -268,6 +268,7 @@ function ink(top,project,data,phase,w,h,normal){
       g.fillText('线路导览',w-15,h-19);
       g.textAlign='left';
     }
+    g.restore();
   }
   top.dataset.distance=dist.toFixed(1);
   top.dataset.segment=String(seg+1);
@@ -309,10 +310,12 @@ export function circuitTable(){
       top.width=x;top.height=y;
       renderer.setSize(x,y,false);
     }
-    const project=cameraFrame(data,camera,time,w,h);
+    const small=w<480||h<166;
+    const margin=small||host.id==='rank-map'?0:37;
+    const project=cameraFrame(data,camera,time,w,h,margin);
     renderer.render(scene,camera);
     queue.submit();
-    ink(top,project,data,time*7.5,w,h,host.id!=='rank-map');
+    ink(top,project,data,time*7.5,w,h,small,margin);
     if(host.dataset.survey!=='ready')host.dataset.survey='ready';
     if(!reduce.matches)next();
   }
