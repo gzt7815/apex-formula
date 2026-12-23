@@ -210,6 +210,19 @@
 #home .rank-head{margin-top:8px;border-top:0}
 #home #rank-notice{padding-block:clamp(30px,7vh,88px)}
 #home #rank-hint,#home #race-strategy{color:var(--mist);font-weight:430}
+#home #pit-content #rank-climate{
+  display:grid;grid-template-columns:auto 1.15fr 1fr 1fr;align-items:center;gap:4px;
+  color:#d7e4f7;font-size:clamp(13px,1.1vw,16px)
+}
+#rank-climate>span{padding-inline:.5em clamp(6px,1vw,20px);font-weight:540}
+#home #pit-content #rank-climate button{
+  min-width:0;min-height:40px;padding:.5em .15em;font:inherit;font-weight:550;white-space:nowrap;
+  color:#b8cee6;background:#0b203b99;border:1px solid #7096bd40;border-radius:4px
+}
+#home #pit-content #rank-climate button:is(:hover,:focus-visible){color:white;border-color:#6bb9ff}
+#home #pit-content #rank-climate button[aria-pressed=true]{
+  color:white;border-color:#379eff;background:#1169cd63;box-shadow:inset 0 -2px #50afff
+}
 #home #pit-content #qualifying .start-actions{margin-top:.35em}
 #home .rank-setup{gap:clamp(5px,1.05vh,15px)}
 #home #pit-content #rank-car{margin:.3em 0 0;height:clamp(67px,10.2vh,132px)}

@@ -7,8 +7,8 @@ const model='sf25';
 const track='interlagos';
 
 // All traffic uses the official service and a short-lived isolated partition.
-// Collect unmodified, randomly issued responses before the UI exercise. The
-// shipped game and the service have no way to request a chosen result.
+// Collect unmodified random responses for the baseline UI exercise.
+// Drivers can choose wet conditions but never a specific rain intensity.
 export async function liveDraws(page,sequence){
   const {serviceOrigin}=await import('../src/service.js');
   const probe=randomBytes(16).toString('hex'),key=randomBytes(32).toString('hex');
@@ -18,28 +18,20 @@ export async function liveDraws(page,sequence){
   const post=body=>page.request.post(endpoint,{headers,data:JSON.stringify({key,model,...body})});
   const pool=new Map(),actions=[],errors=[];
   const need=new Set(sequence);
-  let dryOnly=false;
   for(let i=0;need.size&&i<240;i+=4){
     const batch=await Promise.all(Array.from({length:4},()=>post({action:'conditions'})));
     for(const response of batch){
       assert.equal(response.status(),200,'The deployed worker must issue a weather draw');
-      const {weather,pass,rainEnabled,percent}=await response.json();
+      const {weather,pass}=await response.json();
       assert.ok(Object.hasOwn(tyres,weather));
       if(weather==='dry')assert.equal(pass,null);
       else assert.equal(pass.length,36);
-      if(rainEnabled===false){
-        assert.deepEqual([weather,pass,percent],['dry',null,0]);
-        // Wet passes are deliberately unavailable. Let every subsequent
-        // departure through to the real dry-only service in this partition.
-        dryOnly=true;
-        need.clear();
-      }
       if(need.delete(weather))pool.set(weather,{response,weather,pass});
       else await response.dispose();
     }
   }
   assert.equal(need.size,0,'Missing cases '+[...need].join(','));
-  const queue=dryOnly?[]:sequence.map(weather=>pool.get(weather));
+  const queue=sequence.map(weather=>pool.get(weather));
   let last=null;
   await page.route(serviceOrigin+'/v1/**',async route=>{
     const req=route.request(),url=new URL(req.url());
@@ -51,10 +43,9 @@ export async function liveDraws(page,sequence){
       if(body.key!==key||body.model!==model){errors.push('Wrong driver or model');return route.abort();}
       actions.push({action:body.action,weather:body.weather,compound:body.compound});
       if(body.action==='conditions'){
-        if(body.weather||body.pass||(body.previous??null)!==last||!dryOnly&&!queue.length){
+        if(body.weather||body.pass||(body.previous??null)!==last||!queue.length){
           errors.push('Unexpected draw request');return route.abort();
         }
-        if(dryOnly)return route.continue({url:url.href});
         const grant=queue.shift();
         last=grant.pass;
         return route.fulfill({response:grant.response});
@@ -65,7 +56,7 @@ export async function liveDraws(page,sequence){
     }
     return route.continue({url:url.href});
   });
-  return {probe,post,pool,actions,errors,dryOnly};
+  return {probe,post,pool,actions,errors};
 }
 
 // Use a second, isolated board for strict timing checks. Check the HTTP

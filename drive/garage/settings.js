@@ -3,7 +3,7 @@ import {tiltFields} from '../controls/tilt-fields.js';
 import {stickDefaults,stickDeadzones,stickCurves,stickOutput} from '../../src/controls/gamepad.js';
 import { PRESETS, aidLevels } from '../../src/physics/spec.js';
 import { levels } from '../../src/cars/garage.js';
-import { drivingAids, guides, qualityNames, motionNames, cameraNames, padNames, volumeNames, saveProfile, feedbackLevels } from '../../src/controls/preferences.js';
+import { drivingAids, guides, qualityNames, motionNames, cameraNames, padNames, volumeNames, qualifyingWeather, saveProfile, feedbackLevels } from '../../src/controls/preferences.js';
 import { muted } from '../audio/audio-session.js';
 
 const $=id=>document.getElementById(id);
@@ -79,7 +79,15 @@ export function preferences(input,profile,onChange) {
       b.dataset.custom=String(group&&profile.overrides[key]!=null);
     });
   }
+  const skyChoices=document.querySelectorAll('[data-weather-mode]');
+  const skyHints={
+    random:'按赛道概率抽取天气，重开时重抽。',
+    dry:'每次出发和重开都是干地。',
+    wet:'每次出发和重开随机雨量，不计入刷圈活动。'
+  };
   function update(){
+    for(const b of skyChoices)b.setAttribute('aria-pressed',String(profile.weatherMode===b.dataset.weatherMode));
+    $('weather-hint').textContent=skyHints[profile.weatherMode];
     for(const b of document.querySelectorAll('[data-show-ghost]')){
       b.setAttribute('aria-pressed',String(profile.ghost));
       b.querySelector('b').textContent=profile.ghost?'开':'关';
@@ -111,6 +119,10 @@ export function preferences(input,profile,onChange) {
     showSaved(saveProfile(profile));
     update();onChange();
   }
+  for(const b of skyChoices)b.onclick=()=>{
+    if(profile.weatherMode===b.dataset.weatherMode)return;
+    profile.weatherMode=b.dataset.weatherMode;commit();
+  };
   for(const b of document.querySelectorAll('[data-show-ghost]'))b.onclick=()=>{
     profile.ghost=!profile.ghost;commit();
   };
@@ -142,6 +154,8 @@ export function preferences(input,profile,onChange) {
   add('aids','projectionChoice','projection','弯前投影',bool,onOff,'在前方显示刹车点和目标挡位');
   add('aids','wingChoice','drs','自动开翼 / 直道模式',bool,onOff);
   add('aids','energyChoice','ers','自动释放电能',bool,onOff);
+  add('aids','weather-pref','weatherMode','排位赛天气',Object.keys(qualifyingWeather),labels(qualifyingWeather),
+    '只影响你的排位赛。重开和换站时沿用，也可在出发前选择。');
   add('pad-settings','control-response','response','操控响应',['smooth','direct'],labels({smooth:'顺滑',direct:'直接'}),'转向与踏板响应');
   add('pad-settings','steeringAid','steering','转向幅度',[1,1.1,1.2],percent);
   add('pad-settings','pad-center','deadzone','左摇杆死区',stickDeadzones,percent);

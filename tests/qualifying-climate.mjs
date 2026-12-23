@@ -6,8 +6,7 @@ import {publishedModule} from './live.mjs';
 export async function checkClimate(page){
   const {calendar}=await import('../src/circuits/calendar.js');
   const {serviceOrigin}=await import('../src/service.js');
-  const {baseline,normals,editRates,editClimate,drawWeather,classifyWeather,validPercent}=
-    await publishedModule('timing/worker/climate.js');
+  const {baseline,normals,editRates,classifyWeather,validPercent,drawWeather}=await publishedModule('timing/worker/climate.js');
   assert.deepEqual(Object.keys(baseline),calendar);
   assert.equal(calendar.length,24);
   assert.deepEqual(Object.values(baseline),[
@@ -19,6 +18,11 @@ export async function checkClimate(page){
   const span=2**32;
   for(const id of calendar){
     const p=baseline[id],cutoff=Math.ceil(p*span/100);
+    assert.deepEqual(drawWeather(id,99,'dry'),{weather:'dry',percent:0});
+    const wetDraw=drawWeather(id,1,'wet');
+    assert.equal(wetDraw.percent,100);
+    assert.ok(['damp','light','heavy'].includes(wetDraw.weather));
+    assert.equal(drawWeather(id,p).percent,p);
     const [month,wet]=normals[id],length=new Date(Date.UTC(2027,month,0)).getUTCDate();
     assert.ok(validPercent(p)&&wet>0&&wet<length);
     assert.equal(p,Math.round(wet/length*1000)/10);
@@ -36,25 +40,6 @@ export async function checkClimate(page){
     assert.equal(editRates(current,patch),null);
   assert.deepEqual(current,{interlagos:50,spa:44.5});
 
-  // Exercise both modes with the exact deployed rules. Never flip the
-  // live administrator switch or overwrite a real venue to obtain coverage.
-  const mixed={rainEnabled:true,overrides:current};
-  const dry=editClimate(mixed,{rainEnabled:false,changes:{}});
-  assert.deepEqual(dry,{rainEnabled:false,overrides:current});
-  assert.deepEqual(editClimate(dry,{rainEnabled:true}),mixed);
-  const adjusted=editClimate(dry,{changes:{spa:null,interlagos:99}});
-  assert.deepEqual(adjusted,{rainEnabled:false,overrides:{interlagos:99}});
-  const restored=editClimate(adjusted,{rainEnabled:true,changes:{suzuka:25.5}});
-  for(const id of calendar){
-    assert.deepEqual(drawWeather(id,adjusted),{rainEnabled:false,percent:0,weather:'dry'},id);
-    assert.equal(drawWeather(id,restored).percent,restored.overrides[id]??baseline[id],id);
-  }
-  for(const rainEnabled of [0,1,'false',null,{},[]])
-    assert.equal(editClimate(mixed,{rainEnabled,changes:{spa:null}}),null);
-  for(const changes of [null,[],2,{spa:0},{unknown:11}])
-    assert.equal(editClimate(mixed,{rainEnabled:false,changes}),null);
-  assert.deepEqual(mixed,{rainEnabled:true,overrides:{interlagos:50,spa:44.5}});
-
   const desk=serviceOrigin+'/events/climate',http=page.request;
   // Pages and the timing service publish independently. Wait for the new
   // read endpoint before checking the admin gate, without changing live data.
@@ -69,7 +54,7 @@ export async function checkClimate(page){
     await wait(5000);
   }
   for(const [Origin,code] of [[serviceOrigin,401],[new URL(page.url()).origin,403]]){
-    const res=await http.post(desk,{headers:{Origin},data:{rainEnabled:false,changes:{},revision:-1}});
+    const res=await http.post(desk,{headers:{Origin},data:{changes:{},revision:-1}});
     assert.equal(res.status(),code);
   }
   const probe=randomBytes(16).toString('hex'),key=randomBytes(32).toString('hex');
@@ -79,11 +64,12 @@ export async function checkClimate(page){
   });
   assert.equal((await draw('interlagos',{percent:99})).status(),400);
   assert.equal((await draw('interlagos',{rainEnabled:false})).status(),400);
-  // The timing worker and Pages roll out separately on a feature release.
+  for(const weatherMode of [null,{},'heavy','damp','light','off',false])
+    assert.equal((await draw('interlagos',{weatherMode})).status(),400);
   for(let i=0;i<36;i++){
-    const res=await draw('interlagos');
-    if(res.ok()&&typeof (await res.json()).rainEnabled==='boolean')break;
-    if(i===35)throw Error('Timing service has not published the rain switch');
+    const res=await draw('interlagos',{weatherMode:'dry'});
+    if(res.ok()&&(await res.json()).weatherMode==='dry')break;
+    if(i===35)throw Error('Weather mode is unavailable on the live timing service');
     await wait(5000);
   }
   const live={};
@@ -91,12 +77,17 @@ export async function checkClimate(page){
     const res=await draw(id);
     assert.equal(res.status(),200,id);
     const grant=await res.json();
+    assert.equal(grant.weatherMode,'random');
     assert.equal(grant.baseline,baseline[id],id);
-    assert.equal(typeof grant.rainEnabled,'boolean',id);
-    if(grant.rainEnabled)assert.ok(validPercent(grant.percent)&&['dry','damp','light','heavy'].includes(grant.weather),id);
-    else assert.deepEqual([grant.percent,grant.weather,grant.pass],[0,'dry',null],id);
+    assert.ok(validPercent(grant.percent)&&['dry','damp','light','heavy'].includes(grant.weather),id);
     live[id]=grant.percent;
+    const wet=await (await draw(id,{weatherMode:'wet'})).json();
+    assert.ok(['damp','light','heavy'].includes(wet.weather)&&wet.pass.length===36,id);
+    assert.equal(wet.percent,100);
+    const dry=await (await draw(id,{weatherMode:'dry',previous:wet.pass})).json();
+    assert.deepEqual([dry.weather,dry.pass,dry.percent],['dry',null,0],id);
+    assert.equal((await draw(id,{action:'start',weather:wet.weather,pass:wet.pass})).status(),409,id);
   }));
-  console.log('LIVE climate · 24 verified defaults, dry-only switch, restored rates, exact wet/dry boundaries, batch edits, reset, admin gate',
+  console.log('LIVE climate · 24 verified random, wet and dry modes, revoked stale passes, batch edits, reset, admin gate',
     JSON.stringify(live));
 }

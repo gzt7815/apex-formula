@@ -1,5 +1,4 @@
-// This is a display preference only. No saved key, query parameter or
-// leaderboard filter participates in the next draw.
+// The leaderboard filter and unlock flag never set the driver's weather.
 export const weatherLabels={dry:'干地',wet:'雨战',damp:'地湿',light:'小雨',heavy:'大雨'};
 const key='gzone.qualifying.rain';
 let unlocked=false,returnBoard='dry';

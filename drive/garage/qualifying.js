@@ -20,7 +20,6 @@ export function qualifying(input,getTrack,getCar,maps){
     if(!weatherBoard())return;
     boards.hidden=false;
     if(boards.childElementCount)return;
-    $('rank-hint').textContent='天气随机，切换榜单只筛选成绩。雨战不计入刷圈活动。上榜公开车手名、赛车、轮胎和成绩。';
     for(const [key,label] of Object.entries(weatherLabels)){
       const b=cell('button',key==='dry'||key==='wet'?label+'榜':label);
       b.dataset.weather=key;
@@ -135,7 +134,7 @@ export function qualifying(input,getTrack,getCar,maps){
         return row;
       }));
       if(!auto)$('rank-scroll').scrollTop=0;
-      message(data.rows.length?'':weather!=='dry'?'此组暂无成绩。天气随机出现，切换榜单只影响查看。':
+      message(data.rows.length?'':weather!=='dry'?'此组暂无成绩。切换榜单不改变出发天气。':
         part?'此组暂无分段成绩。完成有效排位圈后，三个分段分别上榜。':'此组暂无成绩。跑出第一个有效圈即可上榜。');
       $('rank-updated').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
     }catch{

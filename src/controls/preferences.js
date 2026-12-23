@@ -11,6 +11,7 @@ export const cameraNames=['追尾','车顶','座舱','高位追尾'];
 export const qualityNames={auto:'自适应',native:'原生',fine:'超采样',fast:'流畅'};
 export const motionNames={standard:'标准',strong:'增强',off:'关闭'};
 export const volumeNames={off:'关',soft:'轻柔',normal:'标准'};
+export const qualifyingWeather={random:'随机天气',dry:'仅干地',wet:'仅雨战'};
 export const padNames={auto:'示范与复盘',review:'仅复盘',off:'隐藏'};
 export const feedbackLevels=Object.freeze([0,.35,.72,1]);
 const gain=v=>feedbackLevels.includes(v)?v:.72;
@@ -27,6 +28,7 @@ export function driverProfile(raw={}) {
   }
   const member=(obj,v,otherwise)=>typeof v==='string'&&Object.hasOwn(obj,v)?v:otherwise;
   return {mode,overrides,guide:member(guides,r.guide,'full'),projection:r.projection!==false,
+    weatherMode:member(qualifyingWeather,r.weatherMode,'random'),
     ghost:r.ghost!==false,ghostSource:r.ghostSource==='coach'?'coach':'personal',carStatus:r.carStatus===true,
     response:r.response==='direct'?'direct':'smooth',
     steering:[1,1.1,1.2].includes(r.steering)?r.steering:1.1,

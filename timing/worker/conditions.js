@@ -9,19 +9,20 @@ const assignment=(course,model,weather)=>[course,model,weather].join('/');
 // Weather passes are reusable only for successive laps in one stint.
 // They cannot be redeemed as 36-character lap tickets. Issuing one does
 // not start a lap clock, including during an automatic flying approach.
-export async function dispatchWeather(db,{course,model,id,driver,now},previous){
-  const draw=drawWeather(id,await climateProfile(db));
-  const pass=draw.weather==='dry'?null:crypto.randomUUID();
+export async function dispatchWeather(db,{course,model,id,driver,now},previous,weatherMode='random'){
+  const rate=weatherMode==='random'?(await climateProfile(db)).overrides[id]:undefined;
+  const {weather,percent}=drawWeather(id,rate,weatherMode);
+  const pass=weather==='dry'?null:crypto.randomUUID();
   const work=[];
   if(typeof previous==='string'&&previous.length===36)
     work.push(db.prepare('DELETE FROM starts WHERE ticket=? AND driver=?').bind(passKey(previous),driver));
   if(pass){
     work.push(db.prepare('DELETE FROM starts WHERE opened < ?').bind(now-lifetime),
       db.prepare('INSERT INTO starts VALUES(?,?,?,?)')
-        .bind(passKey(pass),assignment(course,model,draw.weather),driver,now));
+        .bind(passKey(pass),assignment(course,model,weather),driver,now));
   }
   if(work.length)await db.batch(work);
-  return {...draw,pass};
+  return {weather,pass,percent,weatherMode};
 }
 
 export function lapCourse(course,model,weather){

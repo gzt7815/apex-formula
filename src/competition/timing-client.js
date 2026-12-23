@@ -32,7 +32,7 @@ export function timingService(track,probe=null,assignment=null){
   return {
     page:offset=>call(null,offset),
     board:(part='lap',model='',offset=0,filter)=>call(null,offset,part,model,filter),
-    conditions:(model,previous)=>call({action:'conditions',model,previous}),
+    conditions:(model,previous,weatherMode)=>call({action:'conditions',model,previous,weatherMode}),
     start:model=>call({action:'start',model,...wet,...(wet?{pass:assignment.pass}:{})}).then(data=>data.ticket),
     finish:(ticket,name,splits,compound,model,sectors)=>call({action:'finish',ticket,name,ms:splits.at(-1),splits,compound,model,sectors,...wet})
   };

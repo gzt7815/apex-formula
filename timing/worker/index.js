@@ -1,6 +1,6 @@
 import {classification,order} from './records.js';
 import {dispatchWeather,lapCourse,lifetime,wetClass,startLap} from './conditions.js';
-import {wetTyres,baseline} from './climate.js';
+import {wetTyres,baseline,validWeatherMode} from './climate.js';
 import {submit} from './submit.js';
 import {inbox} from './inbox.js';
 import {cars,ensureSchedule,schedule,phase,present} from './duel.js';
@@ -124,9 +124,10 @@ async function handle(request,db) {
   if(!models.includes(model))return reject('invalid_model');
   if(url.searchParams.has('weather'))return reject('invalid_weather');
   if(data.action==='conditions'){
-    if(data.model===undefined||Object.keys(data).some(k=>!['action','key','model','previous'].includes(k)))
+    if(data.model===undefined||data.weatherMode!==undefined&&!validWeatherMode(data.weatherMode)||
+      Object.keys(data).some(k=>!['action','key','model','previous','weatherMode'].includes(k)))
       return reject('invalid_draw');
-    const draw=await dispatchWeather(db,{course,model,id,driver,now},data.previous);
+    const draw=await dispatchWeather(db,{course,model,id,driver,now},data.previous,data.weatherMode);
     if(probe)draw.baseline=baseline[id];
     return reply(draw);
   }

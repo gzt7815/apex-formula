@@ -6,6 +6,22 @@ import {academyDemoControls} from '../../../src/academy/academy-demo.js';
 import {challenges,AcademyRun,challengeFor} from '../../../src/academy/academy.js';
 import {venue} from '../../../src/circuits/venues.js';
 
+test('排位天气 · 车手独立保存，旧存档和不支持的雨量选项回退到随机',()=>{
+  const store=()=>({getItem(){return this.value;},setItem(_,v){this.value=v;}});
+  const a=store(),b=store();
+  for(const weatherMode of [undefined,null,'heavy','light','constructor',false,{}])
+    assert.equal(driverProfile({weatherMode}).weatherMode,'random');
+  assert.ok(saveProfile(driverProfile({weatherMode:'dry',mode:'advanced'}),a));
+  assert.equal(readProfile(b).weatherMode,'random');
+  assert.ok(saveProfile(driverProfile({weatherMode:'wet'}),b));
+  assert.equal(readProfile(a).weatherMode,'dry');
+  assert.equal(readProfile(a).mode,'advanced');
+  assert.equal(readProfile(b).weatherMode,'wet');
+  assert.ok(saveProfile({...readProfile(a),weatherMode:'random'},a));
+  assert.equal(readProfile(a).weatherMode,'random');
+  assert.equal(readProfile(b).weatherMode,'wet');
+});
+
 test('驾驶偏好 · 局部损坏的存档独立回退，不能覆盖整套设置',()=>{
   const profile=driverProfile({mode:'advanced',steering:1.2,overrides:{traction:'trace',braking:'fake',abs:true,unknown:2},
     chase:'wide',response:'direct',deadzone:.12,quality:'fine',guide:'corners',vibration:-1,pad:'on'});

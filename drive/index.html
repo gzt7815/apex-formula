@@ -90,7 +90,13 @@
           <button data-ghost-source="personal" aria-pressed="true">个人最佳</button>
           <button data-ghost-source="coach" aria-pressed="false">教练</button>
         </div>
-        <p id="rank-hint">有效圈按车型记录整圈及分段。上榜时公开车手名、赛车、轮胎和成绩。</p>
+        <div id="rank-climate" role="group" aria-label="排位赛天气" aria-describedby="rank-hint">
+          <span>天气</span>
+          <button data-weather-mode="random" aria-pressed="true">随机天气</button>
+          <button data-weather-mode="dry" aria-pressed="false">仅干地</button>
+          <button data-weather-mode="wet" aria-pressed="false">仅雨战</button>
+        </div>
+        <p id="rank-hint"><span id="weather-hint"></span>上榜公开车手名、赛车、轮胎和成绩。</p>
         <div class="start-actions">
           <button id="rank-launch" class="ignite">开始排位 <span id="rank-key"></span></button>
           <button id="rank-flying" class="flying" title="自动驶过最后一弯，接管后过线计时">飞驰圈<small>末弯自动出弯</small></button>
