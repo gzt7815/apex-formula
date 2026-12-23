@@ -18,7 +18,7 @@ export function closeContext(){
   const previous=context;
   if(!previous)return;
   context=null;
-  const timer=setTimeout(close,160);
+  const timer=setTimeout(close,210);
   retire=close;
   function close(){
     clearTimeout(timer);

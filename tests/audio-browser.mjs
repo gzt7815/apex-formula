@@ -4,7 +4,7 @@ import {openSite,restrictModules} from './live.mjs';
 import assert from 'node:assert/strict';
 
 // Durations in milliseconds identify the actual buffers played by the page.
-const move=20,tap=34,select=48,back=40,start=86;
+const move=78,tap=126,select=228,back=166;
 
 // Observe the actual published audio graph, including the worklet. A zero
 // gain stage AND a muted browser keep all measurements silent.
@@ -19,7 +19,7 @@ async function visit({mobile=false,quiet=false,lean=false,external=false,buttons
   await page.addInitScript(({legacy,lean,buttonsOnly})=>{
     if(buttonsOnly)localStorage.setItem('apex.driver',JSON.stringify({sound:false,music:'off',buttons:'normal'}));
     const probe=window.probe={contexts:0,closed:0,loops:0,started:0,stopped:0,ended:0,worklets:0,legacy:0,failures:0,
-      buttons:[],gains:[],active:0};
+      buttons:[],gains:[],passes:[],active:0};
     const outputs=new WeakMap(),short=new Set();
     const original=AudioNode.prototype.connect,taps=new Map(),Node=window.AudioWorkletNode;
     AudioNode.prototype.connect=function(dest,...args){
@@ -56,9 +56,12 @@ async function visit({mobile=false,quiet=false,lean=false,external=false,buttons
         probe.seconds=this.buffer.duration;
         probe.started++;playing.add(this);probe.loops=playing.size;
         this.addEventListener('ended',()=>probe.ended++);
-      }else if(this.buffer&&this.buffer.duration<.3){
-        probe.buttons.push(Math.round(this.buffer.duration*1000));
-        probe.gains.push(outputs.get(this)?.gain.value);
+      }else if(this.buffer&&this.buffer.duration<2){
+        const {duration,numberOfChannels}=this.buffer;
+        if(duration<.3){
+          probe.buttons.push(Math.round(duration*1000));
+          probe.gains.push(outputs.get(this)?.gain.value);
+        }else probe.passes.push({duration,channels:numberOfChannels});
         short.add(this);probe.active=short.size;
       }
       return start.apply(this,args);
@@ -196,7 +199,10 @@ try{
     await click('#drive-open');await click('#launch');
     await page.waitForSelector('#hud');
     const grid=await silent();
-    assert.deepEqual(grid.buttons.slice(-2),[select,start]);
+    assert.deepEqual(grid.buttons.slice(-2),[select,select]);
+    assert.equal(grid.passes.length,1);
+    assert.equal(grid.passes[0].channels,2);
+    assert.ok(grid.passes[0].duration>1.2&&grid.passes[0].duration<1.4);
     console.log('Grid',JSON.stringify(grid));
     await page.keyboard.down('w');
     const driving=await audible();
@@ -213,6 +219,7 @@ try{
     await page.keyboard.press('m');await audible();
     await page.keyboard.up('w');
     assert.deepEqual((await state()).buttons,grid.buttons,'driving controls must not trigger menu sounds');
+    assert.deepEqual((await state()).passes,grid.passes);
     await page.keyboard.press('Escape');
     await page.waitForSelector('#menu');await silent();
     assert.deepEqual((await state()).buttons.slice(grid.buttons.length),[select]);
@@ -253,6 +260,9 @@ try{
     assert.equal(again.closed,1);
     assert.equal(again.worklets,mobile?0:2);
     assert.equal(again.legacy,mobile?2:0);
+    assert.equal(again.passes.length,2,'one pass per launch, even after returning from a run');
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(r=>r.name.includes('/art/flyby-')).length),1,'reuse the same stereo sample');
     assert.equal(again.failures,0);
     await page.keyboard.up('w');await page.keyboard.press('Escape');
     await click('#backHome');await page.waitForSelector('#home:not([inert])');
@@ -297,6 +307,8 @@ try{
     await click('[data-pref=display]');
     assert.equal(await page.textContent('#button-pref b'),'关');
     assert.deepEqual((await state()).buttons,[]);
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(r=>r.name.includes('/art/flyby-')).length),0,'no pass download when buttons are disabled');
     await page.close();
   }
   {
@@ -325,11 +337,12 @@ try{
     }
     const pad=await state();
     assert.deepEqual(pad.buttons,[select,back,move,move,select,back]);
+    assert.deepEqual(pad.passes,[]);
     assert.equal(await page.getAttribute('#home','data-page'),'hub');
     // Leave gaps for listening to each press on the captured output.
     await audioClip(page,'gzone-buttons.wav',async()=>{
       for(const action of ['ArrowUp','ArrowDown','Enter','[data-pref=display]','Escape','#drive-open','#aids-open','#drive-open','#launch']){
-        await page.waitForTimeout(390);
+        await page.waitForTimeout(330);
         if(action.startsWith('#')||action.startsWith('['))await click(action);
         else await page.keyboard.press(action);
       }
@@ -338,7 +351,31 @@ try{
     const result=await silent();
     console.log('Isolated menu',JSON.stringify(result));
     assert.equal(result.started+result.worklets+result.legacy,0);
-    assert.deepEqual(result.buttons.slice(pad.buttons.length),[move,move,select,tap,back,select,tap,select,start]);
+    assert.deepEqual(result.buttons.slice(pad.buttons.length),[move,move,select,tap,back,select,tap,select,select]);
+    assert.equal(result.passes.length,1);
+    await page.close();
+  }
+  // Hold back the *real* Pages MP3 decode until the car has reached
+  // the grid. The click must still work and the late pass must be silent.
+  {
+    const {page,click,silent}=await visit({lean:true,buttonsOnly:true});
+    await page.evaluate(()=>{
+      const decode=AudioContext.prototype.decodeAudioData;
+      const gate=new Promise(resolve=>window.releasePass=resolve);
+      AudioContext.prototype.decodeAudioData=function(bytes){
+        return window.delayedPass=Promise.all([decode.call(this,bytes),gate]).then(([audio])=>audio);
+      };
+    });
+    await click('#drive-open');await click('#launch');
+    await page.waitForSelector('#hud');await page.waitForFunction(()=>window.delayedPass!==undefined);
+    await page.waitForTimeout(400);
+    await page.evaluate(async()=>{window.releasePass();await window.delayedPass;});
+    const late=await silent();
+    assert.deepEqual(late.buttons,[select,select]);
+    assert.deepEqual(late.passes,[]);
+    await page.keyboard.press('Escape');await click('#restart');
+    const restart=await silent();
+    assert.equal(restart.passes.length,1,'use the loaded pass for a new start only');
     await page.close();
   }
   // Same production worklet under higher-frequency physics updates.
@@ -372,6 +409,9 @@ try{
   await page.keyboard.up('w');
   assert.equal((await state()).contexts,0);
   assert.deepEqual((await state()).buttons,[]);
+  assert.deepEqual((await state()).passes,[]);
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource')
+    .filter(r=>r.name.includes('/art/flyby-')).length),0);
   assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
   await page.keyboard.press('Escape');await click('#backHome');
   await page.waitForSelector('#home');

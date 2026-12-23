@@ -5,14 +5,33 @@ import {muted,unlockContext} from './audio-session.js';
 // One binding for the whole document. Both the garage and the pause
 // sheet are replaced between drives. The recording taps only the motor.
 export function buttonSounds(){
-  const buffers=new Map();
-  let level,voice,last=-Infinity;
+  const buffers=new Map(),playing=new Set();
+  let level,last=-Infinity,generation=0,passFile,decoding,pass;
   function silence(){
-    if(!voice)return;
-    const {source,gain}=voice,now=source.context.currentTime;
-    voice=null;
-    gain.gain.setTargetAtTime(0,now,.003);
-    source.stop(now+.014);
+    generation++;
+    for(const {source,gain} of playing){
+      const now=source.context.currentTime;
+      gain.gain.setTargetAtTime(0,now,.007);
+      source.stop(now+.035);
+    }
+    playing.clear();
+  }
+  function strike(ctx,buffer,when){
+    const source=ctx.createBufferSource(),gain=ctx.createGain();
+    const voice={source,gain};
+    source.buffer=buffer;
+    gain.gain.value=level;
+    const delay=when===undefined?0:Math.max(0,ctx.currentTime-when);
+    if(delay>.01){
+      gain.gain.setValueAtTime(0,ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(level,ctx.currentTime+.008);
+    }
+    source.connect(gain).connect(ctx.destination);
+    source.onended=()=>{
+      source.disconnect();gain.disconnect();playing.delete(voice);
+    };
+    source.start(when??0,delay);
+    playing.add(voice);
   }
   function play(kind){
     if(!level||muted||document.hidden||!document.hasFocus())return;
@@ -22,25 +41,33 @@ export function buttonSounds(){
       const ctx=unlockContext();
       // Do not queue gamepad presses for the next browser audio unlock.
       if(!ctx||ctx.state!=='running'&&navigator.userActivation?.isActive===false)return;
-      let buffer=buffers.get(kind);
+      const name=kind==='start'?'select':kind;
+      let buffer=buffers.get(name);
       if(!buffer){
-        const samples=decodeButton(assets().audio.buttons[kind]);
+        const samples=decodeButton(assets().audio.buttons[name]);
         buffer=ctx.createBuffer(1,samples.length,buttonRate);
         buffer.copyToChannel(samples,0);
-        buffers.set(kind,buffer);
+        buffers.set(name,buffer);
       }
       silence();
-      const source=ctx.createBufferSource(),gain=ctx.createGain();
-      source.buffer=buffer;
-      gain.gain.value=level;
-      source.connect(gain).connect(ctx.destination);
-      source.onended=()=>{
-        source.disconnect();gain.disconnect();
-        if(voice?.source===source)voice=null;
-      };
-      source.start();
-      voice={source,gain};
+      const start=ctx.currentTime;
+      strike(ctx,buffer);
       last=time;
+      // Decode once, on an unlocked context. The switch always plays
+      // immediately, even if the extra stereo file isn't available.
+      decoding??=passFile.then(data=>data&&ctx.decodeAudioData(data))
+        .then(audio=>pass=audio).catch(()=>null);
+      if(kind==='start'){
+        const ticket=generation,when=start+.055;
+        if(pass)return strike(ctx,pass,when);
+        decoding.then(audio=>{
+          // Late downloads must never start a pass on the grid or after
+          // a pause. Keep the engine sweep aligned with the switch.
+          if(!audio||ticket!==generation||ctx.state==='closed'||document.hidden||
+            !document.hasFocus()||ctx.currentTime-when>.20||performance.now()-time>350)return;
+          strike(ctx,audio,when);
+        }).catch(()=>{});
+      }
     }catch{} // Audio may be unavailable. Never block the button action.
   }
   // An activation is shared by mouse, touch, keyboard and controller.
@@ -66,5 +93,7 @@ export function buttonSounds(){
   return {play,setLevel(value){
     level=value==='normal'?1:value==='soft'?.46:0;
     if(!level)silence();
+    else if(!muted)passFile??=fetch(assets().audio.flyby,{priority:'low'})
+      .then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
   }};
 }

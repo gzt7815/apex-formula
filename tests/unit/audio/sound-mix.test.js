@@ -14,7 +14,7 @@ function stats(samples){
 }
 function bands(samples,rate){
   // Goertzel power in 10 Hz bins, over one 100 ms steady-state window.
-  const size=rate/10,limits=[30,180,400,850,1300,2300,4200,7000,11000];
+  const size=rate/10,limits=[30,180,400,850,1300,2300,4200,7000,Math.min(11000,rate/2)];
   const powers=limits.slice(1).map((end,i)=>{
     let sum=0;
     for(let hz=limits[i];hz<end;hz+=10){
@@ -147,30 +147,29 @@ test('主页配乐 · 两声道有宽度，尾音跨越循环点，单声道合�
   assert.ok(side.rms>.006 && mid.rms>side.rms*1.5);
 });
 
-test('按键音效 · 正式页面的机械触点立即起音，迅速收尾，发车有两段锁止',()=>{
+test('按键音效 · 拨片轻、确认重，撞击后能听见回弹与逐渐衰减的尾音',()=>{
   const {buttons}=publishedAssets.audio;
   const peaks={};
-  for(const name of ['move','tap','select','back','start']){
+  for(const name of ['move','tap','select','back']){
     const pcm=decodeButton(buttons[name]),s=stats(pcm),ms=buttonRate/1000;
     peaks[name]=s.peak;
-    const first=stats(pcm.subarray(0,5*ms)),tail=stats(pcm.subarray(-4*ms));
-    // Pad to the same 100 ms analysis window to compare impact and body.
+    const first=stats(pcm.subarray(0,8*ms)),tail=stats(pcm.subarray(-8*ms));
+    const body=stats(pcm.subarray(Math.floor(pcm.length*.40),Math.floor(pcm.length*.65)));
     const window=new Float32Array(100*ms);
-    window.set(pcm);
+    window.set(pcm.subarray(0,window.length));
     const energy=bands(window,buttonRate);
-    console.log('Button',name,JSON.stringify({...s,ms:pcm.length/ms,attack:first.peak,tail:tail.rms,energy}));
+    console.log('Button',name,JSON.stringify({...s,ms:pcm.length/ms,attack:first.peak,body:body.rms,tail:tail.rms,energy}));
     assert.ok(s.peak<.8&&s.rms>.012&&Math.abs(s.dc)<.01);
     assert.ok(pcm[0]===0&&pcm.at(-1)===0);
-    assert.ok(first.peak>.12&&tail.rms<first.rms*.25,'short mechanical contact');
-    assert.ok(energy[5]+energy[6]+energy[7]>5,'distinct upper-frequency snap');
+    assert.ok(first.peak>.1&&body.rms>.002&&tail.rms<body.rms*.25,'prompt attack, audible decay, clean stop');
+    assert.ok(energy[4]+energy[5]+energy[6]+energy[7]>3,'distinct upper-frequency snap');
     assert.deepEqual(pcm,decodeButton(buttons[name]));
-    if(name==='start'){
-      const gap=stats(pcm.subarray(19*ms,24*ms)),latch=stats(pcm.subarray(25*ms,39*ms));
-      assert.ok(first.rms>gap.rms&&latch.rms>gap.rms*2,'the second impact must be separate');
+    if(name==='select'){
       assert.ok(energy[0]+energy[1]>10,'low end of the latch');
+      assert.ok(stats(pcm.subarray(85*ms,145*ms)).rms>.004,'no abrupt cutoff at the old launch length');
     }
   }
-  assert.ok(peaks.move<peaks.tap&&peaks.tap<peaks.select&&peaks.select<peaks.start);
+  assert.ok(peaks.move<peaks.tap&&peaks.tap<peaks.select&&peaks.back<peaks.select);
 });
 
 test('音频偏好 · 旧存档静音时不新增声音，音乐、赛车与按键音效可独立保存',()=>{
