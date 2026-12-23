@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#060e20">
+  <title>赛道气候 · GZone Track</title>
+  <style nonce="NONCE">
+    /*STYLE*/
+    .wrap{max-width:960px}
+    main{padding-bottom:3rem}
+    .heading{margin-bottom:1rem}
+    .info{max-width:46rem;color:#c6d5ed;margin-bottom:1.5rem}
+    #rates{border:1px solid var(--line);border-radius:.8rem;background:var(--panel)}
+    .venue{display:grid;grid-template-columns:1fr 5rem 6rem 6.2rem 4rem;gap:1rem;align-items:center;
+      padding:.85rem 1.2rem;text-align:right}
+    .venue+.venue{border-top:1px solid var(--line)}
+    .venue>:first-child{text-align:left}
+    .venue small{display:block;font-weight:400}
+    .venue input{margin:0;text-align:right;padding-inline:.5rem}
+    .venue output{color:#90d6ff;font-weight:700}
+    .venue.changed{background:#164d812e;box-shadow:inset 3px 0 var(--ice)}
+    .venue button{padding:.3rem}
+    .bar{position:sticky;bottom:0;background:#081731fa;padding:1rem;border:1px solid #305880;
+      border-radius:.7rem;box-shadow:0 -.7rem 2rem #040e2150}
+    .bar .row{gap:.6rem}
+    #notice{flex:1 1 12rem}
+    button:disabled{opacity:.5;cursor:default}
+    @media(max-width:650px){
+      .venue{padding:.85rem;gap:.48rem;grid-template-columns:1fr 1fr 5.4rem 3.1rem;font-size:.9rem}
+      .venue>:first-child{grid-column:1/-1}
+      .venue small{display:inline;margin-left:.5rem}
+      .venue>:nth-child(2){text-align:left}
+      .labels>:first-child{display:none}
+      .bar{gap:.5rem;padding:.8rem}
+    }
+  </style>
+</head>
+<body>
+  <header><div class="wrap top">
+    <a class="brand" href="/events"><i>GZone</i> <b>TRACK</b></a>
+    <nav><a href="/events">活动管理</a><a href="/inbox">投稿审核</a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="heading">
+      <div><div class="kicker">RACE CONTROL　/　CLIMATE</div><h1>排位赛降水概率</h1></div>
+      <span class="time">气候常年值　1991–2020</span>
+    </div>
+    <p class="info">默认值取自各站排位月份的降水日比例。输入 1 至 99 的百分数，最多一位小数。留空即恢复默认值。保存后从下一次出发或重开生效。</p>
+    <form id="editor" autocomplete="off">
+      <fieldset id="rates">
+        <div class="venue labels muted"><span>赛道</span><span>默认值</span><span>生效中</span><span>调整 (%)</span><span></span></div>
+      </fieldset>
+      <div class="row bar">
+        <div id="notice" role="status"></div>
+        <div class="row"><button type="button" id="cancel">撤销改动</button>
+          <button type="submit" id="apply" class="primary">保存调整</button></div>
+      </div>
+    </form>
+  </main>
+  <script nonce="NONCE" type="application/json" id="state">/*STATE*/</script>
+  <script nonce="NONCE" type="module">
+    const $=id=>document.getElementById(id);
+    const {tracks,normals,baseline,...profile}=JSON.parse($('state').textContent);
+    const rows=[],rates=$('rates');
+    const ratio=n=>n.toFixed(1)+'%';
+    let busy=false;
+    function diff(){
+      const changes={};
+      for(const {id,input,row} of rows){
+        const p=input.value===''?null:input.valueAsNumber;
+        const changed=!input.validity.valid||(p===baseline[id]?null:p)!==(profile.overrides[id]??null);
+        row.classList.toggle('changed',changed);
+        if(changed)changes[id]=p;
+      }
+      return changes;
+    }
+    function refresh(message){
+      const n=Object.keys(diff()).length;
+      $('notice').textContent=message||(n?n+' 站尚未保存':'当前已调整 '+Object.keys(profile.overrides).length+' 站');
+      $('apply').disabled=$('cancel').disabled=busy||!n;
+      rates.disabled=busy;
+    }
+    function reset(message){
+      for(const {id,input,out} of rows){
+        input.value=profile.overrides[id]??'';
+        out.textContent=ratio(profile.overrides[id]??baseline[id]);
+      }
+      refresh(message);
+    }
+    for(const [id,name] of Object.entries(tracks)){
+      const row=document.createElement('div');
+      row.className='venue';
+      row.innerHTML='<label></label><span></span><output></output><input type="number" min="1" max="99" step="0.1" inputmode="decimal"><button type="button" class="text">恢复</button>';
+      const [title,base,out,input,restore]=row.children;
+      title.htmlFor=input.id=id;
+      title.textContent=name;
+      const stamp=document.createElement('small');
+      stamp.textContent=normals[id][0]+' 月 · '+id;
+      title.append(stamp);
+      base.textContent=ratio(baseline[id]);
+      input.placeholder=baseline[id].toFixed(1);
+      restore.setAttribute('aria-label','恢复'+name+'默认概率');
+      restore.onclick=()=>{input.value='';refresh();};
+      rows.push({id,input,row,out});
+      rates.append(row);
+    }
+    rates.oninput=()=>refresh();
+    $('cancel').onclick=()=>reset();
+    $('editor').onsubmit=async event=>{
+      event.preventDefault();
+      const changes=diff();
+      if(busy||!Object.keys(changes).length)return;
+      busy=true;
+      refresh('正在保存…');
+      try{
+        const res=await fetch('/events/climate',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({revision:profile.revision,changes}),signal:AbortSignal.timeout(12000)});
+        const result=await res.json();
+        if(!res.ok){busy=false;refresh(result.error||'请刷新后重试。');return;}
+        Object.assign(profile,result);
+        busy=false;
+        reset('已保存 '+Object.keys(changes).length+' 站，下次出发时生效。');
+      }catch{busy=false;refresh('未能确认保存结果，请刷新核对。');}
+    };
+    reset();
+  </script>
+</body>
+</html>

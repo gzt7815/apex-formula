@@ -216,11 +216,54 @@ MP4/4 的原厂调校针对弯中推头调整了前后翼、前轴侧向载荷�
 
 每次确认排位出发、按 F、点「重开飞驰圈」或「静止起步」，计时服务都会重新抽取路况。切换榜单、继续跑下一圈、进站或复位不会重抽。练习、学院和生涯保留原有路况。天气没有选择入口。
 
-各站概率见 [climate.js](timing/worker/climate.js)。圣保罗 23%、银石 21%、奥斯汀 4%、马德里 3%。触发后再独立抽取地湿 25%、小雨 50%、大雨 25%。这些数字是游戏参数。地湿和小雨使用绿标半雨胎，大雨使用蓝标全雨胎，遵循 [倍耐力的用胎说明](https://www.pirelli.com/tyres/en-au/motorsport/car/formula-1)。
+#### 24 站雨战概率
+
+按 [2027 赛历](https://www.formula1.com/en/racing/2027)取当地大奖赛排位所在月份。迈阿密取 5 月，[匈牙利排位在 7 月 31 日](https://www.formula1.com/en/racing/2027/hungary)，取 7 月。每次出发的默认概率等于 **当月平均降水日数 ÷ 当月日数**，四舍五入到 0.1 个百分点。用日降水量至少 1 毫米的长期频率模拟游戏天气，无法据此预测排位那一小时是否下雨。
+
+气候基准期为 1991–2020 年。18 站选用 [WMO 气候常年值](https://www.ncei.noaa.gov/products/wmo-climate-normals)中距赛道约 40 公里以内最近的可用站点，表中列出[原始数据表](https://www.ncei.noaa.gov/archive/accession/0253808/data/0-data/data-composite-primary-parameters-min24/wmo_normals_9120_DP01_min24.csv)的站号。另 4 站用各国气象部门发布的同口径站点资料。巴库和卢赛尔用 [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api) 提供的 [Copernicus ERA5](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview) 格点再分析资料补齐。按赛道起点坐标和当地日期统计 30 年中降水量达标的天数，除以 30 得到月均天数。格点和邻站与赛道实况有差别。
+
+| 赛道（历史天气） | 月份 | 气象站或格点 | 月均降水日 | 游戏默认 | 排位遇雨或湿地 / 场次（年份后两位） |
+| --- | --- | --- | ---: | ---: | ---: |
+| [巴林](https://f1weathers.com/en/circuit/bahrain) | 3 月 | 巴林国际机场 41150 | 2.5 | 8.1% | 0/9 |
+| [吉达](https://f1weathers.com/en/circuit/jeddah) | 3 月 | 吉达国际机场 41024 | 0.4 | 1.3% | 0/5 |
+| [墨尔本](https://f1weathers.com/en/circuit/albert_park) | 4 月 | 墨尔本奥林匹克公园 95936 | 7.0 | 23.3% | 0/7 |
+| [铃鹿](https://f1weathers.com/en/circuit/suzuka) | 4 月 | 津市 47651 | 8.9 | 29.7% | 1/7（18） |
+| [上海](https://f1weathers.com/en/circuit/shanghai) | 4 月 | 上海宝山 58362 | 8.0 | 26.7% | 0/5 |
+| [迈阿密](https://f1weathers.com/en/circuit/miami) | 5 月 | 劳德代尔堡机场 74783 | 8.5 | 27.4% | 0/5 |
+| [蒙特利尔](https://f1weathers.com/en/circuit/villeneuve) | 5 月 | [蒙特利尔特鲁多机场](https://climate.weather.gc.ca/climate_normals/results_1991_2020_e.html?climate_id=7025251&dispBack=0&searchMethod=contains&searchType=stnName_1991&txtStationName_1991=montreal) | 10.3 | 33.2% | 2/7（22、23） |
+| [摩纳哥](https://f1weathers.com/en/circuit/monaco) | 6 月 | 尼斯 07690 | 3.8 | 12.7% | 0/8 |
+| [波尔蒂芒](https://f1weathers.com/en/circuit/portimao) | 6 月 | [萨格里什，葡萄牙 IPMA](https://www.ipma.pt/opencms/bin/file.data/climate-normal/cn_91-20_SAGRES.pdf#page=2) | 0.7 | 2.3% | 0/2 |
+| [银石](https://f1weathers.com/en/circuit/silverstone) | 7 月 | Church Lawford 03544 | 9.0 | 29.0% | 3/10（22、23、24） |
+| [红牛环](https://f1weathers.com/en/circuit/red_bull_ring) | 7 月 | [Zeltweg，GeoSphere Austria](https://klimaportal.geosphere.at/klimamittelwerte_1991_2020.html) | 11.4 | 36.8% | 1/11（20） |
+| [斯帕](https://f1weathers.com/en/circuit/spa) | 7 月 | Spa La Sauvenière 06490 | 12.4 | 40.0% | 4/9（18、21、23、24） |
+| [亨格罗林](https://f1weathers.com/en/circuit/hungaroring) | 7 月 | 布达佩斯 Pestszentlőrinc 12843 | 7.6 | 24.5% | 2/9（18、24） |
+| [蒙扎](https://f1weathers.com/en/circuit/monza) | 9 月 | 米兰利纳特 16080 | 5.3 | 17.7% | 0/9 |
+| [马德里](https://f1weathers.com/en/circuit/madring) | 9 月 | 马德里巴拉哈斯 08221 | 2.9 | 9.7% | 0/1 |
+| [巴库](https://f1weathers.com/en/circuit/baku) | 9 月 | ERA5 40.25°N 49.75°E | 95/30 | 10.6% | 1/8（25） |
+| [伊斯坦布尔](https://f1weathers.com/en/circuit/istanbul) | 10 月 | Şile 17610 | 8.5 | 27.4% | 2/2（20、21） |
+| [新加坡](https://f1weathers.com/en/circuit/marina_bay) | 10 月 | 樟宜机场 48698 | 12.0 | 38.7% | 1/7（22） |
+| [奥斯汀](https://f1weathers.com/en/circuit/americas) | 10 月 | 奥斯汀伯格斯特龙机场 74745 | 5.2 | 16.8% | 0/8 |
+| [墨西哥城](https://f1weathers.com/en/circuit/rodriguez) | 10 月 | Tacubaya 76680 | 8.5 | 27.4% | 0/8 |
+| [圣保罗](https://f1weathers.com/en/circuit/interlagos) | 11 月 | [圣保罗 Mirante de Santana 83781](https://portal.inmet.gov.br/noticias/balan%C3%A7o-em-novembro-s%C3%A3o-paulo-registrou-chuvas-abaixo-da-m%C3%A9dia) | 11.0 | 36.7% | 4/8（18、22、24、26） |
+| [拉斯维加斯](https://f1weathers.com/en/circuit/vegas) | 11 月 | 拉斯维加斯机场 72386 | 1.1 | 3.7% | 1/4（25） |
+| [卢赛尔](https://f1weathers.com/en/circuit/losail) | 12 月 | ERA5 25.50°N 51.25°E | 58/30 | 6.2% | 0/5 |
+| [阿布扎比](https://f1weathers.com/en/circuit/yas_marina) | 12 月 | 阿布扎比机场 41217 | 2.4 | 7.7% | 0/9 |
+
+最后一列仅供对照，不参与抽签。按 2018–2026 年同一赛道实际举办的排位逐场统计，含同赛道双站，排除练习、冲刺排位和正赛。以 [F1 Weather](https://f1weathers.com/en/archive) 记录的连续降雨至少 10 分钟为准，另计多车使用半雨胎或全雨胎的湿地排位。用 [OpenF1 的用胎与天气数据](https://openf1.org/docs/) 核对 2023 年以后的记录并补齐 2026 年最后三站。补计的湿地场次包括 [2018 斯帕](https://www.formula1.com/en/latest/article/what-the-teams-said-qualifying-in-belgium-2018.4OptEdIzDaOkykYoKaOYAQ)、[2022 新加坡](https://www.formula1.com/en/latest/article/leclerc-claims-pole-position-by-0-022s-from-perez-in-stunning-wet-dry.1VYcL6oJ34e4vHUpdJtDca)、[2023 斯帕](https://www.formula1.com/en/latest/article/what-the-teams-said-qualifying-in-belgium-2023.7IR6HQs7hSvvhS8IRZUg0a)、[2023 银石](https://api.openf1.org/v1/stints?session_key=9122&compound=INTERMEDIATE) 和 [2024 银石](https://api.openf1.org/v1/stints?session_key=9554&compound=INTERMEDIATE)。短时阵雨可能不在统计内，例如 [2023 圣保罗 Q3](https://www.formula1.com/en/video/2023-sao-paulo-gp-qualifying-piastri-runs-off-track-at-turn-12-as-rain-hits-interlagos-in-q3.1781571569922792783)。
+
+默认表和抽签算法见 [climate.js](timing/worker/climate.js)。触发后再独立抽取地湿 25%、小雨 50%、大雨 25%。地湿和小雨使用绿标半雨胎，大雨使用蓝标全雨胎，遵循 [倍耐力的用胎说明](https://www.pirelli.com/tyres/en-au/motorsport/car/formula-1)。
+
+#### 更新气候
+
+沿用活动管理员账号进入[赛道气候](https://apex-formula-timing.gongzhentao7815.chatgpt.site/events/climate)，可修改一站或多站后一起保存。概率允许 1%–99%，最多一位小数，保证每站都可能干地或湿地。留空或点击「恢复」再保存，即回到默认值。仅保存有差异的站点，更新默认表时未调整的站点自动跟随。从下一次出发或重开生效，正在跑的圈、凭证和历史排名保持原状。
+
+管理接口与页面同址。登录后用 `GET /events/climate` 携带 `Accept: application/json` 读取 `revision`、`baseline` 和 `overrides`。同源 `POST` 发送 JSON，格式如 `{"revision":3,"changes":{"interlagos":42.5,"spa":null}}`，版本号取刚读取的值。只改传入的赛道，`null` 清除调整。任一数据无效整批拒绝，版本冲突返回 409，请重读后编辑。调整不需要重新发布游戏。
+
+#### 车辆、计时与排名
 
 进入赛道后画面变灰，赛会提示「本场为雨战」。提示结束才开始接收驾驶输入。车辆基于各自底盘切换到固定的雨战调校，进站也只能换同类胎，DRS 和主动翼直道模式关闭。翼角、车高与制动平衡的方向参考 [McLaren 比利时站工程笔记](https://www.mclaren.com/racing/formula-1/2023/belgian-grand-prix/the-engineering-room/) 和 [车队技术手册](https://www.mclaren.com/racing/formula-1/playbook/)，具体数值由游戏标定。干地再出发会恢复已选调校。
 
-第一次遇到雨战后，当前浏览器解锁雨战榜。总榜每位车手只占一席，也可单独看地湿、小雨和大雨，支持车型与分段筛选。个人幽灵车按路况保存。湿地成绩不写入干地榜或现有刷圈活动。在线雨战凭证绑定车手、赛道、车型和实际路况，重开时换发。无法连接计时服务时按相同概率在本机抽取，本场不上传。
+第一次遇到雨战后，当前浏览器解锁雨战榜。总榜每位车手只占一席，也可单独看地湿、小雨和大雨，支持车型与分段筛选。个人幽灵车按路况保存。湿地成绩不写入干地榜或现有刷圈活动。在线雨战凭证绑定车手、赛道、车型和实际路况，重开时换发。断网时沿用当前页面上一次从该站收到的概率重抽，尚未收到过则使用内置气候默认值，本场不上传。
 
 </details>
 

@@ -35,6 +35,7 @@ function fill(id,values){
 fill('track',tracks);
 fill('model',{'':'不限车型',...cars});
 $('inbox').hidden=!admin;
+$('climate').hidden=!admin;
 $('save').hidden=!admin;
 $('login').hidden=admin;
 if(signed){

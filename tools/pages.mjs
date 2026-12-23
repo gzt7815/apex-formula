@@ -121,3 +121,5 @@ await writeFile('dist/credits.txt',credits.join('\n'));
 await mkdir('dist',{recursive:true});
 await writeFile('dist/index.html',html);
 await cp('src','dist/src',{recursive:true});
+// The live weather suite reads the exact same module as the game and worker.
+await cp('timing/worker/climate.js','dist/timing/worker/climate.js');

@@ -4,7 +4,10 @@ import {qualify} from '../../src/competition/lap.js';
 import {shortCompoundLabel} from '../../src/cars/setup.js';
 import {wetCar} from '../../src/cars/wet-setup.js';
 import {revealBoard,weatherBoard,weatherLabels} from '../../src/competition/weather-board.js';
-import {drawWeather,wetTyres} from '../../timing/worker/climate.js';
+import {drawWeather,validPercent,wetTyres} from '../../timing/worker/climate.js';
+
+// Only remember the rate, never a previous draw or a reusable weather pass.
+const lastRates=new Map();
 
 // Called only on a committed departure or an explicit retry, never on a
 // preview, board change, lap crossing, pit stop or visibility change.
@@ -12,11 +15,13 @@ export async function drawConditions(config,previous){
   const {track:{id},car}=config;
   let assignment;
   try{
-    const {weather,pass}=await timingService(id).conditions(modelOf(car),previous?.pass);
-    if(weather==='dry'||Object.hasOwn(wetTyres,weather)&&typeof pass==='string'&&pass.length===36)
+    const {weather,pass,percent}=await timingService(id).conditions(modelOf(car),previous?.pass);
+    if(weather==='dry'||Object.hasOwn(wetTyres,weather)&&typeof pass==='string'&&pass.length===36){
+      if(validPercent(percent))lastRates.set(id,percent);
       assignment={weather,pass};
+    }
   }catch{}
-  assignment??={weather:drawWeather(id),offline:true};
+  assignment??={weather:drawWeather(id,lastRates.get(id)),offline:true};
   // Never mutate the garage car. Both the pre-loaded shell and the driving
   // session must use the tyres that were actually drawn on a restart.
   return {...assignment,vehicle:assignment.weather==='dry'?car:wetCar(car,assignment.weather)};

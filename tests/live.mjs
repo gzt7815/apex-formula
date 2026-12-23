@@ -32,6 +32,12 @@ async function fromPages(path, check) {
     }
   }
 }
+// Also used for shared modules outside src/. Never import a checkout fallback.
+export async function publishedModule(path){
+  const expected=await readFile(new URL('../'+path,import.meta.url),'utf8');
+  const body=await fromPages(path,text=>text===expected);
+  return import('data:text/javascript;base64,'+Buffer.from(body).toString('base64'));
+}
 // The physics runner forks one process per test file. Only that job shares
 // the response bodies, for the lifetime of one runner and one main revision.
 const snapshot=join(process.env.RUNNER_TEMP,'published-'+sha+'.json');

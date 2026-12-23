@@ -1,6 +1,6 @@
 import {classification,order} from './records.js';
 import {dispatchWeather,lapCourse,lifetime,wetClass,startLap} from './conditions.js';
-import {wetTyres} from './climate.js';
+import {wetTyres,baseline} from './climate.js';
 import {submit} from './submit.js';
 import {inbox} from './inbox.js';
 import {cars,ensureSchedule,schedule,phase,present} from './duel.js';
@@ -124,8 +124,11 @@ async function handle(request,db) {
   if(!models.includes(model))return reject('invalid_model');
   if(url.searchParams.has('weather'))return reject('invalid_weather');
   if(data.action==='conditions'){
-    if(data.weather!==undefined||data.pass!==undefined||data.model===undefined)return reject('invalid_draw');
-    return reply(await dispatchWeather(db,{course,model,id,driver,now},data.previous));
+    if(data.model===undefined||Object.keys(data).some(k=>!['action','key','model','previous'].includes(k)))
+      return reject('invalid_draw');
+    const draw=await dispatchWeather(db,{course,model,id,driver,now},data.previous);
+    if(probe)draw.baseline=baseline[id];
+    return reply(draw);
   }
   const weather=data.weather??'dry',wet=wetClass(weather);
   if(weather!=='dry'&&!wet||wet&&data.model===undefined||!wet&&data.pass!=null)return reject('invalid_weather');
@@ -183,7 +186,7 @@ async function handle(request,db) {
 }
 export default {async fetch(request,env) {
   const url=new URL(request.url);
-  if(url.pathname==='/events'||url.pathname==='/events/'){
+  if(url.pathname==='/events'||url.pathname==='/events/'||url.pathname==='/events/climate'){
     try{return await events(request,env,url);}
     catch{return new Response('暂时无法读取活动，请刷新赛程后再试。',{status:503,headers:{'Cache-Control':'no-store'}});}
   }

@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
 import {liveDraws,timingRoundTrip} from './qualifying-service.mjs';
+import {checkClimate} from './qualifying-climate.mjs';
 import {keyboardLap,randomRetries,usePlanView} from './qualifying-driver.mjs';
 
 const output=join(process.env.RUNNER_TEMP,'weather');
@@ -30,6 +31,7 @@ async function transitions(){
     await openSite(page,location+'&weather=light');
     await page.waitForSelector('#rank-launch');
     assert.ok(await page.isHidden('#rank-weather'));
+    await checkClimate(page);
     const draws=await liveDraws(page,['heavy','light','damp','dry']);
     const complete=await timingRoundTrip(page,draws);
     const count=()=>draws.actions.filter(a=>a.action==='conditions').length;
