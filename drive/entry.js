@@ -142,16 +142,20 @@ async function drive(input,config,returnToMenu){
     waitName=name;
     return value;
   };
-  const [game]=await Promise.all([
-    driver().then(result=>{engine=true;return arrived('驾驶程序',result);}),
+  // Start the draw as soon as the driver is available, overlapping the
+  // survey and loading screen. A restart already has exactly one result.
+  const module=driver();
+  const [game,,,assignment]=await Promise.all([
+    module.then(result=>{engine=true;return arrived('驾驶程序',result);}),
     prepareSurvey(config.track).then(()=>{course=true;arrived('赛道数据');}),
-    config.check?null:loadGrid(config)
+    config.check?null:loadGrid(config),
+    config.ranked?config.retry?.assignment??module.then(game=>game.drawConditions(config)):null
   ]).finally(()=>{
     clearTimeout(progress);clearTimeout(slow);
     retry.hidden=true;
   });
   const times=config.startTimes={track:config.track.name,start,loaded:performance.now()};
-  await game.start(input,config,returnToMenu);
+  await game.start(input,config,returnToMenu,assignment);
   if(!config.check){
     times.end=performance.now();
     driveTime=times.end-start;
@@ -185,7 +189,7 @@ try{
       if(previous&&window.requestIdleCallback){
         const p=again.profile;
         driving.then(game=>{
-          again.planned=game.planCourse(again.track,p.motion,previous,again.car,null,false,p.quality);
+          again.planned=game.planCourse(again.track,p.motion,previous,again.retry.assignment.vehicle,null,false,p.quality);
           return drive(input,again,reopen);
         }).catch(failed);
       }else drive(input,again,reopen).catch(failed);

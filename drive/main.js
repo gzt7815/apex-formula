@@ -25,8 +25,8 @@ import { nextChallenge } from '../src/academy.js';
 import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { RaceSession } from '../src/race.js';
 import { standings } from './hud/race-hud.js';
-import { wetCar } from '../src/wet-setup.js';
 import { drawConditions,revealConditions,runTiming } from './startup/qualifying.js';
+export { drawConditions };
 import { finishEvent } from '../src/career.js';
 import { updateProjection } from './hud/projection.js';
 import { liveTip } from '../src/coach-data.js';
@@ -39,7 +39,7 @@ for(const slot of document.querySelectorAll('style[data-driving-style]')){
 
 const $=id=>document.getElementById(id);
 const write=(id,value)=>{if($(id).textContent!==String(value)) $(id).textContent=value;};
-export async function start(input,config,returnToMenu){
+export async function start(input,config,returnToMenu,assignment=null){
   // A menu visit only needs the hidden host. Create a fresh dashboard
   // when this session starts, after the previous controls have detached.
   $('hud').innerHTML=APEX_HUD;
@@ -49,10 +49,7 @@ export async function start(input,config,returnToMenu){
   const race=config.check==='stint'?{distance:'50%',size:12,level:'club',grid:'mid'}:config.race;
   const retry=config.retry;
   delete config.retry;
-  let assignment=config.ranked?(retry?.assignment??await drawConditions(config)):null;
-  // The config always keeps the driver's dry setup. Replacing it would
-  // make a wet-to-dry restart inherit the previous stint's wings and tyres.
-  const car=assignment&&assignment.weather!=='dry'?wetCar(config.car,assignment.weather):config.car;
+  const car=assignment?.vehicle??config.car;
   const session=config.challenge||config.check&&!race?
     new DrivingSession(config.mode,config.track,car,config.challenge):
     new RaceSession(config.mode,config.track,car,race??{solo:true});
@@ -512,7 +509,8 @@ export async function start(input,config,returnToMenu){
         // Rebuild all weather-dependent state and release the old input,
         // ghosts and clocks. Reuse the survey, never its wet materials.
         const gearbox=flying?(session.runIn?.gearbox??session.gearbox):null;
-        const retry={assignment:next,gearbox,guide:session.guide,sound,camera:mode};
+        const retry={assignment:next,gearbox,guide:session.guide,sound,camera:mode,
+          gas:flying?input.heldThrottle(keys):[]};
         home(null,false,config.track.id,{...config,flying,retry,handoff:!!input.active});
         return;
       }
@@ -521,7 +519,7 @@ export async function start(input,config,returnToMenu){
     }
     // Keep the player's selected gearbox for a rolling retry. On a normal
     // restart restore the whole saved profile, even midway through a run-in.
-    const gas=flying?['KeyW','ArrowUp'].filter(key=>keys.has(key)):[];
+    const gas=flying?input.heldThrottle(keys):[];
     if(flying)session.startFlying();
     else{
       takeWheel(session);
@@ -850,7 +848,8 @@ export async function start(input,config,returnToMenu){
     times.opponents=Number(road.dataset.gridModels);
   }
   await enterGrid();
-  if(config.ranked)await revealConditions(session);
+  if(assignment)await revealConditions(session,assignment);
+  if(retry&&!paused)input.restoreThrottle(retry.gas,keys);
   entering=false;
   $('hud').hidden=false;
   hud.update();updateTraining();

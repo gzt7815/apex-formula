@@ -1,19 +1,24 @@
 import {modelOf} from '../../src/generations.js';
 import {qualify,timingService} from '../../src/timing.js';
 import {shortCompoundLabel} from '../../src/setup.js';
+import {wetCar} from '../../src/wet-setup.js';
 import {revealBoard,weatherBoard,weatherLabels} from '../../src/weather-board.js';
 import {drawWeather,wetTyres} from '../../timing/worker/climate.js';
 
 // Called only on a committed departure or an explicit retry, never on a
 // preview, board change, lap crossing, pit stop or visibility change.
 export async function drawConditions(config,previous){
-  const id=config.track.id;
+  const {track:{id},car}=config;
+  let assignment;
   try{
-    const {weather,pass}=await timingService(id).conditions(modelOf(config.car),previous?.pass);
+    const {weather,pass}=await timingService(id).conditions(modelOf(car),previous?.pass);
     if(weather==='dry'||Object.hasOwn(wetTyres,weather)&&typeof pass==='string'&&pass.length===36)
-      return {weather,pass};
+      assignment={weather,pass};
   }catch{}
-  return {weather:drawWeather(id),offline:true};
+  assignment??={weather:drawWeather(id),offline:true};
+  // Never mutate the garage car. Both the pre-loaded shell and the driving
+  // session must use the tyres that were actually drawn on a restart.
+  return {...assignment,vehicle:assignment.weather==='dry'?car:wetCar(car,assignment.weather)};
 }
 
 const active=new WeakMap();
@@ -38,7 +43,7 @@ export function runTiming(session,assignment,signal){
 
 // Display the real grid through the sudden grey wash. Do not start the
 // rolling approach, lap clock or driver input until the message clears.
-export async function revealConditions(session){
+export async function revealConditions(session,assignment){
   const first=!weatherBoard();
   revealBoard(session.weather);
   if(!session.wet)return;
@@ -51,7 +56,7 @@ export async function revealConditions(session){
   layer.querySelector('p').textContent=weatherLabels[session.weather]+'　/　'+shortCompoundLabel[session.vehicle.compound];
   layer.querySelector('small').textContent='已切换雨战调校　·　'+
     (session.spec.wing==='active'?'直道模式关闭':session.spec.wing?'DRS 禁用':'固定翼')+
-    (first?'　·　雨战榜已解锁':'　·　计入雨战榜');
+    (assignment.offline?'　·　离线不上传':first?'　·　雨战榜已解锁':'　·　仅计入雨战榜');
   road.append(layer);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const duration=reduced?2250:2600;

@@ -1,3 +1,4 @@
+import {exposed} from './precipitation.js';
 import { activeLane,gridSlot,MAX_GRID,pitStrip,openPit } from '../../src/pit-lane.js';
 import { angle } from '../../src/circuit.js';
 import { clamp, CAR } from '../../src/spec.js';
@@ -166,7 +167,7 @@ export function createPlanView(container,track) {
   const paths=circuitDrawing(track);
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const start=track.at(0);
-  let density=1,width=0,height=0,bearing=0,rainTime=0;
+  let density=1,width=0,height=0,bearing=0,rainTime=0,displacement=0;
   function resize(){
     width=Math.max(1,container.clientWidth);
     height=Math.max(1,container.clientHeight);
@@ -261,12 +262,16 @@ export function createPlanView(container,track) {
     if(!session.wet)return;
     ctx.fillStyle=session.weather==='heavy'?'#607c992e':'#8bacc619';
     ctx.fillRect(0,0,width,height);
-    if(!session.surface.rain||track.tunnel&&session.pose.d>track.tunnel[0]&&session.pose.d<track.tunnel[1])return;
-    rainTime+=Math.min(.1,dt);
+    if(!session.surface.rain||!exposed(session))return;
+    // Integrate travel instead of multiplying the entire elapsed time by
+    // the current speed, which reverses rain under braking.
+    const elapsed=Math.min(.1,dt);
+    rainTime+=elapsed;
+    displacement+=s.speed*elapsed*3;
     const count=(session.weather==='heavy'?360:117)*(reducedMotion?.45:1);
     ctx.beginPath();ctx.lineWidth=1;ctx.strokeStyle='#dcf0ff66';
     for(let i=0;i<count;i++){
-      const x=(i*415.76+rainTime*51)%width,y=(i*337.11+rainTime*(195+i%13*14+s.speed*3))%height;
+      const x=(i*415.76+rainTime*51)%width,y=(i*337.11+rainTime*(195+i%13*14)+displacement)%height;
       ctx.moveTo(x,y);ctx.lineTo(x+1.3,y+4+s.speed*.08);
     }
     ctx.stroke();

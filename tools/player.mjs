@@ -146,9 +146,10 @@ export async function player(define,atlasPattern){
   // No second engine build, and no new URL for the menu's shared state.
   const drivingCode=extra(drive);
   const entry=byName.get(drivingCode[0].slice('./code/'.length));
-  if(entry?.facadeModuleId!==drive||!['start','planCourse'].every(name=>entry.exports.includes(name)))
-    throw Error('Driving entry must expose start and planCourse for a network retry');
-  console.log('Drive entry',entry.fileName,'exports start and planCourse');
+  const methods=['start','planCourse','drawConditions'];
+  if(entry?.facadeModuleId!==drive||!methods.every(name=>entry.exports.includes(name)))
+    throw Error('Driving entry must expose '+methods.join(', ')+' for a network retry');
+  console.log('Drive entry',entry.fileName,'exports',methods.join(', '));
   const parents=drivingCode.map((_,missing)=>{
     const refresh=new Set([missing]);
     for(const i of refresh)drivingCode.forEach((file,j)=>{

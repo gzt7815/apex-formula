@@ -1,4 +1,14 @@
 import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+
+export function usePlanView(page){
+  return page.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type.startsWith('webgl')?null:get.call(this,type,...args);
+    };
+  });
+}
 
 // A dry-only test (e.g. event eligibility) still goes through the deployed
 // random draw. Relay the actual response unchanged, in the test partition.
@@ -43,5 +53,46 @@ export async function keyboardLap(driver,track,rolling=false){
   await driver.waitForFunction(()=>document.getElementById('lap').textContent==='LAP 02'||
     document.getElementById('valid').textContent==='本圈无效',null,{timeout:195000});
   await driver.keyboard.up('w');
+}
 
+// Do not intercept, discard or reorder any weather response. Starting with
+// the actual flying button, press F through an entire rain-to-dry cycle.
+// Only the score partition differs from a normal player's requests.
+export async function randomRetries(page){
+  const {serviceOrigin}=await import('../src/service.js');
+  const probe=randomBytes(16).toString('hex'),history=[];
+  let pass=null,held=false;
+  await page.route(serviceOrigin+'/v1/**',route=>{
+    const url=new URL(route.request().url());
+    url.searchParams.set('probe',probe);
+    return route.continue({url:url.href});
+  });
+  for(let i=0;i<64;i++){
+    const result=page.waitForResponse(r=>r.url().startsWith(serviceOrigin+'/v1/interlagos')&&
+      r.request().method()==='POST'&&JSON.parse(r.request().postData()).action==='conditions');
+    if(i)await page.keyboard.press('f');
+    else await page.click('#rank-flying');
+    const response=await result;
+    assert.equal(response.status(),200);
+    const sent=JSON.parse(response.request().postData());
+    assert.equal(sent.previous??null,pass);
+    assert.ok(!sent.weather&&!sent.pass);
+    const grant=await response.json();
+    const weather=grant.weather;
+    pass=grant.pass;
+    await page.waitForFunction(w=>document.querySelector('#road:not([aria-busy])')?.dataset.weather===w&&
+      document.querySelector('#hud:not([hidden]):not([inert]) #rank-status')?.dataset.weather===w,weather);
+    await page.waitForSelector('#race-notice[data-mode=pilot]:visible');
+    assert.doesNotMatch(await page.textContent('#rank-status'),/离线/);
+    history.push(weather);
+    if(held&&weather==='dry'){
+      await page.waitForFunction(()=>document.getElementById('time').textContent!=='00:00.000');
+      await page.waitForFunction(()=>parseFloat(document.getElementById('gas').style.transform.slice(7))>.6);
+      await page.keyboard.up('w');
+      console.log('LIVE unfiltered flying retries and held throttle',history.join(' -> '));
+      return;
+    }
+    if(!held&&weather!=='dry'){await page.keyboard.down('w');held=true;}
+  }
+  throw Error('No rain to dry transition after '+history.join(','));
 }

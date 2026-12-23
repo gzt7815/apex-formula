@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
 import {liveDraws,timingRoundTrip} from './qualifying-service.mjs';
-import {keyboardLap} from './qualifying-driver.mjs';
+import {keyboardLap,randomRetries,usePlanView} from './qualifying-driver.mjs';
 
 const output=join(process.env.RUNNER_TEMP,'weather');
 await mkdir(output,{recursive:true});
@@ -103,7 +103,10 @@ async function transitions(){
       assert.equal(await page.locator('#rank-list li').count(),1);
       assert.equal(await page.textContent('#rank-list strong'),
         {wet:'1:02.000',damp:'1:02.000',light:'1:03.000',heavy:'1:04.000',dry:'1:01.000'}[which]);
-      if(which==='wet')await shots(page,'06-ranking');
+      if(which==='wet'){
+        await page.waitForTimeout(460);
+        await shots(page,'06-ranking');
+      }
     }
     await page.setViewportSize({width:390,height:844});
     await openSite(page,location);
@@ -126,12 +129,7 @@ async function realLap(){
   try{
     // Lower-end renderer. Use regular keyboard input and the unmodified
     // simulation clock to drive an entire lap and enter the private board.
-    await page.addInitScript(()=>{
-      const get=HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext=function(type,...args){
-        return type.startsWith('webgl')?null:get.call(this,type,...args);
-      };
-    });
+    await usePlanView(page);
     await openSite(page,location,'load','雨中试车');
     await page.waitForSelector('#rank-launch');
     const draws=await liveDraws(page,['light']);
@@ -161,9 +159,21 @@ async function realLap(){
   }catch(e){await shots(page,'failure-lap');throw e;}
   finally{await page.close();}
 }
+async function retries(){
+  const page=await browser.newPage({viewport:{width:960,height:540}});
+  watch(page);
+  try{
+    await usePlanView(page);
+    await openSite(page,location);
+    await page.waitForSelector('#rank-flying');
+    await randomRetries(page);
+  }catch(e){await shots(page,'failure-retries');throw e;}
+  finally{await page.close();}
+}
 try{
   const results=await Promise.allSettled([transitions(),realLap()]);
   for(const r of results)if(r.status==='rejected')console.error(r.reason);
+  await retries();
   assert.deepEqual(errors,[]);
   assert.ok(results.every(r=>r.status==='fulfilled'));
 }finally{await browser.close();}

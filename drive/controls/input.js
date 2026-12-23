@@ -16,6 +16,16 @@ export function devices() {
     (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let pad=false,previous=null,lastTouch=false,keyboardDrive=false;
   const state={driver,keys:keyboard,active:false,touch:false,change:()=>{}};
+  // A redraw can replace the whole driving view. Keep listening for a
+  // release during that gap, without carrying steering, brakes or shifts.
+  const gas=new Set();
+  state.heldThrottle=keys=>[...gas].filter(code=>keys.has(code));
+  state.restoreThrottle=(held,keys)=>{
+    for(const code of held)if(gas.has(code))keys.add(code);
+  };
+  addEventListener('keyup',e=>gas.delete(e.code),true);
+  addEventListener('blur',()=>gas.clear());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)gas.clear();});
   function select(usePad) {
     const ps=/dualshock|dualsense|playstation|054c|sony|^wireless controller/i.test(driver.model);
     const keys=usePad?(ps?sony:xbox):keyboard;
@@ -32,6 +42,7 @@ export function devices() {
     menuPointer=null;
     if(e.isComposing||e.target.type==='text'||e.target.closest?.('#dispatch'))return;
     if(e.target.type==='range'&&e.code.startsWith('Arrow'))return;
+    if(e.code==='KeyW'||e.code==='ArrowUp')gas.add(e.code);
     // An instrument shortcut must not interrupt held triggers or disable
     // the controller's surface feedback on the next physics update.
     if(pad&&!document.getElementById('hud')?.hidden&&

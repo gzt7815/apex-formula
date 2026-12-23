@@ -20,7 +20,7 @@ export class Spray {
       const speed=Math.max(s.speed,Math.abs(w.omega)*.36);
       if(speed<1.2) continue;
       const strength=unit(speed/32);
-      this.carry[i]+=DT*Math.min(180,(water?5*w.water:gravel?5:3.6)*speed)*(w.spinning?1.4:1);
+      this.carry[i]+=DT*Math.min(180,(water?8*w.water:gravel?5:3.6)*speed)*(w.spinning?1.4:1);
       while(this.carry[i]>=1) {
         this.carry[i]--;
         const a=this.particles[this.cursor++%this.particles.length];
@@ -41,7 +41,7 @@ export class Spray {
         a.dy=forward*sn+side*c;
         a.dz=(water?1.15+2.5*this.random():a.dust?1.8:2.2+3*this.random())*(.34+.66*strength);
         a.life=water?.46:a.dust?.62:Math.min(.64,2*a.dz/G);
-        a.size=water?.14+.4*this.random()*w.water:a.dust?.26+.5*this.random():.028+.063*this.random();
+        a.size=water?.16+.37*this.random()*w.water:a.dust?.26+.5*this.random():.028+.063*this.random();
         a.tint=this.random();
       }
     }

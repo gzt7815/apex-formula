@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {openSite} from './live.mjs';
-import {dryDraw,keyboardLap} from './qualifying-driver.mjs';
+import {dryDraw,keyboardLap,usePlanView} from './qualifying-driver.mjs';
 
 // Race using the same published page and keyboard bindings as a player.
 // Read direction cues from the deployed course and distance / speed from
@@ -40,12 +40,7 @@ export async function rankedLap(browser,origin,duel=false){
   try{
     // This suite exercises real-time controls in the lightweight renderer.
     // WebGL is covered separately on every round in season-browser.mjs.
-    await driver.addInitScript(()=>{
-      const get=HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext=function(type,...args){
-        return type.startsWith('webgl')?null:get.call(this,type,...args);
-      };
-    });
+    await usePlanView(driver);
     await Promise.all([isolate(driver),isolate(spectator)]);
     if(duel){
       await driver.click('#rank-duel');

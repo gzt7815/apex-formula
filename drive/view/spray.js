@@ -19,6 +19,7 @@ export function mountSpray(scene) {
         gl_Position=projectionMatrix*p;
         gl_PointSize=clamp(info.x*height*.5*projectionMatrix[1][1]/max(.1,-p.z),1.,256.);
         particle=info.yzw;
+        if(info.z>2.5)particle.x*=smoothstep(.65,2.45,-p.z);
       }`,
     fragmentShader:`
       varying vec3 particle;
@@ -28,7 +29,13 @@ export function mountSpray(scene) {
         bool dust=particle.y>1.5;
         float k=particle.z;
         vec3 col=mix(vec3(.38,.235,.095),vec3(.95,.78,.48),k);
-        if(particle.y>2.5)col=mix(vec3(.63,.74,.8),vec3(.91,.96,1.),k);
+        if(particle.y>2.5){
+          col=mix(vec3(.63,.74,.8),vec3(.91,.96,1.),k);
+          // Fine spray is translucent and trails out of the contact patch.
+          p.x+=p.y*(k-.5)*.46;
+          p.x*=1.15;
+          fade*=.56+.18*k;
+        }
         else if(particle.y<.5){
           col=mix(vec3(.105,.21,.037),vec3(.58,.79,.12),k);
           p.x=(p.x+(k-.5)*p.y*1.7)*2.7;
@@ -43,7 +50,8 @@ export function mountSpray(scene) {
   let count;
   function write(a,x,y,z,u) {
     pos.setXYZ(count,x,z,-y);
-    info.setXYZW(count++,a.size*(a.water||a.dust?1+3*u:1),1-u*u,a.water?3:a.dust?2:a.gravel?1:0,a.tint);
+    const size=a.size*(a.water?1+5*u:a.dust?1+3*u:1);
+    info.setXYZW(count++,size,a.water?1-u:1-u*u,a.water?3:a.dust?2:a.gravel?1:0,a.tint);
   }
   return (session,height)=>{
     count=0;

@@ -45,6 +45,8 @@ test('Film, tyre service, wing lock and personal ghosts respect the actual stint
     for(const [weather,compound] of Object.entries(tyres)){
       const session=new RaceSession('beginner',track,wetCar(dry,weather),{solo:true});
       session.ranked=true;
+      assert.ok(session.state.drsBlocked);
+      assert.equal(session.state.trackTemp,conditions[weather].trackTemp);
       keys.add(new PersonalGhost(session).key);
       for(const mode of ['beginner','manual']){
         session.car.setAssists(mode);

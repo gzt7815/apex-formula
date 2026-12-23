@@ -123,6 +123,13 @@ export class DrivingSession {
   }
   resetPresentation() {
     resetSteering(this);
+    // The first cockpit frame precedes the first physics tick.
+    if(this.wet){
+      this.state.drsBlocked=true;
+      this.state.rain=this.surface.rain;
+      this.state.trackTemp=this.surface.trackTemp;
+      this.state.airTemp=this.surface.airTemp;
+    }
     this.nearWall=false;
     this.autoShiftTime=-1;
     this.lastCommand={...emptyPad};
