@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
+import {assertSurveyGround} from './survey-view.mjs';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {checkPitMeshes} from './pit-mesh.mjs';
@@ -58,6 +59,7 @@ try{
       assert.equal(await page.textContent('#track-name'),name);
       await page.click('#track-open');
       await page.waitForSelector('#survey-map[data-track='+id+'][data-survey=ready]');
+      await assertSurveyGround(page.locator('#survey-map'));
       assert.equal(await page.textContent('#survey-name'),name);
       const preview=await page.locator('#survey-map .survey-path').evaluate(c=>({
         width:c.width,height:c.height,d:Number(c.dataset.distance),segment:Number(c.dataset.segment)

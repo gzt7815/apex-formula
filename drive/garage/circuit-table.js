@@ -67,7 +67,7 @@ function ground(data){
   const map=document.createElement('canvas');
   const pixels=map.width=map.height=1536;
   const side=span*1.56,ctx=map.getContext('2d');
-  ctx.fillStyle='#22282c';ctx.fillRect(0,0,pixels,pixels);
+  ctx.fillStyle='#273745';ctx.fillRect(0,0,pixels,pixels);
   const size=pixels/side;
   ctx.translate(pixels/2,pixels/2);ctx.scale(size,-size);ctx.translate(-cx,-cy);
   function trace(shape){
@@ -85,13 +85,13 @@ function ground(data){
     }
   };
   if(plan){
-    group(plan.woods,'#23312e','#324138');
-    group(plan.water,'#10202b','#3b5363');
-    group(plan.decks,'#353d42','#697277');
-    group(plan.built,'#454c50','#52595e');
+    group(plan.woods,'#1c413e','#34564c');
+    group(plan.water,'#0a2948','#427ea0');
+    group(plan.decks,'#40515d','#798f9e');
+    group(plan.built,'#52616d','#667682');
   }
   const lattice=span>2500?100:50;
-  ctx.lineWidth=1/size;ctx.strokeStyle='#e0e8eb22';ctx.beginPath();
+  ctx.lineWidth=1.1/size;ctx.strokeStyle='#d0e7ff27';ctx.beginPath();
   for(let k=-Math.ceil(side/lattice);k<=Math.ceil(side/lattice);k++){
     ctx.moveTo(lattice*k,cy-side);ctx.lineTo(lattice*k,cy+side);
     ctx.moveTo(cx-side,lattice*k);ctx.lineTo(cx+side,lattice*k);
@@ -114,7 +114,7 @@ function ground(data){
         float iso=siteZ/${Math.max(4,span*.0052).toFixed(3)};
         float thickness=max(.01,fwidth(iso));
         float contour=(1.-smoothstep(.08,.67,abs(fract(iso+.5)-.5)/thickness))*smoothstep(.011,.066,thickness);
-        outgoingLight*=clamp(.96+slope*1.54,.4,2.2)+.36*contour;
+        outgoingLight*=clamp(.94+slope*1.75,.39,2.38)+.48*contour;
         #include <opaque_fragment>
       `);
   };
@@ -123,7 +123,7 @@ function ground(data){
   // where no plausible height was recorded.
   const vertices=[],ink=[];
   const add=(p,h,c)=>{vertices.push(p.x-cx,p.y-cy,h);ink.push(c.r,c.g,c.b);};
-  const up=new T.Color(0x656e75),aSide=new T.Color(0x39424a),bSide=new T.Color(0x1e252a);
+  const up=new T.Color(0x7c8c98),aSide=new T.Color(0x41525e),bSide=new T.Color(0x1d2a38);
   for(const shape of plan?.built??[]){
     const pts=shape.pts;
     if(pts.length<3||pts.length>110||shape.area<110)continue;
@@ -280,7 +280,7 @@ export function circuitTable(){
   base.className='survey-ground';top.className='survey-path';
   base.setAttribute('aria-hidden','true');top.setAttribute('aria-hidden','true');
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,10000);
-  scene.background=new T.Color(0x161b20);
+  scene.background=new T.Color(0x142438);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let renderer,queue,surface,host,data,raf=0,last=0,elapsed=0,visible=true;
   const next=()=>{if(host&&visible&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);};

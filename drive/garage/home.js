@@ -127,7 +127,7 @@ function surveyPanel(){
       };
       // The route is visible immediately. Avoid a second WebGL context
       // if the driver goes straight from the event card to the grid.
-      if(table)open();
+      if(table||host.id==='survey-map')open();
       else timer=setTimeout(open,390);
     },
     dispose(){disposed=true;stopMarker?.();clearTimeout(timer);table?.dispose();}

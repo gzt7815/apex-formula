@@ -70,7 +70,6 @@
   background:radial-gradient(ellipse 81% 80% at 50% 35%,#365f9465,transparent),#081427a1}
 #home #cars button[aria-pressed=true]{border-color:var(--accent);color:white;background:radial-gradient(ellipse 94% 120% at 50% 5%,#2474e3a3,transparent),#0a2855b8}
 #home #cars button:is(:hover,:focus-visible){border-color:var(--paper)}
-#home #cars button:before{display:none}
 #home #cars strong{display:flex;align-items:center;gap:.52em;font:600 clamp(14px,1.27vw,31px)/1.15 var(--read);letter-spacing:.025em}
 #home #cars strong:before{content:"";width:.46em;height:.46em;background:var(--paint)}
 #home #cars small{display:none}

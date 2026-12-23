@@ -33,14 +33,12 @@
 #tune-actions #tune-undo:disabled{opacity:.48;cursor:default}
 #tune-open{justify-content:space-between;display:flex;align-items:center;padding:12px}
 #tune-open span{color:var(--electric);font-size:13px}
-#home #cars button{min-height:clamp(70px,10.1vh,130px);padding:12px 14px}
 #tune-status:not(:empty){color:#95e7c2;margin:0}
 @media(max-width:1000px){
  #tune-layout{gap:18px;grid-template-columns:207px minmax(0,1fr)}
  #tune-fields label{gap:12px}
  #tune-groups button{padding:9px}
  #tune-note{font-size:13px}
- #home #cars button{padding:8px 10px;min-height:68px}
  #tune-actions #tune-save{padding:8px 14px}
 }
 @media(max-width:820px){

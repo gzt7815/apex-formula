@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+
+// A moving sector marker can look correct even when the map behind it
+// has been hidden or desaturated by a menu skin.
+export async function assertSurveyGround(host){
+  const state=await host.evaluate(panel=>{
+    const ground=panel.querySelector('canvas.survey-ground');
+    const route=panel.querySelector('canvas.survey-path');
+    if(!ground||!route)return null;
+    const style=getComputedStyle(ground),rect=ground.getBoundingClientRect();
+    return {
+      visible:style.visibility==='visible'&&rect.width>0&&rect.height>0,
+      opacity:Number(style.opacity),filter:style.filter,blend:style.mixBlendMode,
+      aligned:ground.width===route.width&&ground.height===route.height&&ground.width>80&&ground.height>60
+    };
+  });
+  assert.deepEqual(state,{visible:true,opacity:1,filter:'none',blend:'normal',aligned:true},
+    'Keep the full-colour terrain visible underneath the racing line');
+}

@@ -30,13 +30,13 @@ export async function menuArt(){
     if(w===width)art.spa={src,srcset:sources.join(', '),
       sizes:'(orientation:portrait) 120vw, (min-aspect-ratio:2/1) 200vh, (min-aspect-ratio:16/9) 100vw, 177.77vh'};
   }
-  const preview=async(source,width)=>'data:image/webp;base64,'+
-    (await sharp(source).resize(width).webp({quality:60}).toBuffer()).toString('base64');
+  const preview=async(source,width,quality=60)=>'data:image/webp;base64,'+
+    (await sharp(source).resize(width).webp({quality,effort:6}).toBuffer()).toString('base64');
   // Only the lower panorama is used by the live event. Ship the crop
   // once and let both the narrow dock and the wider standings use cover.
   const poster=sharp(await readFile('drive/art/events.jpg'));
   const {width:w,height:h}=await poster.metadata(),top=Math.round(h*.69);
   const strip=await poster.extract({left:0,top,width:w,height:h-top}).png().toBuffer();
-  const previews={spa:await preview(master,420),events:await preview(strip,600)};
+  const previews={spa:await preview(master,420),events:await preview(strip,440,53)};
   return {art,previews};
 }

@@ -1,4 +1,5 @@
 import {openSite} from './live.mjs';
+import {assertSurveyGround} from './survey-view.mjs';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -46,7 +47,8 @@ async function photograph(p,name,required=[]){
   const data=await p.screenshot({type:'jpeg',quality:/garage|inspect|blue/.test(name)?96:85,path:join(folder,name+'.jpg'),
     mask:name.startsWith('qualifying')?[p.locator('#rank-list li span:nth-child(2)'),p.locator('#rank-parts em')]:[]});
   if(['home','hover','news','first-visit-small','practice','academy','career','assistance','qualifying','tuning','circuits',
-    'service','grid','pause','phone','landscape','garage','phone-practice','phone-garage','phone-career','phone-settings','qualifying-phone','data-phone'].includes(name))
+    'survey-spa','survey-monaco','pause','phone','landscape','garage','phone-practice','phone-circuits',
+    'phone-garage','phone-settings','qualifying-phone'].includes(name))
     console.log('INTERFACE_JPEG',name,data.toString('base64'));
   return metrics;
 }
@@ -239,6 +241,7 @@ try {
   await checkCover(p);
   await p.click('#drive-open');
   await p.waitForSelector('#track-ink[data-survey=ready]');
+  await assertSurveyGround(p.locator('#track-ink'));
   const [source,visible,photo]=await entryPhoto('practice');
   assert.equal(source,420);assert.ok(visible);
   assert.match(photo,/\/art\/entry-.+\.webp$/);
@@ -381,6 +384,7 @@ try {
     const host=p.locator('#'+parent+'[data-survey=ready][data-track='+id+']');
     await host.waitFor({timeout:15000});
     assert.equal(await host.locator('canvas').count(),2);
+    await assertSurveyGround(host);
     assert.ok(await host.locator('.survey-path').evaluate(canvas=>
       Number.isFinite(+canvas.dataset.distance)&&canvas.width>80&&canvas.height>60));
   };
@@ -547,7 +551,14 @@ try {
   assert.ok(await touch.locator('#vehicle-sheet .spec-body').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   await touch.tap('#sheet-close');
   await touch.tap('#car-apply');await touch.tap('#drive-open');
+  await touch.waitForSelector('#track-ink[data-survey=ready]');
+  await assertSurveyGround(touch.locator('#track-ink'));
   await photograph(touch,'phone-practice',practice);
+  await touch.tap('#track-open');
+  await touch.waitForSelector('#survey-map[data-survey=ready]');
+  await assertSurveyGround(touch.locator('#survey-map'));
+  await photograph(touch,'phone-circuits');
+  await touch.tap('#tracks-back');
   for(const [key,name] of [['settings-open','phone-settings'],['race-open','phone-career'],['rank-open','phone-rank']]){
     await touch.click('#'+key);
     if(name!=='phone-rank')await photograph(touch,name);

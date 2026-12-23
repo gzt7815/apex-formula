@@ -90,7 +90,9 @@ const boot=await inlineScripts(['boot']);
 const arrival=(await read('drive/startup/arrival.html')).replace('<!--WORDMARK-->',()=>brandSvg());
 const icon='data:image/svg+xml,'+encodeURIComponent(brandSvg(true));
 const {art,previews}=await menuArt();
-const html=(await read('drive/index.html')).replace('REVISION',sha)
+// Trim only line indentation in the static shell. Keep word boundaries in
+// button labels and never rewrite inlined scripts, CSS or asset metadata.
+const html=(await read('drive/index.html')).replace(/\r?\n[ \t]+(?=<)/g,'\n').replace('REVISION',sha)
   .replaceAll('GAME_VERSION',version)
   .replace('GAME_ICON',icon)
   .replace('/*ARRIVAL_CSS*/',()=>sheetsCSS.arrival)

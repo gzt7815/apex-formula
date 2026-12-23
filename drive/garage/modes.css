@@ -74,14 +74,8 @@
 }
 #home #pit-content :is(#track-open,#rank-track,#race-track):is(:hover,:focus-visible) span{color:#fff}
 #home #pit-content :is(#track-ink,#rank-map,#race-map,#survey-map){
-  padding:0;isolation:isolate;background:radial-gradient(ellipse,#10305880,#01102a00 73%);
-  overflow:hidden
+  padding:0;isolation:isolate;background:#0b1c30;border-radius:5px;overflow:hidden
 }
-#home #pit-content .survey-ground{
-  filter:grayscale(.72) saturate(1.2);mix-blend-mode:luminosity;opacity:.55;
-  mask-image:radial-gradient(ellipse 57% 66% at 49% 49%,#000 22%,transparent)
-}
-#home #pit-content .survey-path{filter:drop-shadow(0 3px 8px #01041673)}
 #home #pit-content :is(#track-ink,#rank-map,#race-map,#survey-map)>svg{
   padding:17px;filter:drop-shadow(0 4px 18px #1078ff8a)
 }
