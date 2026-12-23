@@ -2,6 +2,7 @@ import {specFor} from './formula-specs.js';
 import {deploymentCap,energyMap,launchSpeed} from './energy-2026.js';
 import {entrySpeed} from './assists.js';
 import {CAR,clamp,unit} from './spec.js';
+import {conditions} from './wet-setup.js';
 
 const attack=Object.freeze({lateral:1.02,braking:1.28,smoothing:19,preview:.26,blend:.55,span:.33,understeer:.028});
 const reserve=Object.freeze({...attack,lateral:.88,braking:1.12,understeer:.021});
@@ -30,7 +31,12 @@ export function paceCurve(line,vehicle,{lateral=.76,braking=1.02,smoothing=0,rel
   const {points,step}=line,n=points.length;
   const C=specFor(vehicle);
   const ix=i=>(i+n)%n;
-  const tyre=vehicle?.compound==='soft'?1.036:vehicle?.compound==='hard'?.969:1;
+  const wet=conditions[vehicle?.weather];
+  const tyre=wet?wet.grip:vehicle?.compound==='soft'?1.036:vehicle?.compound==='hard'?.969:1;
+  if(wet){
+    lateral=Math.min(.89,lateral);
+    braking=Math.min(braking,1.05)*wet.grip;
+  }
   const setup=vehicle?.setup??{};
   const brakeScale=Math.min(1,setup.brakePressure??1);
   const aero=Math.min(1,Math.sqrt(Math.min(setup.frontWing??1,setup.rearWing??1)*.36+.64));
@@ -86,10 +92,10 @@ export function reachable(line,track,speed,vehicle,standing,start=0){
     const flow=C.hybrid==='ers'?542000:electric?389000:.975*(C.power-C.motor);
     const assist=electric?.95*.76*deploymentCap(map,v*3.6)*unit((94-v)/34):
       C.hybrid==='ers'?97000*unit((88.5-v)/16):.72*C.motor*unit((93-v)/29);
-    const flat=C.wing&&!map?.fixedWing&&track.inDRS(p.d);
+    const flat=!vehicle.weather&&C.wing&&!map?.fixedWing&&track.inDRS(p.d);
     const friction=(flat?electric?.77:.84:1)*drag*v*v+320;
     const load=Math.min(.97,Math.abs(p.curvature)*v*v/(15+.0055*v*v));
-    const traction=electric?9.7+2.1*unit((v-23)/20):11.8;
+    const traction=(electric?9.7+2.1*unit((v-23)/20):11.8)*(conditions[vehicle.weather]?.grip??1);
     if(v>=launchSpeed(C))unlocked=true;
     const available=unlocked?assist:0;
     const axle=(flow+available)*(electric?.965:1);
@@ -112,7 +118,10 @@ export function pacePedals(game,steer,options={}){
   const look=Math.max(2,speed*lead);
   let grip=1;
   for(const w of s.wheels)grip=Math.min(grip,w.tireGrip);
-  const factor=1-reserve*clamp((.974-grip)*.83,0,.32);
+  // The wet pace curve already accounts for the film. Allow separately
+  // for changes in tyre temperature, wear and standing water at speed.
+  const nominal=conditions[game.weather]?.grip??.974;
+  const factor=1-reserve*clamp((nominal-grip)*.83,0,.32);
   const v=plan.demand(p.d)*factor,next=plan.demand(p.d+look)*factor;
   const target=(next*next-v*v)/(2*look);
   // A demonstration driver still has to lift behind a slower car. Use

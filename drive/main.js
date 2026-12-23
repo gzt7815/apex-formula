@@ -25,7 +25,8 @@ import { nextChallenge } from '../src/academy.js';
 import { academyDemoControls, academyDemoStatus } from '../src/academy-demo.js';
 import { RaceSession } from '../src/race.js';
 import { standings } from './hud/race-hud.js';
-import { qualify } from '../src/timing.js';
+import { wetCar } from '../src/wet-setup.js';
+import { drawConditions,revealConditions,runTiming } from './startup/qualifying.js';
 import { finishEvent } from '../src/career.js';
 import { updateProjection } from './hud/projection.js';
 import { liveTip } from '../src/coach-data.js';
@@ -46,20 +47,20 @@ export async function start(input,config,returnToMenu){
   let physicsTimer,animation;
   prepareLine(config.track,courseLines[config.track.source]);
   const race=config.check==='stint'?{distance:'50%',size:12,level:'club',grid:'mid'}:config.race;
+  const retry=config.retry;
+  delete config.retry;
+  let assignment=config.ranked?(retry?.assignment??await drawConditions(config)):null;
+  // The config always keeps the driver's dry setup. Replacing it would
+  // make a wet-to-dry restart inherit the previous stint's wings and tyres.
+  const car=assignment&&assignment.weather!=='dry'?wetCar(config.car,assignment.weather):config.car;
   const session=config.challenge||config.check&&!race?
-    new DrivingSession(config.mode,config.track,config.car,config.challenge):
-    new RaceSession(config.mode,config.track,config.car,race??{solo:true});
+    new DrivingSession(config.mode,config.track,car,config.challenge):
+    new RaceSession(config.mode,config.track,car,race??{solo:true});
   const clock=new PhysicsClock(session);
   session.ranked=config.ranked;
-  const ranking=config.ranked?qualify(session,config.ranked,message=>{
-    if(!signal.aborted)write('rank-status',message);
-  }):null;
+  let ranking;
   function rankStart(){
-    if(!ranking)return;
-    ranking();
-    $('rank-status').hidden=false;
-    write('rank-status','排位赛 · '+config.ranked);
-    write('backHome','查看排行榜');
+    if(assignment)ranking=runTiming(session,assignment,signal);
   }
   rankStart();
   const {profile}=config;
@@ -95,6 +96,8 @@ export async function start(input,config,returnToMenu){
     syncTouch();
   }
   applyDriver();
+  if(retry?.gearbox&&!input.touch)session.setGearbox(retry.gearbox);
+  if(retry?.guide)session.guide=retry.guide;
   write('pause-profile','个人设置 · '+levels[profile.mode][0]+(Object.keys(profile.overrides).length?'（自定义）':'')+'　/　在首页设置中调整');
   if(!config.challenge && !config.race && config.lesson) session.setLesson(config.lesson);
   if(config.flying)session.startFlying();
@@ -113,7 +116,7 @@ export async function start(input,config,returnToMenu){
   input.change=()=>{syncTouch();relabel();};
   // A quiet launch applies only to this tab. Do not alter the driver's
   // saved preference, or even create an audio context while muted.
-  let sound=profile.sound&&!muted;
+  let sound=(retry?.sound??profile.sound)&&!muted;
   // Load the actual selected session in parallel with geometry. No clock
   // or controls run until the first submitted frame has finished too.
   const prepared=Promise.all([hud.displays.ready,sound?audio.unlock():null,document.fonts.ready]);
@@ -133,6 +136,7 @@ export async function start(input,config,returnToMenu){
     };
   }
   const road=$('road');
+  road.dataset.weather=session.weather;
   const times=config.startTimes;
   // The shell can come from another circuit. Only skip the assembly
   // caption when the new course and matching body are both complete.
@@ -161,7 +165,7 @@ export async function start(input,config,returnToMenu){
     $('camera').title='切换俯视远近 '+input.keys.camera;
     $('camera').setAttribute('aria-label','切换俯视远近');
   }
-  let entering=true,paused=false,mode=road.dataset.renderer==='plan'?0:profile.camera,previous=0,dirty=true,drs=false,lastSample=0;
+  let entering=true,paused=false,mode=road.dataset.renderer==='plan'?0:retry?.camera??profile.camera,previous=0,dirty=true,drs=false,lastSample=0;
   let upshift=false,downshift=false,gridRedraw=false,launchDemo=false,trainingReport=null,lastSteer=0;
   const soundLabel=()=>write('mobile-sound',sound?'引擎声音 · 开':'引擎声音 · 关');
   $('mobile-sound').onclick=()=>$('sound').click();
@@ -277,7 +281,7 @@ export async function start(input,config,returnToMenu){
   };
 
   $('resume').onclick=()=>pause(false);
-  function home(challenge,drive=false,trackId=config.freeTrack??config.track.id){
+  function home(challenge,drive=false,trackId=config.freeTrack??config.track.id,again=null){
     if(signal.aborted)return;
     const next=eventURL(config,challenge,drive,trackId);
     // A gamepad confirmation can arrive inside advance(). Cancel both
@@ -293,7 +297,7 @@ export async function start(input,config,returnToMenu){
     audio.dispose();
     const repeat=!challenge&&!config.challenge&&trackId===session.track.id&&!input.touch;
     const previousCourse=view.dispose?.(repeat);
-    returnToMenu(next,previousCourse);
+    returnToMenu(next,previousCourse,again);
   }
   $('backHome').onclick=()=>home(config.challenge?.id);
   $('career-next').onclick=()=>{if(seasonResult?.next)home(null,false,seasonResult.next);};
@@ -491,10 +495,30 @@ export async function start(input,config,returnToMenu){
       else await document.documentElement.requestFullscreen(); }
     catch { $('full').hidden=true; }
   };
-  function startAgain(flying){
-    if(flying&&!canFly())return;
+  async function startAgain(flying){
+    if(entering||signal.aborted||flying&&!canFly())return;
     if(academyDemo){replayAcademyDemo();return;}
     if(config.challenge){resetTraining();return;}
+    if(config.ranked){
+      entering=true;
+      $('hud').inert=true;
+      road.setAttribute('aria-busy','true');
+      driver.stopFeedback();audio.mix(session.state,false);
+      const next=await drawConditions(config,assignment);
+      if(signal.aborted)return;
+      $('hud').inert=false;
+      road.removeAttribute('aria-busy');
+      if(next.weather!==session.weather||session.wet){
+        // Rebuild all weather-dependent state and release the old input,
+        // ghosts and clocks. Reuse the survey, never its wet materials.
+        const gearbox=flying?(session.runIn?.gearbox??session.gearbox):null;
+        const retry={assignment:next,gearbox,guide:session.guide,sound,camera:mode};
+        home(null,false,config.track.id,{...config,flying,retry,handoff:!!input.active});
+        return;
+      }
+      assignment=next;
+      entering=false;
+    }
     // Keep the player's selected gearbox for a rolling retry. On a normal
     // restart restore the whole saved profile, even midway through a run-in.
     const gas=flying?['KeyW','ArrowUp'].filter(key=>keys.has(key)):[];
@@ -543,7 +567,7 @@ export async function start(input,config,returnToMenu){
     hud.message('已回到赛道',1.4);
   };
   function edge(code) {
-    if(code==='KeyX') drs=true;
+    if(code==='KeyX'&&!session.wet) drs=true;
     if(code==='KeyQ') downshift=true;
     if(code==='KeyE') upshift=true;
   }
@@ -732,7 +756,7 @@ export async function start(input,config,returnToMenu){
       throttle:held('KeyW','ArrowUp')?1:usePad?pad.throttle:0,
       brake:held('KeyS','ArrowDown','Space')?1:usePad?pad.brake:0,
       overtake:!!(session.spec.hybrid||session.spec.economyPower)&&((usePad&&pad.overtake)||held('ShiftLeft','ShiftRight')),
-      drs:!!session.spec.wing&&(drs||(usePad&&pad.drs)),
+      drs:!session.wet&&!!session.spec.wing&&(drs||(usePad&&pad.drs)),
       upshift:upshift||(usePad&&pad.upshift),
       downshift:downshift||(usePad&&pad.downshift),
     };
@@ -826,6 +850,7 @@ export async function start(input,config,returnToMenu){
     times.opponents=Number(road.dataset.gridModels);
   }
   await enterGrid();
+  if(config.ranked)await revealConditions(session);
   entering=false;
   $('hud').hidden=false;
   hud.update();updateTraining();
@@ -843,6 +868,9 @@ export async function start(input,config,returnToMenu){
   function frame(now) {
     advance();
     if(signal.aborted)return;
+    // Falling drops keep moving on the grid, but a parked car never
+    // advances the physics clock, starts a timed lap or heats its tyres.
+    if(!entering&&!paused&&!document.hidden&&!session.started&&session.surface.rain&&now-previous>=40)gridRedraw=true;
     if(trainingReport)replay?.tick(input);
     else if(!paused)panel.live();
     if(!view.lost?.() && (dirty || (!trainingReport && !paused && ((session.started && !academyDemo?.finished) || gridRedraw) && view.ready(true)))) {

@@ -28,7 +28,8 @@ export function mountSpray(scene) {
         bool dust=particle.y>1.5;
         float k=particle.z;
         vec3 col=mix(vec3(.38,.235,.095),vec3(.95,.78,.48),k);
-        if(particle.y<.5){
+        if(particle.y>2.5)col=mix(vec3(.63,.74,.8),vec3(.91,.96,1.),k);
+        else if(particle.y<.5){
           col=mix(vec3(.105,.21,.037),vec3(.58,.79,.12),k);
           p.x=(p.x+(k-.5)*p.y*1.7)*2.7;
         }
@@ -42,7 +43,7 @@ export function mountSpray(scene) {
   let count;
   function write(a,x,y,z,u) {
     pos.setXYZ(count,x,z,-y);
-    info.setXYZW(count++,a.size*(a.dust?1+3*u:1),1-u*u,a.dust?2:a.gravel?1:0,a.tint);
+    info.setXYZW(count++,a.size*(a.water||a.dust?1+3*u:1),1-u*u,a.water?3:a.dust?2:a.gravel?1:0,a.tint);
   }
   return (session,height)=>{
     count=0;

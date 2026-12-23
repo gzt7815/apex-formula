@@ -19,6 +19,7 @@ export function coachRun(session) {
       const {track,vehicle,challenge}=session;
       job.promise=new Promise((resolve,reject)=>{
         const other=new DrivingSession('beginner',track,vehicle,challenge);
+        other.ranked=!!session.ranked;
         if(challenge){
           other.demonstrating=true;
           other.setGearbox(challenge.manual?'manual':'auto');

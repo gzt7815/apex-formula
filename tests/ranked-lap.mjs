@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {openSite} from './live.mjs';
+import {dryDraw,keyboardLap} from './qualifying-driver.mjs';
 
 // Race using the same published page and keyboard bindings as a player.
 // Read direction cues from the deployed course and distance / speed from
@@ -15,17 +16,18 @@ export async function rankedLap(browser,origin,duel=false){
     page.on('pageerror',e=>errors.push(e.message));
     // Send *all* timing requests from this test to a short-lived partition.
     // Fail closed if the game ever targets a different route.
-    await page.route(origin+'**',route=>{
+    await page.route(origin+'**',async route=>{
       const req=route.request(),url=new URL(req.url());
       if(req.method()==='GET'&&url.pathname==='/events/feed')return route.continue();
       if(url.origin+url.pathname!==path){
         errors.push('Unexpected timing route');return route.abort();
       }
+      url.searchParams.set('probe',probe);
       if(req.method()==='POST'){
         const {action,compound,ms,splits,sectors,model}=JSON.parse(req.postData());
+        if(action==='conditions')return dryDraw(route,url);
         actions.push({action,compound,ms,splits,sectors,model});
       }
-      url.searchParams.set('probe',probe);
       return route.continue({url:url.href});
     });
     await openSite(page,'&mute=1&rank=1&track='+track.id+(duel?'&event=bahrain-20261222':''),'load',expectEmpty?name:null);
@@ -72,35 +74,7 @@ export async function rankedLap(browser,origin,duel=false){
       await driver.waitForFunction(()=>document.getElementById('time').textContent!=='00:00.000');
       console.log('Bahrain flying start km/h',await driver.textContent('#speed'));
     }
-    await driver.evaluate(({turns,length})=>{
-      const el=id=>document.getElementById(id);
-      let held=0;
-      const direction=(side,on)=>{
-        if(!side)return;
-        const key=side>0?'a':'d';
-        document.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{
-          key,code:'Key'+key.toUpperCase(),bubbles:true,cancelable:true
-        }));
-      };
-      const drive=()=>{
-        const lap=el('lap').textContent;
-        if(lap!=='LAP 01'||el('valid').textContent==='本圈无效'){
-          direction(held,false);return;
-        }
-        const d=Number.parseFloat(el('progress').getAttribute('stroke-dasharray'));
-        const v=Number(el('speed').textContent)/3.6;
-        const b=turns.find(t=>t.end>d)??turns[0];
-        const gap=d>=b.start&&d<b.end?0:(b.start-d+length)%length;
-        const side=gap<v*.65?b.side:0;
-        if(side!==held){direction(held,false);direction(side,true);held=side;}
-        requestAnimationFrame(drive);
-      };
-      requestAnimationFrame(drive);
-    },{turns:track.turns,length:track.length});
-    if(!duel)await driver.keyboard.down('w');
-    await driver.waitForFunction(()=>document.getElementById('lap').textContent==='LAP 02'||
-      document.getElementById('valid').textContent==='本圈无效',null,{timeout:195000});
-    await driver.keyboard.up('w');
+    await keyboardLap(driver,track,duel);
     const status=await driver.evaluate(()=>['lap','valid','time','meters','best','rank-status']
       .map(id=>document.getElementById(id).textContent));
     console.log(duel?'Bahrain keyboard lap':'Monaco keyboard lap',status);

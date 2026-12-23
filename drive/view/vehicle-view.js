@@ -50,7 +50,7 @@ function batchFixed(root,pivots,inside=null) {
 // Crown and sidewall share a contact patch. The shoulder follows the
 // loaded tyre even where it crosses a material seam. All values originate
 // in the corresponding wheel, including the angle stored at lock-up.
-function treadShader(band,wall,ink) {
+function treadShader(band,wall,ink,pattern) {
   const motion={value:0},dirt={value:0};
   const contact={value:new T.Vector4()},damage={value:new T.Vector4()};
   const compound={value:new T.Color(ink)},radius={value:.36};
@@ -71,6 +71,16 @@ function treadShader(band,wall,ink) {
     float scar=1.-smoothstep(.014,.037,abs(fract(vMapUv.x-damage.w+.5)-.5));
     float wornPatch=scar*(1.-edge)*smoothstep(.001,.24,damage.z);
     vec3 band=texel.rgb;
+    ${pattern?`
+    // Channels follow the rotating contact band. The full wet has wider
+    // lateral cuts and a larger void ratio than the intermediate.
+    float breadth=${pattern==='wet'?'.122':'.074'};
+    float lateral=abs(fract(vMapUv.x*54.+shoulder*2.8)-.5);
+    float channel=abs(fract(shoulder*6.1+.37)-.5);
+    float groove=1.-smoothstep(breadth,breadth+.04,min(lateral,channel));
+    band*=1.-groove*(1.-edge)*.81;
+    band+=vec3(.003,.005,.007)*(1.-groove);
+    `:''}
     band*=1.+wear*(.42-.22*edge)+blisters*.4;
     band*=1.-smoothstep(.8-.66*wear-.2*blisters,1.,scuffs)*(.13+.58*wear+.42*blisters);
     band+=wornPatch*vec3(.038,.034,.032)*(1.-.7*scuffs);
@@ -89,7 +99,7 @@ function treadShader(band,wall,ink) {
   for(const mesh of [band,wall]){
     const isWall=mesh===wall;
     mesh.material=mesh.material.clone();
-    mesh.material.customProgramCacheKey=()=>isWall?'wheel-wall':'wheel-crown';
+    mesh.material.customProgramCacheKey=()=>isWall?'wheel-wall':'wheel-crown'+(pattern??'');
     mesh.material.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,{motion,dirt,contact,damage,tyreInk:compound,tyreRadius:radius});
       shader.vertexShader='uniform vec4 contact;uniform float tyreRadius;\n'+shader.vertexShader.replace('#include <begin_vertex>',deform);
@@ -209,7 +219,7 @@ export function mountCar(scene,vehicle,lighting='day',portraitRenderer=null,prep
   });
   if(portraitRenderer)telemetryCar(portraitRenderer,base,shade);
   for(const wheel of wheels)wheel.tread=treadShader(wheel.band,wheel.wall,
-    compoundInk[vehicle.compound]??compoundInk.medium);
+    compoundInk[vehicle.compound]??compoundInk.medium,vehicle.weather?vehicle.compound:null);
   let fitted=vehicle.compound??'medium';
   const maps=new Map([[fitted,wheels[0].wall.material.map]]);
   const place=(s,p,cockpit=false,daylight=1,dt=0,tools=null)=>{

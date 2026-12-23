@@ -1,6 +1,6 @@
 {
   "name": "gzone-track",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,8 +8,10 @@
     "test": "npm run test:physics && npm run test:browser",
     "test:launch": "node tests/launch.mjs",
     "test:flying": "node --import ./tests/live.mjs tests/flying.mjs && node tests/flying-browser.mjs",
+    "test:weather": "node tests/rain.mjs",
+    "test:wet-stints": "node --import ./tests/live.mjs tests/wet-stints.mjs",
     "test:startup": "node tests/startup.mjs",
-    "test:browser": "npm run test:startup && npm run test:launch && npm run test:flying && npm run test:arrival && npm run test:model && npm run test:driving && npm run test:lobby && npm run test:academy && npm run test:graphics && npm run test:race && npm run test:strategy && npm run test:handover && npm run test:surface && npm run test:timing && npm run test:community && npm run test:season && npm run test:audio && npm run test:interface",
+    "test:browser": "npm run test:startup && npm run test:launch && npm run test:flying && npm run test:weather && npm run test:wet-stints && npm run test:arrival && npm run test:model && npm run test:driving && npm run test:lobby && npm run test:academy && npm run test:graphics && npm run test:race && npm run test:strategy && npm run test:handover && npm run test:surface && npm run test:timing && npm run test:community && npm run test:season && npm run test:audio && npm run test:interface",
     "test:community": "node tests/community.mjs",
     "test:interface": "node tests/interface.mjs",
     "test:arrival": "node tests/arrival.mjs",

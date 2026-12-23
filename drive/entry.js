@@ -115,7 +115,7 @@ async function drive(input,config,returnToMenu){
   document.title='GZone Track · '+config.track.name;
   // Resume audio in the original user gesture even on a slow first import.
   if(!config.check&&config.profile.sound&&!muted&&navigator.userActivation?.isActive)unlockContext();
-  config.planned=leaveEvent(config.challenge||config.check?null:config.track);
+  config.planned??=leaveEvent(config.challenge||config.check?null:config.track);
   if(!config.planned)beginMaps(config.track);
   // The two downloads overlap. Only the last needed resource contributes
   // to the time reported here. Never add simultaneous waits together.
@@ -165,7 +165,7 @@ try{
   // the direct hand-off to the next lesson. No navigation or HTTP hop.
   const input=devices(),layout=document.getElementById('game-layout');
   const screen=document.getElementById('loading');
-  function showMenu(next,previous){
+  function showMenu(next,previous,again){
     if(next){
       history.replaceState(null,'',next);
       // The lobby removes itself on departure. Never retain its controls
@@ -177,6 +177,19 @@ try{
       for(const key of ['step','out','waiting','playing','still','blocked'])delete screen.dataset[key];
       document.body.prepend(screen);
       input.releaseMenu();
+    }
+    if(again){
+      // A qualifying redraw can replace the entire vehicle and weather.
+      // Skip mounting the garage, its music and all its input handlers.
+      for(const id of ['road','hud'])document.body.append(layout.content.getElementById(id).cloneNode(false));
+      if(previous&&window.requestIdleCallback){
+        const p=again.profile;
+        driving.then(game=>{
+          again.planned=game.planCourse(again.track,p.motion,previous,again.car,null,false,p.quality);
+          return drive(input,again,reopen);
+        }).catch(failed);
+      }else drive(input,again,reopen).catch(failed);
+      return;
     }
     const ui=layout.content.cloneNode(true);
     if(next)ui.getElementById('home').inert=false;
@@ -205,10 +218,10 @@ try{
     });
     if(next)showTimes();
   }
-  function reopen(next,previous){
+  function reopen(next,previous,again){
     // Let the current key or pointer event finish against its original UI.
     queueMicrotask(()=>{
-      try{showMenu(next,previous);}
+      try{showMenu(next,previous,again);}
       catch(e){
         console.warn('恢复菜单失败，正在重新载入',e);
         next.searchParams.set('fromTrack','1');

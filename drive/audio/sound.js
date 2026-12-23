@@ -1,11 +1,12 @@
 import {unlockContext,closeContext} from './audio-session.js';
 import {assets} from '../startup/assets.js';
+import {waterNoise} from './water.js';
 
 // Both audio paths share the exact processor delivered with this engine.
 // Only the fallback needs to evaluate it on the main thread.
 export function soundEngine() {
   let ctx,out,node,voice,current,buffer,playing=false,last=-1,stop,disposed=false;
-  let ready=Promise.resolve();
+  let ready=Promise.resolve(),water;
   async function fallback(url){
     const {TurboSix}=await import(url);
     if(disposed)return;
@@ -73,6 +74,10 @@ export function soundEngine() {
     }
     if(!on || last===s.tick)return;
     last=s.tick;
+    if(s.compound==='inter'||s.compound==='wet'){
+      water??=waterNoise(ctx,out);
+      water.mix(s);
+    }
     const grit=Math.min(1,.16*s.haptics.weak+.38*s.haptics.strong+Math.min(1,(s.surfaceDrag||0)*3)*.64);
     current={rpm:s.rpm,gear:s.gear,throttle:s.throttle,brake:s.brake,speed:s.speed,grit,
       enginePower:s.enginePower,tc:s.aids.tcActive,
@@ -85,6 +90,7 @@ export function soundEngine() {
   }
   function dispose(){
     disposed=true;
+    water?.dispose();
     clearTimeout(stop);
     if(buffer){buffer.onaudioprocess=null;buffer.disconnect();}
     node?.disconnect();node?.port.close();out?.disconnect();

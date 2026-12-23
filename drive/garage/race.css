@@ -147,6 +147,8 @@
 .rank-tyre[data-compound=soft]{--rubber:#ff545e}
 .rank-tyre[data-compound=medium]{--rubber:#ffda36}
 .rank-tyre[data-compound=hard]{--rubber:#f3f6fe}
+.rank-tyre[data-compound=inter]{--rubber:#4bd78b}
+.rank-tyre[data-compound=wet]{--rubber:#409cff}
 .rank-tyre::before{content:"";width:12px;height:12px;border-radius:50%;border:3px solid var(--rubber,#8292a5);background:#09101a;box-shadow:0 0 0 2px #0b111a;box-sizing:border-box}
 #rank-list .rank-tyre[data-compound=unknown]{color:#9babbe}
 .rank-pages{display:flex;align-items:center;gap:12px;margin-top:16px}
@@ -157,7 +159,7 @@
   #rank-map{height:13vh;min-height:72px}
   #rank-list li{font-size:13px}
   #rank-list b,#rank-list strong{font-size:14px}
-  .rank-head,#rank-list li{grid-template-columns:26px minmax(0,1fr) 43px 71px 60px;gap:3px}
+  .rank-head,#rank-list li{grid-template-columns:26px minmax(0,1fr) 51px 71px 60px;gap:3px}
   #rank-list small{font-size:12px}
   #rank-list .rank-tyre{font-size:12px;gap:4px}
   .rank-tyre::before{width:10px;height:10px;border-width:2px}

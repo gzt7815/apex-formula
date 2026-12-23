@@ -1,11 +1,25 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {openSite} from './live.mjs';
+import {randomBytes} from 'node:crypto';
+import {dryDraw} from './qualifying-driver.mjs';
 
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--mute-audio']});
 try{
   const page=await browser.newPage({viewport:{width:1100,height:655}});
   const errors=[];
+  const {serviceOrigin}=await import('../src/service.js');
+  const probe=randomBytes(16).toString('hex');
+  let draws=0;
+  await page.route(serviceOrigin+'/v1/**',route=>{
+    const req=route.request(),url=new URL(req.url());
+    url.searchParams.set('probe',probe);
+    if(req.method()==='POST'&&JSON.parse(req.postData()).action==='conditions'){
+      draws++;
+      return dryDraw(route,url);
+    }
+    return route.continue({url:url.href});
+  });
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
     localStorage.setItem('apex.driver',JSON.stringify({quality:'fast',camera:2,instruments:'focus'}));
@@ -67,6 +81,7 @@ try{
   assert.equal(await page.textContent('#time'),'00:00.000');
   await page.click('#pause');
   await page.click('#fly-start');
+  await page.waitForSelector('#hud:not([inert]) #pause:visible');
   await page.waitForSelector(pilot);
   await page.click('#pause');
   await page.click('#restart');
@@ -77,6 +92,7 @@ try{
   const lcd=await page.evaluate(()=>window.classicLCD);
   console.log('CLASSIC LCD',JSON.stringify(lcd));
   assert.equal(lcd.uploads,1);
+  assert.equal(draws,4,'One draw per initial departure, keyboard, menu and standing retry');
   assert.ok(lcd.changes>=4&&lcd.max>185);
 
   // Use the same car, camera and stationary grid after the retry. A

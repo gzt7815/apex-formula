@@ -16,7 +16,7 @@ function rainStep(water, rain, temperature, dt) {
 // only at the four contact patches. Weather advances once per world tick.
 export class TrackSurface {
   constructor({length=5000, width=14, cell=10, strips=9, water=0, rubber=0,
-    airTemp=24, trackTemp=32, rain=0, sun=.4} = {}) {
+    airTemp=24, trackTemp=32, rain=0, sun=.4, range=null} = {}) {
     if (![length,width,cell,strips].every(Number.isFinite) || length<1 || width<1 ||
         cell<=0 || !Number.isInteger(strips) || strips<1 || strips>64 ||
         Math.ceil(length/cell)*strips>262144) throw RangeError('Invalid circuit grid');
@@ -30,6 +30,8 @@ export class TrackSurface {
     this.trackTemp = number(trackTemp,32,-20,80);
     this.rain = number(rain,0,0,1);
     this.sun = number(sun,.4,0,1);
+    this.minWater=range?.[0]??0;
+    this.maxWater=range?.[1]??1;
     this.elapsed = 0;
   }
 
@@ -52,7 +54,8 @@ export class TrackSurface {
       const target = this.airTemp + 20*this.sun*(1-this.rain) - 3*this.rain;
       this.trackTemp += (target-this.trackTemp)*.003;
       for (let i=0;i<this.water.length;i++) {
-        this.water[i] = rainStep(this.water[i],this.rain,this.trackTemp,.5);
+        const next=rainStep(this.water[i],this.rain,this.trackTemp,.5);
+        this.water[i]=clamp(next,this.minWater,this.maxWater);
         this.rubber[i] *= 1 - .0006*this.rain;
       }
     }
@@ -62,7 +65,7 @@ export class TrackSurface {
     if (wheel.load<=0 || speed<.2) return;
     const fraction = Math.min(1,speed*DT*this.rows/this.length);
     const water = this.water[index];
-    this.water[index] *= 1 - fraction*.055;
+    this.water[index] = Math.max(this.minWater,water*(1-fraction*.055));
     this.rubber[index] += fraction*.0018*(1-water)*(1-this.rubber[index]);
   }
 }

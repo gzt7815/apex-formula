@@ -5,6 +5,7 @@ import { raceSurface } from '../track/race-surface.js';
 import { mountCourse } from '../track/course-loading.js';
 import { clipCourse,prepareCourse } from '../track/course-batch.js';
 import { mountSpray } from './spray.js';
+import { rainScene } from './rain.js';
 import { mountLine } from './line.js';
 import { mountBoards } from './marker.js';
 import { cancelMaps,canRetainCourse } from '../startup/atlas-loader.js';
@@ -66,6 +67,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   scene.matrixAutoUpdate=false;
   for(const part of scene.children)if(part!==sky)part.traverse(node=>{node.matrixAutoUpdate=false;});
   const releaseClipping=fast?clipCourse(scene):null;
+  const rain=vehicle.weather?rainScene(surface,sky,vehicle.weather,detail.compact):null;
   const blur=speedBlur(renderer,scene,motion,brakeBoards,fence,detail.blurPairs);
   const activeMotion=blur?motion:'off';
   container.dataset.motion=activeMotion;
@@ -115,7 +117,8 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     const cockpit=mode===2;
     const depth=session.guided?.pose.depth??0;
     const daylight=sunlight(p.d,p.offset)*(1-.74*clamp((depth-3.8)/2.85,0,1));
-    key.intensity=power*daylight;
+    key.intensity=power*daylight*(rain?.shade??1);
+    rain?.draw?.(session,_dt);
     service?.(session.paddock??session.race,s);
     const tools=pitMotion(session.guided);
     const seat=pose(s,p,cockpit,daylight,dt,tools);
@@ -210,6 +213,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
     // flow or replace a new race with the old lightweight view.
     canvas.removeEventListener('webglcontextlost',lostContext);
     reference?.dispose();
+    rain?.dispose();
     releaseClipping?.();
     frames.clear();
     let layout;

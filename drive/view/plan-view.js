@@ -166,7 +166,7 @@ export function createPlanView(container,track) {
   const paths=circuitDrawing(track);
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const start=track.at(0);
-  let density=1,width=0,height=0,bearing=0;
+  let density=1,width=0,height=0,bearing=0,rainTime=0;
   function resize(){
     width=Math.max(1,container.clientWidth);
     height=Math.max(1,container.clientHeight);
@@ -190,7 +190,7 @@ export function createPlanView(container,track) {
     ctx.fillStyle='#345146';ctx.fill(paths.shoulder,'evenodd');
     ctx.fillStyle='#857866';ctx.fill(paths.runoff.gravel);
     ctx.fillStyle='#454b55';ctx.fill(paths.runoff.asphalt);
-    ctx.fillStyle='#2a303b';ctx.fill(paths.tarmac,'evenodd');
+    ctx.fillStyle=session.wet?'#435467':'#2a303b';ctx.fill(paths.tarmac,'evenodd');
     ctx.fillStyle='#bfa477';ctx.fill(paths.strips);
     ctx.lineJoin='round';ctx.lineCap='round';
     for(const [id,path] of Object.entries(paths.boundaries)){
@@ -224,9 +224,9 @@ export function createPlanView(container,track) {
     }
     ctx.restore();
     session.spray.sample(s.time,(a,x,y,z,u)=>{
-      ctx.globalAlpha=(1-u)*(a.dust?.25:1);
-      ctx.fillStyle=a.gravel?'#f3cb8e':'#9dd357';
-      const size=a.dust?1+u:Math.max(.23,a.size*4);
+      ctx.globalAlpha=(1-u)*(a.water?.18:a.dust?.25:1);
+      ctx.fillStyle=a.water?'#daefff':a.gravel?'#f3cb8e':'#9dd357';
+      const size=a.dust||a.water?1+u:Math.max(.23,a.size*4);
       ctx.fillRect(x-size*.5,y-size*.5,size,size);
     });
     ctx.globalAlpha=1;
@@ -258,6 +258,18 @@ export function createPlanView(container,track) {
     }
     drawCar(ctx,s,session.vehicle.accent);
     ctx.restore();
+    if(!session.wet)return;
+    ctx.fillStyle=session.weather==='heavy'?'#607c992e':'#8bacc619';
+    ctx.fillRect(0,0,width,height);
+    if(!session.surface.rain||track.tunnel&&session.pose.d>track.tunnel[0]&&session.pose.d<track.tunnel[1])return;
+    rainTime+=Math.min(.1,dt);
+    const count=(session.weather==='heavy'?360:117)*(reducedMotion?.45:1);
+    ctx.beginPath();ctx.lineWidth=1;ctx.strokeStyle='#dcf0ff66';
+    for(let i=0;i<count;i++){
+      const x=(i*415.76+rainTime*51)%width,y=(i*337.11+rainTime*(195+i%13*14+s.speed*3))%height;
+      ctx.moveTo(x,y);ctx.lineTo(x+1.3,y+4+s.speed*.08);
+    }
+    ctx.stroke();
   }
   resize();
   // Canvas 2D has no WebGL GPU fence to wait for.

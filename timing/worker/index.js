@@ -1,3 +1,6 @@
+import {classification,order} from './records.js';
+import {dispatchWeather,lapCourse,lifetime,wetClass,startLap} from './conditions.js';
+import {wetTyres} from './climate.js';
 import {submit} from './submit.js';
 import {inbox} from './inbox.js';
 import {cars,ensureSchedule,schedule,phase,present} from './duel.js';
@@ -42,33 +45,6 @@ function validSectors(id,ms,times,splits){
   });
 }
 
-// Older clients knew only one generation and stored no sectors. Keep
-// their times in the original table without inventing any splits.
-function candidates(course,model,part,driver=null){
-  const terms=['course=?','part=?'],args=[course,part];
-  if(model){terms.push('model=?');args.push(model);}
-  if(driver){terms.push('driver=?');args.push(driver);}
-  let sql='SELECT driver,name,ms,compound,model,lap_ms,achieved FROM records WHERE '+terms.join(' AND ');
-  if(part===0&&(!model||model===legacy)){
-    sql+=" UNION ALL SELECT driver,name,ms,compound,'sf25',ms,achieved FROM laps WHERE course=?";
-    args.push(course);
-    if(driver){sql+=' AND driver=?';args.push(driver);}
-  }
-  return {sql,args};
-}
-const order='ms,achieved,driver,model';
-function ranking(db,course,model,part,offset){
-  const {sql,args}=candidates(course,model,part);
-  // One row per driver in the combined classification, even when a driver
-  // sets records with several different cars. Stable order for equal times.
-  return db.prepare(`SELECT name,ms,compound,model,lap_ms FROM (
-    SELECT *,ROW_NUMBER() OVER(PARTITION BY driver ORDER BY ${order}) AS pos FROM (${sql})
-  ) WHERE pos=1 ORDER BY ${order} LIMIT 51 OFFSET ?`).bind(...args,offset);
-}
-function best(db,course,model,part,driver){
-  const {sql,args}=candidates(course,model,part,driver);
-  return db.prepare(`SELECT name,ms,compound,model,lap_ms FROM (${sql}) ORDER BY ${order} LIMIT 1`).bind(...args);
-}
 const headers={
   'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store',
@@ -80,7 +56,6 @@ const hash=async value=>{
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
 };
-const ttl=3600000;
 function validTime(ms,splits,length) {
   if(!Number.isSafeInteger(ms)||ms<length*11||ms>1800000||
     !Array.isArray(splits)||splits.length!==12||splits[11]!==ms)return false;
@@ -103,6 +78,8 @@ async function handle(request,db) {
   // the isolated diagnostic partition. Clients cannot specify a write key.
   const eventCourse=key=>probe?'~@'+key+probe:'@'+key;
   if(request.method==='GET'){
+    const weather=url.searchParams.get('weather')??'dry';
+    if(weather!=='dry'&&(url.searchParams.has('event')||weather!=='wet'&&!wetClass(weather)))return reject('invalid_weather');
     const offset=Number(url.searchParams.get('offset')??0);
     if(!Number.isSafeInteger(offset)||offset<0||offset>1000000)return reject('invalid_offset');
     if(url.searchParams.has('event')){
@@ -122,13 +99,14 @@ async function handle(request,db) {
     const board=url.searchParams.get('board'),model=url.searchParams.get('model');
     const part=board===null?0:boards.indexOf(board);
     if(part<0||model!==null&&!models.includes(model))return reject('invalid_board');
-    const summary=board!==null||model!==null;
-    const queries=[ranking(db,course,model,part,offset)];
-    if(summary)for(let s=0;s<4;s++)queries.push(best(db,course,model,s));
+    const summary=board!==null||model!==null||weather!=='dry';
+    const {ranking,best}=classification(db,course,model,weather);
+    const queries=[ranking(part,offset)];
+    if(summary)for(let s=0;s<4;s++)queries.push(best(s));
     const [result,...top]=await db.batch(queries);
     const rows=result.results.slice(0,50),more=result.results.length>50;
     if(!summary)return reply({track:id,rows:rows.map(({name,ms,compound})=>({name,ms,compound})),more});
-    return reply({track:id,board:boards[part],model,rows,more,leaders:top.map(r=>r.results[0]??null)});
+    return reply({track:id,board:boards[part],model,rows,more,...(weather==='dry'?{}:{weather}),leaders:top.map(r=>r.results[0]??null)});
   }
   if(request.method!=='POST')return reject('method',405);
   if(request.headers.get('Origin')!==origin)return reject('origin',403);
@@ -144,16 +122,17 @@ async function handle(request,db) {
   const driver=await hash(data.key);
   const model=data.model===undefined?legacy:data.model;
   if(!models.includes(model))return reject('invalid_model');
-  const startCourse=model===legacy?course:course+'/'+model;
+  if(url.searchParams.has('weather'))return reject('invalid_weather');
+  if(data.action==='conditions'){
+    if(data.weather!==undefined||data.pass!==undefined||data.model===undefined)return reject('invalid_draw');
+    return reply(await dispatchWeather(db,{course,model,id,driver,now},data.previous));
+  }
+  const weather=data.weather??'dry',wet=wetClass(weather);
+  if(weather!=='dry'&&!wet||wet&&data.model===undefined||!wet&&data.pass!=null)return reject('invalid_weather');
+  const startCourse=lapCourse(course,model,weather);
   if(data.action==='start'){
-    const ticket=crypto.randomUUID();
-    await db.batch([
-      db.prepare('DELETE FROM starts WHERE opened < ?').bind(now-ttl),
-      db.prepare("DELETE FROM laps WHERE course >= '~' AND achieved < ?").bind(now-ttl),
-      db.prepare("DELETE FROM records WHERE course >= '~' AND achieved < ?").bind(now-ttl),
-      db.prepare('INSERT INTO starts VALUES(?,?,?,?)').bind(ticket,startCourse,driver,now)
-    ]);
-    return reply({ticket});
+    const ticket=await startLap(db,{course:startCourse,driver,now,weather,pass:data.pass});
+    return ticket?reply({ticket}):reject('invalid_weather_pass',409);
   }
   if(data.action!=='finish'||typeof data.ticket!=='string'||data.ticket.length!==36)return reject('invalid_ticket');
   const name=typeof data.name==='string'?data.name.normalize('NFKC').trim():'';
@@ -162,27 +141,23 @@ async function handle(request,db) {
   // Previously published clients sent no compound. A missing value stays
   // unknown until the driver improves the time on a known set of tyres.
   const compound=data.compound??null;
-  if(compound!==null&&!['soft','medium','hard'].includes(compound))return reject('invalid_compound');
+  if(wet?compound!==wetTyres[weather]:compound!==null&&!['soft','medium','hard'].includes(compound))return reject('invalid_compound');
   if(!validTime(ms,splits,lengths[id]))return reject('invalid_lap');
   const modern=data.model!==undefined||data.sectors!==undefined;
   if(modern&&!validSectors(id,ms,data.sectors,splits))return reject('invalid_sectors');
   const marks=modern?[ms,...data.sectors]:[ms];
-  const claim=[ticket,startCourse,driver,now-ttl,now-ms+3200];
+  const claim=[ticket,startCourse,driver,now-lifetime,now-ms+3200];
   const valid='ticket=? AND course=? AND driver=? AND opened BETWEEN ? AND ?';
   // All four comparisons and ticket consumption share one transaction.
   // A slower valid lap can improve individual sectors, with the correct
   // tyre, name and source lap retained for each of them.
-  const record=(time,part,destination=course,params=claim,condition='')=>db.prepare(`INSERT INTO records
-    (course,driver,model,part,name,ms,lap_ms,compound,achieved)
-    SELECT ?,driver,?,?,?,?,?,?,? FROM starts WHERE ${valid} ${condition}
-    ON CONFLICT(course,driver,model,part) DO UPDATE SET ms=excluded.ms,
-      name=excluded.name, achieved=excluded.achieved, compound=excluded.compound, lap_ms=excluded.lap_ms
-    WHERE excluded.ms < records.ms`).bind(destination,model,part,name,time,ms,compound,now,...params);
+  const {best,submit}=classification(db,course,model,weather);
+  const record=submit({name,compound,ms,now,claim,valid});
   const writes=marks.map((time,part)=>record(time,part));
   // Every matching edition is independent, even on the same circuit.
   // Only modern finishes with validated sector times enter event boards.
-  await ensureSchedule(db,now);
-  const eligible=modern?(await db.prepare(`SELECT id,title,opens FROM track_events
+  if(!wet)await ensureSchedule(db,now);
+  const eligible=modern&&!wet?(await db.prepare(`SELECT id,title,opens FROM track_events
     WHERE cancelled=0 AND track=? AND (model='' OR model=?) AND opens<=? AND closes>?
     ORDER BY opens DESC,id`).bind(id,model,now,now).all()).results:[];
   for(const event of eligible){
@@ -194,15 +169,15 @@ async function handle(request,db) {
       'AND NOT EXISTS (SELECT 1 FROM records WHERE course=? AND driver=? AND part=0 AND ms<=?)'));
   }
   const [before,...results]=await db.batch([
-    best(db,course,model,0,driver),...writes,
+    best(0,driver),...writes,
     db.prepare('DELETE FROM starts WHERE '+valid).bind(...claim),
-    best(db,course,model,0,driver)
+    best(0,driver)
   ]);
   const personal=results.pop().results[0],used=results.pop();
   if(!used.meta.changes)return reject('invalid_start',409);
   const winners=eligible.filter((_,i)=>results[marks.length+i].meta.changes>0);
   const improved=ms<(before.results[0]?.ms??Infinity);
-  return reply({improved,best:personal.ms,compound:personal.compound,
+  return reply({improved,best:personal.ms,compound:personal.compound,...(wet?{weather}:{}),
     ...(winners.length?{eventBest:winners[0].title}:{}),
     ...(modern?{model,segments:results.slice(1,marks.length).map(r=>!!r.meta.changes)}:{})});
 }

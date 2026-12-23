@@ -1,5 +1,6 @@
 import {formatLap,timingService} from '../../src/timing.js';
 import {shortCompoundLabel as compoundLabel} from '../../src/setup.js';
+import {weatherBoard,weatherLabels} from '../../src/weather-board.js';
 
 import {generations,carCaption} from '../../src/generations.js';
 import {highlights} from '../community/panel.js';
@@ -13,7 +14,24 @@ const pageSize=50;
 export function qualifying(input,getTrack,getCar,maps){
   const list=$('rank-list'),notice=$('rank-notice');
   let active=false,request=0,course='',offset=0,more=false,busy=false,interval;
-  let part=0,model='';
+  let part=0,model='',weather=weatherBoard()??'dry';
+  const boards=$('rank-weather');
+  function weatherTabs(){
+    if(!weatherBoard())return;
+    boards.hidden=false;
+    if(boards.childElementCount)return;
+    for(const [key,label] of Object.entries(weatherLabels)){
+      const b=cell('button',key==='dry'||key==='wet'?label+'榜':label);
+      b.dataset.weather=key;
+      b.title='只查看'+label+'成绩，不改变出发时的天气';
+      b.onclick=()=>{
+        if(weather===key)return;
+        weather=key;offset=0;more=false;
+        expand(false);summary();select();refresh();
+      };
+      boards.append(b);
+    }
+  }
   const filters=$('rank-models'),scope=$('rank-scope'),tabs=$('rank-parts');
   function expand(on){
     filters.hidden=!on;
@@ -47,7 +65,9 @@ export function qualifying(input,getTrack,getCar,maps){
   }));
   function select(){
     Array.from(tabs.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===part)));
-    $('rank-title').textContent=part?sectorNames[part]+'排行':'全服圈速排行';
+    for(const b of boards.children)b.setAttribute('aria-pressed',String(weather===b.dataset.weather));
+    $('rank-title').textContent=weather==='dry'?(part?sectorNames[part]+'排行':'全服圈速排行'):
+      weatherLabels[weather]+(part?' S'+part+' 排名':'排名');
     $('rank-label').textContent=part?'S'+part+' 用时':'最快圈';
     list.dataset.part=parts[part];
   }
@@ -90,14 +110,14 @@ export function qualifying(input,getTrack,getCar,maps){
     controls();
     try{
       const service=timingService(course);
-      const data=await service.board(parts[part],model,start);
+      const data=await service.board(parts[part],model,start,weather);
       if(request!==id||!active)return;
       more=data.more;
-      if(data.board!==parts[part]||!Array.isArray(data.leaders))throw Error('Unexpected board');
+      if(data.board!==parts[part]||(data.weather??'dry')!==weather||!Array.isArray(data.leaders))throw Error('Unexpected board');
       summary(data.leaders);
       const top=data.leaders[part]?.ms;
       offset=start;
-      list.replaceChildren(...data.rows.map(({name,ms,compound,model:car,lap_ms},i)=>{
+      list.replaceChildren(...data.rows.map(({name,ms,compound,model:car,lap_ms,weather:sky},i)=>{
         const row=document.createElement('li');
         const known=Object.hasOwn(compoundLabel,compound);
         const tyre=cell('span',known?compoundLabel[compound]:'未知');
@@ -106,7 +126,7 @@ export function qualifying(input,getTrack,getCar,maps){
         tyre.title=known?'使用'+compoundLabel[compound]:'这条成绩没有记录轮胎';
         const driver=cell('span',name);
         driver.className='rank-identity';
-        driver.append(cell('em',carCaption(car)));
+        driver.append(cell('em',carCaption(car)+(sky?' · '+weatherLabels[sky]:'')));
         if(part)row.title='创纪录的整圈用时 '+formatLap(lap_ms);
         if(!offset&&!i)row.className='fastest';
         row.append(cell('b',String(offset+i+1).padStart(2,'0')),driver,tyre,
@@ -114,7 +134,8 @@ export function qualifying(input,getTrack,getCar,maps){
         return row;
       }));
       if(!auto)$('rank-scroll').scrollTop=0;
-      message(data.rows.length?'':part?'此组暂无分段成绩。完成有效排位圈后，三个分段分别上榜。':'此组暂无成绩。跑出第一个有效圈即可上榜。');
+      message(data.rows.length?'':weather!=='dry'?'此组暂无成绩。天气随机出现，切换榜单只影响查看。':
+        part?'此组暂无分段成绩。完成有效排位圈后，三个分段分别上榜。':'此组暂无成绩。跑出第一个有效圈即可上榜。');
       $('rank-updated').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
     }catch{
       if(request!==id||!active)return;
@@ -132,7 +153,7 @@ export function qualifying(input,getTrack,getCar,maps){
     active=true;
     if(course!==track.id){offset=0;more=false;$('rank-updated').textContent='';}
     course=track.id;
-    expand(false);summary();select();
+    weatherTabs();expand(false);summary();select();
     $('rank-name').textContent=track.name;
     $('rank-location').textContent='R'+String(track.round).padStart(2,'0')+'　/　'+track.place+'　·　'+(track.length/1000).toFixed(3)+' KM';
     const car=getCar();
@@ -147,5 +168,5 @@ export function qualifying(input,getTrack,getCar,maps){
   $('rank-next').onclick=()=>refresh(offset+pageSize);
   $('rank-refresh').onclick=()=>refresh();
   $('rank-films').onclick=()=>highlights(getTrack());
-  return {open,close,keys,resetSelection(key){model=key;part=offset=0;}};
+  return {open,close,keys,resetSelection(key){model=key;weather='dry';part=offset=0;}};
 }

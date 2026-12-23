@@ -118,7 +118,7 @@ export class RaceSession extends DrivingSession {
       w.steer=w.front?stop.steer:0;
     }
     // The speed interlock in changeTires is active even for the pit pilot.
-    if(stop.changed)this.car.changeTires({compound:stop.compound,tireTemp:78});
+    if(stop.changed)this.car.changeTires(this.wet?{compound:this.vehicle.compound}:{compound:stop.compound,tireTemp:78});
     this.invalidate('pit');
   }
   step(input={}) {

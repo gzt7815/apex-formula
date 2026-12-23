@@ -86,6 +86,7 @@ export class PersonalGhost {
     this.coaches=[];
     this.track=game.track;
     this.key=[this.track.layoutId??'line1',game.ranked?'qualifying':'practice',this.track.id,code,game.mode].join('/');
+    if(game.wet)this.key+='/'+game.weather;
     this.store=store;
     this.ready=Promise.resolve().then(()=>store?.read(this.key)).then(lap=>{
       if(!lap?.coach&&usable(lap,this.track.length)&&(!this.best||lap.ms<this.best.ms))this.best=lap;

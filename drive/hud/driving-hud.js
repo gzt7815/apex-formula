@@ -25,7 +25,7 @@ export function instruments(session,input) {
   const {track,spec}=session;
   const mode=wingName(spec),energy=energyName(spec),active=spec.wing==='active';
   const turbo=!!spec.economyPower,boost=turbo||!!spec.hybrid;
-  const wingEnabled=!!spec.wing&&!session.road.energyMap?.fixedWing;
+  const wingEnabled=!!spec.wing&&!session.wet&&!session.road.energyMap?.fixedWing;
   const wingKey=$('touch-systems').querySelector('[data-input=KeyX]');
   const motorKey=$('touch-systems').querySelector('[data-input=ShiftLeft]');
   wingKey.textContent=active?'直道':mode;wingKey.title='切换'+mode;
@@ -38,7 +38,7 @@ export function instruments(session,input) {
   const touchHelp=$('touch-help');
   touchHelp.textContent='横握手机，左手制动，右手加油。'+
     (boost?'从油门上滑至 '+energy+' 持续加速，滑回停止。':'')+
-    (wingEnabled?'点「'+wingKey.textContent+'」切换'+mode+'，制动时自动关闭。':active?'本站禁用主动翼。':'本车使用固定翼。')+
+    (session.wet?'雨战禁止开翼。':wingEnabled?'点「'+wingKey.textContent+'」切换'+mode+'，制动时自动关闭。':active?'本站禁用主动翼。':'本车使用固定翼。')+
     '升降挡专项练习使用 − / ＋。';
   const updateRace=raceHUD(session,input);
   const setClock=mountClock($('time'));
@@ -81,7 +81,8 @@ export function instruments(session,input) {
       k.reset+' 复位　'+k.gear+' 换挡模式'+(wingEnabled?'　'+k.drs+' '+mode:'')+
       (boost?'　'+k.boost+' '+energy+(turbo?'（按住）':''):'')+'\n'+
       (!input.active&&session.config?.solo?'F 重开飞驰圈　':'')+k.audio+' 声音　'+k.line+' 赛车线　'+k.pause+' 暂停\n'+(session.paddock?
-        (input.active?'按右摇杆 R3 预约 / 取消　左右改圈数　上下换胎':'I 预约 / 取消　[ ] 改圈数　T 换胎')+'\n'+
+        (input.active?'按右摇杆 R3 预约 / 取消　左右改圈数':'I 预约 / 取消　[ ] 改圈数')+
+          (session.wet?'　固定'+tyreName[session.vehicle.compound]:input.active?'　上下换胎':'　T 换胎')+'\n'+
           (input.active?'十字键 ↑ 赛车状态':'V 赛车状态')+(session.race?'':input.active?'　↓ 幽灵车':'　J 幽灵车'):
         (input.active?'十字键 ↑':'H')+' 示范时切换手柄模型')+(input.active?'\n左摇杆 / 十字键 选择　'+k.go+' 确认　'+k.back+' 返回':''));
     for(const [id,action] of Object.entries({sound:'audio',camera:'camera',recover:'reset',pause:'pause'})){
@@ -219,7 +220,7 @@ export function instruments(session,input) {
     const lock=hud.hasAttribute('data-lock');
     const turned=hud.dataset.camera==='cockpit'&&Math.abs(s.steerAngle)*5.3>(lock ? .57 : .82);
     if(turned!==lock)hud.toggleAttribute('data-lock',turned);
-    write('details',session.vehicle.name+(session.vehicle.custom?' · 自定义调校':'')+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+tyreName[s.compound]+' · '+s.fuel.toFixed(1)+' kg');
+    write('details',session.vehicle.name+(session.wet?' · 雨战调校 · 禁止开翼':session.vehicle.custom?' · 自定义调校':'')+' · '+track.name+' · '+(track.length/1000).toFixed(3)+' km · '+track.turnCount+' 弯 · '+tyreName[s.compound]+' · '+s.fuel.toFixed(1)+' kg');
     updateRace?.(mapDue);
     api.displays?.();
   }

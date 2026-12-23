@@ -176,7 +176,7 @@ export function wheelDisplay(controls,vehicle,width,panel){
     const battery=Math.round(s.charge*100);
     values.set(Math.round(s.speed*3.6),Math.round(s.rpm/50)*50,s.gear,battery);
     bars.set(lit(s.brake),lit(s.throttle),Math.round(12*battery/100),s.drs?2:s.drsAvailable?1:0);
-    const wing=spec.wing==='active'?(s.powerMap?.fixedWing?3:s.drs?4:5):2;
+    const wing=s.drsBlocked?3:spec.wing==='active'?(s.powerMap?.fixedWing?3:s.drs?4:5):2;
     status.set(lights,session.guided?-2:session.invalid?-1:session.lap,s.overtakeActive?1:0,wing);
   };
 }

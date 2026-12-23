@@ -15,25 +15,29 @@ function driverKey(){
   try{localStorage.setItem('apex.timing.key',transient);}catch{}
   return transient;
 }
-export function timingService(track,probe=null){
+export function timingService(track,probe=null,assignment=null){
   const url=new URL('/v1/'+encodeURIComponent(track),origin);
   if(probe)url.searchParams.set('probe',probe);
-  async function call(body,offset,board,model){
+  const weather=assignment?.weather;
+  const wet=weather&&weather!=='dry'?{weather}:null;
+  async function call(body,offset,board,model,filter){
     const target=new URL(url);
     if(offset)target.searchParams.set('offset',offset);
     if(board)target.searchParams.set('board',board);
     if(model)target.searchParams.set('model',model);
+    if(filter&&filter!=='dry')target.searchParams.set('weather',filter);
     const response=await fetch(target,{method:body?'POST':'GET',credentials:'omit',
-      referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(11000),
+      referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(body?.action==='conditions'?4500:11000),
       body:body?JSON.stringify({...body,key:driverKey()}):undefined,keepalive:!!body});
     if(!response.ok)throw Error('Timing HTTP '+response.status);
     return response.json();
   }
   return {
     page:offset=>call(null,offset),
-    board:(part='lap',model='',offset=0)=>call(null,offset,part,model),
-    start:model=>call({action:'start',model}).then(data=>data.ticket),
-    finish:(ticket,name,splits,compound,model,sectors)=>call({action:'finish',ticket,name,ms:splits.at(-1),splits,compound,model,sectors})
+    board:(part='lap',model='',offset=0,filter)=>call(null,offset,part,model,filter),
+    conditions:(model,previous)=>call({action:'conditions',model,previous}),
+    start:model=>call({action:'start',model,...wet,...(wet?{pass:assignment.pass}:{})}).then(data=>data.ticket),
+    finish:(ticket,name,splits,compound,model,sectors)=>call({action:'finish',ticket,name,ms:splits.at(-1),splits,compound,model,sectors,...wet})
   };
 }
 
@@ -58,6 +62,7 @@ export function qualify(game,name,notify,service=timingService(game.track.id)){
     promise.then(token=>{
       if(!token)return status('本圈未上传 · 计时服务未连接');
       return service.finish(token,name,times,compound,model,sectors).then(data=>{
+        if((data.weather??'dry')!==(game.weather??'dry'))throw Error('Unexpected classification');
         const bestTyre=data.compound??(data.improved?compound:null);
         const tyre=Object.hasOwn(compoundLabel,bestTyre)?' · '+compoundLabel[bestTyre]:'';
         const gains=data.segments?.flatMap((changed,i)=>changed?['S'+(i+1)]:[])??[];

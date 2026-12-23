@@ -12,6 +12,8 @@ import {coverLane,detectionZones,energyPlan,equipDriver,harvest,hybridStep,
 import {drivers} from './race-options.js';
 export {drivers,raceOptions,raceLevels,raceLengths,gridChoices} from './race-options.js';
 
+const nextCompound=tyre=>!compounds.includes(tyre)?tyre:tyre==='medium'?'hard':'medium';
+
 // Closing speed and space, not position in the classification, determine
 // the pedal request. When the two cars have independent lanes, release it.
 export function followingSpeed(v,lead,gap,offset){
@@ -66,7 +68,7 @@ function entry(track,slot,player,index,opts,vehicle) {
   const {distance,offset}=gridSlot(track,slot),id=player?'player':'bot'+index;
   const car={id,spec:specFor(vehicle),grid:slot,name,color,number,compound,player,distance,offset,initial:offset,start:distance,
     completed:0,best:null,last:null,lapStart:0,order:slot+1,finished:null,stops:0,
-    pit:null,lastStop:null,requested:0,next:compound==='medium'?'hard':'medium',
+    pit:null,lastStop:null,requested:0,next:nextCompound(compound),
     speed:0,lateral:0,braking:false,wear:0,fuel:opts.fuel,tread:0,rotation:0,
     curve:0,k:0,focus:null,side:0,hold:0,contact:false,
     elapsed:0,attack:0,tow:0,velocity:0,line:offset,bias:((index*13)%7-3)*.085,
@@ -143,6 +145,7 @@ export class RaceTraffic {
   }
   tyre(direction=1) {
     const p=this.player;
+    if(!compounds.includes(p.compound))return;
     if(!p.pit&&this.phase!=='finished')
       p.next=compounds[(compounds.indexOf(p.next)+direction+compounds.length)%compounds.length];
   }
@@ -211,7 +214,7 @@ export class RaceTraffic {
       c.stops++;
       c.compound=stop.compound;
       c.wear=0;c.tread=0;
-      c.next=c.compound==='medium'?'hard':'medium';
+      c.next=nextCompound(c.compound);
     }
     if(stop.done){
       c.lastStop=stop.elapsed;

@@ -4,8 +4,8 @@ import { setupFor,clamp } from './spec.js';
 // metres and dimensionless factors, plus brake bias as a separate fraction.
 // Ranges deliberately leave room above and below the factory configurations.
 export const compounds=['soft','medium','hard'];
-export const shortCompoundLabel={soft:'软胎',medium:'中胎',hard:'硬胎'};
-export const tyreName={soft:'软胎',medium:'中性胎',hard:'硬胎'};
+export const shortCompoundLabel={soft:'软胎',medium:'中胎',hard:'硬胎',inter:'半雨胎',wet:'全雨胎'};
+export const tyreName={...shortCompoundLabel,medium:'中性胎'};
 export const compoundLabel=index=>tyreName[compounds[index]];
 export const groups=[
   {id:'aero',name:'空气动力',note:'高速弯推头，先试着提高前翼。直道尾速不足，再少量降低两翼。',keys:['frontWing','rearWing','rideFront','rideRear']},

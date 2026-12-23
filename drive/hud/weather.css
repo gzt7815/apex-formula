@@ -1,0 +1,39 @@
+/* The announcement sits over the real grid before the first clock tick. */
+#wet-call{
+  --ink:#69efb7;
+  position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+  color:#f7fbff;pointer-events:none;overflow:hidden;isolation:isolate;
+  backdrop-filter:grayscale(1) brightness(.82);
+  background:linear-gradient(180deg,#10192336,#0a131ecc 47%,#0c1723aa 68%,#1724323b);
+  transition:opacity .27s ease-out
+}
+#wet-call[data-compound=wet]{--ink:#62baff}
+#wet-call[data-out]{opacity:0}
+#wet-call>div{position:relative;display:grid;justify-items:center;gap:clamp(9px,2.1vh,28px)}
+#wet-call span{
+  display:flex;align-items:center;gap:1.25rem;font:600 clamp(14px,2.4vh,24px)/1 Raj,sans-serif;
+  letter-spacing:.32em;color:#c8e4ff;padding-left:.32em
+}
+#wet-call span:before,#wet-call span:after{content:"";height:1px;width:min(13vw,156px);background:linear-gradient(90deg,transparent,#98caff)}
+#wet-call span:after{transform:rotate(180deg)}
+#wet-call h2{
+  margin:0;font:800 clamp(36px,min(8.9vw,11vh),112px)/1.22 var(--face);letter-spacing:.12em;
+  text-indent:.12em;text-shadow:0 6px 30px #00132a99
+}
+#wet-call p{margin:0;display:flex;gap:.7em;align-items:center;font:620 clamp(17px,3vh,32px)/1.3 var(--face);color:#fff}
+#wet-call p:before{content:"";width:.86em;height:.86em;border:.2em solid var(--ink);border-radius:50%;box-shadow:0 0 14px color-mix(in srgb,var(--ink) 35%,transparent)}
+#wet-call small{font:500 clamp(12px,2vh,20px)/1.5 var(--face);letter-spacing:.025em;color:#deeaff;max-width:94vw}
+#road[aria-busy=true]:after{
+  content:"排位准备中";position:absolute;z-index:20;inset:0;
+  display:grid;place-items:center;background:#0713269c;color:white;letter-spacing:.2em;
+  font:600 clamp(16px,2vh,20px) var(--face);animation:retry-wait .3s both
+}
+#rank-status:is([data-weather=damp],[data-weather=light]){border-left:3px solid #3fe49a}
+#rank-status[data-weather=heavy]{color:#d4eaff;border-left:3px solid #45aaff}
+#race-pits [data-compound=inter]{--rubber:#45dc93}
+#race-pits [data-compound=wet]{--rubber:#50a8ff}
+@keyframes retry-wait{0%,60%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  #wet-call>div{animation:wet-notice .32s cubic-bezier(.2,.75,.32,1) both}
+  @keyframes wet-notice{from{opacity:0;transform:translateY(9px) scale(1.025)}}
+}

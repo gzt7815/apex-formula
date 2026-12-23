@@ -9,7 +9,7 @@ const put=(id,text)=>{
 const attr=(el,name,value)=>{
   if(el.getAttribute(name)!==value)el.setAttribute(name,value);
 };
-const names={soft:'S',medium:'M',hard:'H'};
+const names={soft:'S',medium:'M',hard:'H',inter:'I',wet:'W'};
 const strategy={grid:'就位',pass:'进攻',defend:'防守',save:'保胎',box:'准备进站',tow:'尾流',
   yield:'让车',pace:'巡航',avoid:'避让',pit:'进站'};
 function status(c,session){
@@ -95,7 +95,7 @@ export function raceHUD(session,input) {
     $('gearbox').toggleAttribute('disabled',!!stop||session.lesson==='demo'||!!session.runIn?.automatic);
     $('recover').toggleAttribute('disabled',!!stop||r.phase!=='running');
     $('pit-call').toggleAttribute('disabled',disabled);
-    $('pit-cycle').toggleAttribute('disabled',disabled);
+    $('pit-cycle').toggleAttribute('disabled',disabled||session.wet);
     if(!solo)$('prompt').toggleAttribute('hidden',true);
     if(start||stop)$('call').toggleAttribute('hidden',true);
     const other=r.order[rank-2];
@@ -126,7 +126,7 @@ export function raceHUD(session,input) {
     attr(pc,'aria-pressed',String(!!p.requested));
     put('pit-call',(touch?'':pad?'R3  ':'I  ')+(p.requested?touch?'取消':'取消进站':touch?'进站':'预约进站'));
     attr(pc,'aria-label',p.requested?'取消进站':'预约进站');
-    put('pit-cycle',(touch?'':pad?'↕  ':'T  ')+label);
+    put('pit-cycle',(touch||session.wet?'':pad?'↕  ':'T  ')+label);
     attr($('pit-cycle'),'data-compound',p.next);
     attr($('pit-cycle'),'aria-label','下次换胎 · '+label);
     $('pit-window').toggleAttribute('hidden',!p.requested||!!stop);

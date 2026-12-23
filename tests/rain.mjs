@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import {chromium} from 'playwright';
+import {openSite} from './live.mjs';
+import {liveDraws,timingRoundTrip} from './qualifying-service.mjs';
+import {keyboardLap} from './qualifying-driver.mjs';
+
+const output=join(process.env.RUNNER_TEMP,'weather');
+await mkdir(output,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--mute-audio']});
+const shots=(page,name)=>page.screenshot({path:join(output,name+'.jpg'),quality:90});
+const errors=[];
+const location='&mute=1&rank=1&track=interlagos&car=sf25';
+const watch=page=>{
+  page.on('pageerror',e=>{console.error(e.message,e.stack?.slice(0,450));errors.push(e.message);});
+  page.on('console',m=>{
+    if(m.type()==='error'&&/shader|webgl|three\./i.test(m.text())){
+      console.error(m.text().slice(0,1800));errors.push('WebGL shader error');
+    }
+  });
+  page.setDefaultTimeout(60000);
+};
+
+async function transitions(){
+  const page=await browser.newPage({viewport:{width:1220,height:720}});
+  watch(page);
+  try{
+    await page.addInitScript(()=>localStorage.setItem('apex.driver',JSON.stringify({quality:'fast',camera:0})));
+    await openSite(page,location+'&weather=light');
+    await page.waitForSelector('#rank-launch');
+    assert.ok(await page.isHidden('#rank-weather'));
+    const draws=await liveDraws(page,['heavy','light','damp','dry']);
+    const complete=await timingRoundTrip(page,draws);
+    const count=()=>draws.actions.filter(a=>a.action==='conditions').length;
+    await page.click('#rank-car');await page.click('#tune-open');
+    await page.click('[data-setup=qualifying]');
+    assert.doesNotMatch((await page.locator('[data-setup]').allTextContents()).join(''),/雨|湿/);
+    assert.equal(await page.getAttribute('#setup-compound','aria-valuetext'),'软胎');
+    await page.click('#tune-save');await page.click('#car-apply');
+    assert.match(await page.textContent('#rank-car'),/软胎/);
+    assert.equal(count(),0);
+    await page.click('#rank-launch');
+    const check=async(weather,number)=>{
+      const tyre=weather==='heavy'?'wet':weather==='dry'?'soft':'inter';
+      const label={heavy:'大雨',light:'小雨',damp:'地湿'}[weather];
+      await page.waitForSelector('#road[data-weather='+weather+']');
+      if(label){
+        await page.waitForSelector('#wet-call[data-compound='+tyre+']');
+        assert.ok(await page.isHidden('#hud'));
+        assert.equal(await page.textContent('#wet-call h2'),'本场为雨战');
+        assert.ok((await page.textContent('#wet-call p')).includes(label));
+        assert.match(await page.textContent('#wet-call small'),/DRS 禁用/);
+        if(number===1){
+          assert.match(await page.textContent('#wet-call small'),/雨战榜已解锁/);
+          await page.waitForTimeout(410);
+          await shots(page,'01-call');
+        }
+      }
+      await page.waitForSelector('#hud:not([hidden]) #rank-status[data-weather='+weather+']');
+      assert.equal(await page.getAttribute('#road','data-renderer'),'3d');
+      assert.ok(await page.isHidden('#wet-call'));
+      assert.equal((await page.getAttribute('#drs','hidden'))!=null,!!label);
+      assert.equal((await page.getAttribute('#touch-systems [data-input=KeyX]','hidden'))!=null,!!label);
+      assert.equal(await page.getAttribute('#pit-rubber','data-compound'),tyre);
+      if(label){
+        assert.ok(await page.isDisabled('#pit-cycle'));
+        assert.equal(await page.getAttribute('#pit-cycle','data-compound'),tyre);
+        assert.ok((await page.textContent('#rank-status')).includes(tyre==='wet'?'全雨胎':'半雨胎'));
+      }
+      assert.equal(await page.textContent('#time'),'00:00.000');
+      assert.equal(count(),number);
+      console.log('Departure',number,weather,tyre);
+    };
+    await check('heavy',1);
+    assert.deepEqual(draws.actions.map(a=>a.action),['conditions']);
+    await page.keyboard.down('w');
+    await page.waitForFunction(()=>+document.querySelector('#speed').textContent>55);
+    await page.keyboard.press('x');
+    await page.keyboard.up('w');
+    await shots(page,'02-heavy');
+    assert.ok(await page.isHidden('#drs'));
+    assert.equal(draws.actions.at(-1).weather,'heavy');
+    await page.keyboard.press('f');
+    await check('light',2);
+    await page.waitForSelector('#race-notice[data-mode=pilot]:visible');
+    await shots(page,'03-light');
+    await page.click('#pause');await page.click('#fly-start');
+    await check('damp',3);
+    await page.waitForSelector('#race-notice[data-mode=pilot]:visible');
+    await shots(page,'04-damp');
+    await page.click('#pause');await page.click('#restart');
+    await check('dry',4);
+    assert.equal(await page.textContent('#speed'),'0');
+    await shots(page,'05-restored');
+    await page.click('#pause');await page.click('#backHome');
+    await page.waitForSelector('#rank-weather button[data-weather=dry][aria-pressed=true]');
+    assert.match(await page.textContent('#rank-car'),/软胎/);
+    await complete();
+    for(const which of ['wet','light','damp','heavy','dry']){
+      await page.click('#rank-weather button[data-weather='+which+']');
+      await page.waitForSelector('#rank-list[aria-busy=false] li');
+      assert.equal(await page.locator('#rank-list li').count(),1);
+      assert.equal(await page.textContent('#rank-list strong'),
+        {wet:'1:02.000',damp:'1:02.000',light:'1:03.000',heavy:'1:04.000',dry:'1:01.000'}[which]);
+      if(which==='wet')await shots(page,'06-ranking');
+    }
+    await page.setViewportSize({width:390,height:844});
+    await openSite(page,location);
+    await page.waitForSelector('#rank-weather button[data-weather=heavy]');
+    await page.click('#rank-weather button[data-weather=heavy]');
+    await page.click('#rank-parts [data-board=s2]');
+    await page.waitForSelector('#rank-list[aria-busy=false] .rank-tyre[data-compound=wet]');
+    assert.match(await page.textContent('#rank-list li'),/大雨.*全雨胎/);
+    await page.locator('#rank-list').scrollIntoViewIfNeeded();
+    await shots(page,'07-mobile');
+    assert.equal(count(),4);
+    assert.deepEqual(draws.errors,[]);
+  }catch(e){await shots(page,'failure-transitions');throw e;}
+  finally{await page.close();}
+}
+
+async function realLap(){
+  const page=await browser.newPage({viewport:{width:954,height:537}});
+  watch(page);
+  try{
+    // Lower-end renderer. Use regular keyboard input and the unmodified
+    // simulation clock to drive an entire lap and enter the private board.
+    await page.addInitScript(()=>{
+      const get=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...args){
+        return type.startsWith('webgl')?null:get.call(this,type,...args);
+      };
+    });
+    await openSite(page,location,'load','雨中试车');
+    await page.waitForSelector('#rank-launch');
+    const draws=await liveDraws(page,['light']);
+    const {venue}=await import('../src/venues.js');
+    await page.click('#rank-launch');
+    await page.waitForSelector('#hud:not([hidden]) #rank-status[data-weather=light]');
+    assert.equal(await page.getAttribute('#road','data-renderer'),'plan');
+    await shots(page,'08-plan');
+    await keyboardLap(page,venue('interlagos'));
+    await page.keyboard.press('Escape');
+    const state=await page.evaluate(()=>['lap','valid','time','meters','best','rank-status']
+      .map(id=>document.getElementById(id).textContent));
+    console.log('WET keyboard lap',state);
+    assert.equal(state[0],'LAP 02');
+    await page.waitForFunction(()=>/已上榜|未上传/.test(document.getElementById('rank-status').textContent));
+    assert.match(await page.textContent('#rank-status'),/小雨.*半雨胎.*已上榜/);
+    assert.equal(draws.actions.filter(a=>a.action==='conditions').length,1);
+    assert.deepEqual(draws.actions.filter(a=>a.action==='finish'),[{action:'finish',weather:'light',compound:'inter'}]);
+    await page.click('#backHome');
+    await page.waitForSelector('#rank-weather button[data-weather=wet][aria-pressed=true]');
+    await page.waitForSelector('#rank-list[aria-busy=false] .rank-tyre[data-compound=inter]');
+    assert.match(await page.textContent('#rank-list li'),/雨中试车.*小雨.*半雨胎/);
+    await page.click('#rank-weather button[data-weather=dry]');
+    await page.waitForSelector('#rank-updated:not(:empty)');
+    assert.equal(await page.locator('#rank-list li').count(),0);
+    assert.deepEqual(draws.errors,[]);
+  }catch(e){await shots(page,'failure-lap');throw e;}
+  finally{await page.close();}
+}
+try{
+  const results=await Promise.allSettled([transitions(),realLap()]);
+  for(const r of results)if(r.status==='rejected')console.error(r.reason);
+  assert.deepEqual(errors,[]);
+  assert.ok(results.every(r=>r.status==='fulfilled'));
+}finally{await browser.close();}

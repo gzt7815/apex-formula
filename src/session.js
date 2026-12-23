@@ -6,6 +6,7 @@ import { racingLine } from './racing-line.js';
 import { venue } from './venues.js';
 import { wrap, HALF } from './circuit.js';
 import { TrackSurface } from './track.js';
+import { conditions } from './wet-setup.js';
 import { ChaseRig } from './chase.js';
 import { Spray } from './spray.js';
 import {energyMap} from './energy-2026.js';
@@ -37,6 +38,8 @@ export class DrivingSession {
     this.response='smooth';
     this.guide='full';
     this.vehicle=vehicle;
+    this.weather=vehicle.weather??'dry';
+    this.wet=Object.hasOwn(conditions,this.weather);
     this.mode=mode;
     this.gearbox=PRESETS[mode].gearbox;
     this.overrides={};
@@ -88,10 +91,11 @@ export class DrivingSession {
     // Separate the two tyre paths. In a wide central strip, the second
     // tyre would see the rubber deposited by the first in this same tick.
     const fullWidth=this.track.sections?Math.max(...this.track.sections.map(section=>section.edge*2)):2*HALF;
-    this.surface=new TrackSurface({length:this.track.length,width:fullWidth,strips:Math.ceil(fullWidth*.75),rubber:.18});
+    this.surface=new TrackSurface({length:this.track.length,width:fullWidth,strips:Math.ceil(fullWidth*.75),rubber:.18,
+      ...conditions[this.weather]});
     this.road={surface:this.surface,pressureKPa:this.track.pressureKPa,session:drill?.field?'race':'qualifying',
       energyMap:this.spec.hybrid==='electric'?energyMap(this.track):null,
-      drsEnabled:this.challenge?.id!=='energy-deploy',height:[],material:[],corners:[]};
+      drsEnabled:!this.wet&&this.challenge?.id!=='energy-deploy',height:[],material:[],corners:[]};
     this.distance=this.lapStart=this.rack=this.elapsed=0;
     this.lap=1;
     this.runIn=null;
@@ -173,7 +177,7 @@ export class DrivingSession {
     road.offset=p.offset;
     road.leader=this.rivals?.leader??null;
     road.practice=!this.ranked;
-    road.drsZone=!road.energyMap?.fixedWing&&track.inDRS(p.d);
+    road.drsZone=road.drsEnabled&&!road.energyMap?.fixedWing&&track.inDRS(p.d);
     road.lap=this.runIn?0:this.lap;
     const cross=p.cross??0;
     road.grade=Math.atan(p.slope*c+cross*sn);
@@ -209,7 +213,8 @@ export class DrivingSession {
       // A tightening spiral can have several distinct braking references.
       // Sample the same geometry used by the line, including the next bend.
       let previous=Infinity;
-      for(let gap=0;gap<Math.max(80,s.speed*s.speed/17+55);gap+=gap<56?4:9){
+      const sight=17*(conditions[this.weather]?.grip??1);
+      for(let gap=0;gap<Math.max(80,s.speed*s.speed/sight+55);gap+=gap<56?4:9){
         const r=this.line.at(p.d+gap).safeRadius;
         if(r<previous && r<460) {
           road.corners.push({distance:gap,radius:r});
