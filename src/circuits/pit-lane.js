@@ -41,7 +41,9 @@ export const raceVenues=Object.freeze({
 export const PIT_LIMIT=80/3.6;
 export const MAX_GRID=12;
 export const pitBox=slot=>-50+16*slot;
-export const activeLane=track=>raceVenues[track.id]??raceVenues.monza;
+// Metric layouts reserve a level 800 m strip astride the control line.
+const compactLane=layout(1,92,1,-1,-238,-109,155,318);
+export const activeLane=track=>raceVenues[track.id]??(track.points?compactLane:raceVenues.monza);
 export const station=(d,len)=>d-len*Math.floor(d/len+.5);
 export function gridSlot(track,index) {
   const {start,pole}=activeLane(track);

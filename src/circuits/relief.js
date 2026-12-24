@@ -61,7 +61,9 @@ export function relief(track){
 // Near a barrier the engineered shoulder and the separate race and pit
 // surfaces own their height. Fade towards the terrain outside this band.
 export function sceneryHeight(site,f){
-  const survey=site.at(f.x,f.y);
+  // A metric route has no georeferenced raster. Keep its far field
+  // above the floor and blend it with the actual shoulder heights below.
+  const survey=site?.at(f.x,f.y)??(-2.5+1.8*Math.sin(f.x/92)*Math.cos(f.y/131));
   if(!f.weight)return survey;
   const grade=f.z/f.weight-1.7;
   const t=unit((Math.sqrt(f.near)-47)/105);

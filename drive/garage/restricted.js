@@ -27,7 +27,16 @@ async function call(path,data={},options={}){
   }
   return response.json();
 }
-let loaded;
+let loaded,expiry;
+function expireAfter(ms){
+  clearTimeout(expiry);
+  const session=sessionStorage.getItem(key);
+  expiry=setTimeout(()=>{
+    if(sessionStorage.getItem(key)!==session)return;
+    sessionStorage.removeItem(key);
+    location.replace('?beta=1');
+  },Math.max(0,ms));
+}
 export function connect(host){
   const {home,input}=host;
   const gate=document.createElement('dialog');
@@ -68,6 +77,7 @@ export function connect(host){
     }
     if(!sessionStorage.getItem(key))return message('请使用活动管理页的 ChatGPT 管理员账号登录。',true);
     const info=await call('session');
+    expireAfter(info.expires-info.now);
     if(!loaded||loaded.revision!==info.revision)loaded=await call('module');
     if(disposed||!home.isConnected)return;
     mounted=loaded.mount({...host,info,call,resume,logout:async()=>{

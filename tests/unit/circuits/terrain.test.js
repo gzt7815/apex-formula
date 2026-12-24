@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { venue, venues } from '../../../src/circuits/venues.js';
+import { activeLane, pitBox, MAX_GRID } from '../../../src/circuits/pit-lane.js';
 import { protection } from '../../../src/circuits/barriers.js';
 import { landscapeFloor, shoulderLimit, roadCeiling } from '../../../src/circuits/terrain.js';
 import { relief,fromWGS84,toWGS84,skylineSlope,sceneryHeight,skyBearing } from '../../../src/circuits/relief.js';
@@ -109,4 +110,20 @@ test('24 站低侧路肩不被地形抬高，马德里回头弯全程保留内�
   }
   console.log('MADRID low edge',JSON.stringify({length,oldCovered,maxBank}));
   assert.ok(length>200&&oldCovered>120&&maxBank>.239);
+});
+
+test('局部坐标赛道无需外部测绘，远景连续并在维修区直道内完成分流和合流',()=>{
+  const route={id:'local',source:'local',points:[[0,0],[420,0]]};
+  const site=relief(route);
+  assert.equal(site,null);
+  for(let x=-1200;x<=1200;x+=14){
+    const cell={x,y:x/3,weight:0,z:0,top:Infinity,near:Infinity};
+    const ground=sceneryHeight(site,cell);
+    assert.ok(ground>-6&&ground<0);
+    assert.ok(Math.abs(ground-sceneryHeight(site,{...cell,x:x+1}))<.03);
+    assert.ok(sceneryHeight(site,{...cell,weight:1,z:-18,top:-19.15,near:4})<=-19.15);
+  }
+  const lane=activeLane(route);
+  assert.ok(lane.entry>=-400&&lane.exit<=400);
+  assert.ok(lane.limit<pitBox(0)&&lane.release>pitBox(MAX_GRID-1));
 });
