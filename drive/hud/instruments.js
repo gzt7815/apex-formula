@@ -86,7 +86,7 @@ function mountStatus(){
 }
 
 export function mountDisplays(session,profile,hud,stamp,signal){
-  const solo=!session.race&&!session.challenge;
+  const solo=!session.isolated&&!session.race&&!session.challenge;
   const panel=$('car-status'),ghostButton=$('ghost-toggle'),statusButton=$('status-toggle');
   const status=mountStatus();
   const source=$('ghost-source');

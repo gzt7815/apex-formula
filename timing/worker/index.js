@@ -185,6 +185,9 @@ async function handle(request,db) {
     ...(winners.length?{eventBest:winners[0].title}:{}),
     ...(modern?{model,segments:results.slice(1,marks.length).map(r=>!!r.meta.changes)}:{})});
 }
+// Validate isolated competitions against the very same live survey gates.
+export const verification={hash,models,lengths,validTime,validSectors,origin};
+
 export default {async fetch(request,env) {
   const url=new URL(request.url);
   if(url.pathname==='/events'||url.pathname==='/events/'||url.pathname==='/events/climate'){

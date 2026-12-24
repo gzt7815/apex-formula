@@ -1,6 +1,6 @@
 {
   "name": "gzone-track",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -38,6 +38,7 @@
     "esbuild": "0.28.2",
     "flag-icons": "7.8.0",
     "gltf-validator": "2.0.0-dev.3.10",
+    "jose": "6.3.1",
     "playwright": "1.65.1",
     "sharp": "0.35.6",
     "three": "0.180.0"

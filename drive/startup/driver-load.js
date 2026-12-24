@@ -39,7 +39,7 @@ export async function loadDriver(){
   // The normal route must keep Rollup's native import and its bindings.
   if(url===links[0].href)return import('../main.js');
   const engine=await import(url);
-  if(!['start','planCourse','drawConditions','loadRivals'].every(method=>typeof engine[method]==='function'))
+  if(!['start','planCourse','drawConditions','loadRivals','showBreakdown'].every(method=>typeof engine[method]==='function'))
     throw Error('Driving entry unavailable');
   return engine;
 }

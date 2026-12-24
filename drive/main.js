@@ -1,4 +1,7 @@
+export {showBreakdown} from './startup/grid-breakdown.js';
+import {bindDrivingInput} from './controls/driving-input.js';
 import {instruments,stamp} from './hud/driving-hud.js';
+import {qualify} from '../src/competition/lap.js';
 import { prepareLine } from '../src/driving/racing-line.js';
 import { courseLines } from './startup/survey-store.js';
 import { DrivingSession } from '../src/driving/session.js';
@@ -54,9 +57,15 @@ export async function start(input,config,returnToMenu,assignment=null){
   }else session=new CircuitSession(config.mode,config.track,car);
   const clock=new PhysicsClock(session);
   session.ranked=config.ranked;
+  const extension=config.extension;
+  if(extension){
+    session.isolated=true;
+    extension.attach?.({session,signal,qualify,exit:()=>home(),input});
+  }
   let ranking;
   function rankStart(){
     if(assignment)ranking=runTiming(session,assignment,signal);
+    else if(extension)ranking=extension.timing?.();
   }
   rankStart();
   const {profile}=config;
@@ -97,12 +106,14 @@ export async function start(input,config,returnToMenu,assignment=null){
   write('pause-profile','个人设置 · '+levels[profile.mode][0]+(Object.keys(profile.overrides).length?'（自定义）':'')+'　/　在首页设置中调整');
   if(!config.challenge && !config.race && config.lesson) session.setLesson(config.lesson);
   if(config.flying)session.startFlying();
+  extension?.restore?.();
   const canFly=()=>session.config?.solo&&(session.lesson==='free'||session.lesson==='coach');
   const driver=input.driver,audio=soundEngine(),hud=instruments(session,input);
   hud.displays=mountDisplays(session,profile,hud,stamp,signal);
   const pulse=new SurfacePulse(),pedals=new PedalFeedback();
   const playerDriving=()=>!session.guided&&!session.runIn?.automatic&&!session.demonstrating&&session.lesson!=='demo';
   clock.onStep=g=>{
+    extension?.step?.(g);
     if(!input.active||g.guided||g.runIn?.automatic)return;
     if(driver.dualsense.ready){
       if(playerDriving()&&!padNeedsNeutral)pedals.capture(g.state,g.car.brakeBias);
@@ -121,7 +132,7 @@ export async function start(input,config,returnToMenu,assignment=null){
     $('sound').disabled=$('mobile-sound').disabled=true;
     $('sound').title='本次访问已静音';
   }
-  $('coach-open').hidden=!!config.challenge||!!config.race||!!config.ranked;
+  $('coach-open').hidden=!!extension||!!config.challenge||!!config.race||!!config.ranked;
   for(const [name,section] of [['coach-open','session-coach'],['controls-open','session-keys']]){
     const b=$(name),panel=$(section);
     b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',section);
@@ -195,7 +206,12 @@ export async function start(input,config,returnToMenu,assignment=null){
     contextNotice.textContent='三维画面已中断，已切换为轻量俯视。继续驾驶可从当前位置接着跑。';
   }
   const keys=new Set(),touches=new Map(),slides=new Map();
-  const held=(...codes)=>codes.some(c=>keys.has(c)||[...touches.values()].includes(c)||[...slides.values()].includes(c));
+  function held(...codes){
+    for(const code of codes)if(keys.has(code))return true;
+    for(const key of touches.values())if(codes.includes(key))return true;
+    for(const key of slides.values())if(codes.includes(key))return true;
+    return false;
+  }
   let pitStickReady=false;
   function clear(){
     pitStickReady=false;
@@ -221,7 +237,7 @@ export async function start(input,config,returnToMenu,assignment=null){
     if(on){
       clips.interrupt();
       $('fly-start').hidden=!canFly();
-      $('coach-open').hidden=!!config.challenge||!!config.race||!!config.ranked||!!session.runIn?.automatic;
+      $('coach-open').hidden=!!extension||!!config.challenge||!!config.race||!!config.ranked||!!session.runIn?.automatic;
       if(session.runIn?.automatic){
         $('session-coach').hidden=true;
         $('coach-open').setAttribute('aria-expanded','false');
@@ -289,7 +305,7 @@ export async function start(input,config,returnToMenu,assignment=null){
     clear();
     input.change=()=>{};
     audio.dispose();
-    const repeat=!challenge&&!config.challenge&&trackId===session.track.id&&!input.touch;
+    const repeat=!extension&&!challenge&&!config.challenge&&trackId===session.track.id&&!input.touch;
     const previousCourse=view.dispose?.(repeat);
     returnToMenu(next,previousCourse,again);
   }
@@ -361,6 +377,7 @@ export async function start(input,config,returnToMenu,assignment=null){
       session.restart();
     }
     session.ghost?.update(session,profile.ghost);panel.reset();hud.message('',0);
+    extension?.restore?.();
     rankStart();seasonResult=null;
     $('career-result').hidden=$('career-next').hidden=true;
     pause(false,false);
@@ -403,74 +420,9 @@ export async function start(input,config,returnToMenu,assignment=null){
     if(code==='KeyQ') downshift=true;
     if(code==='KeyE') upshift=true;
   }
-  const driveKeys=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyX','KeyQ','KeyE'];
-  addEventListener('keydown',e=>{
-    if(entering||dispatch.open||e.isComposing||e.ctrlKey||e.altKey||e.metaKey) return;
-    if(lessons.report){lessons.key(e);return;}
-    if((e.code==='Escape'||e.code==='KeyP') && !e.repeat) {togglePause(true);return;}
-    if(e.code==='KeyB'&&!e.repeat){e.preventDefault();clips.toggle();return;}
-    if(e.code==='KeyF'&&!e.repeat&&canFly()){e.preventDefault();startAgain(true);return;}
-    if(paused){input.arrow(e,$('menu'),menuDefault());return;}
-    if(session.paddock&&!e.repeat){
-      if(e.code==='KeyV')$('status-toggle').click();
-      if(e.code==='KeyJ'&&!session.race)$('ghost-toggle').click();
-      if(e.code==='KeyI')$('pit-call').click();
-      if(e.code==='KeyT')$('pit-cycle').click();
-      if(session.paddock.player.requested){
-        if(e.code==='BracketLeft')$('pit-earlier').click();
-        if(e.code==='BracketRight')$('pit-later').click();
-      }
-    }
-    if(e.code==='KeyH' && !e.repeat){flipPad();return;}
-    if(lessons.demo){
-      input.arrow(e,$('academy-demo'),$('academy-demo-try'));
-      if(e.code==='KeyV' && !e.repeat)cycleSpeed();
-      if(driveKeys.includes(e.code) && !(e.code==='Space'&&e.target.tagName==='BUTTON'))e.preventDefault();
-      if(!e.repeat)$({KeyC:'camera',KeyM:'sound',KeyR:'recover'}[e.code])?.click();
-      return;
-    }
-    if(driveKeys.includes(e.code)){
-      e.preventDefault();
-      if(!e.repeat) {
-        advance();
-        keys.add(e.code);
-        edge(e.code);
-        if(sound) audio.unlock();
-      }
-    }
-    if(!e.repeat && e.code==='KeyL')cycleLine();
-    if(!e.repeat) $({KeyC:'camera',KeyM:'sound',KeyR:'recover',KeyG:'gearbox'}[e.code])?.click();
-  },{signal});
-  addEventListener('keyup',e=>{if(keys.has(e.code)) advance();keys.delete(e.code);},{signal});
-  const buttons=[...$('touch').querySelectorAll('[data-input]')];
-  function highlight(){
-    for(const b of buttons)b.classList.toggle('held',held(b.dataset.input));
-  }
-  for(const b of buttons){
-    b.onpointerdown=e=>{
-      if(paused||lessons.demo||lessons.report)return;
-      e.preventDefault();advance();b.setPointerCapture(e.pointerId);
-      edge(b.dataset.input);
-      touches.set(e.pointerId,b.dataset.input);b.classList.add('held');
-      if(sound) audio.unlock();
-    };
-    // The gas finger owns its pedal until lift-off. Sliding to either
-    // system adds a second command, just like pressing with another finger.
-    if(b.dataset.input==='KeyW')b.onpointermove=e=>{
-      if(!touches.has(e.pointerId))return;
-      const code=document.elementFromPoint(e.clientX,e.clientY)?.closest('#touch-systems button')?.dataset.input;
-      if(slides.get(e.pointerId)===code)return;
-      advance();
-      if(code){slides.set(e.pointerId,code);edge(code);}
-      else slides.delete(e.pointerId);
-      highlight();
-    };
-    b.onpointerup=b.onlostpointercapture=b.onpointercancel=e=>{
-      if(!touches.has(e.pointerId))return;
-      advance();touches.delete(e.pointerId);slides.delete(e.pointerId);
-      highlight();
-    };
-  }
+  bindDrivingInput({signal,input,session,keys,touches,slides,held,edge,advance,
+    blocked:()=>entering||dispatch.open,isPaused:()=>paused,lessons:()=>lessons,
+    togglePause,clips,canFly,startAgain,menuDefault,flipPad,cycleSpeed,cycleLine,unlock:()=>{if(sound)audio.unlock();}});
   const away=()=>{ if(lessons.report||paused)return;if(session.started)pause(true);else{clips.interrupt();clear();} };
   addEventListener('blur',away,{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)away();},{signal});
@@ -479,7 +431,7 @@ export async function start(input,config,returnToMenu,assignment=null){
   // frames. Keep the 240 Hz solver independent of presentation. Never catch
   // up a suspended tab or run an unbounded backlog after a GPU stall.
   function advance() {
-    if(entering || document.hidden || view.lost?.()) return;
+    if(extension?.blocked?.() || entering || document.hidden || view.lost?.()) return;
     const pad=input.poll();
     if(dispatch.open){
       if(input.active)input.navigate(dispatch,dispatch.querySelector('button'),()=>dispatch.querySelector('button')?.click());
@@ -662,6 +614,7 @@ export async function start(input,config,returnToMenu,assignment=null){
   }
   await enterGrid();
   if(assignment)await revealConditions(session,assignment);
+  extension?.ready?.();
   if(retry&&!paused)input.restoreThrottle(retry.gas,keys);
   entering=false;
   $('hud').hidden=false;

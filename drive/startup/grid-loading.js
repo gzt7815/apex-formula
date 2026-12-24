@@ -55,6 +55,12 @@ export function eventURL(config,challenge=config.challenge?.id,drive=false,track
   if(config.ranked)next.searchParams.set('rank','1');
   else next.searchParams.delete('rank');
   next.searchParams.set('car',config.car.id);
+  if(config.extension){
+    next.searchParams.delete('track');
+    next.searchParams.delete('activity');
+    next.searchParams.set('returnMode',config.extension.id);
+    return next;
+  }
   next.searchParams.set('track',trackId);
   next.searchParams.set('activity',config.activity??'free');
   if(challenge){
@@ -72,7 +78,7 @@ export function loadGrid(config){
   screen.removeAttribute('data-waiting');
   screen.dataset.scene='track';
   $('arrival-retry').hidden=true;
-  $('arrival-mode').textContent=race?'生涯模式':ranked?'排位赛':challenge?'驾驶教程':'练习模式';
+  $('arrival-mode').textContent=config.extension?.title??(race?'生涯模式':ranked?'排位赛':challenge?'驾驶教程':'练习模式');
   $('arrival-name').textContent=track.name;
   $('road').setAttribute('aria-label',track.name);
   $('arrival-km').textContent=(track.length/1000).toFixed(3);

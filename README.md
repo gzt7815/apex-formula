@@ -450,6 +450,9 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 
 | 要改的功能 | 源文件 |
 | --- | --- |
+| 出发耗时明细和输入绑定 | [驾驶后统计](drive/startup/grid-breakdown.js) 和 [本局输入](drive/controls/driving-input.js) |
+| 路肩、护栏和围网材质 | [赛道材质](drive/track/roadside-textures.js) |
+| 音频资源打包 | [构建模块](tools/audio-assets.mjs) |
 | 开场、下载、网络重试与赛道缓存 | [startup](drive/startup) |
 | 主页、选车、调校、排位和生涯选单 | [garage](drive/garage) |
 | 选站列表和赛道预览 | [首次打开才创建赛历](drive/garage/track-picker.js)，[列表布局](drive/garage/track-picker.css)，[预览加载与释放](drive/garage/track-preview.js)，[触屏与超宽屏验收](tests/circuit-picker.mjs) |
@@ -498,7 +501,7 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 
 「已展示」里可以下架。每次发布均生成新的播放地址，每次读取和拖动进度条都检查授权、审核和有效期。投稿者可以在回执页保存私密撤回码，以后在「录像与反馈」里凭码撤回，会同时移除投稿与文件。回执编号不能代替撤回码。下架或撤回无法收回已经下载的副本。
 
-服务端沿用既有计时服务。数据库和文件存储分别使用 `DB` 和 `BUCKET`，按顺序追加迁移。同步主分支后，使用 [打包入口](timing/scripts/pack.mjs) 将同一套服务端源码打包到已有服务，发布工具包含数据库迁移。正式站的 `community` 检查实际视频帧、音轨释放、投稿、重试、回执、撤回和未登录访问，不读取管理账号的内容。
+服务端沿用既有计时服务。更新服务时保留其私有签出中的 `private/` 接口，公开仓库仅含登录接入及隔离存储。使用现有服务签出打包，不将私有文件同步到公开仓库。数据库和文件存储分别使用 `DB` 和 `BUCKET`，按顺序追加迁移。同步主分支后，使用 [打包入口](timing/scripts/pack.mjs) 将同一套服务端源码打包到已有服务，发布工具包含数据库迁移。正式站的 `community` 检查实际视频帧、音轨释放、投稿、重试、回执、撤回和未登录访问，不读取管理账号的内容。
 
 审核页使用 `Referrer-Policy: same-origin`，让浏览器原生表单向本站提交时带上正确的 `Origin`。外链保留 `noreferrer`。审核请求必须来自本站并通过管理员身份核对。线上检查从未登录的审核页提交无效编号和无效动作，确认 Chrome 表单能到达登录检查，来源为 `null` 或其他站点的请求仍被拦截。
 

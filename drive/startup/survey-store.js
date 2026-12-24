@@ -41,7 +41,8 @@ async function read(source){
 
 // A preview and a quick launch share a single request. Publish a sheet as a
 // unit, never as a partially populated venue, and allow retry after failure.
-export function prepareSurvey({source}){
+export function prepareSurvey({source,points}){
+  if(points)return Promise.resolve();
   if(!pending.has(source)){
     pending.set(source,read(source).catch(error=>{
       pending.delete(source);

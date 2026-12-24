@@ -1,4 +1,5 @@
 node_modules/
+/timing/private/
 .checks/
 outputs/
 dist/

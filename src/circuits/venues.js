@@ -83,6 +83,16 @@ function relocate(track,geo){
 }
 
 function sourcePoints(config){
+  // Authored centre lines are already metric and closed. From here on
+  // they use the same curvature, clearance and projection as survey data.
+  if(config.points){
+    let d=0;
+    const pts=config.points.map(([x,y],i,points)=>{
+      if(i)d+=Math.hypot(x-points[i-1][0],y-points[i-1][1]);
+      return {x,y,d};
+    });
+    return {pts,lon:0,lat:0,mx:111319};
+  }
   const raw=config.reverse?routes[config.source].slice().reverse():routes[config.source];
   // Two kinks in the simplified GPS polyline made a car launched on its
   // tangent run off the Rettifilo before T1. Fit one straight between the
@@ -383,6 +393,7 @@ class GrandPrix extends Circuit {
   }
 }
 export function venue(id) {
+  if(id?.points)return new GrandPrix(id);
   const config=venues.find(v=>v.id===id)??venues.find(v=>v.id===defaultVenue);
   return new GrandPrix(config);
 }

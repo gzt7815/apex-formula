@@ -127,6 +127,8 @@ export async function player(define,atlasPattern){
         throw Error('Unexpected startup dependency '+name);
       if(/^(drive\/community\/(recorder|news|submission|send)|drive\/garage\/(tune-diagram|technical))\.js$/.test(name))
         throw Error('Keep optional modules outside the boot graph: '+name);
+      if(name==='drive/garage/restricted.js'||name.startsWith('timing/private/'))
+        throw Error('Administration must stay outside the default module graph');
       if(entry===menu&&/^(drive|src)\/controls\/(tilt|surface-pulse)\.js$/.test(name))
         throw Error('Keep live sensor sampling off the menu: '+name);
       if(entry===drive&&/^src\/race\/(race|race-traffic|traffic-plan|race-craft|race-contact)\.js$/.test(name))
@@ -154,7 +156,7 @@ export async function player(define,atlasPattern){
   // No second engine build, and no new URL for the menu's shared state.
   const drivingCode=extra(drive);
   const entry=byName.get(drivingCode[0].slice('./code/'.length));
-  const methods=['start','planCourse','drawConditions','loadRivals'];
+  const methods=['start','planCourse','drawConditions','loadRivals','showBreakdown'];
   if(entry?.facadeModuleId!==drive||!methods.every(name=>entry.exports.includes(name)))
     throw Error('Driving entry must expose '+methods.join(', ')+' for a network retry');
   console.log('Drive entry',entry.fileName,'exports',methods.join(', '));

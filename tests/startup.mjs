@@ -107,6 +107,7 @@ async function sample(page,mode,dwell=0){
     assert.ok(Number.isFinite(data[name]),mode+' missing '+name);
   assert.ok(data.garage<=data.practice&&data.launch>=data.practice&&data.readyToDrive>0);
   for(const stamp of ['program','texture','draw','fence'])assert.ok(data[stamp]>data.launch,stamp);
+  assert.ok(!data.assets.some(([path])=>path.startsWith('restricted-')),'No administrator code on an ordinary drive');
   assert.ok(!data.assets.some(([path])=>path.startsWith('bay-')),'do not fetch workshop artwork on a drive');
   assert.ok(!data.assets.some(([path])=>path.startsWith('ghost-')),'do not fetch a ghost for an empty first grid');
   assert.ok(data.assets.some(([path])=>path.startsWith('monza-')&&path.endsWith('.json')));

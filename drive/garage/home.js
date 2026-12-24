@@ -48,7 +48,7 @@ export function lobby(input,start,warmGrid) {
   let track=venue(selected??(params.has('race')?nextRound:params.has('rank')?rounds[0].id:defaultVenue));
   const choices={drive:selected??defaultVenue,rank:selected??rounds[0].id,race:params.has('race')&&selected||nextRound};
   let lesson=Object.hasOwn(lessons,params.get('activity'))?params.get('activity'):'free';
-  let shortcut,editor;
+  let shortcut,editor,extra;
   const desk=setupDesk((chosen,saved)=>{
     car=chosen;
     show('garage',$('car-apply'));
@@ -67,12 +67,12 @@ export function lobby(input,start,warmGrid) {
     clean.searchParams.delete('drive');
     history.replaceState(null,'',clean);
   }
-  function depart(challenge,course,handoff=false,race=null,ranked=null,flying=false){
+  function depart(challenge,course,handoff=false,race=null,ranked=null,flying=false,extension=null){
     home.remove();
     const use=lessonCar(car,challenge);
     const configured=desk.configured(collection.find(v=>v.id===use.id)??use,course);
     start({car:race?{...configured,compound:race.compound}:configured,track:course,freeTrack:track.id,
-      mode:profile.mode,profile,challenge,race,ranked,flying,lesson:challenge?'coach':race||ranked?'free':lesson,activity:lesson,handoff});
+      mode:profile.mode,profile,challenge,race,ranked,flying,extension,lesson:extension?'free':challenge?'coach':race||ranked?'free':lesson,activity:lesson,handoff});
   }
   const check=params.get('benchmark');
   if(check==='launch'){
@@ -139,6 +139,7 @@ export function lobby(input,start,warmGrid) {
     $('race-open').title=round.name+' · '+season.completed+' / '+tracks.length+' 站';
     $('films-open').title=target.name+' · 车手精选';
     $('events').append(...nav.slice(1));
+    extra?.place();
   }
   function chooseCar(v){
     const course=page==='garage'||page==='tuning'?tuneTrack():page==='school'?byId(selection.venue):track;
@@ -429,6 +430,12 @@ export function lobby(input,start,warmGrid) {
     url.searchParams.set('activity',lesson);url.searchParams.set('benchmark','1');
     location.assign(url);
   };
+  if(params.get('beta')==='1')import('./restricted.js').then(({connect})=>{
+    if(!home.isConnected)return;
+    extra=connect({home,rounds,venue,outline,model:()=>car,input,
+      identify:fn=>identity.qualify(fn),
+      start:mode=>launch(null,null,null,false,mode)});
+  }).catch(()=>{if(home.isConnected)$('homeHelp').textContent='管理员入口未载入，请刷新重试';});
   show(requested||params.has('academy')?'school':params.has('race')?'race':params.has('rank')?'rank':params.has('track')||params.has('activity')?'drive':'hub');
   const section=params.get('settings');
   if(section==='display'||section==='controls'&&!input.touch){
@@ -458,6 +465,7 @@ export function lobby(input,start,warmGrid) {
       if(input.active)input.navigate(dispatch,dispatch.querySelector('button'),()=>dispatch.querySelector('button')?.click());
       return;
     }
+    if(extra?.active()){extra.pad();return;}
     if(page==='settings')settings.monitor(pad);
     if(!input.active)return;
     if(sheet.open){dossier.pad(input);return;}
@@ -478,7 +486,7 @@ export function lobby(input,start,warmGrid) {
     if(page==='hub'&&(input.active||e.target.matches(':focus-visible')))home.dataset.nav='keys';
   };
   function enter(e){
-    if(home.inert||identity.dialog.open||dispatch.open||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(home.inert||extra?.active()||identity.dialog.open||dispatch.open||e.ctrlKey||e.altKey||e.metaKey)return;
     if(e.code==='Escape'&&!e.repeat&&page!=='hub')input.cue('back');
     if(sheet.open){dossier.key(e,input);return;}
     if(e.code==='Escape'&&!e.repeat){e.preventDefault();back();return;}
@@ -488,7 +496,8 @@ export function lobby(input,start,warmGrid) {
     input.arrow(e,home,primary());
   }
   addEventListener('keydown',enter);
-  function launch(challenge=null,event=null,ranked=null,flying=false){
+  function launch(challenge=null,event=null,ranked=null,flying=false,extension=null){
+    extra?.dispose();
     input.cue('start');
     music.stop();
     race.stop();rank.close();
@@ -496,7 +505,7 @@ export function lobby(input,start,warmGrid) {
     home.onpointermove=home.onfocusin=null;
     clearInterval(timer);notices.dispose();identity.dispose();input.change=()=>{};
     settings.dispose();picker.close();motion.stop();cover.dispose();table.dispose();view.dispose();
-    depart(challenge,challenge?byId(challenge.venue):track,Boolean(input.active),event,ranked,flying);
+    depart(challenge,extension?.track??(challenge?byId(challenge.venue):track),Boolean(input.active),event,ranked,flying,extension);
   }
   $('launch').onclick=()=>launch();
   $('practice-flying').onclick=()=>launch(null,null,null,true);

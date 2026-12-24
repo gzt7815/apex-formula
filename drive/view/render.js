@@ -72,6 +72,7 @@ export async function createView(container,track,onLost,vehicle,chase='close',ro
   const rain=shower?overcast(surface,sky,vehicle.weather,detail.compact,effect):null;
   if(shower)container.dataset.rain=effect?'full':'overcast';
   else delete container.dataset.rain;
+  track.environment?.({scene,sky,container,camera,compact:detail.compact});
   const blur=speedBlur(renderer,scene,motion,brakeBoards,fence,detail.blurPairs);
   const activeMotion=blur?motion:'off';
   container.dataset.motion=activeMotion;
