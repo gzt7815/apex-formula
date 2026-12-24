@@ -82,6 +82,25 @@ export async function logout(){
     location.replace(new URL('./beta/',document.baseURI));
   }
 }
+// A group invitation authorizes several browsers. Keep one random local
+// seed and derive a separate pseudonym per code. Neither the entered code
+// nor its hash is saved. The server decides if this is a shared invitation.
+async function memberFor(value){
+  const slot='gzone.beta.device';
+  const identify=store=>{
+    let seed=store.getItem(slot);
+    if(!/^[0-9a-f]{64}$/.test(seed??'')){
+      seed=hex(crypto.getRandomValues(new Uint8Array(32)));
+      store.setItem(slot,seed);
+    }
+    return seed;
+  };
+  let seed;
+  try{seed=identify(localStorage);}catch{seed=identify(sessionStorage);}
+  const normalized=value.normalize('NFKC').toUpperCase().replace(/[\s-]/g,'').replace(/^GZT(?=.{20}$)/,'');
+  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(seed+':'+normalized))));
+}
+
 export async function enter(kind,value){
   if(kind==='admin'){
     const verifier=sessionStorage.getItem(proof);
@@ -90,7 +109,8 @@ export async function enter(kind,value){
     const {token}=await call('redeem',{grant:value,verifier});
     sessionStorage.setItem(key,token);
   }else if(kind){
-    const {token}=await call('join',{kind,value});
+    const member=kind==='code'?await memberFor(value):undefined;
+    const {token}=await call('join',{kind,value,member});
     sessionStorage.setItem(key,token);
   }
   if(!sessionStorage.getItem(key))return null;
