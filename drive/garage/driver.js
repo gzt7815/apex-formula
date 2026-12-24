@@ -83,7 +83,7 @@ export function driverCard(input){
     if(dialog.open&&read()&&!field.value&&!pending)close();
   },{signal});
   document.addEventListener('garage-open',()=>{
-    if(!read()&&!deferred&&new URLSearchParams(location.search).get('beta')!=='1')edit();
+    if(!read()&&!deferred&&document.documentElement.dataset.edition!=='beta')edit();
   },{signal,once:true});
   paint();
   return {

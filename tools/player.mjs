@@ -127,8 +127,8 @@ export async function player(define,atlasPattern){
         throw Error('Unexpected startup dependency '+name);
       if(/^(drive\/community\/(recorder|news|submission|send)|drive\/garage\/(tune-diagram|technical))\.js$/.test(name))
         throw Error('Keep optional modules outside the boot graph: '+name);
-      if(name==='drive/garage/restricted.js'||name.startsWith('timing/private/'))
-        throw Error('Administration must stay outside the default module graph');
+      if(name.startsWith('drive/beta/')||name.startsWith('timing/private/'))
+        throw Error('Player access must stay outside the default module graph');
       if(entry===menu&&/^(drive|src)\/controls\/(tilt|surface-pulse)\.js$/.test(name))
         throw Error('Keep live sensor sampling off the menu: '+name);
       if(entry===drive&&/^src\/race\/(race|race-traffic|traffic-plan|race-craft|race-contact)\.js$/.test(name))

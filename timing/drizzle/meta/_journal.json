@@ -11,6 +11,7 @@
     { "idx": 6, "version": "6", "when": 1798007115000, "tag": "0006_wet_records", "breakpoints": true },
     { "idx": 7, "version": "6", "when": 1798015800000, "tag": "0007_qualifying_climate", "breakpoints": true },
     { "idx": 8, "version": "6", "when": 1798033200000, "tag": "0008_qualifying_rain", "breakpoints": true },
-    { "idx": 9, "version": "6", "when": 1798070400000, "tag": "0009_restricted", "breakpoints": true }
+    { "idx": 9, "version": "6", "when": 1798070400000, "tag": "0009_restricted", "breakpoints": true },
+    { "idx": 10, "version": "6", "when": 1798088700000, "tag": "0010_play_access", "breakpoints": true }
   ]
 }

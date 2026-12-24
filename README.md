@@ -261,6 +261,8 @@ MP4/4 的原厂调校针对弯中推头调整了前后翼、前轴侧向载荷�
 
 活动管理员可在[赛道气候](https://apex-formula-timing.gongzhentao7815.chatgpt.site/events/climate)调整各站的随机雨战概率。调整从下一次随机天气出发或重开生效，不影响选择仅干地或仅雨战的车手。
 
+活动管理员可在[内测资格](https://apex-formula-timing.gongzhentao7815.chatgpt.site/lab/players)登记邮箱或生成独立内测码，再将[内测网页](https://gzt7815.github.io/gzone-track/beta/)分享给车手。邮箱方式只核对输入值与名单，知道该地址的人也能使用它。需要保密时请为每位车手发放单独的随机码。撤销后旧凭证失效，再次开通需要重新验证。两种资格都只允许游玩，不能管理名单、发布活动、调整气候或审核投稿。管理员仍可使用原有的 ChatGPT 登录。
+
 可修改一站或多站后一起保存。概率允许 1%–99%，最多一位小数。留空或点击「恢复」再保存，即回到默认值。仅保存有差异的站点，更新默认表时未调整的站点自动跟随。
 
 管理接口与页面同址。登录后用 `GET /events/climate` 携带 `Accept: application/json` 读取 `revision`、`baseline` 和 `overrides`。同源 `POST` 发送 JSON，格式如 `{"revision":3,"changes":{"interlagos":42.5,"spa":null}}`，版本号取刚读取的值。只改传入的赛道，`null` 清除调整。任一数据无效整批拒绝，版本冲突返回 409，请重读后编辑。调整不需要重新发布游戏。

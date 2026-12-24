@@ -430,12 +430,13 @@ export function lobby(input,start,warmGrid) {
     url.searchParams.set('activity',lesson);url.searchParams.set('benchmark','1');
     location.assign(url);
   };
-  if(params.get('beta')==='1')import('./restricted.js').then(({connect})=>{
-    if(!home.isConnected)return;
-    extra=connect({home,rounds,venue,outline,model:()=>car,input,
+  if(document.documentElement.dataset.edition==='beta'){
+    const host={home,rounds,venue,outline,model:()=>car,input,
       identify:fn=>identity.qualify(fn),
-      start:mode=>launch(null,null,null,false,mode)});
-  }).catch(()=>{if(home.isConnected)$('homeHelp').textContent='管理员入口未载入，请刷新重试';});
+      start:mode=>launch(null,null,null,false,mode)};
+    document.dispatchEvent(new CustomEvent('private-lobby',{detail:host}));
+    extra=host.controls;
+  }
   show(requested||params.has('academy')?'school':params.has('race')?'race':params.has('rank')?'rank':params.has('track')||params.has('activity')?'drive':'hub');
   const section=params.get('settings');
   if(section==='display'||section==='controls'&&!input.touch){

@@ -1,5 +1,6 @@
 import { build,transform } from 'esbuild';
 import {player} from './player.mjs';
+import {betaPage} from './beta-page.mjs';
 import {catalogue} from './car-art.mjs';
 import {menuArt,openingFilm} from './menu-art.mjs';
 import {artwork} from './art-cache.mjs';
@@ -113,6 +114,7 @@ await reportSize(html,drivingCode,sheets);
 await writeFile('dist/credits.txt',credits.join('\n'));
 await mkdir('dist',{recursive:true});
 await writeFile('dist/index.html',html);
+await betaPage({sha,version,icon,art});
 await cp('src','dist/src',{recursive:true});
 // The live weather suite reads the exact same module as the game and worker.
 await cp('timing/worker/climate.js','dist/timing/worker/climate.js');
