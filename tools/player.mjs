@@ -1,4 +1,4 @@
-import {routeModule} from './route-code.mjs';
+import {surveyModule} from './route-code.mjs';
 import {rollup} from '@rollup/wasm-node';
 import {build,transform as compile} from 'esbuild';
 import {resolve,relative,sep} from 'node:path';
@@ -45,7 +45,8 @@ export async function player(define,atlasPattern){
         if(source==='three'||source.startsWith('three/'))return fileURLToPath(import.meta.resolve(source));
       },
       async transform(code,id){
-        if(id===resolve('src/circuits/data/routes.js'))return {code:routeModule(),map:null};
+        for(const name of ['routes','widths'])if(id===resolve('src/circuits/data/'+name+'.js'))
+          return {code:surveyModule(name),map:null};
         if(!code.includes('APEX_'))return;
         const result=await compile(code,{...optimize,sourcefile:id,define});
         return {code:result.code,map:null};

@@ -117,10 +117,10 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
       let last=protection(track,0,side).width;
       for(let d=0;d<track.length;d+=1.75){
         const wall=contact(track,track.at(d),side);
-        // The narrow street runs continuously from the tunnel to the
-        // harbour. The old 12 m setback applied to open straights.
-        const q=track.quay,harbour=q&&d>=q.start-70&&d<=q.end+150;
-        const portal=track.tunnel&&d>=track.tunnel[0]-92&&d<=(q?.start??track.tunnel[1]+92);
+        // Monaco's side-specific street verges extend to the grid. The
+        // tunnel and the chicane junction keep their own wider clearance.
+        const q=track.quay,harbour=q&&d>=q.start-70&&d<=q.end+60;
+        const portal=track.tunnel&&d>=track.tunnel[0]&&d<=(q?.start??track.tunnel[1]+92);
         if(q&&d>=track.tunnel[1]&&d<=q.start-38)
           assert.ok(Math.abs(wall.width-track.halfWidth(d)-1.6)<.02,'Tunnel exit clearance '+d);
         // Sharp barrier ends at this open junction are tested as finite
@@ -137,7 +137,7 @@ test('护墙分段和逐侧缓冲区连续，弯外吸能，直道擦碰保持�
         const bridge=track.anderson&&d>track.anderson[0]-31&&d<track.anderson[1]+39;
         const minWidth=bridge?track.halfWidth(d)+.46:v.id==='baku'?track.halfWidth(d)+(pinch(track)?-.02:1.37):
           street?track.halfWidth(d)+1.84:portal?track.halfWidth(d)+1.59:
-          harbour?Math.min(7.34,track.halfWidth(d)+1.17):11.99;
+          harbour?Math.min(7.34,track.halfWidth(d)+1.17):q?track.halfWidth(d)+.59:11.99;
         assert.ok(wall.width>=minWidth && wall.width<=39.01 && Math.abs(wall.width-last)<.92,JSON.stringify({track:v.id,d,side,last,wall}));
         types.add(wall.type);last=wall.width;
       }

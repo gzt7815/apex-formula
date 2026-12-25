@@ -457,8 +457,10 @@ field.step([{throttle:.9},{throttle:1}], [{offset:0},{offset:.3}], {rain:.2});
 | 音频资源打包 | [构建模块](tools/audio-assets.mjs) |
 | 开场、下载、网络重试与赛道缓存 | [startup](drive/startup) |
 | 主页、选车、调校、排位和生涯选单 | [garage](drive/garage) |
+| 排位赛页面 | [出发与榜单](drive/index.html)、[布局](drive/garage/qualifying.css)、[成绩筛选和刷新](drive/garage/qualifying.js)、[正式站尺寸检查](tests/qualifying-layout.mjs) |
 | 选站列表和赛道预览 | [首次打开才创建赛历](drive/garage/track-picker.js)，[列表布局](drive/garage/track-picker.css)，[预览加载与释放](drive/garage/track-preview.js)，[触屏与超宽屏验收](tests/circuit-picker.mjs) |
 | 道路、看台、城市建筑与路面纹理 | [track](drive/track) |
+| 摩纳哥街道 | [白线外侧间距](src/circuits/verge.js)、[护栏与撞击](src/circuits/barriers.js)、[沿街建筑和发卡弯](drive/track/monaco.js)、[港口与隧道](drive/track/landmarks.js)、[参考与估算范围](ROUTES-LICENSE.md#plan-geometry) |
 | 镜头、座舱、赛车绘制与性能检测 | [view](drive/view) |
 | 计时、进站提示、教练、幽灵车与圈后分析 | [hud](drive/hud) |
 | 键盘、手柄、触控与体感转向 | [controls](drive/controls) |

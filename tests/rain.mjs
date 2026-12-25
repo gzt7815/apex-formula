@@ -7,6 +7,7 @@ import {liveDraws,timingRoundTrip} from './qualifying-service.mjs';
 import {checkClimate} from './qualifying-climate.mjs';
 import {keyboardLap,randomRetries,usePlanView} from './qualifying-driver.mjs';
 import {personalWeather} from './qualifying-preference.mjs';
+import {qualifyingLayout} from './qualifying-layout.mjs';
 
 const output=join(process.env.RUNNER_TEMP,'weather');
 await mkdir(output,{recursive:true});
@@ -132,6 +133,7 @@ async function transitions(){
         await shots(page,'06-ranking');
       }
     }
+    await qualifyingLayout(page,[[1220,720],[1440,900]]);
     await page.setViewportSize({width:390,height:844});
     await openSite(page,location);
     await page.waitForSelector('#rank-weather button[data-weather=heavy]');

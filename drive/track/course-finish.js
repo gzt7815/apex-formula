@@ -294,8 +294,18 @@ function tint(id,d,side,i,wall){
 
 export function courseFinish(track){
   if(track.id==='madrid')return madrid(track);
-  if(track.quay)return (d,side)=>d>track.tunnel[1]&&d<track.quay.start?
-    {wall:side<0&&d>track.quay.entry-52?'green':'claret'}:null;
+  if(track.quay){
+    const groups=[[300,406,'claret'],[618,716,'green'],[770,911,'claret'],[980,1030,'navy'],
+      [1094,1150,'red'],[1197,1308,'claret'],[1385,1480,'green'],[2362,2446,'navy'],
+      [2486,2556,'claret'],[2650,2706,'ice'],[2869,2957,'red'],[2982,3023,'claret']]
+      .map(([a,b,wall])=>[track.fromSurvey(a),track.fromSurvey(b),wall]);
+    return (d,side)=>{
+      if(d>track.tunnel[1]&&d<track.quay.start)return {wall:side<0&&d>track.quay.entry-52?'green':'claret'};
+      const span=groups.find(([a,b])=>d>=a&&d<b);
+      if(!span||side>0&&d>track.turns[11].apex&&d<track.turns[16].apex)return null;
+      return {wall:span[2]};
+    };
+  }
   const rows=sectors[track.id];
   if(!rows)return ()=>null;
   return (d,side,i)=>{

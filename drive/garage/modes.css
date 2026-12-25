@@ -77,9 +77,6 @@
   padding:17px;filter:drop-shadow(0 4px 18px #1078ff8a)
 }
 #home #pit-content :is(#practice-splits,#rank-splits){gap:1.35vw;margin:.6em 0 0}
-#rank-splits span:nth-child(1){color:#53c8ff}
-#rank-splits span:nth-child(2){color:#aea5ff}
-#rank-splits span:nth-child(3){color:#57edd0}
 #home #pit-content :is(#practice-splits,#rank-splits) span{
   display:flex;flex-direction:row-reverse;align-items:center;justify-content:end;gap:.7em;
   background:none;border:0;padding:.3em 0;
@@ -93,10 +90,7 @@
   #home #entry,#home #race-event:not([data-theatre]){
     grid-template-columns:minmax(0,1.52fr) minmax(380px,1fr);gap:clamp(48px,6.2vw,134px)
   }
-  #home #qualifying{grid-template-columns:minmax(0,1fr) minmax(0,1.32fr);gap:clamp(38px,5.6vw,118px)}
   #home #track-ink{height:clamp(224px,37.5vh,640px)}
-  #home #rank-map{height:clamp(168px,26vh,455px)}
-  #home #pit-content .rank-setup h2{font-size:clamp(29px,2.69vw,52px)}
   #home #pit-content #track-name,#home #pit-content #race-name{font-size:clamp(34px,3.5vw,70px)}
 }
 
@@ -179,57 +173,9 @@
   background-color:#077cff
 }
 
-/* Put lap and sector leaders over the table instead of boxing each cell. */
-#home #pit-content .rank-board{
-  padding:0;border:0;background:none;margin-top:.12em;align-self:start
-}
-#home #pit-content .rank-board .eyebrow:before{border-radius:50%;box-shadow:0 0 10px #62ebc9}
-#home #pit-content .rank-board button{
-  border:none;color:#d7e8ff;background:#8dbdff0d;box-shadow:none;border-radius:4px
-}
-#home #pit-content .rank-board button:is(:hover,:focus-visible){background:#318dff29;color:#fff}
-#home #pit-content #rank-duel{background:linear-gradient(103deg,#051636ee,#0818327a),var(--event-art) 73% center/cover}
-#home #rank-duel b{color:#deecff;font-size:.93em;font-weight:500}
-#home #pit-content #rank-refresh{background:none;color:var(--electric)}
-#rank-weather:not([hidden]){display:grid;grid-template-columns:1.2fr 1.2fr repeat(3,1fr);margin:14px 0 0;border-bottom:1px solid #7397c039}
-#home #pit-content #rank-weather button{min-width:0;padding:8px 0;font-size:clamp(12px,3.8cqi,15px);color:#a8bfd7;border:0;border-bottom:2px solid transparent;background:none}
-#home #pit-content #rank-weather button[aria-pressed=true]{color:white;border-color:#3897ff;background:linear-gradient(transparent,#157eff33)}
-#home #pit-content #rank-weather button:is(:hover,:focus-visible){color:#82c6ff}
-#home #pit-content #rank-parts button{
-  background:none;border-radius:0;box-shadow:inset 0 -1px var(--rule);transition:background-color .16s
-}
-#home #pit-content #rank-parts button:is(:hover,[aria-pressed=true]){
-  background:linear-gradient(0deg,#096eff30,transparent);box-shadow:inset 0 -2px #249eff
-}
-#home #pit-content #rank-parts button[aria-pressed=true] b{color:white}
-#home #pit-content #rank-models button[aria-pressed=true]{background:#0c6dff44;color:#fff}
-#home #rank-list li{border:0}
-#home #rank-list li:nth-child(odd){background:#9cc9ff09}
-#home #rank-list .fastest{background:linear-gradient(98deg,#0d5cb83d,#0b57ba14)}
-#home #rank-list li.fastest :is(b,strong){color:#83ceff}
-#home .rank-head{margin-top:8px;border-top:0}
-#home #rank-notice{padding-block:clamp(30px,7vh,88px)}
-#home #rank-hint,#home #race-strategy{color:var(--mist);font-weight:430}
-#home #pit-content #rank-climate{
-  display:grid;grid-template-columns:auto 1.15fr 1fr 1fr;align-items:center;gap:4px;
-  color:#d7e4f7;font-size:clamp(13px,1.1vw,16px)
-}
-#rank-climate>span{padding-inline:.5em clamp(6px,1vw,20px);font-weight:540}
-#home #pit-content #rank-climate button{
-  min-width:0;min-height:40px;padding:.5em .15em;font:inherit;font-weight:550;white-space:nowrap;
-  color:#b8cee6;background:#0b203b99;border:1px solid #7096bd40;border-radius:4px
-}
-#home #pit-content #rank-climate button:is(:hover,:focus-visible){color:white;border-color:#6bb9ff}
-#home #pit-content #rank-climate button[aria-pressed=true]{
-  color:white;border-color:#379eff;background:#1169cd63;box-shadow:inset 0 -2px #50afff
-}
-#home #pit-content #qualifying .start-actions{margin-top:.35em}
-#home .rank-setup{gap:clamp(5px,1.05vh,15px)}
-#home #pit-content #rank-car{margin:.3em 0 0;height:clamp(67px,10.2vh,132px)}
-#home #rank-splits{margin-top:0}
 #home #pit-content #race-car{height:clamp(66px,10.4vh,135px)}
 #home #race-brief{padding-block:.62em;border-block:0;margin:0}
-#home #race-strategy{margin:0;padding:0 0 .5em;font-size:.91em}
+#home #race-strategy{margin:0;padding:0 0 .5em;font-size:.91em;color:var(--mist);font-weight:430}
 #home #career-progress{background:none;display:flex;flex-wrap:wrap;gap:.6em 1.5em;color:var(--mist)}
 #career-progress span{display:inline-flex;align-items:baseline;gap:.45em}
 #home #career-progress b{font:600 1.3em/1 var(--read);color:var(--paper)}
@@ -390,8 +336,7 @@
   #home #entry .race-field{min-height:44px}
   #home #pit-content .start-actions{margin-top:.5em}
   #home #pit-content #race-map{height:clamp(140px,30vh,210px)}
-  #home #pit-content #rank-map{height:clamp(126px,22vh,167px)}
-  #home .race-right,#home .rank-setup{gap:5px}
+  #home .race-right{gap:5px}
   #home #race-track{margin-block:10px}
   #home #race-fields button{min-height:42px;padding-block:4px}
   #home #race-brief{padding-block:.48em}
@@ -424,16 +369,13 @@
   #home .practice-info{font-size:12px;margin:0 0 .2em}
   #home #pit-content #track-ink{height:clamp(110px,20.25vh,208px)}
   #home #pit-content #race-map{height:clamp(96px,19.5vh,180px)}
-  #home #pit-content #rank-map{height:clamp(100px,19.5vh,176px)}
   #home #pit-content :is(.event-line,#rank-location,#race-location){font-size:12px;padding:.28em 0}
   #home #pit-content .session-title{display:flex;gap:.96em;align-items:center;margin:.25em 0 .38em;flex-direction:row-reverse;justify-content:start}
   #home #pit-content .session-title h3{font-size:17px;margin:0}
-  #home #pit-content :is(#race-car,#rank-car){height:66px}
+  #home #pit-content #race-car{height:66px}
   #home #pit-content button.vehicle-select i{margin:0 4px 0 1px}
   #home #pit-content .race-right{gap:4px}
   #home #pit-content #race-fields{gap:0}
-  #home #pit-content #rank-splits{margin-top:0}
-  #home #pit-content #rank-hint{font-size:12px}
   #home #academy-brief{padding:14px 5px}
   #home #academy-route{height:52px}
   #home #garage #hero:after{background:linear-gradient(#030a19fa 6%,#03112b8f 16%,transparent 31% 41%,#020e21de 51%,#020b19 65%)}

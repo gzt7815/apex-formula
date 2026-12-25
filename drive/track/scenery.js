@@ -4,6 +4,7 @@ import * as T from 'three';
 import {courseFinish,coverUV} from './course-finish.js';
 import {drawOldCity} from './old-city.js';
 import {drawQuay} from './quay.js';
+import {monacoStreets} from './monaco.js';
 import {roadLight} from './road-light.js';
 import { texture, title } from '../../model/parts/studio.js';
 import { HALF } from '../../src/circuits/circuit.js';
@@ -97,7 +98,7 @@ export async function buildScenery(scene,track,route,prime,rest) {
   const walls=mat(barrierAtlas(track)),chunks=[],finish=courseFinish(track);
   const concrete=mat(pitWall(livery(track.id)),light.options);
   const pitSide=activeLane(track).side;
-  const apron=track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
+  const apron=track.quay?'#72777a':track.id==='monza'?'#248557':track.id==='spielberg'?'#2552a1':'#15999c';
   const solid=mat(null),marking=mat(null,light.options);
   const road=mat(null,{...light.options,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
   const grass=mat(null,light.options);
@@ -273,6 +274,11 @@ export async function buildScenery(scene,track,route,prime,rest) {
         }
       }
       const harbour=track.quay&&midpoint>=track.quay.start&&midpoint<track.quay.end;
+      if(track.quay&&midpoint>track.turns[0].end&&midpoint<track.tunnel[0]&&Math.abs(q.k)<.009&&i%6<2){
+        // Remnants of public traffic markings on the climb and descent.
+        const y=midpoint<track.turns[2].start?.45:-.33;
+        paintwork.quad(loc(q,y,.009),loc(q,y+.105,.009),loc(r,y+.105,.009),loc(r,y,.009),'#bcbdbc');
+      }
       if(track.quay&&midpoint>track.tunnel[0]+24&&midpoint<track.quay.start){
         // White centre marking of the public street through the tunnel
         // and down to the junction, continuous with the lane dashes.
@@ -318,6 +324,8 @@ export async function buildScenery(scene,track,route,prime,rest) {
                 loc(q,side*(edge+width+.54),.015,.31),loc(q,side*(edge+width+.28),.015,.31),white);
             }
           }else if(kerb.braking)band(paintwork,width,width+.08,.009,col);
+          else if(track.quay&&!harbour)
+            band(paintwork,width,Math.min(width+.4,w-edge),.009,backing,1,.009,Math.min(width+.4,v-next));
           else if(!harbour)band(paintwork,width,width+.77,.009,backing);
           else if(side<0)band(paintwork,width,width+.14,.01,'#f0ece0');
           if(style?.teeth){
@@ -442,14 +450,25 @@ export async function buildScenery(scene,track,route,prime,rest) {
             barrier.quad(loc(q,u,h),loc(r,z,h),loc(r,z,h+1.08),loc(q,u,h+1.08),white,...coverUV(style.wall,side,i));
           }
           panels.push({start,end:barrier.positionLength,side,d:midpoint});
-          if(style?.wall&&i%2===0){
+          if(style?.wall&&!track.quay&&i%2===0){
             const a=side*(w+.18),z=3.78;
             wire.quad(loc(q,a-.046,h),loc(q,a+.046,h),loc(q,a+.046,z),loc(q,a-.046,z),'#414f5b');
           }
           const seaward=track.quay&&side>0&&d<track.quay.end+112&&d>track.tunnel[1];
-          if(!covered&&!seaward&&(style?.wall || Math.abs(q.k)>.002 || type!=='rail')) {
-            const a=side*(style?.wall?w+.18:type==='rail'?backA:w+1.3),b=side*(style?.wall?v+.18:type==='rail'?backB:v+1.3);
-            wire.quad(loc(q,a,h),loc(r,b,h),loc(r,b,3.5),loc(q,a,3.5),white,(i+1)/2,1,i/2,0);
+          if(!covered&&!seaward&&(track.quay || style?.wall || Math.abs(q.k)>.002 || type!=='rail')) {
+            const a=side*(track.quay||style?.wall?w+.18:type==='rail'?backA:w+1.3);
+            const b=side*(track.quay||style?.wall?v+.18:type==='rail'?backB:v+1.3);
+            const top=track.quay?3.86:3.5;
+            wire.quad(loc(q,a,h),loc(r,b,h),loc(r,b,top),loc(q,a,top),white,(i+1)/2,1,i/2,0);
+            if(track.quay){
+              wire.quad(loc(q,a,top),loc(r,b,top),loc(r,b-side*.41,top+.48),
+                loc(q,a-side*.41,top+.48),'#aebcc5',(i+1)/2,.25,i/2,0);
+              if(i%2===0){
+                const post=(y,z)=>loc(q,a+side*y,z);
+                paintwork.quad(post(0,h),post(.09,h),post(.09,top),post(0,top),'#485967');
+                paintwork.quad(post(0,top),post(.09,top),post(-.32,top+.48),post(-.41,top+.48),'#3d4a55');
+              }
+            }
           }
         }
         const deck=track.bridge&&Math.abs(d-track.bridge[1])<46||
@@ -495,6 +514,10 @@ export async function buildScenery(scene,track,route,prime,rest) {
   const fans=new Batch();
   drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,road);
   if(rest)await rest();
+  if(track.quay){
+    monacoStreets({scene,track,light,Batch,loc,solid,stone,mat,crowd,rng:randomSource(1929)});
+    if(rest)await rest();
+  }
   const flags=flagCloth(await hostFlag,Batch);
   paddock(scene,solid,ads,rng,track,fans,light,marking,Batch,mat,loc,flags);
   fans.mesh(scene,crowd);

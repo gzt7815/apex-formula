@@ -1,6 +1,7 @@
 import {quayKerb,quayMargin} from './quay.js';
 import { unit } from '../physics/spec.js';
 import { openPit } from './pit-lane.js';
+import {vergeAt} from './verge.js';
 
 export const HALF = 8, GRAVEL = 13;
 export const wrap = (value, length) => ((value % length) + length) % length;
@@ -45,6 +46,7 @@ export class Circuit {
     const d=(Math.floor(wrap(distance,this.length)/step)+.5)*step;
     // The Monaco tunnel is a continuous paved road between two rails.
     if(this.tunnel&&d>=this.tunnel[0]&&d<=this.tunnel[1])return null;
+    if(this.quay&&side&&openPit(this,d,side))return null;
     // Baku's narrow climb is a public street between the rails.
     // Keep its edge lines flush. There is no room here for an apron.
     if(this.anderson&&d>=this.anderson[0]-28&&d<=this.anderson[1]+36)return null;
@@ -58,10 +60,19 @@ export class Circuit {
     // Inner apex kerbs end earlier. Outside exit kerbs cover the path
     // out to the white line. Double kerbs have a raised outer course.
     for(const t of this.turns) {
-      const inside=side===t.side;
+      const inside=side===t.side||(!side&&!!this.quay);
       const span=t.end-t.start;
       const start=inside?t.start-6:t.start-Math.min(26,span*.25);
       if(d<start || d>t.end+(inside?5:18)) continue;
+      if(this.quay){
+        // Through the Casino and Fairmont switchbacks, leave the
+        // outside as bare street. Fit each kerb to BOTH rail endpoints.
+        if(!inside||(!side&&openPit(this,d,t.side)))continue;
+        const s=side||t.side;
+        const clear=Math.min(vergeAt(this,d-step/2,s),vergeAt(this,d+step/2,s));
+        const width=t.id===4?.56:t.id===6?1.06:.91;
+        return {width:Math.min(width,clear-.07),rise:t.id===6?.024:.031,rib:.17};
+      }
       if(this.id==='madrid'){
         // A low, almost flush inner apron runs right around the bowl.
         // Its two painted zones share the same physical contact strip.
@@ -250,7 +261,7 @@ export class Circuit {
     const edge=this.halfWidth(distance);
     if(a<=edge) return 'asphalt';
     const side=Math.sign(offset),lane=openPit(this,distance,side);
-    if(lane && a<=(lane.fast?lane.apron:Math.max(12,lane.apron+.2)))return 'asphalt';
+    if(lane && a<=(lane.fast?lane.apron:lane.outer))return 'asphalt';
     const kerb=this.kerbSpec(distance,side);
     if(kerb && a<edge+kerb.width) return 'kerb';
     if(kerb && a<edge+kerb.width+this.gravelStrip(distance,side)) return 'gravel';

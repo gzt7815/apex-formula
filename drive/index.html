@@ -118,8 +118,10 @@
         <div id="rank-models" role="group" aria-label="按车型筛选" hidden></div>
         <div id="rank-parts" role="group" aria-label="选择排行榜"></div>
         <div class="rank-head"><span>名次</span><span>车手</span><span>轮胎</span><span id="rank-label">最快圈</span><span>差距</span></div>
-        <p id="rank-notice" role="status"></p>
-        <div id="rank-scroll"><ol id="rank-list"></ol></div>
+        <div id="rank-scroll" role="region" aria-label="排位成绩" tabindex="0">
+          <p id="rank-notice" role="status"></p>
+          <ol id="rank-list"></ol>
+        </div>
         <div class="rank-pages"><small id="rank-updated"></small><button id="rank-prev" aria-label="上一页">←</button>
           <b id="rank-page">1</b><button id="rank-next" aria-label="下一页">→</button></div>
       </section>

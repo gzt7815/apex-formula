@@ -23,7 +23,14 @@ export function roadLight(track,line,lamps=[]){
   light.anisotropy=2;
   const g=sheet.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,width,height);
-  const trees=[];
+  const trees=[],fronts=[];
+  function front(q,r,y,v,h){
+    const a=cast(q,y,h),b=cast(r,v,h);
+    // The whole ribbon is baked once. Keep the footprint connected
+    // along a façade and shade both the asphalt and the moving car.
+    if(y>0?Math.min(a[1],b[1])<y:Math.max(a[1],b[1])>y)
+      fronts.push([[q.d,y],[r.d,v],b,a]);
+  }
   const tree=(q,y,z,w)=>{
     const [d,b]=cast(q,y,z*.76);
     if(Math.abs(b)<22+w)trees.push([d,b,w,z]);
@@ -135,6 +142,17 @@ export function roadLight(track,line,lamps=[]){
           g.fillStyle='#697893a8';
           for(const [d,w] of [[1522,2],[2875,3.5],[3207,2.3],[4302,8],[4447,2.2]])
             g.fillRect(track.fromSurvey(d)-w/2,-14,w,28);
+        }
+        if(fronts.length){
+          // A single fill avoids dark seams where neighbouring shadows
+          // overlap. Keep each contour in the same winding direction.
+          g.beginPath();
+          for(const [p,q,r,s] of fronts){
+            if(q[0]+delta<a-42||p[0]+delta>b+42)continue;
+            const [u,v]=p[1]>0?[q,s]:[s,q];
+            g.moveTo(...p);g.lineTo(...u);g.lineTo(...r);g.lineTo(...v);g.closePath();
+          }
+          g.fillStyle='#63718bb0';g.fill();
         }
         if(track.tunnel){
           const [start,end]=track.tunnel;
@@ -252,5 +270,5 @@ export function roadLight(track,line,lamps=[]){
     return (d,y)=>clamp(.46*sample(d,y)+.27*(sample(d-1.55,y)+sample(d+1.55,y)),.05,1);
   }
 
-  return {row,uv,tree,finish,options:{lightMap:light,lightMapIntensity:Math.PI}};
+  return {row,uv,tree,front,finish,options:{lightMap:light,lightMapIntensity:Math.PI}};
 }

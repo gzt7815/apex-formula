@@ -36,7 +36,12 @@ export function qualifying(input,getTrack,getCar,maps){
   function expand(on){
     filters.hidden=!on;
     scope.setAttribute('aria-expanded',String(on));
-    if(on)filters.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    if(on){
+      const current=filters.querySelector('[aria-pressed=true]');
+      current.focus({preventScroll:true});
+      // Only move the model picker, never the page or the results table.
+      filters.scrollTop=current.offsetTop-(filters.clientHeight-current.offsetHeight)/2;
+    }
   }
   const classes=['',...Object.keys(generations)];
   filters.replaceChildren(...classes.map(key=>{

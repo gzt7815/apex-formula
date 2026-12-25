@@ -6,6 +6,67 @@ import {garage} from '../../../src/cars/garage.js';
 import {angle} from '../../../src/circuits/circuit.js';
 import {DT} from '../../../src/physics/spec.js';
 import {contact,protection,wallContact,dividerGap} from '../../../src/circuits/barriers.js';
+import {activeLane,openPit} from '../../../src/circuits/pit-lane.js';
+import {monacoFronts} from '../../../src/circuits/monaco-fronts.js';
+
+test('摩纳哥 · 车手经过巴黎酒店时，赌场在右，广场左侧的建筑向后退',()=>{
+  const t=venue('monaco'),blocks=monacoFronts(t);
+  const at=(d,side)=>blocks.find(b=>b.side===side&&t.fromSurvey(d)>=b.start&&t.fromSurvey(d)<b.end);
+  assert.equal(at(831,-1).style,'casino');
+  assert.equal(at(831,1).style,'palace');
+  assert.ok(at(903,1).gap>at(831,1).gap+6);
+  assert.equal(at(1259,-1).style,'hotel');
+  assert.ok(!blocks.some(b=>b.side===1&&b.start<t.quay.end&&b.end>t.tunnel[1]));
+});
+
+test('摩纳哥 · 山坡、酒店和泳池的街宽随路段变化，路肩留在两侧护栏以内',()=>{
+  const t=venue('monaco'),gap=(d,s)=>contact(t,t.at(d),s).width-t.halfWidth(d);
+  const span=d=>contact(t,t.at(d),1).width+contact(t,t.at(d),-1).width;
+  for(const x of [350,479,641,753,895,1040,1188,1259,1342,1394,2460,2571,2725,2834,2918,3012]){
+    const d=t.fromSurvey(x);
+    assert.ok(span(d)>11&&span(d)<14.6,'street width at '+x+' = '+span(d));
+    for(const s of [-1,1])assert.ok(gap(d,s)>.59&&gap(d,s)<2,'verge '+x+' '+s);
+  }
+  assert.ok(span(t.fromSurvey(1259))<span(t.fromSurvey(1125))-1);
+  assert.ok(gap(t.fromSurvey(203),1)>3,'Sainte Dévote escape opening');
+  const panels=Math.ceil(t.length/2),step=t.length/panels;
+  for(let i=0;i<panels;i++)for(const s of [-1,1]){
+    const d=(i+.5)*step,k=t.kerbSpec(d,s);
+    if(d>t.tunnel[0]&&d<t.quay.end+1)continue;
+    if(k)for(const p of [i*step,(i+1)*step])
+      assert.ok(gap(p,s)>=k.width+.055,'hidden kerb at '+p+' '+s);
+  }
+  const grid=span(0),{side,split,merge}=activeLane(t);
+  t.pitLane=true;
+  assert.ok(grid<15&&Math.abs(grid-span(0))<.01);
+  for(let d=split+2;d<merge-2;d+=2){
+    const lane=openPit(t,d,side);
+    assert.equal(t.kerbSpec(d,side),null);
+    assert.equal(t.kerbHeight(d,side*(t.halfWidth(d)+.2)),0);
+    assert.equal(protection(t,d,side).width,lane.fast?lane.boundary:lane.outer);
+  }
+  for(const d of [t.length+split,merge]){
+    assert.ok(openPit(t,d,side));
+    const a=protection(t,d-.15,side),b=protection(t,d+.15,side);
+    assert.ok(Math.abs(a.width-b.width)<.05,'discontinuous pit taper at '+d);
+  }
+});
+
+test('摩纳哥 · 车身中心距离中线不足七米时，两边的护栏都能发生实际碰撞',()=>{
+  const t=venue('monaco'),game=new RaceSession('beginner',t,garage[0],{solo:true});
+  for(const side of [-1,1]){
+    const d=t.fromSurvey(510),w=protection(t,d,side).width;
+    const p=t.at(d,side*(w-.55));
+    assert.ok(Math.abs(p.offset)<7);
+    game.pose=p;
+    Object.assign(game.state,{x:p.x,y:p.y,heading:p.heading,u:0,v:side*3,speed:3});
+    const before=game.hits;
+    game.collide();
+    assert.equal(game.hits,before+1);
+    assert.equal(game.impact.side,side);
+    assert.ok(Math.abs(game.pose.offset)<Math.abs(p.offset)-.1);
+  }
+});
 
 test('Monaco tunnel to Tabac at full throttle with the driving instructor',()=>{
   const t=venue('monaco'),game=new RaceSession('beginner',t,garage[0],{solo:true});

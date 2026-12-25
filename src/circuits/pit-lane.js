@@ -1,4 +1,5 @@
 import { clamp, unit } from '../physics/spec.js';
+import {vergeAt} from './verge.js';
 
 // Start offset in control-line metres. Event diagrams, competition visas
 // and race distances span several seasons (see README). Negative
@@ -180,9 +181,13 @@ export function pitStrip(track,x) {
   // The smoothed inside of La Source has only 11.9 m of radius.
   // Taper the wall, shoulder and lane together, keeping every edge outside
   // the local centre of curvature (otherwise the strip turns inside out).
-  const boundary=clamp(centre-2.04,track.season||track.id==='spa' && x>310 && x<486?7.82:12,12.4);
+  // At Monaco the divider sits at the street edge. Opening the pits
+  // must not move it back to the generic 12 m straight.
+  const boundary=track.quay?track.halfWidth(x)+vergeAt(track,x<0?x+track.length:x,side):
+    clamp(centre-2.04,track.season||track.id==='spa' && x>310 && x<486?7.82:12,12.4);
   const apron=centre+1.82+.55*ease((centre-10)/3)+6.7*garage;
-  return {offset,side,depth,under:depth>5.4,centre,fast,boundary,apron};
+  const outer=Math.max(track.quay?boundary:12,apron+.2);
+  return {offset,side,depth,under:depth>5.4,centre,fast,boundary,apron,outer};
 }
 
 export const starterPosition=track=>activeLane(track).start+22;

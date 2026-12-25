@@ -1,3 +1,5 @@
+import {vergeAt} from './verge.js';
+
 // Approximate *clear* verge in metres beyond the white line. Interpolate
 // the two sides independently in survey coordinates. Keep the paint,
 // projected wall, fixed panel and catch fence on the same profile.
@@ -186,22 +188,6 @@ const margins={
     [5120,3.8,2.4]]
 };
 
-const cache=new WeakMap();
 export function marginAt(track,d,side){
-  const survey=margins[track.id];
-  if(!survey)return null;
-  if(!cache.has(track)){
-    cache.set(track,survey.map(([s,l,r])=>[track.fromSurvey(s),l,r]));
-  }
-  const row=cache.get(track),col=side>0?1:2;
-  let lo=0,hi=row.length-1;
-  if(d<=row[lo][0])return row[lo][col];
-  if(d>=row[hi][0])return row[hi][col];
-  while(hi-lo>1){
-    const mid=(lo+hi)>>1;
-    if(d>row[mid][0])lo=mid;
-    else hi=mid;
-  }
-  const u=(d-row[lo][0])/(row[hi][0]-row[lo][0]);
-  return row[lo][col]+(row[hi][col]-row[lo][col])*u*u*(3-2*u);
+  return vergeAt(track,d,side,margins[track.id]);
 }

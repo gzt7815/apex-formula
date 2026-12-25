@@ -410,19 +410,21 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
       join(-15,6.4,15,6.4,'#372f2b');
       // Portier to the chicane runs south-west. The coastal openings are
       // on the driver's left, and the uphill wall is on the right.
-      join(-12.5,-.3,-12.5,6.4,(d-a)%8===0?'#917561':'#987c64');
-      join(-12.47,.37,-12.47,1.54,'#424e59');
-      join(-12.47,1.54,-12.47,1.76,'#ede1aa');
-      join(-12.39,4.75,-12.39,4.98,'#343d49');
-      join(-12.39,4.98,-11.78,5.01,'#586271');
-      join(-11.78,5.01,-10.26,6.39,'#414b56');
-      if(c-d>42)join(12.7,4.9,12.7,6.4,steel);
+      // Recess a narrow service walk outside the rails, keeping the
+      // larger hotel terrace above the arcade.
+      join(-9.24,-.3,-9.24,6.4,(d-a)%8===0?'#917561':'#987c64');
+      join(-9.21,.37,-9.21,1.54,'#424e59');
+      join(-9.21,1.54,-9.21,1.76,'#ede1aa');
+      join(-9.13,4.75,-9.13,4.98,'#343d49');
+      join(-9.13,4.98,-8.52,5.01,'#586271');
+      join(-8.52,5.01,-7,6.39,'#414b56');
+      if(c-d>42)join(9.48,4.9,9.48,6.4,steel);
       else {
         // Open, sunlit end of the arcade. Recessed lintel and diagonal braces.
-        join(12.7,5.84,12.7,6.4,'#f9ebcf');
-        if((d-a)%16===0)frame(d).tube([0,12.5,3.9],[2.65,12.5,5.92],.23,.23,white,5);
+        join(9.48,5.84,9.48,6.4,'#f9ebcf');
+        if((d-a)%16===0)frame(d).tube([0,9.42,3.9],[2.65,9.42,5.92],.23,.23,white,5);
       }
-      join(12.7,-.65,12.7,1.07,'#b4bbc0');
+      join(9.48,-.65,9.48,1.07,'#b4bbc0');
       join(-15,6.42,15,6.42,'#c7c0b2');
       if(d===a||h===c){
         const p=d===a?q:r;
@@ -464,9 +466,9 @@ export function landmarks(scene,track,Batch,solid,loc,rng,spectatorMaterial,flag
           b.quad(loc(q,u,z,.13),loc(r,u,z,-.13),loc(r,v,z,-.13),loc(q,v,z,.13),'#ffe0a7');
         }
         join(side*1.27,6.31,side*1.46,6.31,'#56616d');
-        if((d-a)%16===0)frame(d).box(0,side*12.5,0,.72,.86,6.4,steel);
+        if((d-a)%16===0)frame(d).box(0,side*9.42,0,.72,.86,6.4,steel);
       }
-      if((d-a)%8===0)frame(d).box(0,0,5.95,.24,26,.28,'#393d45');
+      if((d-a)%8===0)frame(d).box(0,0,5.95,.24,19.4,.28,'#393d45');
     }
   }
   if(track.id==='bahrain'){

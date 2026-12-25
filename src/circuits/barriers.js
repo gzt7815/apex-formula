@@ -26,8 +26,9 @@ const heavy={
 export function protection(track,d,side) {
   d=((d%track.length)+track.length)%track.length;
   const lane=openPit(track,d,side);
-  if(lane)return {type:'concrete',width:lane.fast?lane.boundary:Math.max(12,lane.apron+.2)};
-  const base=track.wall(d);
+  if(lane)return {type:'concrete',width:lane.fast?lane.boundary:lane.outer};
+  const margin=marginAt(track,d,side);
+  const base=track.quay?track.halfWidth(d)+margin:track.wall(d);
   const grid=Math.min(d,track.length-d);
   // A short run to T1 needs protection before the usual end of the pit
   // straight. Keep the transition on the approach, away from the apex.
@@ -54,8 +55,8 @@ export function protection(track,d,side) {
     type='tyres';
   const ramp=clamp((grid-apron)/110,0,1);
   let width=base+extra*ramp*ramp*(3-2*ramp);
-  const margin=marginAt(track,d,side);
-  if(margin!=null){
+  if(track.quay)width=base;
+  else if(margin!=null){
     const u=clamp((grid-apron)/86,0,1);
     width=12+(track.halfWidth(d)+margin-12)*u*u*(3-2*u);
   }
@@ -82,6 +83,9 @@ export function protection(track,d,side) {
   }
   if(track.quay){
     const {start,end}=track.quay;
+    // Steel rails up the hill and through the narrow street canyons.
+    // Keep impact protection on the outside of the hard braking zones.
+    if(type!=='rail'&&!track.turns.some(t=>t.side!==side&&d>=t.start-5&&d<=t.end+9))type='rail';
     if(d>=track.tunnel[1]&&d<start)
       return {type:'rail',width:track.halfWidth(d)+quayMargin(track,d)};
     const gap=Math.max(0,start-d,d-end-(side>0?78:25));

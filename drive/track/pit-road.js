@@ -114,15 +114,16 @@ export function drawPitLane(scene,track,light,Batch,mat,loc,solid,marking,asphal
     }
   }
   const first=track.pitLane?split:limit,last=track.pitLane?merge:release;
+  const pavedEdge=p=>track.quay?p.outer+.12:Math.max(12.25,p.apron+.32);
   for(let x=first;x<last;x+=2){
     const to=Math.min(last,x+2),a=pitStrip(track,x),c=pitStrip(track,to);
     if(yas&&x>=yasPass.start&&x<yasPass.end){tunnel(x,to,a,c);continue;}
     const f=track.pitLane&&(!a.fast||!c.fast);
     const edge=track.halfWidth(x),next=track.halfWidth(to);
     const left=f?edge-.12:a.boundary-.21,right=f?next-.12:c.boundary-.21;
-    const end=f?Math.max(a.apron+.32,12.25):a.apron,far=f?Math.max(c.apron+.32,12.25):c.apron;
+    const end=f?pavedEdge(a):a.apron,far=f?pavedEdge(c):c.apron;
     // Add a vertex at the end of the camber before running into the flat boxes.
-    const mid=Math.max(left,edge+2),mid2=Math.max(right,next+2);
+    const mid=Math.min(end,Math.max(left,edge+2)),mid2=Math.min(far,Math.max(right,next+2));
     if(f || mid>left || mid2>right)quad(b,x,to,left,mid,.016,'#d6d9dd',right,mid2,true);
     quad(b,x,to,mid,Math.max(mid,end),.016,'#d6d9dd',mid2,Math.max(mid2,far),true);
     for(const y of [-1.72,1.62])quad(paint,x,to,a.centre+y,a.centre+y+.13,.033,

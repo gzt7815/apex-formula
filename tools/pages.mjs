@@ -10,7 +10,7 @@ import {version,reportSize} from './release.mjs';
 import {extras} from './extras.mjs';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import {routeModule} from './route-code.mjs';
+import {surveyModule} from './route-code.mjs';
 import { brandSvg } from '../model/parts/wordmark.js';
 import {audioAssets} from './audio-assets.mjs';
 
@@ -34,7 +34,8 @@ const atlasPattern=/^\.\/data\/(earth-heights|earth-ridges|place-data|waterfront
 const selectSurvey={
   name:'select-venue',
   setup(builder){
-    builder.onLoad({filter:/[\\/]src[\\/]circuits[\\/]data[\\/]routes\.js$/},()=>({contents:routeModule(),loader:'js'}));
+    builder.onLoad({filter:/[\\/]src[\\/]circuits[\\/]data[\\/](routes|widths)\.js$/},({path})=>
+      ({contents:surveyModule(path.match(/(routes|widths)\.js$/)[1]),loader:'js'}));
     builder.onResolve({filter:atlasPattern},
       ()=>({path:resolve('drive/startup/survey-store.js')}));
   }

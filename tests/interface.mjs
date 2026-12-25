@@ -1,5 +1,6 @@
 import {openSite} from './live.mjs';
 import {assertSurveyGround} from './survey-view.mjs';
+import {qualifyingLayout} from './qualifying-layout.mjs';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -166,6 +167,7 @@ try {
   await p.click('#dispatch summary');
   await p.waitForSelector('#dispatch details section');
   const history=await p.locator('#dispatch details small').allTextContents();
+  assert.doesNotMatch(await p.textContent('#bulletins'),/内测资格|内测码|内测版/);
   assert.ok(history.length>0&&history.every(line=>!line.endsWith('v'+version)));
   assert.equal(await archives(),1);
   await p.keyboard.press('Escape');
@@ -378,6 +380,7 @@ try {
   assert.equal(await toggle.getAttribute('aria-pressed'),state);
   await p.click('[data-pref=display]');await photograph(p,'display');
   await p.click('#rank-open');await waitMap('rank-map','bahrain');await entryPhoto('rank');await photograph(p,'qualifying');
+  await qualifyingLayout(p,[[1024,700],[1280,720],[1366,768],[1536,864],[1920,1080]]);
   await p.click('#rank-ghost');assert.equal(await p.getAttribute('#rank-ghost','aria-pressed'),'false');
   await p.click('#rank-ghost');assert.equal(await p.getAttribute('#rank-ghost','aria-pressed'),'true');
   await p.click('#qualifying [data-ghost-source=coach]');

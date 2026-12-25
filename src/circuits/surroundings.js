@@ -5,6 +5,7 @@ import { station,activeLane } from './pit-lane.js';
 import { protection } from './barriers.js';
 import {straightFor,mainBanks} from './start-straight.js';
 import { occupied } from './trackside.js';
+import {monacoFronts} from './monaco-fronts.js';
 
 // The data is in geographic coordinates. Project only the active circuit.
 // Each polygon retains its original way identifier for placement corrections.
@@ -106,10 +107,17 @@ function index(){
 function corridor(track){
   const mask=index(),sample=[],lane=activeLane(track);
   const grid=straightFor(track),banks=mainBanks(track);
+  const fronts=monacoFronts(track);
   for(let d=0;d<track.length;d+=5){
     const q=track.at(d),local=station(d,track.length);
     for(const side of [-1,1]){
       let r=protection(track,d,side).width+4;
+      // Keep generic building shells and tree trunks behind the modelled
+      // street fronts, without widening the opposite side or the water mask.
+      if(fronts.length){
+        const facade=fronts.find(f=>f.side===side&&d>=f.start-4&&d<=f.end+4);
+        if(facade)r+=facade.gap;
+      }
       // Water may sit below a terrace or beyond a gravel trap. It needs
       // clearance from the drivable surfaces, not a stand's roof span.
       let wet=track.halfWidth(d)+9;
