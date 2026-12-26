@@ -19,8 +19,10 @@ Film-grade warm shafts of light shining through the trees skimming the cars and 
 
 ## Opening film
 
-The four-second opening film is the supplied GZone Track Arena V5 master.
-The build publishes the MP4 once, with its original audio. The matching
+The four-second opening film uses the supplied GZone Track Arena V5 master.
+The internal seams in the silver e and k were retouched from the reveal
+through the fade. The MP4 retains the original AAC track and ICC profile.
+The build publishes a single copy of the film. The matching
 vector artwork in `model/parts/wordmark.js` follows the title at 2.6 seconds.
 The G is used at badge size, GZone on narrow surfaces and GZone Track on
 the start gantry, garage and loading screens.

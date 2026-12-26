@@ -166,6 +166,29 @@ try{
   const supplied=await readFile(new URL('../drive/art/gzone-track.mp4',import.meta.url));
   const live=await phone.request.get(src);
   assert.ok(live.ok()&&(await live.body()).equals(supplied),'Published movie differs from the master');
+  // At 2.6 s the chrome varies vertically. A white join inside either
+  // letter makes the horizontal contrast spike even at native resolution.
+  const joins=await phone.locator('#launch-film').evaluate(video=>{
+    const ctx=new OffscreenCanvas(640,12).getContext('2d');
+    ctx.drawImage(video,896,552,640,12,0,0,640,12);
+    const {data}=ctx.getImageData(0,0,640,12);
+    function contrast(left,right,rows){
+      let total=0;
+      for(let y=0;y<rows;y++){
+        let min=255,max=0;
+        for(let x=left;x<=right;x++){
+          const g=data[(y*640+x-896)*4+1];
+          min=Math.min(min,g);
+          max=Math.max(max,g);
+        }
+        total+=max-min;
+      }
+      return total/rows;
+    }
+    return {e:contrast(899,915,12),k:contrast(1484,1517,8)};
+  });
+  console.log('ARRIVAL internal title contrast',joins);
+  assert.ok(joins.e<16&&joins.k<16,'Visible seam inside the opening title');
   await shot(phone,'phone-intro',390,844,'intro');
   await shot(phone,'wide-intro',844,390,'intro');
   await shot(phone,'tablet-intro',768,1024,'intro');
